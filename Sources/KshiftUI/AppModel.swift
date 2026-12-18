@@ -267,6 +267,7 @@ public final class AppModel: ObservableObject {
     @Published public var taskPendingDeletion: TaskItem?
     @Published public var conflict: ConflictNotice?
     @Published public var errorMessage: String?
+    @Published public private(set) var lastLoadError: KshiftClientError?
     @Published public private(set) var isLoading = false
     @Published public private(set) var hasLoaded = false
     @Published public private(set) var updateState: KshiftUpdateState = .idle
@@ -283,6 +284,8 @@ public final class AppModel: ObservableObject {
     @Published public internal(set) var workItemProjectionError: String?
 
     public let client: any KshiftClientProtocol
+    public let workspaceID: String?
+    private let tabID: UUID?
     private let platform: any KshiftPlatformCapabilities
     private let userTimeZoneOverride: TimeZone?
     private let fallbackUserTimeZoneToProject: Bool
@@ -306,6 +309,8 @@ public final class AppModel: ObservableObject {
     public init(
         client: any KshiftClientProtocol,
         platform: any KshiftPlatformCapabilities,
+        workspaceID: String? = nil,
+        tabID: UUID? = nil,
         userTimeZone: TimeZone? = nil,
         fallbackUserTimeZoneToProject: Bool = false,
         now: @escaping () -> Date = Date.init,
@@ -315,6 +320,8 @@ public final class AppModel: ObservableObject {
         updateService: KshiftUpdateService? = nil
     ) {
         self.client = client
+        self.workspaceID = workspaceID
+        self.tabID = tabID
         self.platform = platform
         self.userTimeZoneOverride = userTimeZone
         self.fallbackUserTimeZoneToProject = fallbackUserTimeZoneToProject
@@ -465,8 +472,14 @@ public final class AppModel: ObservableObject {
     ) async {
         isLoading = true
         defer { isLoading = false }
+        lastLoadError = nil
         do {
-            let loadedProjects = try await client.projects()
+            let loadedProjects: [ProjectSummary]
+            if let workspaceID {
+                loadedProjects = try await client.listWorkspaceProjects(workspaceID: workspaceID)
+            } else {
+                loadedProjects = try await client.projects()
+            }
             projects = loadedProjects
             if let preferredProjectID {
                 guard loadedProjects.contains(where: { $0.id == preferredProjectID }) else {
@@ -484,7 +497,11 @@ public final class AppModel: ObservableObject {
                 await refreshExternalWorkItems(projectID: selectedProjectID)
                 hasLoaded = true
             }
+        } catch let error as KshiftClientError {
+            lastLoadError = error
+            errorMessage = error.localizedDescription
         } catch {
+            lastLoadError = .transport(error.localizedDescription)
             errorMessage = error.localizedDescription
         }
     }
@@ -519,7 +536,12 @@ public final class AppModel: ObservableObject {
             selectedTasksChanged()
             conflict = nil
             hasLoaded = true
+        } catch let error as KshiftClientError {
+            lastLoadError = error
+            selectedProjectID = snapshot?.project.id ?? selectedProjectID
+            errorMessage = error.localizedDescription
         } catch {
+            lastLoadError = .transport(error.localizedDescription)
             selectedProjectID = snapshot?.project.id ?? selectedProjectID
             errorMessage = error.localizedDescription
         }
@@ -1064,7 +1086,14 @@ public final class AppModel: ObservableObject {
 
     private func replaceProjectSummary(_ summary: ProjectSummary) {
         if let index = projects.firstIndex(where: { $0.id == summary.id }) {
-            projects[index] = summary
+            var merged = summary
+            if merged.workspaceID == nil {
+                merged.workspaceID = projects[index].workspaceID
+            }
+            if merged.role == nil {
+                merged.role = projects[index].role
+            }
+            projects[index] = merged
         }
     }
 
@@ -1101,7 +1130,11 @@ public final class AppModel: ObservableObject {
         isApplyingPreferences = true
         defer { isApplyingPreferences = false }
 
-        let saved = preferencesStore.load(projectID: projectID)
+        let saved = preferencesStore.load(
+            projectID: projectID,
+            workspaceID: workspaceID,
+            tabID: tabID
+        )
         let preferences = saved ?? PlannerViewPreferences(
             viewMode: initialViewMode ?? .peopleSchedule,
             selectedDate: KshiftDate.isoString(from: projectToday, calendar: projectCalendar),
@@ -1161,7 +1194,9 @@ public final class AppModel: ObservableObject {
                 scheduleScrollAnchorDayID: scheduleScrollAnchorDayID,
                 collapsedSchedulePersonIDs: collapsedSchedulePersonIDs
             ),
-            projectID: projectID
+            projectID: projectID,
+            workspaceID: workspaceID,
+            tabID: tabID
         )
     }
 

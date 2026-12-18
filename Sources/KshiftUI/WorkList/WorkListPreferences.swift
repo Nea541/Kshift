@@ -127,11 +127,29 @@ public final class WorkListPreferencesStore {
         self.keyPrefix = keyPrefix
     }
 
-    func load(tabID: UUID, projectID: String) -> WorkListPreferences? {
-        let currentKey = key(tabID: tabID, projectID: projectID)
+    func load(
+        tabID: UUID,
+        projectID: String,
+        workspaceID: String? = nil
+    ) -> WorkListPreferences? {
+        let currentKey = key(tabID: tabID, projectID: projectID, workspaceID: workspaceID)
         if let data = defaults.data(forKey: currentKey),
            let preferences = try? decoder.decode(WorkListPreferences.self, from: data) {
             return preferences
+        }
+
+        if workspaceID != nil {
+            let unscopedKey = key(tabID: tabID, projectID: projectID, workspaceID: nil)
+            if let data = defaults.data(forKey: unscopedKey),
+               let preferences = try? decoder.decode(WorkListPreferences.self, from: data) {
+                save(
+                    preferences,
+                    tabID: tabID,
+                    projectID: projectID,
+                    workspaceID: workspaceID
+                )
+                return preferences
+            }
         }
 
         let legacyKey = legacyKey(projectID: projectID)
@@ -140,35 +158,67 @@ public final class WorkListPreferencesStore {
         else {
             return nil
         }
-        save(legacy, tabID: tabID, projectID: projectID)
+        save(legacy, tabID: tabID, projectID: projectID, workspaceID: workspaceID)
         return legacy
     }
 
-    func save(_ preferences: WorkListPreferences, tabID: UUID, projectID: String) {
+    func save(
+        _ preferences: WorkListPreferences,
+        tabID: UUID,
+        projectID: String,
+        workspaceID: String? = nil
+    ) {
         guard !projectID.isEmpty,
               let data = try? encoder.encode(preferences)
         else { return }
-        defaults.set(data, forKey: key(tabID: tabID, projectID: projectID))
+        defaults.set(
+            data,
+            forKey: key(tabID: tabID, projectID: projectID, workspaceID: workspaceID)
+        )
     }
 
-    func remove(tabID: UUID, projectID: String) {
-        defaults.removeObject(forKey: key(tabID: tabID, projectID: projectID))
-        defaults.removeObject(forKey: legacyKey(projectID: projectID))
-    }
-
-    func removeAll(tabID: UUID) {
-        let tabFragment = ".v2.\(tabID.uuidString)."
-        for key in defaults.dictionaryRepresentation().keys where key.contains(tabFragment) {
-            defaults.removeObject(forKey: key)
+    func remove(
+        tabID: UUID,
+        projectID: String,
+        workspaceID: String? = nil
+    ) {
+        defaults.removeObject(
+            forKey: key(tabID: tabID, projectID: projectID, workspaceID: workspaceID)
+        )
+        if workspaceID == nil {
+            defaults.removeObject(forKey: legacyKey(projectID: projectID))
         }
     }
 
-    func hasStoredPreferences(tabID: UUID, projectID: String) -> Bool {
-        defaults.data(forKey: key(tabID: tabID, projectID: projectID)) != nil
+    func removeAll(tabID: UUID, workspaceID: String? = nil) {
+        let tabFragment = "\(tabID.uuidString)."
+        let workspaceFragment = workspaceID.map { ".\($0).\(tabFragment)" }
+        for key in defaults.dictionaryRepresentation().keys where key.contains(tabFragment) {
+            if let workspaceFragment {
+                if key.contains(workspaceFragment) {
+                    defaults.removeObject(forKey: key)
+                }
+            } else if key.contains(".v2.\(tabFragment)") {
+                defaults.removeObject(forKey: key)
+            }
+        }
     }
 
-    private func key(tabID: UUID, projectID: String) -> String {
-        "\(keyPrefix).v2.\(tabID.uuidString).\(projectID)"
+    func hasStoredPreferences(
+        tabID: UUID,
+        projectID: String,
+        workspaceID: String? = nil
+    ) -> Bool {
+        defaults.data(
+            forKey: key(tabID: tabID, projectID: projectID, workspaceID: workspaceID)
+        ) != nil
+    }
+
+    private func key(tabID: UUID, projectID: String, workspaceID: String?) -> String {
+        if let workspaceID {
+            return "\(keyPrefix).v3.\(workspaceID).\(tabID.uuidString).\(projectID)"
+        }
+        return "\(keyPrefix).v2.\(tabID.uuidString).\(projectID)"
     }
 
     private func legacyKey(projectID: String) -> String {

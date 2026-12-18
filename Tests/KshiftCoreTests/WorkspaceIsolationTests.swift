@@ -1,0 +1,822 @@
+import Foundation
+import KshiftPresentation
+import XCTest
+@testable import KshiftCore
+@testable import KshiftUI
+
+@MainActor
+final class WorkspaceIsolationTests: XCTestCase {
+    func testBootstrapStartsInPersonalAndLoadsOnlyItsProjects() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+
+        await workspace.bootstrap()
+
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.personalWorkspaceID)
+        XCTAssertEqual(workspace.workspaces.first?.kind, .personal)
+        XCTAssertEqual(workspace.projects.map(\.id), ["personal-1", "personal-2"])
+        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
+        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-personal-1"])
+        XCTAssertFalse(workspace.projects.contains(where: { $0.id.hasPrefix("team-") }))
+    }
+
+    func testSelectionPersistsPerActorAndMissingSavedSelectionFallsBackToPersonal() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let first = context.workspace()
+        await first.bootstrap()
+        let firstSwitched = await first.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(firstSwitched)
+        XCTAssertEqual(
+            context.selectionStore.selectedWorkspaceID(actorID: context.client.actorID),
+            context.client.teamWorkspaceID
+        )
+
+        let restored = context.workspace()
+        await restored.bootstrap()
+        XCTAssertEqual(restored.currentWorkspaceID, context.client.teamWorkspaceID)
+
+        context.selectionStore.save(workspaceID: "workspace-missing", actorID: context.client.actorID)
+        let fallback = context.workspace()
+        await fallback.bootstrap()
+        XCTAssertEqual(fallback.currentWorkspaceID, context.client.personalWorkspaceID)
+
+        let otherActorSelection = context.selectionStore.selectedWorkspaceID(actorID: "another-actor")
+        XCTAssertNil(otherActorSelection)
+    }
+
+    func testSwitchingWorkspacesIsolatesProjectsTabsTasksSearchAndFilters() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        await workspace.openProject(
+            try XCTUnwrap(workspace.projects.first(where: { $0.id == "personal-2" })),
+            behavior: .newTab
+        )
+        let personalTab = try XCTUnwrap(workspace.activeTab)
+        let personalModel = try XCTUnwrap(workspace.activeModel)
+        personalModel.searchText = "personal-query"
+        personalModel.filter.statuses = [.inProgress]
+
+        let teamSelected = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(teamSelected)
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.teamWorkspaceID)
+        XCTAssertEqual(workspace.projects.map(\.id), ["team-1", "team-2", "team-restricted"])
+        XCTAssertEqual(workspace.activeTab?.projectID, "team-1")
+        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-team-1"])
+        XCTAssertFalse(workspace.tabs.contains(where: { $0.id == personalTab.id }))
+        XCTAssertEqual(workspace.activeModel?.searchText, "")
+
+        await workspace.openProject(
+            try XCTUnwrap(workspace.projects.first(where: { $0.id == "team-2" })),
+            behavior: .newTab
+        )
+        let teamModel = try XCTUnwrap(workspace.activeModel)
+        teamModel.searchText = "team-query"
+        teamModel.filter.statuses = [.done]
+
+        let personalSelected = await workspace.selectWorkspace(context.client.personalWorkspaceID)
+        XCTAssertTrue(personalSelected)
+        XCTAssertEqual(workspace.projects.map(\.id), ["personal-1", "personal-2"])
+        XCTAssertEqual(workspace.tabs.map(\.projectID), ["personal-1", "personal-2"])
+        XCTAssertEqual(workspace.activeTab?.projectID, "personal-2")
+        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-personal-2"])
+        XCTAssertEqual(workspace.activeModel?.searchText, "personal-query")
+        XCTAssertEqual(workspace.activeModel?.filter.statuses, [.inProgress])
+        XCTAssertTrue(workspace.activeModel !== personalModel)
+
+        let teamSelectedAgain = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(teamSelectedAgain)
+        XCTAssertEqual(workspace.activeTab?.projectID, "team-2")
+        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-team-2"])
+        XCTAssertEqual(workspace.activeModel?.searchText, "team-query")
+        XCTAssertEqual(workspace.activeModel?.filter.statuses, [.done])
+        XCTAssertTrue(workspace.activeModel !== teamModel)
+    }
+
+    func testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let personalModel = try XCTUnwrap(workspace.activeModel)
+        personalModel.editorDraft = TaskDraft(
+            projectID: "personal-1",
+            title: "Unsaved draft",
+            assigneeIDs: [],
+            dueDate: Date()
+        )
+
+        let switched = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertFalse(switched)
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.personalWorkspaceID)
+        XCTAssertEqual(workspace.pendingWorkspaceSwitchID, context.client.teamWorkspaceID)
+        XCTAssertEqual(workspace.activeModel?.editorDraft?.title, "Unsaved draft")
+
+        await workspace.confirmPendingWorkspaceSwitch()
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.teamWorkspaceID)
+        XCTAssertNil(workspace.pendingWorkspaceSwitchID)
+        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-team-1"])
+
+        let returnedToPersonal = await workspace.selectWorkspace(context.client.personalWorkspaceID)
+        XCTAssertTrue(returnedToPersonal)
+        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
+        XCTAssertEqual(workspace.activeModel?.editorDraft?.title, "Unsaved draft")
+    }
+
+    func testWorkspacePermissionRevocationClearsStateAndFallsBackToPersonal() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let selected = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(selected)
+        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-team-1"])
+
+        await context.client.revokeAccess(to: context.client.teamWorkspaceID)
+        await workspace.refreshProjects()
+
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.personalWorkspaceID)
+        XCTAssertEqual(workspace.projects.map(\.id), ["personal-1", "personal-2"])
+        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
+        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-personal-1"])
+        XCTAssertFalse(workspace.tabs.contains(where: { $0.projectID?.hasPrefix("team-") == true }))
+        XCTAssertTrue(workspace.errorMessage?.contains("撤销") == true || workspace.errorMessage?.contains("拒绝") == true)
+    }
+
+    func testRestrictedProjectShowsServerDenialWithoutTaskContent() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let selected = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(selected)
+
+        let restricted = try XCTUnwrap(workspace.projects.first(where: { $0.id == "team-restricted" }))
+        XCTAssertTrue(workspace.isProjectRestricted(restricted))
+        await workspace.openProject(restricted)
+
+        XCTAssertEqual(workspace.activeTab?.state.title, "未加入项目")
+        guard case let .restricted(message) = workspace.activeTab?.state else {
+            return XCTFail("Expected restricted tab state")
+        }
+        XCTAssertTrue(message.contains("未加入项目"))
+        XCTAssertTrue(message.contains("权限不足"))
+        XCTAssertNil(workspace.activeModel)
+    }
+
+    func testCreateTeamWorkspaceUsesTypedCommandAndSelectsAuthoritativeWorkspace() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        let created = try await workspace.createTeamWorkspace(
+            name: "Design Review",
+            colorHex: "#aabbcc"
+        )
+
+        XCTAssertEqual(created.name, "Design Review")
+        XCTAssertEqual(created.colorHex, "#AABBCC")
+        XCTAssertEqual(created.role, .owner)
+        XCTAssertEqual(workspace.currentWorkspaceID, created.id)
+        XCTAssertEqual(workspace.projects, [])
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+
+        let recordedCommand = await context.client.lastWorkspaceCommand()
+        let command = try XCTUnwrap(recordedCommand)
+        XCTAssertEqual(command.workspaceID, created.id)
+        XCTAssertNil(command.expectedWorkspaceVersion)
+        guard case let .createWorkspace(name, colorHex) = command.command else {
+            return XCTFail("Expected createWorkspace typed command")
+        }
+        XCTAssertEqual(name, "Design Review")
+        XCTAssertEqual(colorHex, "#AABBCC")
+
+        await context.client.failNextWorkspaceCommand()
+        let currentBeforeFailure = workspace.currentWorkspaceID
+        do {
+            _ = try await workspace.createTeamWorkspace(name: "Broken", colorHex: "#123456")
+            XCTFail("Expected server failure")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("输入无效") || error.localizedDescription.contains("失败"))
+        }
+        XCTAssertEqual(workspace.currentWorkspaceID, currentBeforeFailure)
+    }
+
+    func testLegacyClientFallbackDoesNotClearProjects() async throws {
+        let client = LegacyOnlyClient()
+        let suiteName = "WorkspaceIsolationLegacy.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let model = makeModel(client: client, defaults: defaults)
+
+        await model.bootstrap()
+
+        XCTAssertEqual(model.workspaces.count, 1)
+        XCTAssertTrue(model.workspaces[0].isLegacyCompatibility)
+        XCTAssertTrue(model.currentWorkspace?.isLegacyCompatibility == true)
+        XCTAssertEqual(model.projects.map(\.id), ["personal-1", "personal-2"])
+        XCTAssertEqual(model.activeTab?.projectID, "personal-1")
+        XCTAssertEqual(model.activeModel?.tasks.map(\.id), ["task-personal-1"])
+    }
+
+    func testManagementModelConflictRefreshesAndKeepsExplicitVersionError() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let selected = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(selected)
+        let management = WorkspaceManagementModel(workspace: workspace)
+
+        await management.load()
+        XCTAssertTrue(management.canEditGeneral)
+        XCTAssertTrue(management.canManageMembers)
+        XCTAssertTrue(management.candidates.contains(where: { $0.id == "user-ada" }))
+
+        await context.client.forceConflictOnNextUpdate()
+        management.nameDraft = "Renamed"
+        management.markGeneralEdited()
+        await management.saveGeneral()
+
+        XCTAssertTrue(management.errorMessage?.contains("版本冲突") == true)
+        XCTAssertTrue(management.errorMessage?.contains("3") == true)
+        XCTAssertEqual(management.snapshot?.workspace.version, 3)
+        XCTAssertEqual(management.snapshot?.workspace.name, "Launch Team")
+    }
+
+    func testManagementModelReadOnlyAndErrorCopy() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let selectedReadOnly = await workspace.selectWorkspace(context.client.readOnlyWorkspaceID)
+        XCTAssertTrue(selectedReadOnly)
+        let management = WorkspaceManagementModel(workspace: workspace)
+        await management.load()
+
+        XCTAssertFalse(management.canEditGeneral)
+        XCTAssertFalse(management.canManageMembers)
+        XCTAssertEqual(management.snapshot?.actorRole, .member)
+        XCTAssertTrue(management.snapshot?.members.isEmpty == true)
+
+        let activeTask = KshiftClientError.remote(
+            KshiftRemoteError(
+                code: "failed_precondition",
+                message: "member still has active tasks"
+            )
+        )
+        XCTAssertTrue(WorkspaceManagementModel.userFacingMessage(for: activeTask).contains("活跃任务"))
+        let lastOwner = KshiftClientError.remote(
+            KshiftRemoteError(
+                code: "failed_precondition",
+                message: "workspace must keep at least one owner"
+            )
+        )
+        XCTAssertTrue(WorkspaceManagementModel.userFacingMessage(for: lastOwner).contains("所有者"))
+        let denied = KshiftClientError.remote(
+            KshiftRemoteError(code: "permission_denied", message: "not allowed")
+        )
+        XCTAssertTrue(WorkspaceManagementModel.userFacingMessage(for: denied).contains("权限不足"))
+    }
+
+    private func makeContext() -> WorkspaceIsolationContext {
+        let suiteName = "WorkspaceIsolationTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+        return WorkspaceIsolationContext(suiteName: suiteName, defaults: defaults)
+    }
+
+    private func makeModel(
+        client: any KshiftClientProtocol,
+        defaults: UserDefaults
+    ) -> WorkspaceModel {
+        let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
+        return WorkspaceModel(
+            client: client,
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            scopedTabModelFactory: { workspaceID, tabID, projectID in
+                AppModel(
+                    client: client,
+                    platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+                    workspaceID: workspaceID,
+                    tabID: tabID,
+                    preferencesStore: plannerStore
+                )
+            },
+            preferencesStore: WorkspacePreferencesStore(defaults: defaults),
+            selectionStore: WorkspaceSelectionStore(defaults: defaults),
+            workListPreferencesStore: WorkListPreferencesStore(defaults: defaults),
+            gitHubImportBoundary: DemoGitHubImportBoundary(mode: .unauthorized)
+        )
+    }
+}
+
+@MainActor
+private struct WorkspaceIsolationContext {
+    let suiteName: String
+    let defaults: UserDefaults
+    let client: MultiWorkspaceFakeClient
+    let selectionStore: WorkspaceSelectionStore
+
+    init(suiteName: String, defaults: UserDefaults) {
+        self.suiteName = suiteName
+        self.defaults = defaults
+        self.client = MultiWorkspaceFakeClient()
+        self.selectionStore = WorkspaceSelectionStore(defaults: defaults)
+    }
+
+    func workspace() -> WorkspaceModel {
+        let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
+        return WorkspaceModel(
+            client: client,
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            scopedTabModelFactory: { workspaceID, tabID, projectID in
+                AppModel(
+                    client: client,
+                    platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+                    workspaceID: workspaceID,
+                    tabID: tabID,
+                    preferencesStore: plannerStore
+                )
+            },
+            preferencesStore: WorkspacePreferencesStore(defaults: defaults),
+            selectionStore: selectionStore,
+            workListPreferencesStore: WorkListPreferencesStore(defaults: defaults),
+            gitHubImportBoundary: DemoGitHubImportBoundary(mode: .unauthorized)
+        )
+    }
+
+    func cleanup() {
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+}
+
+private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
+    nonisolated let actorID = "actor-mia"
+    let personalWorkspaceID = "workspace-personal"
+    let teamWorkspaceID = "workspace-team"
+    let readOnlyWorkspaceID = "workspace-readonly"
+
+    private var workspaceValues: [Workspace]
+    private var projectsByWorkspace: [String: [ProjectSummary]]
+    private var snapshots: [String: ProjectSnapshot]
+    private var membersByWorkspace: [String: [WorkspaceMember]]
+    private var users: [WorkspaceUserSummary]
+    private var revokedWorkspaceIDs: Set<String> = []
+    private var recordedCommands: [WorkspaceCommandRequest] = []
+    private var conflictNextUpdate = false
+    private var failNextCommand = false
+
+    init() {
+        let personal = Workspace(
+            id: personalWorkspaceID,
+            name: "个人空间",
+            kind: .personal,
+            colorHex: "#0A84FF",
+            version: 1,
+            role: .owner
+        )
+        let team = Workspace(
+            id: teamWorkspaceID,
+            name: "Launch Team",
+            kind: .team,
+            colorHex: "#5E5CE6",
+            version: 3,
+            role: .owner
+        )
+        let readOnly = Workspace(
+            id: readOnlyWorkspaceID,
+            name: "Review Room",
+            kind: .team,
+            colorHex: "#30D158",
+            version: 1,
+            role: .member
+        )
+        workspaceValues = [team, personal, readOnly]
+        membersByWorkspace = [
+            personalWorkspaceID: [WorkspaceMember(userID: actorID, role: .owner)],
+            teamWorkspaceID: [
+                WorkspaceMember(userID: actorID, role: .owner),
+                WorkspaceMember(userID: "user-noah", role: .admin),
+            ],
+            readOnlyWorkspaceID: [
+                WorkspaceMember(userID: actorID, role: .member),
+                WorkspaceMember(userID: "user-mia", role: .owner),
+            ],
+        ]
+        users = [
+            WorkspaceUserSummary(id: actorID, displayName: "Mia Chen"),
+            WorkspaceUserSummary(id: "user-noah", displayName: "Noah Li"),
+            WorkspaceUserSummary(id: "user-ada", displayName: "Ada Lin"),
+        ]
+
+        let personalProjects = [
+            Self.makeProject(id: "personal-1", workspaceID: personalWorkspaceID, name: "Personal One", role: .admin),
+            Self.makeProject(id: "personal-2", workspaceID: personalWorkspaceID, name: "Personal Two", role: .admin),
+        ]
+        let teamProjects = [
+            Self.makeProject(id: "team-1", workspaceID: teamWorkspaceID, name: "Team One", role: .admin),
+            Self.makeProject(id: "team-2", workspaceID: teamWorkspaceID, name: "Team Two", role: .editor),
+            Self.makeProject(id: "team-restricted", workspaceID: teamWorkspaceID, name: "Team Restricted", role: nil),
+        ]
+        let readOnlyProjects = [
+            Self.makeProject(id: "review-1", workspaceID: readOnlyWorkspaceID, name: "Review Project", role: .viewer),
+        ]
+        projectsByWorkspace = [
+            personalWorkspaceID: personalProjects,
+            teamWorkspaceID: teamProjects,
+            readOnlyWorkspaceID: readOnlyProjects,
+        ]
+        var snapshotValues: [String: ProjectSnapshot] = [:]
+        for project in personalProjects + teamProjects + readOnlyProjects {
+            snapshotValues[project.id] = Self.makeSnapshot(project)
+        }
+        snapshots = snapshotValues
+    }
+
+    private static func makeProject(
+        id: String,
+        workspaceID: String,
+        name: String,
+        role: ProjectRole?
+    ) -> ProjectSummary {
+        ProjectSummary(
+            id: id,
+            name: name,
+            code: id.uppercased(),
+            colorHex: "#0A84FF",
+            timeZone: "Asia/Shanghai",
+            memberIDs: role == nil ? [] : ["actor-mia"],
+            revision: 1,
+            workspaceID: workspaceID,
+            role: role
+        )
+    }
+
+    private static func makeSnapshot(_ project: ProjectSummary) -> ProjectSnapshot {
+        let task = Fixture.task(
+            id: "task-\(project.id)",
+            projectID: project.id,
+            title: "Task \(project.name)",
+            status: project.id == "personal-2" ? .inProgress : .todo
+        )
+        return ProjectSnapshot(
+            project: project,
+            people: Fixture.people,
+            tasks: project.role == nil ? [] : [task],
+            audit: []
+        )
+    }
+
+    func projects() async throws -> [ProjectSummary] {
+        projectsByWorkspace[personalWorkspaceID] ?? []
+    }
+
+    func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
+        try await createProject(name: name, timeZone: timeZone, workspaceID: personalWorkspaceID)
+    }
+
+    func createProject(
+        name: String,
+        timeZone: String,
+        workspaceID: String
+    ) async throws -> ProjectSummary {
+        guard !revokedWorkspaceIDs.contains(workspaceID) else {
+            throw permissionDenied(workspaceID: workspaceID)
+        }
+        let id = "project-created-\(UUID().uuidString.lowercased())"
+        let project = ProjectSummary(
+            id: id,
+            name: name,
+            code: String(name.uppercased().prefix(8)),
+            colorHex: "#5E5CE6",
+            timeZone: timeZone,
+            memberIDs: [actorID],
+            revision: 1,
+            workspaceID: workspaceID,
+            role: .admin
+        )
+        projectsByWorkspace[workspaceID, default: []].append(project)
+        snapshots[id] = Self.makeSnapshot(project)
+        return project
+    }
+
+    func snapshot(projectID: String) async throws -> ProjectSnapshot {
+        guard let project = allProjects.first(where: { $0.id == projectID }) else {
+            throw KshiftClientError.invalidResponse("missing snapshot")
+        }
+        if let workspaceID = project.workspaceID,
+           revokedWorkspaceIDs.contains(workspaceID) {
+            throw permissionDenied(workspaceID: workspaceID)
+        }
+        guard project.role != nil else {
+            throw KshiftClientError.remote(
+                KshiftRemoteError(
+                    code: "permission_denied",
+                    message: "project membership is required",
+                    workspaceID: project.workspaceID
+                )
+            )
+        }
+        guard let snapshot = snapshots[projectID] else {
+            throw KshiftClientError.invalidResponse("missing snapshot")
+        }
+        return snapshot
+    }
+
+    func execute(projectID: String, envelope: CommandEnvelope) async throws -> CommandResponse {
+        guard let snapshot = snapshots[projectID] else {
+            throw KshiftClientError.invalidResponse("missing snapshot")
+        }
+        return CommandResponse(
+            ok: true,
+            requestID: envelope.requestID,
+            snapshot: snapshot,
+            affectedTaskIDs: [],
+            error: nil
+        )
+    }
+
+    func listWorkspaces() async throws -> [Workspace] {
+        workspaceValues
+            .filter { !revokedWorkspaceIDs.contains($0.id) }
+            .map { workspace in
+                var mapped = workspace
+                mapped.role = membersByWorkspace[workspace.id]?.first(where: { $0.userID == actorID })?.role
+                return mapped
+            }
+    }
+
+    func listWorkspaceProjects(workspaceID: String) async throws -> [ProjectSummary] {
+        guard !revokedWorkspaceIDs.contains(workspaceID) else {
+            throw permissionDenied(workspaceID: workspaceID)
+        }
+        return projectsByWorkspace[workspaceID] ?? []
+    }
+
+    func getWorkspaceSnapshot(workspaceID: String) async throws -> WorkspaceSnapshot {
+        guard !revokedWorkspaceIDs.contains(workspaceID),
+              let workspace = workspaceValues.first(where: { $0.id == workspaceID }),
+              let role = membersByWorkspace[workspaceID]?.first(where: { $0.userID == actorID })?.role
+        else {
+            throw permissionDenied(workspaceID: workspaceID)
+        }
+        var nested = workspace
+        nested.role = nil
+        let canRead = role == .owner || role == .admin
+        return WorkspaceSnapshot(
+            schemaVersion: "1",
+            workspace: nested,
+            actorRole: role,
+            users: canRead ? users : [],
+            members: canRead ? (membersByWorkspace[workspaceID] ?? []) : [],
+            generatedAt: "2026-12-18T00:00:00Z"
+        )
+    }
+
+    func searchWorkspaceMemberCandidates(
+        workspaceID: String,
+        query: String,
+        limit: UInt32?
+    ) async throws -> [WorkspaceMemberCandidate] {
+        guard !revokedWorkspaceIDs.contains(workspaceID) else {
+            throw permissionDenied(workspaceID: workspaceID)
+        }
+        let existing = Set((membersByWorkspace[workspaceID] ?? []).map(\.userID))
+        let normalized = query.lowercased()
+        return Array(
+            users
+                .filter { !existing.contains($0.id) }
+                .filter { normalized.isEmpty || $0.displayName.lowercased().contains(normalized) }
+                .prefix(Int(limit ?? 20))
+        )
+    }
+
+    func executeWorkspaceCommand(
+        _ request: WorkspaceCommandRequest
+    ) async throws -> WorkspaceCommandResult {
+        recordedCommands.append(request)
+        if failNextCommand {
+            failNextCommand = false
+            throw KshiftClientError.remote(
+                KshiftRemoteError(code: "invalid_argument", message: "simulated failure", workspaceID: request.workspaceID)
+            )
+        }
+        guard !revokedWorkspaceIDs.contains(request.workspaceID) else {
+            throw permissionDenied(workspaceID: request.workspaceID)
+        }
+        switch request.command {
+        case let .createWorkspace(name, colorHex):
+            let workspace = Workspace(
+                id: request.workspaceID,
+                name: name,
+                kind: .team,
+                colorHex: colorHex,
+                version: 1
+            )
+            workspaceValues.append(workspace)
+            membersByWorkspace[workspace.id] = [WorkspaceMember(userID: actorID, role: .owner)]
+            projectsByWorkspace[workspace.id] = []
+            return WorkspaceCommandResult(
+                commandID: UUID().uuidString,
+                workspaceVersion: 1,
+                workspace: workspace
+            )
+        case let .updateWorkspace(name, colorHex):
+            guard let index = workspaceValues.firstIndex(where: { $0.id == request.workspaceID }) else {
+                throw permissionDenied(workspaceID: request.workspaceID)
+            }
+            let current = workspaceValues[index]
+            if conflictNextUpdate {
+                conflictNextUpdate = false
+                throw KshiftClientError.remote(
+                    KshiftRemoteError(
+                        code: "workspace_conflict",
+                        message: "workspace version is stale",
+                        workspaceID: current.id,
+                        currentWorkspaceVersion: current.version
+                    )
+                )
+            }
+            guard request.expectedWorkspaceVersion == current.version else {
+                throw KshiftClientError.remote(
+                    KshiftRemoteError(
+                        code: "workspace_conflict",
+                        message: "workspace version is stale",
+                        workspaceID: current.id,
+                        currentWorkspaceVersion: current.version
+                    )
+                )
+            }
+            var updated = current
+            if let name { updated.name = name }
+            if let colorHex { updated.colorHex = colorHex }
+            updated.version += 1
+            workspaceValues[index] = updated
+            var nested = updated
+            nested.role = nil
+            return WorkspaceCommandResult(
+                commandID: UUID().uuidString,
+                workspaceVersion: updated.version,
+                workspace: nested
+            )
+        case let .upsertWorkspaceMember(userID, role):
+            let workspace = try workspaceForCommand(request.workspaceID)
+            let currentRole = membersByWorkspace[request.workspaceID]?.first(where: { $0.userID == actorID })?.role
+            guard currentRole == .owner || currentRole == .admin else {
+                throw permissionDenied(workspaceID: request.workspaceID)
+            }
+            var members = membersByWorkspace[request.workspaceID] ?? []
+            if let index = members.firstIndex(where: { $0.userID == userID }) {
+                members[index] = WorkspaceMember(userID: userID, role: role)
+            } else {
+                members.append(WorkspaceMember(userID: userID, role: role))
+            }
+            membersByWorkspace[request.workspaceID] = members
+            var updated = workspace
+            updated.version += 1
+            workspaceValues[workspaceValues.firstIndex(where: { $0.id == workspace.id })!] = updated
+            var nested = updated
+            nested.role = nil
+            return WorkspaceCommandResult(
+                commandID: UUID().uuidString,
+                workspaceVersion: updated.version,
+                workspace: nested,
+                member: WorkspaceMember(userID: userID, role: role)
+            )
+        case let .removeWorkspaceMember(userID):
+            let workspace = try workspaceForCommand(request.workspaceID)
+            guard memberRole(workspaceID: request.workspaceID) == .owner
+                    || memberRole(workspaceID: request.workspaceID) == .admin
+            else {
+                throw permissionDenied(workspaceID: request.workspaceID)
+            }
+            var members = membersByWorkspace[request.workspaceID] ?? []
+            members.removeAll { $0.userID == userID }
+            membersByWorkspace[request.workspaceID] = members
+            var updated = workspace
+            updated.version += 1
+            workspaceValues[workspaceValues.firstIndex(where: { $0.id == workspace.id })!] = updated
+            var nested = updated
+            nested.role = nil
+            return WorkspaceCommandResult(
+                commandID: UUID().uuidString,
+                workspaceVersion: updated.version,
+                workspace: nested,
+                removedUserID: userID
+            )
+        }
+    }
+
+    func lastWorkspaceCommand() -> WorkspaceCommandRequest? {
+        recordedCommands.last
+    }
+
+    func failNextWorkspaceCommand() {
+        failNextCommand = true
+    }
+
+    func forceConflictOnNextUpdate() {
+        conflictNextUpdate = true
+    }
+
+    func revokeAccess(to workspaceID: String) {
+        revokedWorkspaceIDs.insert(workspaceID)
+    }
+
+    private var allProjects: [ProjectSummary] {
+        projectsByWorkspace.values.flatMap { $0 }
+    }
+
+    private func workspaceForCommand(_ id: String) throws -> Workspace {
+        guard let workspace = workspaceValues.first(where: { $0.id == id }) else {
+            throw permissionDenied(workspaceID: id)
+        }
+        return workspace
+    }
+
+    private func memberRole(workspaceID: String) -> WorkspaceRole? {
+        membersByWorkspace[workspaceID]?.first(where: { $0.userID == actorID })?.role
+    }
+
+    private func permissionDenied(workspaceID: String) -> KshiftClientError {
+        .remote(
+            KshiftRemoteError(
+                code: "permission_denied",
+                message: "access denied",
+                workspaceID: workspaceID
+            )
+        )
+    }
+}
+
+private actor LegacyOnlyClient: KshiftClientProtocol {
+    nonisolated let actorID = "legacy-actor"
+
+    private let projectsValue: [ProjectSummary]
+    private let snapshots: [String: ProjectSnapshot]
+
+    init() {
+        let first = ProjectSummary(
+            id: "personal-1",
+            name: "Legacy One",
+            code: "LEGACY1",
+            colorHex: "#0A84FF",
+            timeZone: "Asia/Shanghai",
+            memberIDs: ["legacy-actor"],
+            revision: 1
+        )
+        let second = ProjectSummary(
+            id: "personal-2",
+            name: "Legacy Two",
+            code: "LEGACY2",
+            colorHex: "#5E5CE6",
+            timeZone: "Asia/Shanghai",
+            memberIDs: ["legacy-actor"],
+            revision: 1
+        )
+        projectsValue = [first, second]
+        snapshots = [
+            first.id: ProjectSnapshot(
+                project: first,
+                people: [],
+                tasks: [Fixture.task(id: "task-personal-1", projectID: first.id, title: "Legacy task")],
+                audit: []
+            ),
+            second.id: ProjectSnapshot(project: second, people: [], tasks: [], audit: []),
+        ]
+    }
+
+    func projects() async throws -> [ProjectSummary] {
+        projectsValue
+    }
+
+    func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
+        ProjectSummary(
+            id: "legacy-created",
+            name: name,
+            code: "LEGACY",
+            colorHex: "#0A84FF",
+            timeZone: timeZone,
+            memberIDs: [actorID],
+            revision: 1
+        )
+    }
+
+    func snapshot(projectID: String) async throws -> ProjectSnapshot {
+        guard let snapshot = snapshots[projectID] else {
+            throw KshiftClientError.invalidResponse("missing")
+        }
+        return snapshot
+    }
+
+    func execute(projectID: String, envelope: CommandEnvelope) async throws -> CommandResponse {
+        throw KshiftClientError.invalidResponse("unused")
+    }
+}

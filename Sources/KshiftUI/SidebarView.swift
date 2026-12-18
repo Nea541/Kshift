@@ -13,9 +13,12 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ProjectSwitcherButton(workspace: workspace, project: project)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+            VStack(spacing: 2) {
+                WorkspaceSwitcherButton(workspace: workspace, style: .sidebar)
+                ProjectSwitcherButton(workspace: workspace, project: project)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
 
             Divider()
 

@@ -5,6 +5,7 @@ import SwiftUI
 public struct KshiftRootView: View {
     @ObservedObject private var workspace: WorkspaceModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     public init(model: WorkspaceModel) {
         self.workspace = model
@@ -12,6 +13,22 @@ public struct KshiftRootView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            if !usesFullHeightMacShell,
+               workspace.platform.platform == .macOS,
+               horizontalSizeClass == .regular,
+               !workspace.hasNoAccessibleWorkspaces {
+                HStack(spacing: 8) {
+                    WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)
+                        .frame(maxWidth: 300)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(.bar)
+                .overlay(alignment: .bottom) {
+                    Divider().opacity(0.6)
+                }
+            }
             if !usesFullHeightMacShell {
                 ProjectTabBar(workspace: workspace)
             }
@@ -22,21 +39,34 @@ public struct KshiftRootView: View {
                 GitHubSyncStatusBanner(workspace: workspace, tab: tab)
             }
 
-            if workspace.isBootstrapping, workspace.activeTab == nil {
-                ProgressView("正在加载项目…")
+            if workspace.isSwitchingWorkspace || (workspace.isBootstrapping && workspace.activeTab == nil) {
+                ProgressView("正在加载 \(workspace.currentWorkspace?.name ?? "工作区")…")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityIdentifier("workspace-loading")
+            } else if workspace.hasNoAccessibleWorkspaces {
+                WorkspaceAccessRecoveryView(workspace: workspace)
             } else if let tab = workspace.activeTab {
                 WorkspaceTabContentView(workspace: workspace, tab: tab)
             } else {
-                ContentUnavailableView(
-                    "没有可打开的项目",
-                    systemImage: "rectangle.stack.badge.plus",
-                    description: Text("创建一个自定义项目，或从 GitHub 导入仓库。")
-                )
+                ContentUnavailableView {
+                    Label("当前工作区没有打开的项目", systemImage: "rectangle.stack.badge.plus")
+                } description: {
+                    Text("切换到其他工作区，或在当前工作区创建项目、从 GitHub 导入。")
+                } actions: {
+                    Button("打开项目启动器") {
+                        workspace.openLauncherInNewTab()
+                    }
+                    .accessibilityIdentifier("open-project-launcher")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .padding(.top, usesMacFallbackTitlebarPadding ? MacWorkspaceShellMetrics.titlebarHeight : 0)
         .task { await workspace.bootstrap() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Swift.Task { await workspace.refreshForReconnect() }
+        }
         .alert("操作失败", isPresented: Binding(
             get: { workspace.errorMessage != nil },
             set: { if !$0 { workspace.clearError() } }
@@ -44,6 +74,23 @@ public struct KshiftRootView: View {
             Button("关闭", role: .cancel) { workspace.clearError() }
         } message: {
             Text(workspace.errorMessage ?? "")
+        }
+        .confirmationDialog(
+            "切换工作区？",
+            isPresented: Binding(
+                get: { workspace.pendingWorkspaceSwitchID != nil },
+                set: { if !$0 { workspace.cancelPendingWorkspaceSwitch() } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("留在当前工作区", role: .cancel) {
+                workspace.cancelPendingWorkspaceSwitch()
+            }
+            Button("保留草稿并切换") {
+                Swift.Task { await workspace.confirmPendingWorkspaceSwitch() }
+            }
+        } message: {
+            Text(workspace.pendingWorkspaceSwitchMessage ?? "当前工作区有未保存草稿。")
         }
     }
 
@@ -188,11 +235,32 @@ private struct WorkspaceTabContentView: View {
             } else {
                 unavailableView("项目已标记为就绪，但缺少工作区状态。")
             }
+        case let .restricted(message):
+            restrictedProjectView(message)
         case let .unavailable(message):
             unavailableView(message)
         case let .failed(message):
             unavailableView(message)
         }
+    }
+
+    private func restrictedProjectView(_ message: String) -> some View {
+        ContentUnavailableView {
+            Label("未加入项目", systemImage: "lock.fill")
+        } description: {
+            Text(message)
+        } actions: {
+            Button("重新检查访问权限") {
+                Swift.Task { await workspace.retry(tab) }
+            }
+            .accessibilityIdentifier("project-access-retry")
+            Button("返回项目启动器") {
+                workspace.openLauncherInNewTab()
+            }
+            .accessibilityIdentifier("project-access-launcher")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier("project-access-restricted")
     }
 
     private func unavailableView(_ message: String) -> some View {
@@ -204,11 +272,36 @@ private struct WorkspaceTabContentView: View {
             Button("重试") {
                 Swift.Task { await workspace.retry(tab) }
             }
+            .accessibilityIdentifier("project-access-retry")
             Button("关闭 Tab") {
                 Swift.Task { await workspace.closeTab(tab.id) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier("project-access-unavailable")
+    }
+}
+
+private struct WorkspaceAccessRecoveryView: View {
+    @ObservedObject var workspace: WorkspaceModel
+
+    var body: some View {
+        VStack(spacing: 18) {
+            WorkspaceSwitcherButton(workspace: workspace, style: .sidebar)
+                .frame(maxWidth: 320)
+            ContentUnavailableView {
+                Label("没有可访问的工作区", systemImage: "person.2.slash")
+            } description: {
+                Text(workspace.errorMessage ?? "服务端没有返回可访问的工作区。请重新加载，或联系工作区所有者。")
+            } actions: {
+                Button("重新加载工作区") {
+                    Swift.Task { await workspace.refreshWorkspaces() }
+                }
+                .accessibilityIdentifier("workspace-reload")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier("workspace-access-recovery")
     }
 }
 

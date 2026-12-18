@@ -254,18 +254,39 @@ struct PlannerView: View {
     @ViewBuilder
     private var projectTitle: some View {
         if horizontalSizeClass == .regular {
-            Text(project?.name ?? "Kshift")
-                .font(projectTitleFont)
-                .dynamicTypeSize(.large ... .accessibility1)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
+            VStack(alignment: .leading, spacing: 2) {
+                if workspace.platform.platform == .iOS {
+                    Text(workspaceContextText)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .accessibilityLabel("当前工作区，\(workspaceContextText)")
+                        .accessibilityIdentifier("current-workspace-context")
+                }
+                Text(project?.name ?? "Kshift")
+                    .font(projectTitleFont)
+                    .dynamicTypeSize(.large ... .accessibility1)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
         } else {
-            ProjectSwitcherButton(
-                workspace: workspace,
-                project: project,
-                style: .title
-            )
+            VStack(alignment: .leading, spacing: 2) {
+                WorkspaceSwitcherButton(workspace: workspace, style: .compact)
+                ProjectSwitcherButton(
+                    workspace: workspace,
+                    project: project,
+                    style: .title
+                )
+            }
         }
+    }
+
+    private var workspaceContextText: String {
+        guard let current = workspace.currentWorkspace else { return "未选择工作区" }
+        let role = current.isLegacyCompatibility
+            ? "兼容模式"
+            : (current.role?.title ?? "角色未知")
+        return "\(current.name) · \(current.kind.title) · \(role)"
     }
 
     @ViewBuilder

@@ -1,0 +1,1 @@
+UI capability boundary check passed: 2 platforms, 79 mappings, 15 exceptions.

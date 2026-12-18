@@ -75,11 +75,12 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
                 {"active", "derived"},
                 cap_id,
             )
-        # Project creation remains outside the Windows/SwiftUI surface delivered by
-        # #460/#461 until an implementation exposes it.
+        # SwiftUI (#460) implements Workspace-scoped project creation; keep the
+        # capability UI exposure active while Windows (#461) remains platform-scoped.
         self.assertIn(
             self.capability(self.base, "workspace.project.create")["exposure"]["ui"],
-            {"active", "derived", "planned"},
+            {"active", "derived"},
+            "workspace.project.create",
         )
 
         for cap_id in ["workspace.list", "workspace.projects.list"]:

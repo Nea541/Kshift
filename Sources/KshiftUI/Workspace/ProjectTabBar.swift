@@ -109,10 +109,18 @@ private struct ProjectTabChip: View {
                 HStack(spacing: 7) {
                     statusIndicator
                     if presentation == .windowTitle {
-                        Text(tab.projectName)
-                            .lineLimit(1)
-                            .font(.callout.weight(isActive ? .semibold : .regular))
-                            .foregroundStyle(isActive ? Color.primary : Color.secondary)
+                        HStack(spacing: 4) {
+                            Text(tab.projectName)
+                                .lineLimit(1)
+                                .font(.callout.weight(isActive ? .semibold : .regular))
+                                .foregroundStyle(isActive ? Color.primary : Color.secondary)
+                            if case .restricted = tab.state {
+                                Text("未加入")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
                     } else {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(tab.projectName)
@@ -202,6 +210,10 @@ private struct ProjectTabChip: View {
                 ProgressView().controlSize(.mini)
             case .ready:
                 Circle().fill(.green).frame(width: 7, height: 7)
+            case .restricted:
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(.secondary)
             case .failed, .unavailable:
                 Circle().fill(.orange).frame(width: 7, height: 7)
             case .launcher, .idle:

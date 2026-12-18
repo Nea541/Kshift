@@ -13,6 +13,7 @@ public enum KshiftFFIStatus {
     public static let resourceExhausted = KSHIFT_STATUS_RESOURCE_EXHAUSTED.rawValue
     public static let unavailable = KSHIFT_STATUS_UNAVAILABLE.rawValue
     public static let protocolError = KSHIFT_STATUS_PROTOCOL_ERROR.rawValue
+    public static let internalError = KSHIFT_STATUS_INTERNAL.rawValue
 }
 
 public struct KshiftCFFIError: Error, LocalizedError, Sendable {
@@ -23,6 +24,8 @@ public struct KshiftCFFIError: Error, LocalizedError, Sendable {
     public let currentRevision: UInt64?
     public let entityID: String?
     public let entityVersion: UInt64?
+    public let workspaceID: String?
+    public let currentWorkspaceVersion: UInt64?
 
     public var errorDescription: String? { message }
 }
@@ -34,16 +37,12 @@ private struct ErrorEnvelope: Decodable {
     let current_revision: UInt64?
     let entity_id: String?
     let entity_version: UInt64?
+    let workspace_id: String?
+    let current_workspace_version: UInt64?
 }
 
-private func lastError(status: KshiftStatus) -> KshiftCFFIError {
-    var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
-    var envelope: ErrorEnvelope?
-    if kshift_last_error_json(&buffer) == KSHIFT_STATUS_OK {
-        if let data = copyBuffer(&buffer) {
-            envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: data)
-        }
-    }
+func decodeCFFIError(_ data: Data, status: KshiftStatus) -> KshiftCFFIError {
+    let envelope = try? JSONDecoder().decode(ErrorEnvelope.self, from: data)
     return KshiftCFFIError(
         status: status.rawValue,
         code: envelope?.code ?? "unknown",
@@ -51,8 +50,19 @@ private func lastError(status: KshiftStatus) -> KshiftCFFIError {
         retryable: envelope?.retryable ?? false,
         currentRevision: envelope?.current_revision,
         entityID: envelope?.entity_id,
-        entityVersion: envelope?.entity_version
+        entityVersion: envelope?.entity_version,
+        workspaceID: envelope?.workspace_id,
+        currentWorkspaceVersion: envelope?.current_workspace_version
     )
+}
+
+private func lastError(status: KshiftStatus) -> KshiftCFFIError {
+    var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+    var data: Data?
+    if kshift_last_error_json(&buffer) == KSHIFT_STATUS_OK {
+        data = copyBuffer(&buffer)
+    }
+    return decodeCFFIError(data ?? Data(), status: status)
 }
 
 func copyBuffer(_ buffer: inout KshiftBuffer) -> Data? {
@@ -222,6 +232,97 @@ public final class KshiftClient: @unchecked Sendable {
         guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
         var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
         let status = kshift_client_list_projects(handle, deadlineMilliseconds, cancel?.rawHandle, &buffer)
+        return try readBuffer(status, &buffer)
+    }
+
+    public func listWorkspaces(
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = kshift_client_list_workspaces(
+            handle,
+            deadlineMilliseconds,
+            cancel?.rawHandle,
+            &buffer
+        )
+        return try readBuffer(status, &buffer)
+    }
+
+    public func listWorkspaceProjects(
+        workspaceID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(workspaceID.utf8)) { slice in
+            kshift_client_list_workspace_projects(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func getWorkspaceSnapshot(
+        workspaceID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(workspaceID.utf8)) { slice in
+            kshift_client_get_workspace_snapshot(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func searchWorkspaceMemberCandidates(
+        _ inputJSON: Data,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(inputJSON) { slice in
+            kshift_client_search_workspace_member_candidates(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func executeWorkspaceCommand(
+        _ commandJSON: Data,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(commandJSON) { slice in
+            kshift_client_execute_workspace_command(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
         return try readBuffer(status, &buffer)
     }
 

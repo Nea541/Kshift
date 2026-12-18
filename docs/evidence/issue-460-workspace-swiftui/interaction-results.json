@@ -1,0 +1,72 @@
+{
+  "issue": 460,
+  "data_source": "DemoKshiftClient",
+  "environment": {
+    "macOS": "27.0.1 (26A434), Apple M1 Max, arm64",
+    "xcode": "27.3 (27C47)",
+    "ios_simulator": "iPhone 18 Pro, iOS 27.0 simulator",
+    "ipados_simulator": "iPad Pro 11-inch (M5), iPadOS 27.0 simulator",
+    "launch_flags": [
+      "KSHIFT_DEMO_MODE=1",
+      "KSHIFT_RESET_PLANNER_VIEW_STATE=1"
+    ]
+  },
+  "checks": [
+    {
+      "id": "macos-default-personal-workspace",
+      "result": "PASS",
+      "observed": "First launch selected 个人空间 (personal · owner), listed only its two projects, and opened Launch Room."
+    },
+    {
+      "id": "macos-workspace-switcher-menu",
+      "result": "PASS",
+      "observed": "The 210x44 workspace-switcher opened workspace-switcher-menu. 个人空间 was pinned first with checkmark and AX value 已激活; Client Review (团队 · 成员) and Launch Team (团队 · 所有者) followed; 新建工作区… and 管理工作区… entries were present. External AX audit: 0 issues, 0 duplicate identifiers."
+    },
+    {
+      "id": "macos-switch-team-workspace",
+      "result": "PASS",
+      "observed": "Selecting Launch Team replaced the visible project context with Roadmap, Website Refresh and Archive (restricted); the active Roadmap tab showed only the team project's two tasks. No personal-workspace tasks remained visible. External AX audit: 0 issues."
+    },
+    {
+      "id": "macos-team-management",
+      "result": "PASS",
+      "observed": "Team management used native grouped Form sections: General, Members and Permissions. Member role buttons and removal controls were 32pt-high/highlight targets; candidate Lin Zhou, add-role control and add button were present. External AX audit: 0 issues, 0 duplicate identifiers."
+    },
+    {
+      "id": "macos-create-team-workspace",
+      "result": "PASS",
+      "observed": "The compact sheet accepted Release Ops with color #5E5CE6 and submitted through the typed command path. On the authoritative success response the new workspace became current (团队 · 所有者), its project launcher was empty, and workspace-switcher remained reachable in the macOS fallback shell. External AX audit: 0 issues."
+    },
+    {
+      "id": "macos-readonly-member-management",
+      "result": "PASS",
+      "observed": "Client Review opened with actor role 成员. Management showed workspace-readonly-banner, read-only General values, '仅所有者/管理员可查看成员', and a read-only Permissions matrix with no member-management controls. External AX audit: 0 issues."
+    },
+    {
+      "id": "ios-switcher-light-dark-accessibility3",
+      "result": "PASS",
+      "observed": "iPhone 18 Pro simulator Light, Dark and Accessibility 3 screenshots show the current Workspace above the project title with color dot, name, 个人 · 所有者 semantics and chevron; no Workspace Switcher clipping was observed."
+    },
+    {
+      "id": "ipados-regular-project-entry",
+      "result": "PASS",
+      "observed": "iPad Pro 11-inch (M5) regular layout shows Workspace Switcher above ProjectSwitcher in the Sidebar project entry."
+    },
+    {
+      "id": "ios-project-tabs-ui-regression",
+      "result": "PASS",
+      "command": "xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/DerivedData test -only-testing:Kshift-iOS-PlannerUITests/KshiftProjectTabsUITests",
+      "observed": "5 tests passed, 0 failures, including launcher, custom project creation, GitHub import backfill, reauthorization and stale recovery."
+    }
+  ],
+  "not_run": [
+    {
+      "check": "macOS confirmation dialog click-through for member removal/role change",
+      "reason": "External AXPress against the NSAlert confirmation buttons returned kAXErrorCannotComplete in the evidence harness. The confirmation copy and gating exist in WorkspaceManagementView; last-owner, active-task and version-conflict server rejections are covered by WorkspaceDemoClientTests and WorkspaceIsolationTests."
+    },
+    {
+      "check": "Real device VoiceOver and physical iOS device",
+      "reason": "Only the iOS Simulator 27.0 runtime is available in this environment."
+    }
+  ]
+}

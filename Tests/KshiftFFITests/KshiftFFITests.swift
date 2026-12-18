@@ -46,4 +46,50 @@ final class KshiftFFITests: XCTestCase {
         XCTAssertEqual(errorBuffer.len, 0)
         XCTAssertEqual(errorBuffer.capacity, 0)
     }
+    func testWorkspaceErrorEnvelopeDecodesConflictVersion() {
+        let data = Data(
+            """
+            {
+              "code": "conflict",
+              "message": "workspace version is stale",
+              "retryable": false,
+              "workspace_id": "11111111-1111-4111-8111-111111111111",
+              "current_workspace_version": 7
+            }
+            """.utf8
+        )
+        let error = decodeCFFIError(data, status: KSHIFT_STATUS_CONFLICT)
+        XCTAssertEqual(error.code, "conflict")
+        XCTAssertEqual(error.workspaceID, "11111111-1111-4111-8111-111111111111")
+        XCTAssertEqual(error.currentWorkspaceVersion, 7)
+    }
+
+    func testWorkspaceWrappersRejectInvalidInputsThroughCABI() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let ca = try Data(contentsOf: root.appendingPathComponent("fixtures/tls/ca.pem"))
+        let client = try KshiftClient(
+            endpoint: "https://127.0.0.1:65535",
+            caPEM: ca,
+            tlsDomain: "localhost",
+            defaultDeadlineMilliseconds: 100
+        )
+
+        XCTAssertThrowsError(try client.listWorkspaceProjects(workspaceID: "not-a-uuid")) { error in
+            XCTAssertEqual((error as? KshiftCFFIError)?.code, "invalid_argument")
+        }
+        XCTAssertThrowsError(try client.getWorkspaceSnapshot(workspaceID: "not-a-uuid")) { error in
+            XCTAssertEqual((error as? KshiftCFFIError)?.code, "invalid_argument")
+        }
+        XCTAssertThrowsError(try client.searchWorkspaceMemberCandidates(Data("{}".utf8))) { error in
+            XCTAssertEqual((error as? KshiftCFFIError)?.code, "invalid_argument")
+        }
+        XCTAssertThrowsError(try client.executeWorkspaceCommand(Data("{not-json}".utf8))) { error in
+            XCTAssertEqual((error as? KshiftCFFIError)?.code, "invalid_argument")
+        }
+        XCTAssertThrowsError(try client.listWorkspaces(deadlineMilliseconds: 50))
+    }
+
 }

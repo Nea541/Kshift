@@ -56,23 +56,56 @@ struct ProjectLauncherView: View {
         }
     }
 
+    private var availableSections: [LauncherSection] {
+        var sections: [LauncherSection] = [.existing]
+        if workspace.canCreateProject {
+            sections.append(.create)
+        }
+        let canImportIntoExisting = workspace.projects.contains(where: { $0.role == .admin })
+        if workspace.canCreateProject || canImportIntoExisting {
+            sections.append(.github)
+        }
+        return sections
+    }
+
+    private var workspaceContextText: String {
+        guard let current = workspace.currentWorkspace else { return "未选择工作区" }
+        let role = current.isLegacyCompatibility
+            ? "兼容模式"
+            : (current.role?.title ?? "角色未知")
+        return "\(current.name) · \(current.kind.title) · \(role)"
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                if workspace.platform.platform == .iOS {
+                    WorkspaceSwitcherButton(workspace: workspace, style: .compact)
+                }
+
                 VStack(alignment: .leading, spacing: 5) {
                     Text(context == .tab ? "打开项目" : "切换当前 Tab 的项目")
                         .font(.title2.weight(.bold))
-                    Text("每个 Tab 固定追踪一个项目。已有项目、创建项目和 GitHub 导入使用同一入口。")
+                    Label("当前工作区：\(workspaceContextText)", systemImage: "square.stack.3d.up")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("project-launcher-workspace-context")
+                    Text("每个 Tab 固定追踪一个项目。已有项目、创建项目和 GitHub 导入仅作用于当前工作区。")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
 
                 Picker("项目入口", selection: $section) {
-                    ForEach(LauncherSection.allCases) { section in
+                    ForEach(availableSections) { section in
                         Text(section.title).tag(section)
                     }
                 }
                 .pickerStyle(.segmented)
+                .onChange(of: availableSections) { _, sections in
+                    if !sections.contains(section), let first = sections.first {
+                        section = first
+                    }
+                }
 
                 switch section {
                 case .existing:
@@ -113,10 +146,12 @@ struct ProjectLauncherView: View {
     }
 
     private func projectRow(_ project: ProjectSummary) -> some View {
-        HStack(spacing: 12) {
-            Circle()
-                .fill(Color(hex: project.colorHex))
-                .frame(width: 12, height: 12)
+        let restricted = workspace.isProjectRestricted(project)
+        return HStack(spacing: 12) {
+            Image(systemName: restricted ? "lock.fill" : "circle.fill")
+                .font(.system(size: restricted ? 12 : 10, weight: .semibold))
+                .foregroundStyle(restricted ? Color.secondary : Color(hex: project.colorHex))
+                .frame(width: 20, height: 20)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -135,7 +170,7 @@ struct ProjectLauncherView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Button("打开") {
+            Button(restricted ? "查看访问" : "打开") {
                 open(project, behavior: .currentTab)
             }
             .buttonStyle(.borderedProminent)
@@ -151,7 +186,6 @@ struct ProjectLauncherView: View {
             }
         }
         .padding(12)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("launcher-project-\(project.id)")
     }
@@ -209,6 +243,9 @@ struct ProjectLauncherView: View {
     }
 
     private func projectSubtitle(_ project: ProjectSummary) -> String {
+        if workspace.isProjectRestricted(project) {
+            return "未加入项目 · 仅可查看元数据"
+        }
         if let binding = project.githubBinding {
             let repository = binding.repository?.fullName ?? "GitHub Repository"
             let health = binding.permissionAllowed

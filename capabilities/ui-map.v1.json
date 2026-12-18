@@ -542,7 +542,7 @@
       "surface": "Workspace project launcher custom project creation",
       "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
       "markers": [
-        "client.createProject(name: trimmedName"
+        "client.createProject("
       ],
       "adapter_evidence": [
         {
@@ -1560,6 +1560,275 @@
         {
           "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
           "marker": "build_workspace_command_json"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.list",
+      "platform": "shared-swiftui",
+      "capability": "workspace.list",
+      "surface": "Workspace Switcher and startup/reconnect Workspace list",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
+      "markers": [
+        "client.listWorkspaces()",
+        "private func loadWorkspaceList()"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func listWorkspaces()"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_list_workspaces"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "pub extern \"C\" fn kshift_client_list_workspaces"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.projects.list",
+      "platform": "shared-swiftui",
+      "capability": "workspace.projects.list",
+      "surface": "Workspace-scoped ProjectSwitcher, Project Launcher and per-Workspace project cache",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
+      "markers": [
+        "client.listWorkspaceProjects(workspaceID: workspace.id)",
+        "private func loadProjects(for workspace: Workspace)"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func listWorkspaceProjects(workspaceID: String)"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_list_workspace_projects"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "pub extern \"C\" fn kshift_client_list_workspace_projects"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.snapshot",
+      "platform": "shared-swiftui",
+      "capability": "workspace.snapshot",
+      "surface": "Workspace Management General, Members and Permissions snapshot",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
+      "markers": [
+        "workspace.loadWorkspaceSnapshot(workspaceID: workspaceID)",
+        "workspace-permissions-matrix"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func getWorkspaceSnapshot(workspaceID: String)"
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_get_workspace_snapshot"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "pub extern \"C\" fn kshift_client_get_workspace_snapshot"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.member_candidates.search",
+      "platform": "shared-swiftui",
+      "capability": "workspace.member_candidates.search",
+      "surface": "Workspace Management existing app_user member search",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
+      "markers": [
+        "workspace.searchWorkspaceMemberCandidates(",
+        "workspace-member-search"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func searchWorkspaceMemberCandidates("
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_search_workspace_member_candidates"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "pub extern \"C\" fn kshift_client_search_workspace_member_candidates"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.create",
+      "platform": "shared-swiftui",
+      "capability": "workspace.create",
+      "surface": "New team Workspace compact sheet from the Workspace Switcher",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceSwitcherView.swift",
+      "markers": [
+        "workspace.createTeamWorkspace(",
+        "workspace-create-name",
+        "workspace-create-color"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func executeWorkspaceCommand("
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_execute_workspace_command"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "contract::parse_workspace_command_json(bytes)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "pub extern \"C\" fn kshift_client_execute_workspace_command"
+        },
+        {
+          "source": "crates/kshift-contract/src/command_json.rs",
+          "marker": "pub fn parse_workspace_command_json"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.update",
+      "platform": "shared-swiftui",
+      "capability": "workspace.update",
+      "surface": "Workspace Management General name and #RRGGBB color editing",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
+      "markers": [
+        "workspace.updateWorkspace(",
+        "workspace-name-field",
+        "workspace-color-picker"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func executeWorkspaceCommand("
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_execute_workspace_command"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "contract::parse_workspace_command_json(bytes)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "pub extern \"C\" fn kshift_client_execute_workspace_command"
+        },
+        {
+          "source": "crates/kshift-contract/src/command_json.rs",
+          "marker": "pub fn parse_workspace_command_json"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.member.upsert",
+      "platform": "shared-swiftui",
+      "capability": "workspace.member.upsert",
+      "surface": "Workspace Management add member and change role with confirmation",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
+      "markers": [
+        "workspace.upsertWorkspaceMember(",
+        "workspace-member-add",
+        "workspace-member-role-"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func executeWorkspaceCommand("
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_execute_workspace_command"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "contract::parse_workspace_command_json(bytes)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "pub extern \"C\" fn kshift_client_execute_workspace_command"
+        },
+        {
+          "source": "crates/kshift-contract/src/command_json.rs",
+          "marker": "pub fn parse_workspace_command_json"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.member.remove",
+      "platform": "shared-swiftui",
+      "capability": "workspace.member.remove",
+      "surface": "Workspace Management member removal with confirmation and server error recovery",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
+      "markers": [
+        "workspace.removeWorkspaceMember(",
+        "workspace-member-remove-",
+        "移除成员？"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func executeWorkspaceCommand("
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_execute_workspace_command"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "contract::parse_workspace_command_json(bytes)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "pub extern \"C\" fn kshift_client_execute_workspace_command"
+        },
+        {
+          "source": "crates/kshift-contract/src/command_json.rs",
+          "marker": "pub fn parse_workspace_command_json"
+        }
+      ]
+    },
+    {
+      "id": "swiftui.workspace.project.create",
+      "platform": "shared-swiftui",
+      "capability": "workspace.project.create",
+      "surface": "Workspace-scoped project creation from the Project Launcher",
+      "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
+      "markers": [
+        "client.createProject(",
+        "workspaceID: workspace.id"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public func createProject("
+        },
+        {
+          "source": "Sources/KshiftFFI/KshiftRustClient.swift",
+          "marker": "kshift_client_execute_command"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "contract::parse_command_json(bytes)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/lib.rs",
+          "marker": "fn kshift_client_execute_command"
+        },
+        {
+          "source": "crates/kshift-contract/src/command_json.rs",
+          "marker": "CommandDto::CreateProject(value)"
         }
       ]
     }

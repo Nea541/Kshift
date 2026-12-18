@@ -41,6 +41,8 @@ public final class GitHubImportFlowModel: ObservableObject {
 
     public let boundary: any GitHubImportBoundary
     public private(set) var availableProjects: [ProjectSummary] = []
+    public private(set) var workspaceID: String?
+    public var provisionProject: (@MainActor (String, String, String) async throws -> ProjectSummary)?
     var onImported: (@MainActor (GitHubRepositoryImportOutcome) async -> Void)?
 
     public init(boundary: any GitHubImportBoundary) {
@@ -57,6 +59,34 @@ public final class GitHubImportFlowModel: ObservableObject {
         return repositories.filter {
             $0.fullName.localizedStandardContains(query)
                 || "\($0.repositoryID)".contains(query)
+        }
+    }
+
+    public func configure(
+        workspaceID: String?,
+        projects: [ProjectSummary],
+        provisionProject: (@MainActor (String, String, String) async throws -> ProjectSummary)? = nil
+    ) {
+        let workspaceChanged = self.workspaceID != workspaceID
+        self.workspaceID = workspaceID
+        self.availableProjects = projects
+        self.provisionProject = provisionProject
+        if workspaceChanged {
+            phase = .loading
+            connections = []
+            authorization = nil
+            repositories = []
+            selectedRepository = nil
+            errorMessage = nil
+            importedProjectID = nil
+            reusedExisting = false
+            importCompleted = false
+            searchText = ""
+        }
+        if let targetProjectID, !projects.contains(where: { $0.id == targetProjectID }) {
+            self.targetProjectID = projects.first?.id
+        } else if targetProjectID == nil {
+            targetProjectID = projects.first?.id
         }
     }
 
@@ -154,19 +184,40 @@ public final class GitHubImportFlowModel: ObservableObject {
               let repository = selectedRepository,
               canImport
         else { return }
-        let projectID = target == .existingProject
-            ? targetProjectID
-            : UUID().uuidString.lowercased()
-        guard let projectID else { return }
         let resolvedName: String
         if target == .existingProject,
-           let existing = availableProjects.first(where: { $0.id == projectID }) {
+           let targetProjectID,
+           let existing = availableProjects.first(where: { $0.id == targetProjectID }) {
             resolvedName = existing.name
         } else {
             resolvedName = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
         }
+
         phase = .importing
         errorMessage = nil
+        let projectID: String
+        do {
+            if target == .existingProject {
+                guard let targetProjectID else {
+                    phase = .repositorySelection
+                    errorMessage = "请选择当前工作区中的已有项目。"
+                    return
+                }
+                projectID = targetProjectID
+            } else if let provisionProject, let workspaceID {
+                let provisioned = try await provisionProject(resolvedName, timeZone, workspaceID)
+                projectID = provisioned.id
+                if !availableProjects.contains(where: { $0.id == provisioned.id }) {
+                    availableProjects.append(provisioned)
+                }
+            } else {
+                projectID = UUID().uuidString.lowercased()
+            }
+        } catch {
+            fail(error)
+            return
+        }
+
         do {
             let outcome = try await boundary.importRepository(
                 GitHubRepositoryImportRequest(
@@ -174,7 +225,8 @@ public final class GitHubImportFlowModel: ObservableObject {
                     repository: repository,
                     projectID: projectID,
                     projectName: resolvedName,
-                    timeZone: timeZone
+                    timeZone: timeZone,
+                    workspaceID: workspaceID
                 )
             )
             importedProjectID = outcome.project.id
