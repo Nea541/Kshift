@@ -92,7 +92,10 @@ async fn core_api_and_grpc_share_revision_and_idempotency() {
         .expect("core project list should succeed");
     let grpc_projects = KshiftService::list_projects(
         &api.api,
-        request(v1::ListProjectsRequest {}, api.token(admin_id)),
+        request(
+            v1::ListProjectsRequest { workspace_id: None },
+            api.token(admin_id),
+        ),
     )
     .await
     .expect("gRPC project list should succeed")

@@ -54,8 +54,22 @@ impl KshiftApi {
         event: &ChangeEvent,
         name: &str,
     ) -> Result<(), ApiError> {
-        let access = load_authorized_project(tx, actor, event.project_id, false).await?;
-        let (snapshot, tasks) = load_plan(tx, access.project).await?;
+        // The caller already authorized this command in the same transaction.
+        // Re-running ProjectMember authorization here would incorrectly reject
+        // Workspace Owner/Admin project-member configuration commands.
+        let project = sqlx::query_as::<_, ProjectRow>(
+            r#"
+            SELECT id, workspace_id, name, time_zone, current_revision,
+                   created_at, updated_at
+            FROM kshift.project
+            WHERE id = $1
+            "#,
+        )
+        .bind(event.project_id)
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(|error| database_error(error, "load project for plan retention"))?;
+        let (snapshot, tasks) = load_plan(tx, project).await?;
         retain(tx, &snapshot, &tasks, actor, name, name, None).await
     }
 

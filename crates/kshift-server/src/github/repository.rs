@@ -500,33 +500,9 @@ pub async fn update_user_token_metadata(
 pub async fn project_role(
     pool: &PgPool,
     user_id: Uuid,
-    is_admin: bool,
     project_id: Uuid,
 ) -> Result<ProjectRole, ApiError> {
-    if is_admin {
-        let exists = sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT 1 FROM kshift.project WHERE id = $1)",
-        )
-        .bind(project_id)
-        .fetch_one(pool)
-        .await
-        .map_err(|error| database_error(error, "check project existence"))?;
-        return if exists {
-            Ok(ProjectRole::Admin)
-        } else {
-            Err(ApiError::NotFound("project not found".to_owned()))
-        };
-    }
-    let role = sqlx::query_scalar::<_, String>(
-        "SELECT role FROM kshift.project_member WHERE project_id = $1 AND user_id = $2",
-    )
-    .bind(project_id)
-    .bind(user_id)
-    .fetch_optional(pool)
-    .await
-    .map_err(|error| database_error(error, "authorize project"))?
-    .ok_or(ApiError::PermissionDenied)?;
-    parse_project_role(&role)
+    crate::access::project_role_for_active_user(pool, user_id, project_id).await
 }
 
 /// List repositories already known to a connection.
@@ -587,9 +563,6 @@ pub async fn import_repository(
     command_id: Uuid,
     retention_days: i32,
 ) -> Result<ImportRepositoryResult, ApiError> {
-    if !actor.is_admin {
-        return Err(ApiError::PermissionDenied);
-    }
     let mut tx = pool
         .begin()
         .await
@@ -636,6 +609,14 @@ pub async fn import_repository(
     .await
     .map_err(|error| database_error(error, "load imported GitHub binding"))?;
     if let Some(binding) = existing_binding {
+        let access =
+            crate::access::project_access(&mut *tx, actor.id, binding.project_id, false).await?;
+        if !access
+            .and_then(|access| access.project_role)
+            .is_some_and(ProjectRole::can_write)
+        {
+            return Err(ApiError::PermissionDenied);
+        }
         if binding.project_id == project_id
             && !is_imported_binding(&mut tx, binding.project_id, binding.id).await?
         {
@@ -685,10 +666,18 @@ pub async fn import_repository(
             command_id,
             name,
             time_zone,
+            None,
             retention_days,
         )
         .await?;
     } else {
+        let access = crate::access::project_access(&mut *tx, actor.id, project_id, true).await?;
+        if !access
+            .and_then(|access| access.project_role)
+            .is_some_and(ProjectRole::can_write)
+        {
+            return Err(ApiError::PermissionDenied);
+        }
         let occupied = sqlx::query_scalar::<_, bool>(
             "SELECT EXISTS(SELECT 1 FROM kshift.github_project_binding WHERE project_id = $1 AND state <> 'disabled')",
         )
@@ -3640,8 +3629,8 @@ async fn load_project_tx(
     tx: &mut Transaction<'_, Postgres>,
     project_id: Uuid,
 ) -> Result<domain::Project, ApiError> {
-    let row = sqlx::query_as::<_, (Uuid, String, String, i64, DateTime<Utc>, DateTime<Utc>)>(
-        "SELECT id, name, time_zone, current_revision, created_at, updated_at FROM kshift.project WHERE id = $1",
+    let row = sqlx::query_as::<_, (Uuid, String, String, i64, DateTime<Utc>, DateTime<Utc>, Uuid)>(
+        "SELECT id, name, time_zone, current_revision, created_at, updated_at, workspace_id FROM kshift.project WHERE id = $1",
     )
     .bind(project_id)
     .fetch_optional(&mut **tx)
@@ -3655,6 +3644,7 @@ async fn load_project_tx(
         current_revision: to_u64(row.3)?,
         created_at: row.4,
         updated_at: row.5,
+        workspace_id: Some(row.6),
     })
 }
 
@@ -3773,15 +3763,6 @@ async fn insert_audit_tx(
 
 fn object_id_string(value: Uuid) -> String {
     value.to_string()
-}
-
-fn parse_project_role(value: &str) -> Result<ProjectRole, ApiError> {
-    match value {
-        "viewer" => Ok(ProjectRole::Viewer),
-        "editor" => Ok(ProjectRole::Editor),
-        "admin" => Ok(ProjectRole::Admin),
-        _ => Err(ApiError::Internal),
-    }
 }
 
 fn parse_effective_access(value: &str) -> GitHubEffectiveAccess {

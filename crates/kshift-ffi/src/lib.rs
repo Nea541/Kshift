@@ -222,6 +222,120 @@ pub extern "C" fn kshift_client_list_projects(
     })
 }
 
+/// List every Workspace visible to the current identity as JSON.
+#[no_mangle]
+pub extern "C" fn kshift_client_list_workspaces(
+    client: *mut c_void,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let cancel = resolve_cancel(cancel)?;
+        let workspaces = slot.runtime.block_on(
+            slot.core
+                .list_workspaces(Some(deadline(deadline_ms)), &cancel),
+        )?;
+        write_bounded_json(&workspaces, out_json, MAX_LIST_BYTES)
+    })
+}
+
+/// List projects strictly inside one explicit Workspace as JSON.
+#[no_mangle]
+pub extern "C" fn kshift_client_list_workspace_projects(
+    client: *mut c_void,
+    workspace_id_utf8: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let workspace_id = read_workspace_id(workspace_id_utf8)?;
+        let cancel = resolve_cancel(cancel)?;
+        let projects = slot.runtime.block_on(slot.core.list_workspace_projects(
+            workspace_id,
+            Some(deadline(deadline_ms)),
+            &cancel,
+        ))?;
+        write_bounded_json(&projects, out_json, MAX_LIST_BYTES)
+    })
+}
+
+/// Fetch one Workspace snapshot as JSON.
+#[no_mangle]
+pub extern "C" fn kshift_client_get_workspace_snapshot(
+    client: *mut c_void,
+    workspace_id_utf8: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let workspace_id = read_workspace_id(workspace_id_utf8)?;
+        let cancel = resolve_cancel(cancel)?;
+        let snapshot = slot.runtime.block_on(slot.core.get_workspace_snapshot(
+            workspace_id,
+            Some(deadline(deadline_ms)),
+            &cancel,
+        ))?;
+        write_bounded_json(&snapshot, out_json, MAX_SNAPSHOT_BYTES)
+    })
+}
+
+/// Search candidate Workspace members using strict snake_case JSON input.
+#[no_mangle]
+pub extern "C" fn kshift_client_search_workspace_member_candidates(
+    client: *mut c_void,
+    input_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes = unsafe { copy_slice(input_json, "input_json", MAX_COMMAND_BYTES)? };
+        let input = command::workspace_member_search_from_json(&bytes)?;
+        let cancel = resolve_cancel(cancel)?;
+        let candidates = slot
+            .runtime
+            .block_on(slot.core.search_workspace_member_candidates(
+                input.workspace_id,
+                &input.query,
+                input.limit,
+                Some(deadline(deadline_ms)),
+                &cancel,
+            ))?;
+        write_bounded_json(&candidates, out_json, MAX_LIST_BYTES)
+    })
+}
+
+/// Execute one typed, idempotent Workspace command.
+#[no_mangle]
+pub extern "C" fn kshift_client_execute_workspace_command(
+    client: *mut c_void,
+    command_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes = unsafe { copy_slice(command_json, "command_json", MAX_COMMAND_BYTES)? };
+        let command = command::workspace_command_from_json(&bytes)?;
+        let cancel = resolve_cancel(cancel)?;
+        let result = slot.runtime.block_on(slot.core.execute_workspace_command(
+            &command,
+            Some(deadline(deadline_ms)),
+            &cancel,
+        ))?;
+        let bytes = serde_json::to_vec(&result).map_err(|_| FfiError::Internal)?;
+        write_bounded_owned_bytes(bytes, out_json, MAX_EXECUTE_BYTES)
+    })
+}
+
 /// Fetch a fresh project snapshot and update the memory cache.
 #[no_mangle]
 pub extern "C" fn kshift_client_get_snapshot(
@@ -786,6 +900,12 @@ fn read_project_id(slice: KshiftSlice) -> Result<Uuid, FfiError> {
         .map_err(|_| FfiError::InvalidArgument("project_id must be a UUID".to_owned()))
 }
 
+fn read_workspace_id(slice: KshiftSlice) -> Result<Uuid, FfiError> {
+    let value = read_utf8(slice, "workspace_id", 128, false)?;
+    Uuid::parse_str(&value)
+        .map_err(|_| FfiError::InvalidArgument("workspace_id must be a UUID".to_owned()))
+}
+
 fn read_date(field: &'static str, slice: KshiftSlice) -> Result<chrono::NaiveDate, FfiError> {
     let value = read_utf8(slice, field, 10, false)?;
     chrono::NaiveDate::parse_from_str(&value, "%Y-%m-%d")
@@ -1210,6 +1330,54 @@ mod tests {
                 &mut output,
             )
         };
+        assert_eq!(status, KshiftStatus::InvalidArgument);
+
+        let status = kshift_client_execute_workspace_command(
+            client,
+            KshiftSlice {
+                data: valid_utf8.as_ptr(),
+                len: valid_utf8.len(),
+            },
+            1000,
+            std::ptr::null_mut(),
+            &mut output,
+        );
+        assert_eq!(status, KshiftStatus::InvalidArgument);
+
+        let status = kshift_client_search_workspace_member_candidates(
+            client,
+            KshiftSlice {
+                data: valid_utf8.as_ptr(),
+                len: valid_utf8.len(),
+            },
+            1000,
+            std::ptr::null_mut(),
+            &mut output,
+        );
+        assert_eq!(status, KshiftStatus::InvalidArgument);
+
+        let invalid_workspace = b"not-a-uuid";
+        let status = kshift_client_list_workspace_projects(
+            client,
+            KshiftSlice {
+                data: invalid_workspace.as_ptr(),
+                len: invalid_workspace.len(),
+            },
+            1000,
+            std::ptr::null_mut(),
+            &mut output,
+        );
+        assert_eq!(status, KshiftStatus::InvalidArgument);
+        let status = kshift_client_get_workspace_snapshot(
+            client,
+            KshiftSlice {
+                data: invalid_workspace.as_ptr(),
+                len: invalid_workspace.len(),
+            },
+            1000,
+            std::ptr::null_mut(),
+            &mut output,
+        );
         assert_eq!(status, KshiftStatus::InvalidArgument);
 
         assert_eq!(kshift_client_destroy(client), KshiftStatus::Ok);

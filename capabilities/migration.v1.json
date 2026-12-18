@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07",
+  "updated": "2026-12-18",
   "owner": "@wyz541",
   "items": [
     {
@@ -971,6 +971,132 @@
         "core:s3_preview",
         "ffi:kshift_client_preview_s3_workflow_transition",
         "grpc:PreviewS3WorkflowTransition"
+      ]
+    },
+    {
+      "capability": "workspace.create",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_workspace_command",
+        "command:create_workspace",
+        "core:execute_workspace_command",
+        "ffi:kshift_client_execute_workspace_command",
+        "grpc:ExecuteWorkspaceCommand"
+      ]
+    },
+    {
+      "capability": "workspace.list",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:workspace.list",
+        "client:list_workspaces",
+        "core:list_workspaces",
+        "ffi:kshift_client_list_workspaces",
+        "grpc:ListWorkspaces",
+        "mcp:list_workspaces"
+      ]
+    },
+    {
+      "capability": "workspace.member.remove",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_workspace_command",
+        "command:remove_workspace_member",
+        "core:execute_workspace_command",
+        "ffi:kshift_client_execute_workspace_command",
+        "grpc:ExecuteWorkspaceCommand"
+      ]
+    },
+    {
+      "capability": "workspace.member.upsert",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_workspace_command",
+        "command:upsert_workspace_member",
+        "core:execute_workspace_command",
+        "ffi:kshift_client_execute_workspace_command",
+        "grpc:ExecuteWorkspaceCommand"
+      ]
+    },
+    {
+      "capability": "workspace.member_candidates.search",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:search_workspace_member_candidates",
+        "core:search_workspace_member_candidates",
+        "ffi:kshift_client_search_workspace_member_candidates",
+        "grpc:SearchWorkspaceMemberCandidates"
+      ]
+    },
+    {
+      "capability": "workspace.project.create",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_command",
+        "command:create_project",
+        "core:execute_command",
+        "ffi:kshift_client_execute_command",
+        "grpc:ExecuteCommand"
+      ]
+    },
+    {
+      "capability": "workspace.projects.list",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "cli:workspace.projects.list",
+        "client:list_workspace_projects",
+        "core:list_workspace_projects",
+        "ffi:kshift_client_list_workspace_projects",
+        "grpc:ListProjects",
+        "mcp:list_workspace_projects"
+      ]
+    },
+    {
+      "capability": "workspace.snapshot",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:get_workspace_snapshot",
+        "core:workspace_snapshot",
+        "ffi:kshift_client_get_workspace_snapshot",
+        "grpc:GetWorkspaceSnapshot"
+      ]
+    },
+    {
+      "capability": "workspace.update",
+      "state": "active",
+      "next_step": "Keep the binding verified by the reverse-coverage gate; UI exposure remains planned until #460/#461.",
+      "owner": "@wyz541",
+      "review_by": "2027-03-01",
+      "sources": [
+        "client:execute_workspace_command",
+        "command:update_workspace",
+        "core:execute_workspace_command",
+        "ffi:kshift_client_execute_workspace_command",
+        "grpc:ExecuteWorkspaceCommand"
       ]
     }
   ]

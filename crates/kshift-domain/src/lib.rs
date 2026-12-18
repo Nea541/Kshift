@@ -13,7 +13,12 @@ use thiserror::Error;
 use uuid::Uuid;
 
 pub const SCHEMA_VERSION: u32 = 3;
+pub const WORKSPACE_SNAPSHOT_SCHEMA_VERSION: u32 = 1;
 pub const MAX_PROJECT_NAME_CHARS: usize = 120;
+pub const MAX_WORKSPACE_NAME_CHARS: usize = 120;
+pub const DEFAULT_WORKSPACE_MEMBER_SEARCH_LIMIT: u32 = 20;
+pub const MAX_WORKSPACE_MEMBER_SEARCH_LIMIT: u32 = 50;
+pub const MAX_WORKSPACE_MEMBER_SEARCH_QUERY_CHARS: usize = 200;
 pub const MAX_TIME_ZONE_CHARS: usize = 64;
 pub const MAX_TASK_TITLE_CHARS: usize = 200;
 pub const MAX_TASK_DESCRIPTION_CHARS: usize = 20_000;
@@ -29,6 +34,36 @@ pub enum ProjectRole {
     Viewer,
     Editor,
     Admin,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceKind {
+    Personal,
+    Team,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceRole {
+    Owner,
+    Admin,
+    Member,
+    Guest,
+}
+
+impl WorkspaceRole {
+    pub fn can_manage_workspace(self) -> bool {
+        matches!(self, Self::Owner | Self::Admin)
+    }
+
+    pub fn can_manage_members(self) -> bool {
+        matches!(self, Self::Owner | Self::Admin)
+    }
+
+    pub fn can_read_all_project_metadata(self) -> bool {
+        matches!(self, Self::Owner | Self::Admin)
+    }
 }
 
 impl ProjectRole {
@@ -72,6 +107,54 @@ pub struct Project {
     pub current_revision: u64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    /// Workspace that owns this project. Absent for old servers/cached data.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workspace_id: Option<Uuid>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Workspace {
+    pub id: Uuid,
+    pub name: String,
+    pub kind: WorkspaceKind,
+    pub color_hex: String,
+    pub version: u64,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceMember {
+    pub user_id: Uuid,
+    pub role: WorkspaceRole,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceAccess {
+    pub workspace_id: Uuid,
+    pub role: WorkspaceRole,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ProjectAccess {
+    pub project_id: Uuid,
+    pub role: Option<ProjectRole>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceUser {
+    pub id: Uuid,
+    pub display_name: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceSnapshot {
+    pub schema_version: u32,
+    pub workspace: Workspace,
+    pub actor_role: WorkspaceRole,
+    pub users: Vec<WorkspaceUser>,
+    pub members: Vec<WorkspaceMember>,
+    pub generated_at: DateTime<Utc>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -167,6 +250,7 @@ pub enum Command {
     CreateProject {
         name: String,
         time_zone: String,
+        workspace_id: Option<Uuid>,
     },
     AddProjectMember {
         user_id: Uuid,
@@ -225,11 +309,18 @@ pub struct CommandEnvelope {
 impl CommandEnvelope {
     pub fn validate(&self) -> Result<(), DomainError> {
         match &self.command {
-            Command::CreateProject { name, time_zone } => {
+            Command::CreateProject {
+                name,
+                time_zone,
+                workspace_id,
+            } => {
                 if !matches!(self.expected_revision, None | Some(0)) {
                     return Err(validation(
                         "create_project expected_project_revision must be absent or 0",
                     ));
+                }
+                if workspace_id.as_ref() == Some(&Uuid::nil()) {
+                    return Err(validation("workspace_id must not be nil"));
                 }
                 validate_project_name(name)?;
                 validate_time_zone(time_zone)
@@ -305,6 +396,175 @@ impl CommandEnvelope {
         }
         Ok(())
     }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+pub enum WorkspaceCommand {
+    CreateWorkspace {
+        name: String,
+        color_hex: String,
+    },
+    UpdateWorkspace {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color_hex: Option<String>,
+    },
+    UpsertWorkspaceMember {
+        user_id: Uuid,
+        role: WorkspaceRole,
+    },
+    RemoveWorkspaceMember {
+        user_id: Uuid,
+    },
+}
+
+impl WorkspaceCommand {
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::CreateWorkspace { .. } => "create_workspace",
+            Self::UpdateWorkspace { .. } => "update_workspace",
+            Self::UpsertWorkspaceMember { .. } => "upsert_workspace_member",
+            Self::RemoveWorkspaceMember { .. } => "remove_workspace_member",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceCommandEnvelope {
+    pub client_id: Uuid,
+    pub command_id: Uuid,
+    pub workspace_id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_workspace_version: Option<u64>,
+    pub command: WorkspaceCommand,
+}
+
+impl WorkspaceCommandEnvelope {
+    pub fn normalized(&self) -> Result<Self, DomainError> {
+        if self.client_id.is_nil() {
+            return Err(validation("client_id must not be nil"));
+        }
+        if self.command_id.is_nil() {
+            return Err(validation("command_id must not be nil"));
+        }
+        if self.workspace_id.is_nil() {
+            return Err(validation("workspace_id must not be nil"));
+        }
+        let (expected_workspace_version, command) = match &self.command {
+            WorkspaceCommand::CreateWorkspace { name, color_hex } => {
+                if !matches!(self.expected_workspace_version, None | Some(0)) {
+                    return Err(validation(
+                        "create_workspace expected_workspace_version must be absent or 0",
+                    ));
+                }
+                let name = normalize_workspace_name(name)?;
+                let color_hex = normalize_workspace_color_hex(color_hex)?;
+                (None, WorkspaceCommand::CreateWorkspace { name, color_hex })
+            }
+            WorkspaceCommand::UpdateWorkspace { name, color_hex } => {
+                require_workspace_version(self.expected_workspace_version, "update_workspace")?;
+                if name.is_none() && color_hex.is_none() {
+                    return Err(validation(
+                        "update_workspace must contain at least one field",
+                    ));
+                }
+                let name = name.as_deref().map(normalize_workspace_name).transpose()?;
+                let color_hex = color_hex
+                    .as_deref()
+                    .map(normalize_workspace_color_hex)
+                    .transpose()?;
+                (
+                    self.expected_workspace_version,
+                    WorkspaceCommand::UpdateWorkspace { name, color_hex },
+                )
+            }
+            WorkspaceCommand::UpsertWorkspaceMember { user_id, role } => {
+                require_workspace_version(
+                    self.expected_workspace_version,
+                    "upsert_workspace_member",
+                )?;
+                if user_id.is_nil() {
+                    return Err(validation("user_id must not be nil"));
+                }
+                (
+                    self.expected_workspace_version,
+                    WorkspaceCommand::UpsertWorkspaceMember {
+                        user_id: *user_id,
+                        role: *role,
+                    },
+                )
+            }
+            WorkspaceCommand::RemoveWorkspaceMember { user_id } => {
+                require_workspace_version(
+                    self.expected_workspace_version,
+                    "remove_workspace_member",
+                )?;
+                if user_id.is_nil() {
+                    return Err(validation("user_id must not be nil"));
+                }
+                (
+                    self.expected_workspace_version,
+                    WorkspaceCommand::RemoveWorkspaceMember { user_id: *user_id },
+                )
+            }
+        };
+        Ok(Self {
+            client_id: self.client_id,
+            command_id: self.command_id,
+            workspace_id: self.workspace_id,
+            expected_workspace_version,
+            command,
+        })
+    }
+
+    pub fn validate(&self) -> Result<(), DomainError> {
+        self.normalized().map(|_| ())
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceCommandResult {
+    pub command_id: Uuid,
+    pub workspace_version: u64,
+    pub workspace: Workspace,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member: Option<WorkspaceMember>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removed_user_id: Option<Uuid>,
+}
+
+fn require_workspace_version(value: Option<u64>, command: &str) -> Result<(), DomainError> {
+    match value {
+        Some(version) if version >= 1 => Ok(()),
+        _ => Err(validation(format!(
+            "{command} requires a nonzero expected_workspace_version"
+        ))),
+    }
+}
+
+pub fn normalize_workspace_name(value: &str) -> Result<String, DomainError> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Err(validation("workspace name must not be empty"));
+    }
+    if trimmed.chars().count() > MAX_WORKSPACE_NAME_CHARS {
+        return Err(validation(format!(
+            "workspace name exceeds {MAX_WORKSPACE_NAME_CHARS} characters"
+        )));
+    }
+    Ok(trimmed.to_owned())
+}
+
+pub fn normalize_workspace_color_hex(value: &str) -> Result<String, DomainError> {
+    let Some(hex) = value.strip_prefix('#') else {
+        return Err(validation("color_hex must use #RRGGBB"));
+    };
+    if hex.len() != 6 || !hex.bytes().all(|value| value.is_ascii_hexdigit()) {
+        return Err(validation("color_hex must use #RRGGBB"));
+    }
+    Ok(format!("#{}", hex.to_ascii_uppercase()))
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -473,6 +733,13 @@ pub enum DomainError {
     },
     #[error("{0}")]
     AlreadyExists(String),
+    #[error("{0}")]
+    FailedPrecondition(String),
+    #[error("workspace version conflict")]
+    WorkspaceConflict {
+        workspace_id: Uuid,
+        current_workspace_version: u64,
+    },
     #[error("{0}")]
     Unsupported(String),
 }
@@ -834,6 +1101,72 @@ mod tests {
         let duplicate = assignees[0];
         assert!(validate_assignee_ids(&[duplicate, duplicate]).is_err());
         assert!(validate_assignee_ids(&[]).is_ok());
+    }
+
+    #[test]
+    fn workspace_name_and_color_are_normalized_and_bounded() {
+        assert_eq!(
+            normalize_workspace_name("  个人空间  ").unwrap(),
+            "个人空间"
+        );
+        assert!(normalize_workspace_name("   ").is_err());
+        assert!(normalize_workspace_name(&"x".repeat(MAX_WORKSPACE_NAME_CHARS + 1)).is_err());
+        assert_eq!(normalize_workspace_color_hex("#5e5ce6").unwrap(), "#5E5CE6");
+        for invalid in ["5E5CE6", "#5E5CE", "#GGGGGG", "#5E5CE60"] {
+            assert!(normalize_workspace_color_hex(invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn workspace_command_enforces_version_presence_and_canonicalizes_create() {
+        let workspace_id = Uuid::new_v4();
+        let create = WorkspaceCommandEnvelope {
+            client_id: Uuid::new_v4(),
+            command_id: Uuid::new_v4(),
+            workspace_id,
+            expected_workspace_version: Some(0),
+            command: WorkspaceCommand::CreateWorkspace {
+                name: "  Acme  ".to_owned(),
+                color_hex: "#abcdef".to_owned(),
+            },
+        }
+        .normalized()
+        .expect("create expected version zero is canonicalized");
+        assert_eq!(create.expected_workspace_version, None);
+        match create.command {
+            WorkspaceCommand::CreateWorkspace { name, color_hex } => {
+                assert_eq!(name, "Acme");
+                assert_eq!(color_hex, "#ABCDEF");
+            }
+            other => panic!("unexpected command: {other:?}"),
+        }
+
+        let update_without_version = WorkspaceCommandEnvelope {
+            client_id: Uuid::new_v4(),
+            command_id: Uuid::new_v4(),
+            workspace_id,
+            expected_workspace_version: None,
+            command: WorkspaceCommand::UpdateWorkspace {
+                name: Some("Acme".to_owned()),
+                color_hex: None,
+            },
+        };
+        assert!(matches!(
+            update_without_version.validate(),
+            Err(DomainError::Validation(_))
+        ));
+        let empty_update = WorkspaceCommandEnvelope {
+            expected_workspace_version: Some(1),
+            command: WorkspaceCommand::UpdateWorkspace {
+                name: None,
+                color_hex: None,
+            },
+            ..update_without_version
+        };
+        assert!(matches!(
+            empty_update.validate(),
+            Err(DomainError::Validation(_))
+        ));
     }
 
     #[test]

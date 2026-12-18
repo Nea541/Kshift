@@ -283,6 +283,8 @@ mod tests {
                 "get_workflow_template",
                 "draft_workflow_transition",
                 "preview_workflow_transition",
+                "list_workspaces",
+                "list_workspace_projects",
             ]
         );
         for id in [

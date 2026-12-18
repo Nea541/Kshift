@@ -212,6 +212,9 @@
             "project_viewer",
             "project_editor",
             "project_admin",
+            "workspace_member",
+            "workspace_owner_or_admin",
+            "project_member_manager",
             "automation_workload"
           ]
         },

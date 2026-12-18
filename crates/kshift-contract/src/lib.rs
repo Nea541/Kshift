@@ -16,7 +16,8 @@ pub use attachment::{
 };
 pub use command_json::{
     change_event_value, command_outcome_value, parse_capability_command_json, parse_command_json,
-    parse_task_update_json, ParsedCapabilityCommand, ParsedTaskUpdate,
+    parse_task_update_json, parse_workspace_command_json, ParsedCapabilityCommand,
+    ParsedTaskUpdate,
 };
 
 pub use capability::{
@@ -46,7 +47,8 @@ use chrono::{DateTime, NaiveDate, Utc};
 use domain::{
     Change, ChangeEvent, Command, CommandEnvelope, DomainError, Maybe, ProjectAuditEntry,
     ProjectMember, ProjectRole, ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch,
-    TaskPriority, TaskStatus,
+    TaskPriority, TaskStatus, Workspace, WorkspaceCommand, WorkspaceCommandEnvelope,
+    WorkspaceCommandResult, WorkspaceKind, WorkspaceMember, WorkspaceRole, WorkspaceSnapshot,
 };
 use kshift_core::{TaskHistoryProjection, TaskSummaryProjection};
 use prost::Message;
@@ -98,6 +100,11 @@ pub enum ApiError {
     },
     #[error("{0}")]
     AlreadyExists(String),
+    #[error("workspace version conflict")]
+    WorkspaceConflict {
+        workspace_id: Uuid,
+        current_workspace_version: u64,
+    },
     #[error("{0}")]
     ResourceExhausted(String),
     #[error("{0}")]
@@ -139,6 +146,14 @@ impl From<DomainError> for ApiError {
                 reason,
             },
             DomainError::AlreadyExists(message) => Self::AlreadyExists(message),
+            DomainError::FailedPrecondition(message) => Self::FailedPrecondition(message),
+            DomainError::WorkspaceConflict {
+                workspace_id,
+                current_workspace_version,
+            } => Self::WorkspaceConflict {
+                workspace_id,
+                current_workspace_version,
+            },
             DomainError::Unsupported(message) => Self::Unsupported(message),
         }
     }
@@ -151,7 +166,7 @@ impl ApiError {
             Self::Unauthenticated => Code::Unauthenticated,
             Self::PermissionDenied => Code::PermissionDenied,
             Self::NotFound(_) => Code::NotFound,
-            Self::Conflict { .. } => Code::Aborted,
+            Self::Conflict { .. } | Self::WorkspaceConflict { .. } => Code::Aborted,
             Self::ResetRequired { .. } => Code::FailedPrecondition,
             Self::AlreadyExists(_) => Code::AlreadyExists,
             Self::ResourceExhausted(_) => Code::ResourceExhausted,
@@ -169,10 +184,14 @@ impl ApiError {
             entity_id,
             current_entity_version,
             minimum_retained_revision,
+            workspace_id,
+            current_workspace_version,
         ) = match self {
             Self::InvalidArgument(message) => (
                 v1::ErrorCode::InvalidInput,
                 message.clone(),
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -185,6 +204,8 @@ impl ApiError {
                 None,
                 None,
                 None,
+                None,
+                None,
             ),
             Self::PermissionDenied => (
                 v1::ErrorCode::Forbidden,
@@ -193,10 +214,14 @@ impl ApiError {
                 None,
                 None,
                 None,
+                None,
+                None,
             ),
             Self::NotFound(message) => (
                 v1::ErrorCode::InvalidState,
                 message.clone(),
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -213,6 +238,21 @@ impl ApiError {
                 entity_id.map(|value| value.to_string()),
                 *current_entity_version,
                 None,
+                None,
+                None,
+            ),
+            Self::WorkspaceConflict {
+                workspace_id,
+                current_workspace_version,
+            } => (
+                v1::ErrorCode::Conflict,
+                "workspace version conflict".to_owned(),
+                None,
+                None,
+                None,
+                None,
+                Some(workspace_id.to_string()),
+                Some(*current_workspace_version),
             ),
             Self::ResetRequired {
                 current_revision,
@@ -225,10 +265,14 @@ impl ApiError {
                 None,
                 None,
                 Some(*minimum_retained_revision),
+                None,
+                None,
             ),
             Self::AlreadyExists(message) => (
                 v1::ErrorCode::AlreadyExists,
                 message.clone(),
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -241,10 +285,14 @@ impl ApiError {
                 None,
                 None,
                 None,
+                None,
+                None,
             ),
             Self::FailedPrecondition(message) | Self::Unsupported(message) => (
                 v1::ErrorCode::FailedPrecondition,
                 message.clone(),
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -257,10 +305,14 @@ impl ApiError {
                 None,
                 None,
                 None,
+                None,
+                None,
             ),
             Self::DeadlineExceeded => (
                 v1::ErrorCode::Internal,
                 "request deadline exceeded".to_owned(),
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -273,10 +325,14 @@ impl ApiError {
                 None,
                 None,
                 None,
+                None,
+                None,
             ),
             Self::Internal => (
                 v1::ErrorCode::Internal,
                 "internal server error".to_owned(),
+                None,
+                None,
                 None,
                 None,
                 None,
@@ -293,6 +349,8 @@ impl ApiError {
             current_project_revision: current_revision,
             current_entity_version,
             minimum_retained_revision,
+            workspace_id,
+            current_workspace_version,
         };
 
         Status::with_details(code, message, detail.encode_to_vec().into())
@@ -306,6 +364,13 @@ pub fn error_detail(status: &Status) -> Result<v1::ErrorDetail, prost::DecodeErr
 #[derive(Clone, Debug)]
 pub struct ParsedCommand {
     pub envelope: CommandEnvelope,
+    pub request_digest: Vec<u8>,
+}
+
+/// One validated Workspace command plus its canonical normalized digest.
+#[derive(Clone, Debug)]
+pub struct ParsedWorkspaceCommand {
+    pub envelope: WorkspaceCommandEnvelope,
     pub request_digest: Vec<u8>,
 }
 
@@ -327,6 +392,11 @@ pub fn parse_execute_command(
         v1::command_envelope::Command::CreateProject(command) => Command::CreateProject {
             name: command.name.clone(),
             time_zone: command.time_zone.clone(),
+            workspace_id: command
+                .workspace_id
+                .as_deref()
+                .map(|value| parse_uuid(value, "workspace_id"))
+                .transpose()?,
         },
         v1::command_envelope::Command::AddProjectMember(command) => Command::AddProjectMember {
             user_id: parse_uuid(&command.user_id, "user_id")?,
@@ -392,6 +462,59 @@ pub fn parse_execute_command(
 
     Ok(ParsedCommand {
         envelope,
+        request_digest,
+    })
+}
+
+/// Parse and normalize one additive Workspace command request.
+pub fn parse_execute_workspace_command(
+    request: &v1::ExecuteWorkspaceCommandRequest,
+) -> Result<ParsedWorkspaceCommand, ApiError> {
+    let envelope = request.command.as_ref().ok_or_else(|| {
+        ApiError::InvalidArgument("workspace command envelope is required".to_owned())
+    })?;
+    let command = match envelope.command.as_ref().ok_or_else(|| {
+        ApiError::InvalidArgument(
+            "workspace command must contain exactly one typed command".to_owned(),
+        )
+    })? {
+        v1::workspace_command_envelope::Command::CreateWorkspace(command) => {
+            WorkspaceCommand::CreateWorkspace {
+                name: command.name.clone(),
+                color_hex: command.color_hex.clone(),
+            }
+        }
+        v1::workspace_command_envelope::Command::UpdateWorkspace(command) => {
+            WorkspaceCommand::UpdateWorkspace {
+                name: command.name.clone(),
+                color_hex: command.color_hex.clone(),
+            }
+        }
+        v1::workspace_command_envelope::Command::UpsertWorkspaceMember(command) => {
+            WorkspaceCommand::UpsertWorkspaceMember {
+                user_id: parse_uuid(&command.user_id, "user_id")?,
+                role: workspace_role_from_proto(command.role)?,
+            }
+        }
+        v1::workspace_command_envelope::Command::RemoveWorkspaceMember(command) => {
+            WorkspaceCommand::RemoveWorkspaceMember {
+                user_id: parse_uuid(&command.user_id, "user_id")?,
+            }
+        }
+    };
+    let normalized = WorkspaceCommandEnvelope {
+        client_id: parse_uuid(&envelope.client_id, "client_id")?,
+        command_id: parse_uuid(&envelope.command_id, "command_id")?,
+        workspace_id: parse_uuid(&envelope.workspace_id, "workspace_id")?,
+        expected_workspace_version: envelope.expected_workspace_version,
+        command,
+    }
+    .normalized()
+    .map_err(ApiError::from)?;
+    let canonical = serde_json::to_vec(&normalized).map_err(|_| ApiError::Internal)?;
+    let request_digest = Sha256::digest(&canonical).to_vec();
+    Ok(ParsedWorkspaceCommand {
+        envelope: normalized,
         request_digest,
     })
 }
@@ -496,7 +619,124 @@ pub fn project_to_proto(value: &domain::Project) -> v1::Project {
         revision: value.current_revision,
         created_at: Some(datetime_to_timestamp(value.created_at)),
         updated_at: Some(datetime_to_timestamp(value.updated_at)),
+        workspace_id: value
+            .workspace_id
+            .map(|workspace_id| workspace_id.to_string())
+            .unwrap_or_default(),
     }
+}
+
+pub fn workspace_to_proto(value: &Workspace) -> v1::Workspace {
+    v1::Workspace {
+        id: value.id.to_string(),
+        name: value.name.clone(),
+        kind: workspace_kind_to_proto(value.kind) as i32,
+        color_hex: value.color_hex.clone(),
+        version: value.version,
+        created_at: Some(datetime_to_timestamp(value.created_at)),
+        updated_at: Some(datetime_to_timestamp(value.updated_at)),
+    }
+}
+
+pub fn workspace_from_proto(value: v1::Workspace) -> Result<Workspace, ApiError> {
+    Ok(Workspace {
+        id: parse_uuid(&value.id, "workspace.id")?,
+        name: value.name,
+        kind: workspace_kind_from_proto(value.kind)?,
+        color_hex: value.color_hex,
+        version: value.version,
+        created_at: value
+            .created_at
+            .as_ref()
+            .and_then(timestamp_to_datetime)
+            .ok_or_else(|| {
+                ApiError::FailedPrecondition("workspace.created_at is invalid".to_owned())
+            })?,
+        updated_at: value
+            .updated_at
+            .as_ref()
+            .and_then(timestamp_to_datetime)
+            .ok_or_else(|| {
+                ApiError::FailedPrecondition("workspace.updated_at is invalid".to_owned())
+            })?,
+    })
+}
+
+pub fn workspace_member_to_proto(value: &WorkspaceMember) -> v1::WorkspaceMember {
+    v1::WorkspaceMember {
+        user_id: value.user_id.to_string(),
+        role: workspace_role_to_proto(value.role) as i32,
+    }
+}
+
+pub fn workspace_snapshot_to_proto(value: &WorkspaceSnapshot) -> v1::GetWorkspaceSnapshotResponse {
+    v1::GetWorkspaceSnapshotResponse {
+        schema_version: value.schema_version.to_string(),
+        workspace: Some(workspace_to_proto(&value.workspace)),
+        actor_role: workspace_role_to_proto(value.actor_role) as i32,
+        users: value
+            .users
+            .iter()
+            .map(|user| v1::User {
+                id: user.id.to_string(),
+                display_name: user.display_name.clone(),
+                email: None,
+            })
+            .collect(),
+        members: value
+            .members
+            .iter()
+            .map(workspace_member_to_proto)
+            .collect(),
+        generated_at: Some(datetime_to_timestamp(value.generated_at)),
+    }
+}
+
+pub fn workspace_command_result_to_proto(
+    value: &WorkspaceCommandResult,
+) -> v1::WorkspaceCommandResult {
+    v1::WorkspaceCommandResult {
+        command_id: value.command_id.to_string(),
+        workspace_version: value.workspace_version,
+        workspace: Some(workspace_to_proto(&value.workspace)),
+        member: value.member.as_ref().map(workspace_member_to_proto),
+        removed_user_id: value.removed_user_id.map(|user_id| user_id.to_string()),
+    }
+}
+
+pub fn workspace_command_result_from_proto(
+    value: v1::WorkspaceCommandResult,
+) -> Result<WorkspaceCommandResult, ApiError> {
+    let workspace = value
+        .workspace
+        .ok_or_else(|| ApiError::FailedPrecondition("workspace result is required".to_owned()))
+        .and_then(workspace_from_proto)?;
+    if value.workspace_version == 0 || value.workspace_version != workspace.version {
+        return Err(ApiError::FailedPrecondition(
+            "workspace result version does not match workspace".to_owned(),
+        ));
+    }
+    let member = value
+        .member
+        .map(|member| -> Result<WorkspaceMember, ApiError> {
+            Ok(WorkspaceMember {
+                user_id: parse_uuid(&member.user_id, "workspace_member.user_id")?,
+                role: workspace_role_from_proto(member.role)?,
+            })
+        })
+        .transpose()?;
+    let removed_user_id = value
+        .removed_user_id
+        .as_deref()
+        .map(|value| parse_uuid(value, "removed_user_id"))
+        .transpose()?;
+    Ok(WorkspaceCommandResult {
+        command_id: parse_uuid(&value.command_id, "workspace_result.command_id")?,
+        workspace_version: value.workspace_version,
+        workspace,
+        member,
+        removed_user_id,
+    })
 }
 
 pub fn project_snapshot_to_proto(value: &ProjectSnapshot) -> v1::GetProjectSnapshotResponse {
@@ -746,6 +986,11 @@ fn project_from_proto(value: v1::Project) -> Result<domain::Project, ApiError> {
             .ok_or_else(|| {
                 ApiError::FailedPrecondition("project.updated_at is invalid".to_owned())
             })?,
+        workspace_id: if value.workspace_id.is_empty() {
+            None
+        } else {
+            Some(parse_uuid(&value.workspace_id, "project.workspace_id")?)
+        },
     })
 }
 
@@ -856,6 +1101,44 @@ fn parse_optional_date_patch(
         None => Ok(Maybe::Unset),
         Some("") => Ok(Maybe::Null),
         Some(value) => parse_required_date(value, field).map(|value| Maybe::Value(Some(value))),
+    }
+}
+
+pub fn workspace_kind_to_proto(value: WorkspaceKind) -> v1::WorkspaceKind {
+    match value {
+        WorkspaceKind::Personal => v1::WorkspaceKind::Personal,
+        WorkspaceKind::Team => v1::WorkspaceKind::Team,
+    }
+}
+
+pub fn workspace_kind_from_proto(value: i32) -> Result<WorkspaceKind, ApiError> {
+    match v1::WorkspaceKind::try_from(value) {
+        Ok(v1::WorkspaceKind::Personal) => Ok(WorkspaceKind::Personal),
+        Ok(v1::WorkspaceKind::Team) => Ok(WorkspaceKind::Team),
+        _ => Err(ApiError::InvalidArgument(
+            "workspace kind must be PERSONAL or TEAM".to_owned(),
+        )),
+    }
+}
+
+pub fn workspace_role_to_proto(value: WorkspaceRole) -> v1::WorkspaceRole {
+    match value {
+        WorkspaceRole::Owner => v1::WorkspaceRole::Owner,
+        WorkspaceRole::Admin => v1::WorkspaceRole::Admin,
+        WorkspaceRole::Member => v1::WorkspaceRole::Member,
+        WorkspaceRole::Guest => v1::WorkspaceRole::Guest,
+    }
+}
+
+pub fn workspace_role_from_proto(value: i32) -> Result<WorkspaceRole, ApiError> {
+    match v1::WorkspaceRole::try_from(value) {
+        Ok(v1::WorkspaceRole::Owner) => Ok(WorkspaceRole::Owner),
+        Ok(v1::WorkspaceRole::Admin) => Ok(WorkspaceRole::Admin),
+        Ok(v1::WorkspaceRole::Member) => Ok(WorkspaceRole::Member),
+        Ok(v1::WorkspaceRole::Guest) => Ok(WorkspaceRole::Guest),
+        _ => Err(ApiError::InvalidArgument(
+            "workspace role must be OWNER, ADMIN, MEMBER, or GUEST".to_owned(),
+        )),
     }
 }
 
@@ -994,6 +1277,38 @@ mod tests {
         assert_eq!(detail.code, v1::ErrorCode::Conflict as i32);
         assert_eq!(detail.current_project_revision, Some(42));
         assert_eq!(detail.current_entity_version, Some(7));
+    }
+
+    #[test]
+    fn workspace_command_digest_is_normalized() {
+        let request = v1::ExecuteWorkspaceCommandRequest {
+            command: Some(v1::WorkspaceCommandEnvelope {
+                client_id: Uuid::new_v4().to_string(),
+                command_id: Uuid::new_v4().to_string(),
+                workspace_id: Uuid::new_v4().to_string(),
+                expected_workspace_version: None,
+                command: Some(v1::workspace_command_envelope::Command::CreateWorkspace(
+                    v1::CreateWorkspaceCommand {
+                        name: "  Acme  ".to_owned(),
+                        color_hex: "#abcdef".to_owned(),
+                    },
+                )),
+            }),
+        };
+        let parsed = parse_execute_workspace_command(&request).expect("workspace request");
+        let mut canonical_request = request.clone();
+        let command = canonical_request.command.as_mut().unwrap();
+        command.expected_workspace_version = Some(0);
+        let changed_color = command.command.as_mut().unwrap();
+        if let v1::workspace_command_envelope::Command::CreateWorkspace(command) = changed_color {
+            command.color_hex = "#ABCDEF".to_owned();
+        }
+        let replay = parse_execute_workspace_command(&canonical_request).expect("replay");
+        assert_eq!(parsed.request_digest, replay.request_digest);
+        assert_eq!(parsed.envelope.workspace_id, replay.envelope.workspace_id);
+        assert_eq!(parsed.envelope.command_id, replay.envelope.command_id);
+        assert_eq!(parsed.envelope.client_id, replay.envelope.client_id);
+        assert_eq!(parsed.envelope.expected_workspace_version, None);
     }
 
     #[test]

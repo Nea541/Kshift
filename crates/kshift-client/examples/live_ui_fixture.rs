@@ -128,6 +128,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 alpha_project_id,
                 None,
                 Command::CreateProject {
+                    workspace_id: None,
                     name: "Alpha Project".to_owned(),
                     time_zone: "Pacific/Kiritimati".to_owned(),
                 },
@@ -196,6 +197,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 beta_project_id,
                 None,
                 Command::CreateProject {
+                    workspace_id: None,
                     name: "Beta Project".to_owned(),
                     time_zone: "America/Los_Angeles".to_owned(),
                 },
@@ -295,6 +297,7 @@ async fn seed_r3(
                 project,
                 None,
                 Command::CreateProject {
+                    workspace_id: None,
                     name: "R3 Linkage Fixture".to_owned(),
                     time_zone: "UTC".to_owned(),
                 },

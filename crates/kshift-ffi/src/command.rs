@@ -1,6 +1,7 @@
 use chrono::NaiveDate;
-use domain::CommandEnvelope;
+use domain::{CommandEnvelope, WorkspaceCommandEnvelope};
 use kshift_core::PlanCommand;
+use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use uuid::Uuid;
 
@@ -58,6 +59,27 @@ enum TaskStatusDto {
     Done,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WorkspaceMemberSearchDto {
+    workspace_id: String,
+    #[serde(default)]
+    query: String,
+    #[serde(default, deserialize_with = "deserialize_non_null_option")]
+    limit: Option<u32>,
+}
+
+/// Validated Workspace candidate-search JSON input for FFI adapters.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkspaceMemberSearchInput {
+    /// Target Workspace.
+    pub workspace_id: Uuid,
+    /// NFC/case-insensitive candidate query.
+    pub query: String,
+    /// Optional bounded result limit.
+    pub limit: Option<u32>,
+}
+
 /// Standard command tags are parsed by the shared `kshift-contract` command
 /// JSON implementation: #[serde(rename = "create_task")],
 /// #[serde(rename = "update_task")], #[serde(rename = "delete_task")], and
@@ -65,6 +87,41 @@ enum TaskStatusDto {
 pub fn command_from_json(bytes: &[u8]) -> Result<CommandEnvelope, FfiError> {
     contract::parse_command_json(bytes)
         .map_err(|error| FfiError::InvalidArgument(error.to_string()))
+}
+
+/// Parse and strictly validate the FFI Workspace command envelope JSON.
+pub fn workspace_command_from_json(bytes: &[u8]) -> Result<WorkspaceCommandEnvelope, FfiError> {
+    contract::parse_workspace_command_json(bytes)
+        .map_err(|error| FfiError::InvalidArgument(error.to_string()))
+}
+
+/// Parse the strict FFI JSON input for Workspace member candidate search.
+pub fn workspace_member_search_from_json(
+    bytes: &[u8],
+) -> Result<WorkspaceMemberSearchInput, FfiError> {
+    let dto: WorkspaceMemberSearchDto = serde_json::from_slice(bytes).map_err(|error| {
+        FfiError::InvalidArgument(format!(
+            "invalid workspace member candidate request JSON: {error}"
+        ))
+    })?;
+    Ok(WorkspaceMemberSearchInput {
+        workspace_id: parse_uuid("workspace_id", &dto.workspace_id)?,
+        query: dto.query,
+        limit: dto.limit,
+    })
+}
+
+fn deserialize_non_null_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    match Option::<serde_json::Value>::deserialize(deserializer)? {
+        None => Err(serde::de::Error::custom("explicit null is not allowed")),
+        Some(value) => serde_json::from_value(value)
+            .map(Some)
+            .map_err(serde::de::Error::custom),
+    }
 }
 
 pub fn linked_reschedule_from_json(
@@ -173,6 +230,68 @@ mod tests {
         };
         assert_eq!(patch.planned_on, Maybe::Unset);
         assert_eq!(patch.assignee_ids, Maybe::Value(vec![]));
+    }
+
+    #[test]
+    fn parses_and_normalizes_workspace_commands_strictly() {
+        let command = workspace_command_from_json(
+            br##"{
+              "client_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "command_id": "99999999-8888-4777-8666-555555555555",
+              "workspace_id": "11111111-2222-4333-8444-555555555555",
+              "expected_workspace_version": 2,
+              "command": {
+                "type": "update_workspace",
+                "value": {"name": "  Acme  ", "color_hex": "#00aaff"}
+              }
+            }"##,
+        )
+        .expect("workspace update should parse");
+        assert_eq!(command.expected_workspace_version, Some(2));
+        match command.command {
+            domain::WorkspaceCommand::UpdateWorkspace { name, color_hex } => {
+                assert_eq!(name.as_deref(), Some("Acme"));
+                assert_eq!(color_hex.as_deref(), Some("#00AAFF"));
+            }
+            other => panic!("unexpected workspace command: {other:?}"),
+        }
+
+        let unknown = workspace_command_from_json(
+            br#"{
+              "client_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+              "command_id": "99999999-8888-4777-8666-555555555555",
+              "workspace_id": "11111111-2222-4333-8444-555555555555",
+              "expected_workspace_version": 2,
+              "command": {
+                "type": "update_workspace",
+                "value": {"name": "Acme", "owner_role": "owner"}
+              }
+            }"#,
+        );
+        assert!(matches!(unknown, Err(FfiError::InvalidArgument(_))));
+    }
+
+    #[test]
+    fn workspace_candidate_search_is_strict_and_bounded() {
+        let input = workspace_member_search_from_json(
+            br#"{"workspace_id":"11111111-2222-4333-8444-555555555555","query":"Ada"}"#,
+        )
+        .expect("candidate search should parse");
+        assert_eq!(input.query, "Ada");
+        assert_eq!(input.limit, None);
+
+        assert!(matches!(
+            workspace_member_search_from_json(
+                br#"{"workspace_id":"11111111-2222-4333-8444-555555555555","limit":null}"#
+            ),
+            Err(FfiError::InvalidArgument(_))
+        ));
+        assert!(matches!(
+            workspace_member_search_from_json(
+                br#"{"workspace_id":"11111111-2222-4333-8444-555555555555","extra":true}"#
+            ),
+            Err(FfiError::InvalidArgument(_))
+        ));
     }
 
     #[test]

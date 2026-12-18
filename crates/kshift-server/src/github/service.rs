@@ -139,8 +139,7 @@ impl GitHubApi {
         ),
         ApiError,
     > {
-        let role =
-            repository::project_role(&self.pool, actor.id, actor.is_admin, project_id).await?;
+        let role = repository::project_role(&self.pool, actor.id, project_id).await?;
         if !role.can_read() {
             return Err(ApiError::PermissionDenied);
         }
@@ -529,7 +528,10 @@ impl GitHubApi {
         capability: GitHubCapability,
         target: &GitHubCoreTarget,
     ) -> Result<GitHubCoreGrant, ApiError> {
-        if capability.requires_admin() && !actor.is_admin {
+        if capability.requires_admin()
+            && capability != GitHubCapability::RepositoryImport
+            && !actor.is_admin
+        {
             return Err(ApiError::PermissionDenied);
         }
 
@@ -538,9 +540,7 @@ impl GitHubApi {
         if let Some(project_id) = target.project_id {
             // Import may create the target project in the same Core operation.
             if capability != GitHubCapability::RepositoryImport {
-                let role =
-                    repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
-                        .await?;
+                let role = repository::project_role(&self.pool, actor.id, project_id).await?;
                 if !role.can_read() {
                     return Err(ApiError::PermissionDenied);
                 }
@@ -646,6 +646,8 @@ impl GitHubApi {
         let (tx, rx) = mpsc::channel(GITHUB_WATCH_CHANNEL_CAPACITY);
         let pool = self.pool.clone();
         let shutdown = context.cancellation.clone();
+        let actor_id = actor.id;
+        let project_id = request.project_id;
         let mut revision = request.since_revision;
         let binding_id = request.binding_id;
         tokio::spawn(async move {
@@ -656,6 +658,15 @@ impl GitHubApi {
                     _ = shutdown.cancelled() => return,
                     _ = tx.closed() => return,
                     _ = interval.tick() => {
+                        match repository::project_role(&pool, actor_id, project_id).await {
+                            Ok(role) if role.can_read() => {}
+                            _ => {
+                                let _ = tx
+                                    .send(Err(CoreError::PermissionDenied))
+                                    .await;
+                                return;
+                            }
+                        }
                         let events = match repository::load_projection_events(
                             &pool,
                             binding_id,
@@ -1263,7 +1274,7 @@ impl GitHubService for GitHubApi {
         )
         .await?;
         let project_id = parse_uuid(&request.get_ref().project_id)?;
-        repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+        repository::project_role(&self.pool, actor.id, project_id)
             .await
             .map_err(|e| e.to_status())?;
         let bindings = repository::list_bindings(&self.pool, project_id)
@@ -1335,7 +1346,7 @@ impl GitHubService for GitHubApi {
         .await?;
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
-        let role = repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+        let role = repository::project_role(&self.pool, actor.id, project_id)
             .await
             .map_err(|e| e.to_status())?;
         if !role.can_manage_members() {
@@ -1431,9 +1442,6 @@ impl GitHubService for GitHubApi {
             },
         )
         .await?;
-        if !actor.is_admin {
-            return Err(ApiError::PermissionDenied.to_status());
-        }
         let input = request.into_inner();
         let connection_id = parse_uuid(&input.connection_id)?;
         let project_id = parse_uuid(&input.project_id)?;
@@ -2138,7 +2146,7 @@ impl GitHubService for GitHubApi {
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let binding_id = parse_uuid(&input.binding_id)?;
-        let role = repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+        let role = repository::project_role(&self.pool, actor.id, project_id)
             .await
             .map_err(|e| e.to_status())?;
         if !role.can_write() {
@@ -2231,7 +2239,7 @@ impl GitHubService for GitHubApi {
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let operation_id = parse_uuid(&input.operation_id)?;
-        repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+        repository::project_role(&self.pool, actor.id, project_id)
             .await
             .map_err(|e| e.to_status())?;
         let operation = write_repository::load_operation(&self.pool, project_id, operation_id)
@@ -2262,7 +2270,7 @@ impl GitHubService for GitHubApi {
         let input = request.into_inner();
         let project_id = parse_uuid(&input.project_id)?;
         let binding_id = input.binding_id.as_deref().map(parse_uuid).transpose()?;
-        repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+        repository::project_role(&self.pool, actor.id, project_id)
             .await
             .map_err(|e| e.to_status())?;
         let limit = page_size(input.page_size);
@@ -2453,7 +2461,7 @@ impl GitHubApi {
         let operation = write_repository::load_operation(&self.pool, project_id, operation_id)
             .await
             .map_err(|e| e.to_status())?;
-        let role = repository::project_role(&self.pool, actor.id, actor.is_admin, project_id)
+        let role = repository::project_role(&self.pool, actor.id, project_id)
             .await
             .map_err(|e| e.to_status())?;
         if !role.can_write() {
@@ -2641,6 +2649,13 @@ fn github_core_error_to_api(error: CoreError) -> ApiError {
             entity_id,
             current_entity_version,
         },
+        CoreError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
+        } => ApiError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
+        },
         CoreError::ResetRequired {
             current_revision,
             minimum_retained_revision,
@@ -2679,6 +2694,13 @@ fn github_api_error_to_core(error: ApiError) -> CoreError {
             current_revision,
             entity_id,
             current_entity_version,
+        },
+        ApiError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
+        } => CoreError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
         },
         ApiError::ResetRequired {
             current_revision,

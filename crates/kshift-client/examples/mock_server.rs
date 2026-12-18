@@ -6,6 +6,7 @@ use chrono::{NaiveDate, TimeZone, Utc};
 use contract::v1;
 use domain::{
     Change, ChangeEvent, Command, Project, ProjectMember, ProjectRole, ProjectSnapshot, Task,
+    Workspace, WorkspaceKind, WorkspaceMember, WorkspaceRole, WorkspaceSnapshot, WorkspaceUser,
 };
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::{ReceiverStream, TcpListenerStream};
@@ -18,6 +19,18 @@ const VIEWER_TOKEN: &str = "viewer-token";
 
 fn project_id() -> Uuid {
     Uuid::from_u128(0x11111111_2222_4333_8444_555555555555)
+}
+
+fn personal_workspace_id() -> Uuid {
+    Uuid::from_u128(0x44444444_4444_4444_8444_444444444441)
+}
+
+fn workspace_id() -> Uuid {
+    Uuid::from_u128(0x44444444_4444_4444_8444_444444444444)
+}
+
+fn workspace_id_for_project() -> Uuid {
+    workspace_id()
 }
 
 fn user_id() -> Uuid {
@@ -81,6 +94,7 @@ impl MockService {
                 name: "Kshift smoke".to_owned(),
                 time_zone: "Asia/Shanghai".to_owned(),
                 current_revision: self.state.revision.load(Ordering::SeqCst),
+                workspace_id: Some(workspace_id()),
                 created_at: now(),
                 updated_at: now(),
             },
@@ -155,10 +169,157 @@ impl contract::KshiftService for MockService {
         request: Request<v1::ListProjectsRequest>,
     ) -> Result<Response<v1::ListProjectsResponse>, Status> {
         authorize(&request)?;
+        let request = request.into_inner();
+        if let Some(workspace_id) = request.workspace_id.as_deref() {
+            let workspace_id = Uuid::parse_str(workspace_id)
+                .map_err(|_| Status::invalid_argument("workspace_id must be a UUID"))?;
+            if workspace_id != workspace_id_for_project() {
+                self.apply_delay().await;
+                return Ok(Response::new(v1::ListProjectsResponse {
+                    projects: Vec::new(),
+                    access: Vec::new(),
+                }));
+            }
+        }
         self.apply_delay().await;
+        let project = self.snapshot().project;
         Ok(Response::new(v1::ListProjectsResponse {
-            projects: vec![contract::project_to_proto(&self.snapshot().project)],
+            projects: vec![contract::project_to_proto(&project)],
+            access: vec![v1::ProjectAccess {
+                project_id: project.id.to_string(),
+                role: v1::ProjectRole::Admin as i32,
+            }],
         }))
+    }
+
+    async fn list_workspaces(
+        &self,
+        request: Request<v1::ListWorkspacesRequest>,
+    ) -> Result<Response<v1::ListWorkspacesResponse>, Status> {
+        authorize(&request)?;
+        self.apply_delay().await;
+        let personal = Workspace {
+            id: personal_workspace_id(),
+            name: "个人空间".to_owned(),
+            kind: WorkspaceKind::Personal,
+            color_hex: "#0A84FF".to_owned(),
+            version: 1,
+            created_at: now(),
+            updated_at: now(),
+        };
+        let team = Workspace {
+            id: workspace_id(),
+            name: "Fixture Workspace".to_owned(),
+            kind: WorkspaceKind::Team,
+            color_hex: "#5E5CE6".to_owned(),
+            version: 2,
+            created_at: now(),
+            updated_at: now(),
+        };
+        Ok(Response::new(v1::ListWorkspacesResponse {
+            workspaces: vec![
+                contract::workspace_to_proto(&personal),
+                contract::workspace_to_proto(&team),
+            ],
+            access: vec![
+                v1::WorkspaceAccess {
+                    workspace_id: personal_workspace_id().to_string(),
+                    role: v1::WorkspaceRole::Owner as i32,
+                },
+                v1::WorkspaceAccess {
+                    workspace_id: workspace_id().to_string(),
+                    role: v1::WorkspaceRole::Admin as i32,
+                },
+            ],
+        }))
+    }
+
+    async fn get_workspace_snapshot(
+        &self,
+        request: Request<v1::GetWorkspaceSnapshotRequest>,
+    ) -> Result<Response<v1::GetWorkspaceSnapshotResponse>, Status> {
+        authorize(&request)?;
+        let requested = Uuid::parse_str(&request.into_inner().workspace_id)
+            .map_err(|_| Status::invalid_argument("workspace_id must be a UUID"))?;
+        if requested != personal_workspace_id() && requested != workspace_id() {
+            return Err(Status::permission_denied("workspace access denied"));
+        }
+        self.apply_delay().await;
+        let team = requested == workspace_id();
+        let workspace = Workspace {
+            id: requested,
+            name: if team {
+                "Fixture Workspace".to_owned()
+            } else {
+                "个人空间".to_owned()
+            },
+            kind: if team {
+                WorkspaceKind::Team
+            } else {
+                WorkspaceKind::Personal
+            },
+            color_hex: if team { "#5E5CE6" } else { "#0A84FF" }.to_owned(),
+            version: if team { 2 } else { 1 },
+            created_at: now(),
+            updated_at: now(),
+        };
+        let snapshot = WorkspaceSnapshot {
+            schema_version: domain::WORKSPACE_SNAPSHOT_SCHEMA_VERSION,
+            workspace,
+            actor_role: if team {
+                WorkspaceRole::Admin
+            } else {
+                WorkspaceRole::Owner
+            },
+            users: vec![WorkspaceUser {
+                id: user_id(),
+                display_name: "Smoke User".to_owned(),
+            }],
+            members: vec![WorkspaceMember {
+                user_id: user_id(),
+                role: if team {
+                    WorkspaceRole::Admin
+                } else {
+                    WorkspaceRole::Owner
+                },
+            }],
+            generated_at: now(),
+        };
+        Ok(Response::new(contract::workspace_snapshot_to_proto(
+            &snapshot,
+        )))
+    }
+
+    async fn search_workspace_member_candidates(
+        &self,
+        request: Request<v1::SearchWorkspaceMemberCandidatesRequest>,
+    ) -> Result<Response<v1::SearchWorkspaceMemberCandidatesResponse>, Status> {
+        authorize(&request)?;
+        let request = request.into_inner();
+        let requested = Uuid::parse_str(&request.workspace_id)
+            .map_err(|_| Status::invalid_argument("workspace_id must be a UUID"))?;
+        if requested == personal_workspace_id() {
+            return Err(Status::failed_precondition(
+                "personal workspace does not support member candidates",
+            ));
+        }
+        if requested != workspace_id() {
+            return Err(Status::permission_denied("workspace access denied"));
+        }
+        self.apply_delay().await;
+        Ok(Response::new(v1::SearchWorkspaceMemberCandidatesResponse {
+            candidates: Vec::new(),
+        }))
+    }
+
+    async fn execute_workspace_command(
+        &self,
+        request: Request<v1::ExecuteWorkspaceCommandRequest>,
+    ) -> Result<Response<v1::ExecuteWorkspaceCommandResponse>, Status> {
+        authorize(&request)?;
+        Err(Status::unimplemented(
+            "mock server does not implement Workspace writes",
+        ))
     }
 
     async fn get_project_snapshot(

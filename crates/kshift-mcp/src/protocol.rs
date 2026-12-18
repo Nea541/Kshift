@@ -249,23 +249,69 @@ where
             "preview_workflow_transition" => Ok(workflow_result(
                 workflow::preview_transition(&self.backend, arguments).await,
             )),
-            "list_projects" => self.tool_list_projects().await,
+            "list_projects" => self.tool_list_projects(&arguments).await,
+            "list_workspaces" => self.tool_list_workspaces().await,
+            "list_workspace_projects" => self.tool_list_workspace_projects(&arguments).await,
             "get_project_overview" => self.tool_project_overview(&arguments).await,
             "search_tasks" => self.tool_search_tasks(&arguments).await,
             "get_task" => self.tool_get_task(&arguments).await,
             "get_mind_map" => self.tool_get_mind_map(&arguments).await,
-            "create_project" | "add_project_member" | "create_task" | "update_task"
-            | "delete_task" | "batch_update_tasks" | "set_task_status" => Ok(tool_error(
-                McpError::ReadOnly(format!("tool `{name}` is not available in read-only mode")),
-            )),
+            "create_project"
+            | "add_project_member"
+            | "create_task"
+            | "update_task"
+            | "delete_task"
+            | "batch_update_tasks"
+            | "set_task_status"
+            | "create_workspace"
+            | "update_workspace"
+            | "upsert_workspace_member"
+            | "remove_workspace_member" => Ok(tool_error(McpError::ReadOnly(format!(
+                "tool `{name}` is not available in read-only mode"
+            )))),
             _ => Ok(tool_error(unregistered_tool(name))),
         }
     }
 
-    async fn tool_list_projects(&self) -> Result<DispatchResult, JsonRpcError> {
-        let projects = match self.backend.list_projects().await {
-            Ok(projects) => projects,
-            Err(error) => return Ok(tool_error(error)),
+    async fn tool_list_projects(&self, arguments: &Value) -> Result<DispatchResult, JsonRpcError> {
+        let projects = match arguments.get("workspace_id") {
+            None => match self.backend.list_projects().await {
+                Ok(projects) => projects
+                    .into_iter()
+                    .map(|project| {
+                        serde_json::to_value(project)
+                            .map_err(|_| JsonRpcError::internal("project projection failed"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()?,
+                Err(error) => return Ok(tool_error(error)),
+            },
+            Some(Value::String(workspace_id)) => {
+                let workspace_id = parse_uuid(workspace_id, "workspace_id")?;
+                match self.backend.list_workspace_projects(workspace_id).await {
+                    Ok(result) => result
+                        .projects
+                        .into_iter()
+                        .map(|project| {
+                            let mut value = json!({
+                                "id": project.id,
+                                "name": project.name,
+                                "time_zone": project.time_zone,
+                                "current_revision": project.current_revision,
+                            });
+                            if let Some(workspace_id) = project.workspace_id {
+                                value["workspace_id"] = json!(workspace_id);
+                            }
+                            Ok(value)
+                        })
+                        .collect::<Result<Vec<_>, JsonRpcError>>()?,
+                    Err(error) => return Ok(tool_error(error)),
+                }
+            }
+            Some(_) => {
+                return Ok(tool_error(McpError::InvalidArgument(
+                    "workspace_id must be a UUID string".to_owned(),
+                )));
+            }
         };
         let total = projects.len();
         let included = projects.iter().take(MAX_LIST_PROJECTS).collect::<Vec<_>>();
@@ -274,6 +320,24 @@ where
             "total": total,
             "truncated": total > included.len()
         })))
+    }
+
+    async fn tool_list_workspaces(&self) -> Result<DispatchResult, JsonRpcError> {
+        match self.backend.list_workspaces().await {
+            Ok(workspaces) => Ok(tool_ok(json!(workspaces))),
+            Err(error) => Ok(tool_error(error)),
+        }
+    }
+
+    async fn tool_list_workspace_projects(
+        &self,
+        arguments: &Value,
+    ) -> Result<DispatchResult, JsonRpcError> {
+        let workspace_id = required_uuid(arguments, "workspace_id")?;
+        match self.backend.list_workspace_projects(workspace_id).await {
+            Ok(projects) => Ok(tool_ok(json!(projects))),
+            Err(error) => Ok(tool_error(error)),
+        }
     }
 
     async fn tool_project_overview(
@@ -628,6 +692,7 @@ mod tests {
     fn project_summaries_serialize_for_tools() {
         let project = ProjectSummary {
             id: Uuid::new_v4(),
+            workspace_id: None,
             name: "Project".to_owned(),
             time_zone: "UTC".to_owned(),
             current_revision: 4,

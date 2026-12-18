@@ -1,5 +1,7 @@
 use std::borrow::Cow;
 
+use chrono::TimeZone;
+
 use kshift_server::migration;
 
 mod common;
@@ -81,17 +83,12 @@ async fn audit_performance_indexes_support_exact_lookup_and_ordering() {
     let actor = uuid::Uuid::new_v4();
     let project = uuid::Uuid::new_v4();
     let audit_id = uuid::Uuid::new_v4();
+    db.seed_user(actor, "audit label", false).await;
     sqlx::query(
-        "INSERT INTO kshift.app_user(id,display_name,is_admin,is_active) VALUES($1,'audit label',false,true)",
-    )
-    .bind(actor)
-    .execute(&db.pool)
-    .await
-    .unwrap();
-    sqlx::query(
-        "INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'audit label','UTC',1,$2,now(),now())",
+        "INSERT INTO kshift.project(id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,$2,'audit label','UTC',1,$3,now(),now())",
     )
     .bind(project)
+    .bind(common::test_workspace_id())
     .bind(actor)
     .execute(&db.pool)
     .await
@@ -234,13 +231,10 @@ async fn source_reader_0015_supports_complete_page_response_upsert() {
     let repository = uuid::Uuid::new_v4();
     let binding = uuid::Uuid::new_v4();
     let object = uuid::Uuid::new_v4();
-    sqlx::query("INSERT INTO kshift.app_user(id,display_name,is_admin,is_active) VALUES($1,'runtime role test',false,true)")
-        .bind(actor)
-        .execute(&db.pool)
-        .await
-        .unwrap();
-    sqlx::query("INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'runtime role project','UTC',0,$2,now(),now())")
+    db.seed_user(actor, "runtime role test", false).await;
+    sqlx::query("INSERT INTO kshift.project(id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,$2,'runtime role project','UTC',0,$3,now(),now())")
         .bind(project)
+        .bind(common::test_workspace_id())
         .bind(actor)
         .execute(&db.pool)
         .await
@@ -408,6 +402,581 @@ async fn source_reader_0015_supports_complete_page_response_upsert() {
     assert_eq!(stored.0, "updated comment");
     assert!(stored.1.is_some());
     assert!(stored.2 != uuid::Uuid::nil());
+
+    db.cleanup().await;
+}
+
+fn migrator_through(version: i64) -> sqlx::migrate::Migrator {
+    sqlx::migrate::Migrator {
+        migrations: Cow::Owned(
+            migration::MIGRATOR
+                .iter()
+                .filter(|migration| migration.version <= version)
+                .cloned()
+                .collect(),
+        ),
+        ..sqlx::migrate::Migrator::DEFAULT
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn workspace_0020_backfills_populated_database_without_losing_rows() {
+    let Some(db) = common::TestDatabase::create_unmigrated(4).await else {
+        return;
+    };
+    migrator_through(19)
+        .run(&db.pool)
+        .await
+        .expect("migrations through 0019 should apply");
+
+    let base = chrono::Utc
+        .with_ymd_and_hms(2026, 12, 1, 0, 0, 0)
+        .single()
+        .unwrap();
+    let admin = uuid::Uuid::new_v4();
+    let editor = uuid::Uuid::new_v4();
+    let viewer = uuid::Uuid::new_v4();
+    let unassigned = uuid::Uuid::new_v4();
+    let inactive_member = uuid::Uuid::new_v4();
+    let project_a = uuid::Uuid::new_v4();
+    let project_b = uuid::Uuid::new_v4();
+    let task_a = uuid::Uuid::new_v4();
+    let task_b = uuid::Uuid::new_v4();
+    let audit_a = uuid::Uuid::new_v4();
+    let audit_b = uuid::Uuid::new_v4();
+    let connection = uuid::Uuid::new_v4();
+    let repository = uuid::Uuid::new_v4();
+    let binding = uuid::Uuid::new_v4();
+    let workflow = uuid::Uuid::new_v4();
+
+    for (user, name, is_admin, active, created_at) in [
+        (admin, "Migration Admin", true, true, base),
+        (
+            editor,
+            "Migration Editor",
+            false,
+            true,
+            base + chrono::Duration::seconds(1),
+        ),
+        (
+            viewer,
+            "Migration Viewer",
+            false,
+            true,
+            base + chrono::Duration::seconds(2),
+        ),
+        (
+            unassigned,
+            "Migration Unassigned",
+            false,
+            true,
+            base + chrono::Duration::seconds(3),
+        ),
+        (
+            inactive_member,
+            "Migration Inactive",
+            false,
+            false,
+            base + chrono::Duration::seconds(4),
+        ),
+    ] {
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.app_user(
+                id, display_name, is_admin, is_active, created_at
+            ) VALUES ($1, $2, $3, $4, $5)
+            "#,
+        )
+        .bind(user)
+        .bind(name)
+        .bind(is_admin)
+        .bind(active)
+        .bind(created_at)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    for (project, name, revision) in [
+        (project_a, "Migration A", 4_i64),
+        (project_b, "Migration B", 7_i64),
+    ] {
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.project(
+                id, name, time_zone, current_revision, created_by, created_at, updated_at
+            ) VALUES ($1, $2, 'UTC', $3, $4, $5, $5)
+            "#,
+        )
+        .bind(project)
+        .bind(name)
+        .bind(revision)
+        .bind(admin)
+        .bind(base)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    for (project, user, role) in [
+        (project_a, admin, "admin"),
+        (project_a, editor, "editor"),
+        (project_a, viewer, "viewer"),
+        (project_a, inactive_member, "editor"),
+        (project_b, editor, "admin"),
+    ] {
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.project_member(
+                project_id, user_id, role, created_at, updated_at
+            ) VALUES ($1, $2, $3, $4, $4)
+            "#,
+        )
+        .bind(project)
+        .bind(user)
+        .bind(role)
+        .bind(base)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    for (task, project, title) in [
+        (task_a, project_a, "Migration Task A"),
+        (task_b, project_b, "Migration Task B"),
+    ] {
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.task(
+                id, project_id, title, description_markdown, status, priority,
+                planned_on, version, created_by, updated_by, created_at, updated_at
+            ) VALUES ($1, $2, $3, '', 'todo', 3, DATE '2026-12-01', 1, $4, $4, $5, $5)
+            "#,
+        )
+        .bind(task)
+        .bind(project)
+        .bind(title)
+        .bind(admin)
+        .bind(base)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    for (audit, project, command_id, summary) in [
+        (
+            audit_a,
+            project_a,
+            uuid::Uuid::new_v4(),
+            "Migration audit A",
+        ),
+        (
+            audit_b,
+            project_b,
+            uuid::Uuid::new_v4(),
+            "Migration audit B",
+        ),
+    ] {
+        sqlx::query(
+            r#"
+            INSERT INTO kshift.audit_log(
+                id, project_id, actor_id, client_id, command_id, command_name,
+                entity_type, entity_id, before_data, after_data, occurred_at
+            ) VALUES ($1, $2, $3, $4, $5, 'create_task', 'task', $6, NULL, $7, $8)
+            "#,
+        )
+        .bind(audit)
+        .bind(project)
+        .bind(admin)
+        .bind(uuid::Uuid::new_v4())
+        .bind(command_id)
+        .bind(task_a)
+        .bind(serde_json::json!({"title": summary}))
+        .bind(base)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+
+    let sha256 = "a".repeat(64);
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.plan_attachment(
+            project_id, sha256, media_type, byte_size, filename, content, created_at
+        ) VALUES ($1, $2, 'text/plain', 3, 'a.txt', $3, $4)
+        "#,
+    )
+    .bind(project_a)
+    .bind(&sha256)
+    .bind(b"abc".as_slice())
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_connection(
+            id, host, web_base, rest_base, graphql_url, provider_version,
+            capability_profile, app_id, client_id, installation_id,
+            app_private_key_ref, client_secret_ref, state, created_by,
+            created_at, updated_at
+        ) VALUES (
+            $1, 'github.com', 'https://github.com', 'https://api.github.com',
+            'https://api.github.com/graphql', 'v1', 'test', 1, 'migration-client',
+            9001, 'file:/tmp/app.pem', 'file:/tmp/client-secret', 'active', $2, $3, $3
+        )
+        "#,
+    )
+    .bind(connection)
+    .bind(admin)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_repository(
+            id, connection_id, repository_id, full_name, visibility, default_branch,
+            archived, allowlisted, source_url, created_at, updated_at
+        ) VALUES (
+            $1, $2, 42, 'wyz541/migration', 'private', 'main', false, true,
+            'https://github.com/wyz541/migration', $3, $3
+        )
+        "#,
+    )
+    .bind(repository)
+    .bind(connection)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.github_project_binding(
+            id, project_id, connection_id, repository_uuid, role, is_primary,
+            state, freshness, projection_revision, version, created_by,
+            created_at, updated_at
+        ) VALUES (
+            $1, $2, $3, $4, 'read', true, 'enabled', 'fresh', 2, 1, $5, $6, $6
+        )
+        "#,
+    )
+    .bind(binding)
+    .bind(project_a)
+    .bind(connection)
+    .bind(repository)
+    .bind(admin)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.workflow_instance(
+            id, project_id, binding_id, discussion_external_id, revision, snapshot
+        ) VALUES ($1, $2, $3, 'D_migration', 1, $4)
+        "#,
+    )
+    .bind(workflow)
+    .bind(project_a)
+    .bind(binding)
+    .bind(vec![1_u8, 2, 3])
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    let before_counts: (i64, i64, i64, i64, i64, i64, i64) = sqlx::query_as(
+        r#"
+        SELECT
+            (SELECT COUNT(*) FROM kshift.project),
+            (SELECT COUNT(*) FROM kshift.task),
+            (SELECT COUNT(*) FROM kshift.audit_log),
+            (SELECT COUNT(*) FROM kshift.plan_attachment),
+            (SELECT COUNT(*) FROM kshift.github_project_binding),
+            (SELECT COUNT(*) FROM kshift.workflow_instance),
+            (SELECT COUNT(*) FROM kshift.project_member)
+        "#,
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    let before_projects: Vec<(uuid::Uuid, i64)> =
+        sqlx::query_as("SELECT id, current_revision FROM kshift.project ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    let before_tasks: Vec<uuid::Uuid> =
+        sqlx::query_scalar("SELECT id FROM kshift.task ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    let before_audits: Vec<uuid::Uuid> =
+        sqlx::query_scalar("SELECT id FROM kshift.audit_log ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    let before_bindings: Vec<uuid::Uuid> =
+        sqlx::query_scalar("SELECT id FROM kshift.github_project_binding ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    let before_workflows: Vec<uuid::Uuid> =
+        sqlx::query_scalar("SELECT id FROM kshift.workflow_instance ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+
+    migration::run(&db.pool)
+        .await
+        .expect("0020 should apply to populated database");
+
+    let after_counts: (i64, i64, i64, i64, i64, i64, i64) = sqlx::query_as(
+        r#"
+        SELECT
+            (SELECT COUNT(*) FROM kshift.project),
+            (SELECT COUNT(*) FROM kshift.task),
+            (SELECT COUNT(*) FROM kshift.audit_log),
+            (SELECT COUNT(*) FROM kshift.plan_attachment),
+            (SELECT COUNT(*) FROM kshift.github_project_binding),
+            (SELECT COUNT(*) FROM kshift.workflow_instance),
+            (SELECT COUNT(*) FROM kshift.project_member)
+        "#,
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_counts, before_counts);
+    assert_eq!(
+        sqlx::query_as::<_, (uuid::Uuid, i64)>(
+            "SELECT id, current_revision FROM kshift.project ORDER BY id"
+        )
+        .fetch_all(&db.pool)
+        .await
+        .unwrap(),
+        before_projects
+    );
+    assert_eq!(
+        sqlx::query_scalar::<_, uuid::Uuid>("SELECT id FROM kshift.task ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap(),
+        before_tasks
+    );
+    assert_eq!(
+        sqlx::query_scalar::<_, uuid::Uuid>("SELECT id FROM kshift.audit_log ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap(),
+        before_audits
+    );
+    assert_eq!(
+        sqlx::query_scalar::<_, uuid::Uuid>(
+            "SELECT id FROM kshift.github_project_binding ORDER BY id"
+        )
+        .fetch_all(&db.pool)
+        .await
+        .unwrap(),
+        before_bindings
+    );
+    assert_eq!(
+        sqlx::query_scalar::<_, uuid::Uuid>("SELECT id FROM kshift.workflow_instance ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap(),
+        before_workflows
+    );
+
+    let team: (uuid::Uuid, String, String, i64) = sqlx::query_as(
+        r#"
+        SELECT id, name, color_hex, version
+        FROM kshift.workspace
+        WHERE kind = 'team'
+        "#,
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(team.1, "默认工作区");
+    assert_eq!(team.2, "#5E5CE6");
+    assert_eq!(team.3, 1);
+
+    let project_workspaces: Vec<(uuid::Uuid, uuid::Uuid)> =
+        sqlx::query_as("SELECT id, workspace_id FROM kshift.project ORDER BY id")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(project_workspaces.len(), 2);
+    assert!(project_workspaces
+        .iter()
+        .all(|(_, workspace_id)| *workspace_id == team.0));
+
+    let personal_count: i64 = sqlx::query_scalar(
+        r#"
+        SELECT COUNT(*)
+        FROM kshift.workspace w
+        JOIN kshift.workspace_member wm
+          ON wm.workspace_id = w.id
+         AND wm.role = 'owner'
+        WHERE w.kind = 'personal'
+          AND w.name = '个人空间'
+          AND w.color_hex = '#0A84FF'
+        "#,
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(personal_count, 4);
+
+    for (user, expected_role) in [
+        (admin, Some("owner")),
+        (editor, Some("member")),
+        (viewer, Some("guest")),
+        (inactive_member, Some("member")),
+        (unassigned, None),
+    ] {
+        let actual: Option<String> = sqlx::query_scalar(
+            "SELECT role FROM kshift.workspace_member WHERE workspace_id = $1 AND user_id = $2",
+        )
+        .bind(team.0)
+        .bind(user)
+        .fetch_optional(&db.pool)
+        .await
+        .unwrap();
+        assert_eq!(actual.as_deref(), expected_role);
+    }
+
+    let orphan_project_members: i64 = sqlx::query_scalar(
+        r#"
+        SELECT COUNT(*)
+        FROM kshift.project_member pm
+        JOIN kshift.project p ON p.id = pm.project_id
+        LEFT JOIN kshift.workspace_member wm
+          ON wm.workspace_id = p.workspace_id
+         AND wm.user_id = pm.user_id
+        WHERE wm.workspace_id IS NULL
+        "#,
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(orphan_project_members, 0);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn workspace_0020_promotes_earliest_active_user_when_no_owner_exists() {
+    let Some(db) = common::TestDatabase::create_unmigrated(2).await else {
+        return;
+    };
+    migrator_through(19)
+        .run(&db.pool)
+        .await
+        .expect("migrations through 0019 should apply");
+
+    let earliest = uuid::Uuid::new_v4();
+    let later = uuid::Uuid::new_v4();
+    let project = uuid::Uuid::new_v4();
+    let base = chrono::Utc
+        .with_ymd_and_hms(2026, 12, 1, 0, 0, 0)
+        .single()
+        .unwrap();
+    for (user, name, created_at) in [
+        (later, "Later User", base + chrono::Duration::seconds(10)),
+        (earliest, "Earliest User", base),
+    ] {
+        sqlx::query(
+            "INSERT INTO kshift.app_user(id, display_name, is_admin, is_active, created_at) VALUES ($1, $2, false, true, $3)",
+        )
+        .bind(user)
+        .bind(name)
+        .bind(created_at)
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO kshift.project(id, name, time_zone, current_revision, created_by, created_at, updated_at) VALUES ($1, 'No Admin', 'UTC', 1, $2, $3, $3)",
+    )
+    .bind(project)
+    .bind(later)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.project_member(project_id, user_id, role, created_at, updated_at) VALUES ($1, $2, 'editor', $3, $3)",
+    )
+    .bind(project)
+    .bind(earliest)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    migration::run(&db.pool)
+        .await
+        .expect("0020 should promote an active fallback owner");
+
+    let team: uuid::Uuid =
+        sqlx::query_scalar("SELECT id FROM kshift.workspace WHERE kind = 'team'")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    let owners: Vec<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT user_id FROM kshift.workspace_member WHERE workspace_id = $1 AND role = 'owner'",
+    )
+    .bind(team)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(owners, vec![earliest]);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn workspace_0020_fails_closed_when_projects_have_no_active_user() {
+    let Some(db) = common::TestDatabase::create_unmigrated(2).await else {
+        return;
+    };
+    migrator_through(19)
+        .run(&db.pool)
+        .await
+        .expect("migrations through 0019 should apply");
+
+    let inactive = uuid::Uuid::new_v4();
+    let project = uuid::Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO kshift.app_user(id, display_name, is_admin, is_active) VALUES ($1, 'Inactive', false, false)",
+    )
+    .bind(inactive)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.project(id, name, time_zone, current_revision, created_by, created_at, updated_at) VALUES ($1, 'Orphan', 'UTC', 1, $2, now(), now())",
+    )
+    .bind(project)
+    .bind(inactive)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+
+    let error = migration::run(&db.pool)
+        .await
+        .expect_err("0020 must fail closed without an active owner");
+    assert!(
+        error.to_string().contains("migration") || error.to_string().contains("workspace"),
+        "{error}"
+    );
+    let workspace_table: Option<String> =
+        sqlx::query_scalar("SELECT to_regclass('kshift.workspace')::text")
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(workspace_table, None);
 
     db.cleanup().await;
 }

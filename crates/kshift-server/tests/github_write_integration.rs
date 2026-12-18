@@ -235,9 +235,10 @@ async fn setup(
     let project_id = uuid::Uuid::new_v4();
     let now = Utc::now();
     sqlx::query(
-        "INSERT INTO kshift.project (id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,'GitHub writes','UTC',1,$2,$3,$3)",
+        "INSERT INTO kshift.project (id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,$2,'GitHub writes','UTC',1,$3,$4,$4)",
     )
     .bind(project_id)
+    .bind(test_workspace_id())
     .bind(actor_id)
     .bind(now)
     .execute(&db.pool)

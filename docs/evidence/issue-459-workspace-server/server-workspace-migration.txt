@@ -1,0 +1,30 @@
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-contract)
+   Compiling kshift-plan-store v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-plan-store)
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-client)
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-server)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-cli)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-mcp)
+   Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-ffi)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.41s
+     Running tests/migration_integration.rs (target/debug/deps/migration_integration-642757870c02b5e0)
+
+running 7 tests
+test workspace_0020_backfills_populated_database_without_losing_rows ... ok
+test workspace_0020_fails_closed_when_projects_have_no_active_user ... ok
+test migration_digest_mismatch_blocks_startup ... ok
+test migration_0019_backfills_retained_audit_revisions ... ok
+test workspace_0020_promotes_earliest_active_user_when_no_owner_exists ... ok
+test source_reader_0015_supports_complete_page_response_upsert ... ok
+test audit_performance_indexes_support_exact_lookup_and_ordering ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.48s
+
+     Running tests/workspace_integration.rs (target/debug/deps/workspace_integration-c9ae7e20c897ed16)
+
+running 4 tests
+test personal_workspace_is_created_idempotently_and_listed_first ... ok
+test last_owner_and_member_removal_cleanup_are_transactional ... ok
+test project_visibility_and_dual_authorization_are_enforced ... ok
+test workspace_commands_roles_candidates_and_idempotency_are_enforced ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s

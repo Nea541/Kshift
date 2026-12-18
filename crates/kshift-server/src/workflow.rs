@@ -108,13 +108,21 @@ impl WorkflowApi {
 
     async fn begin(&self, key: Key, actor: Uuid, write: bool) -> Result<(Tx<'_>, String)> {
         let mut tx = self.pool.begin().await.map_err(db)?;
-        // No global admin bypass for workflow actions; credentials and membership
-        // are checked independently of the workflow roster.
-        let role: String = sqlx::query_scalar("SELECT m.role FROM kshift.project_member m JOIN kshift.app_user u ON u.id=m.user_id WHERE m.project_id=$1 AND m.user_id=$2 AND u.is_active FOR SHARE OF m,u")
-            .bind(key.project).bind(actor).fetch_optional(&mut *tx).await.map_err(db)?.ok_or(ApiError::PermissionDenied)?;
-        if write && !matches!(role.as_str(), "admin" | "editor") {
+        // No global admin bypass for workflow actions: both active Workspace
+        // membership and active ProjectMember role are required.
+        let access = crate::access::project_access(&mut *tx, actor, key.project, true).await?;
+        let role = access
+            .and_then(|access| access.project_role)
+            .ok_or(ApiError::PermissionDenied)?;
+        if write && !role.can_write() {
             return Err(ApiError::PermissionDenied);
         }
+        let role = match role {
+            domain::ProjectRole::Viewer => "viewer",
+            domain::ProjectRole::Editor => "editor",
+            domain::ProjectRole::Admin => "admin",
+        }
+        .to_owned();
         Ok((tx, role))
     }
 

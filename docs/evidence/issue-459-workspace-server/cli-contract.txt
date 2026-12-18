@@ -1,0 +1,12 @@
+$ bash scripts/test-cli-contract.sh
+   Compiling kshift-domain v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-domain)
+   Compiling kshift-core v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-core)
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-contract)
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-client)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.17s
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-contract)
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-client)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-mcp)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.33s
+CLI contract checks passed

@@ -1,0 +1,5 @@
+$ python3 scripts/check_capability_catalog.py
+Capability catalog check passed: 78 capabilities, 54 RPCs.
+
+$ shasum -a 256 capabilities/catalog.v1.json
+107fd882bc4665845a8ea662bb25232265041ac03a501c13388ad1e68ac181ee  capabilities/catalog.v1.json

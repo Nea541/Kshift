@@ -138,6 +138,84 @@
       "surface": "ffi",
       "direction": "output",
       "file": "workflow.pipeline.get.ffi.output.json"
+    },
+    {
+      "capability": "project.create",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "project.create.ffi.input.json"
+    },
+    {
+      "capability": "project.create",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "project.create.ffi.output.json"
+    },
+    {
+      "capability": "project.list",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "project.list.ffi.input.json"
+    },
+    {
+      "capability": "workspace.create",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "workspace.create.ffi.input.json"
+    },
+    {
+      "capability": "workspace.create",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.create.ffi.output.json"
+    },
+    {
+      "capability": "workspace.update",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "workspace.update.ffi.input.json"
+    },
+    {
+      "capability": "workspace.member.upsert",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "workspace.member.upsert.ffi.input.json"
+    },
+    {
+      "capability": "workspace.member.remove",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "workspace.member.remove.ffi.input.json"
+    },
+    {
+      "capability": "workspace.list",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.list.ffi.output.json"
+    },
+    {
+      "capability": "workspace.snapshot",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.snapshot.ffi.output.json"
+    },
+    {
+      "capability": "workspace.member_candidates.search",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.member_candidates.search.ffi.output.json"
+    },
+    {
+      "capability": "workspace.projects.list",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.projects.list.ffi.output.json"
+    },
+    {
+      "capability": "workspace.projects.list",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.projects.list.metadata.ffi.output.json"
     }
   ]
 }

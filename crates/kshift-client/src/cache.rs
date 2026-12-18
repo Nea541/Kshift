@@ -151,6 +151,48 @@ impl SnapshotCache {
         self.lock().remove(project_id);
     }
 
+    /// Clear every cached project in one Workspace partition.
+    ///
+    /// Legacy snapshots without a Workspace identity are cleared too because
+    /// the client cannot prove they belong to a different safe partition.
+    pub fn clear_workspace(&self, workspace_id: uuid::Uuid) {
+        let mut state = self.lock();
+        let mut removed = 0;
+        for position in (0..state.entries.len()).rev() {
+            let entry_workspace = state.entries[position].snapshot.project.workspace_id;
+            if entry_workspace.is_none() || entry_workspace == Some(workspace_id) {
+                state.remove_at(position);
+                removed += 1;
+            }
+        }
+        if removed > 0 {
+            state.next_tick();
+        }
+    }
+
+    /// Retain only caches that still belong to one of the listed Workspaces.
+    ///
+    /// Legacy snapshots without a Workspace identity are dropped when the
+    /// caller supplies an authoritative list, preventing cross-Workspace reuse.
+    pub fn retain_workspaces(&self, workspace_ids: &[uuid::Uuid]) {
+        let mut state = self.lock();
+        let mut removed = 0;
+        for position in (0..state.entries.len()).rev() {
+            let keep = state.entries[position]
+                .snapshot
+                .project
+                .workspace_id
+                .is_some_and(|workspace_id| workspace_ids.contains(&workspace_id));
+            if !keep {
+                state.remove_at(position);
+                removed += 1;
+            }
+        }
+        if removed > 0 {
+            state.next_tick();
+        }
+    }
+
     /// Clear every project.
     pub fn clear_all(&self) {
         let mut state = self.lock();
@@ -508,6 +550,7 @@ mod tests {
                 name: "Project".to_owned(),
                 time_zone: "Asia/Shanghai".to_owned(),
                 current_revision: 1,
+                workspace_id: None,
                 created_at: now,
                 updated_at: now,
             },
@@ -516,6 +559,12 @@ mod tests {
             audit: Vec::new(),
             generated_at: now,
         }
+    }
+
+    fn workspace_snapshot(project_id: Uuid, workspace_id: Uuid) -> ProjectSnapshot {
+        let mut snapshot = snapshot(project_id);
+        snapshot.project.workspace_id = Some(workspace_id);
+        snapshot
     }
 
     fn task(project_id: Uuid) -> Task {
@@ -569,6 +618,43 @@ mod tests {
             EventApplyResult::Gap { .. }
         ));
         assert!(cache.get(project_id).is_none());
+    }
+
+    #[test]
+    fn workspace_cache_clears_only_matching_and_legacy_partitions() {
+        let cache = SnapshotCache::new(4, 1024 * 1024);
+        let first_workspace = Uuid::new_v4();
+        let second_workspace = Uuid::new_v4();
+        let first = Uuid::new_v4();
+        let legacy = Uuid::new_v4();
+        let second = Uuid::new_v4();
+        assert!(cache.put(workspace_snapshot(first, first_workspace)));
+        assert!(cache.put(snapshot(legacy)));
+        assert!(cache.put(workspace_snapshot(second, second_workspace)));
+
+        cache.clear_workspace(first_workspace);
+        assert!(cache.get(first).is_none());
+        assert!(cache.get(legacy).is_none());
+        assert!(cache.get(second).is_some());
+        assert_eq!(cache.stats().projects, 1);
+    }
+
+    #[test]
+    fn workspace_cache_retains_only_accessible_workspaces() {
+        let cache = SnapshotCache::new(4, 1024 * 1024);
+        let accessible_workspace = Uuid::new_v4();
+        let inaccessible_workspace = Uuid::new_v4();
+        let accessible = Uuid::new_v4();
+        let inaccessible = Uuid::new_v4();
+        let legacy = Uuid::new_v4();
+        assert!(cache.put(workspace_snapshot(accessible, accessible_workspace)));
+        assert!(cache.put(workspace_snapshot(inaccessible, inaccessible_workspace)));
+        assert!(cache.put(snapshot(legacy)));
+
+        cache.retain_workspaces(&[accessible_workspace]);
+        assert!(cache.get(accessible).is_some());
+        assert!(cache.get(inaccessible).is_none());
+        assert!(cache.get(legacy).is_none());
     }
 
     #[test]

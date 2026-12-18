@@ -1,0 +1,67 @@
+{
+  "issue": 459,
+  "migration": "migrations/0020_workspace_boundary.sql",
+  "source_test": "crates/kshift-server/tests/migration_integration.rs::workspace_0020_backfills_populated_database_without_losing_rows",
+  "test_run": {
+    "command": "TEST_DATABASE_URL=postgres://wyz@localhost:5432/postgres ./scripts/rust-toolchain.sh run cargo test -p kshift-server --test workspace_integration --test migration_integration",
+    "result": "PASS: 7 migration tests + 4 workspace tests, 0 failed",
+    "database": "PostgreSQL 18.6 (Homebrew)"
+  },
+  "tables": {
+    "project": {
+      "before": 2,
+      "after": 2,
+      "preserved": "id and current_revision"
+    },
+    "task": {
+      "before": 2,
+      "after": 2,
+      "preserved": "id"
+    },
+    "audit_log": {
+      "before": 2,
+      "after": 2,
+      "preserved": "id"
+    },
+    "plan_attachment": {
+      "before": 1,
+      "after": 1,
+      "preserved": "row count"
+    },
+    "github_project_binding": {
+      "before": 1,
+      "after": 1,
+      "preserved": "id"
+    },
+    "workflow_instance": {
+      "before": 1,
+      "after": 1,
+      "preserved": "id"
+    },
+    "project_member": {
+      "before": 5,
+      "after": 5,
+      "preserved": "row count, including one inactive member"
+    }
+  },
+  "workspace_backfill": {
+    "personal_workspaces": 4,
+    "team_workspaces": 1,
+    "team_name": "默认工作区",
+    "team_color_hex": "#5E5CE6",
+    "team_version": 1,
+    "projects_assigned_to_team": 2,
+    "orphan_project_members": 0,
+    "role_mapping": {
+      "active_global_admin": "owner",
+      "project_editor_and_admin": "member",
+      "project_viewer_only": "guest",
+      "inactive_project_editor": "member",
+      "active_unassigned_user": null
+    }
+  },
+  "negative_guards": {
+    "projects_without_any_active_user": "fail closed and transaction rolls back",
+    "no_admin_fallback_owner": "earliest active app_user by created_at ASC, id ASC"
+  }
+}

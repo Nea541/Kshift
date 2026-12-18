@@ -1,0 +1,8 @@
+    Checking kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-contract)
+    Checking kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-client)
+    Checking kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-server)
+    Checking kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-mcp)
+    Checking kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-cli)
+    Checking kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-ffi)
+    Checking kshift-workflow-automation v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-workflow-automation)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.15s

@@ -75,6 +75,26 @@ KshiftStatus kshift_client_list_projects(KshiftClientHandle client,
                                          uint64_t deadline_ms,
                                          KshiftCancelHandle cancel,
                                          KshiftBuffer *out_json);
+KshiftStatus kshift_client_list_workspaces(KshiftClientHandle client,
+                                           uint64_t deadline_ms,
+                                           KshiftCancelHandle cancel,
+                                           KshiftBuffer *out_json);
+KshiftStatus kshift_client_list_workspace_projects(KshiftClientHandle client,
+                                                    KshiftSlice workspace_id_utf8,
+                                                    uint64_t deadline_ms,
+                                                    KshiftCancelHandle cancel,
+                                                    KshiftBuffer *out_json);
+KshiftStatus kshift_client_get_workspace_snapshot(KshiftClientHandle client,
+                                                   KshiftSlice workspace_id_utf8,
+                                                   uint64_t deadline_ms,
+                                                   KshiftCancelHandle cancel,
+                                                   KshiftBuffer *out_json);
+KshiftStatus kshift_client_search_workspace_member_candidates(
+    KshiftClientHandle client, KshiftSlice input_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_execute_workspace_command(
+    KshiftClientHandle client, KshiftSlice command_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
 KshiftStatus kshift_client_get_snapshot(KshiftClientHandle client,
                                          KshiftSlice project_id_utf8,
                                          uint64_t deadline_ms,

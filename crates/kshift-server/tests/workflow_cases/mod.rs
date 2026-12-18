@@ -1106,8 +1106,8 @@ async fn macos_cockpit_tls_fixture() {
     // A visible project without a Workflow verifies that changing the host's
     // selected project doesn't reuse the previous project's instance or ID.
     let empty_project = Uuid::new_v4();
-    sqlx::query("INSERT INTO kshift.project (id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,'Workflow empty','UTC',1,$2,now(),now())")
-        .bind(empty_project).bind(h.owner).execute(&db.pool).await.unwrap();
+    sqlx::query("INSERT INTO kshift.project (id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,$2,'Workflow empty','UTC',1,$3,now(),now())")
+        .bind(empty_project).bind(crate::common::test_workspace_id()).bind(h.owner).execute(&db.pool).await.unwrap();
     sqlx::query("INSERT INTO kshift.project_member (project_id,user_id,role,created_at,updated_at) VALUES ($1,$2,'admin',now(),now())")
         .bind(empty_project).bind(h.owner).execute(&db.pool).await.unwrap();
 

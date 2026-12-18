@@ -529,6 +529,7 @@ async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
         "client_id": Uuid::new_v4(),
         "command_id": Uuid::new_v4(),
         "project_id": migrated_project_id,
+        "workspace_id": test_workspace_id(),
         "name": "CLI project capability",
         "time_zone": "Asia/Shanghai"
     });

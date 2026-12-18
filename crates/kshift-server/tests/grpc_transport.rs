@@ -93,7 +93,7 @@ async fn grpc_health_and_graceful_shutdown_work() {
     );
 
     let mut client = connect_service(&endpoint).await;
-    let mut list_request = Request::new(v1::ListProjectsRequest {});
+    let mut list_request = Request::new(v1::ListProjectsRequest { workspace_id: None });
     list_request
         .metadata_mut()
         .insert("authorization", format!("Bearer {token}").parse().unwrap());
