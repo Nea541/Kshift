@@ -1,0 +1,30 @@
+COMMAND: direct Debug Kshift-macOS launch with KSHIFT_CAPTURE_PNG and isolated suite; standard defaults untouched
+STARTED_UTC: 2026-12-18T07:50:37Z
+KSHIFT_RELEASE_EVIDENCE_READY
+EXITED macos-light code=0
+KSHIFT_RELEASE_EVIDENCE_READY
+EXITED macos-dark code=0
+KSHIFT_RELEASE_EVIDENCE_READY
+EXITED macos-accessibility3 code=0
+docs/evidence/issue-462-workspace-acceptance/screenshots/macos-light.png: PNG image data, 2284 x 1690, 8-bit/color RGBA, non-interlaced
+ee844e0da6975d61353c2f10b92831fbcea1f8b18cbc705c5e80b78062c59292  docs/evidence/issue-462-workspace-acceptance/screenshots/macos-light.png
+{
+  "launch_to_evidence_ready_ms" : 1834.6226667053998,
+  "model_loaded" : true,
+  "screenshot_bytes" : 266345,
+  "screenshot_error" : null
+}docs/evidence/issue-462-workspace-acceptance/screenshots/macos-dark.png: PNG image data, 2284 x 1690, 8-bit/color RGBA, non-interlaced
+5460274031570e783a8ec92281b1ab994a9eff270ca221c83d58d898f1d03034  docs/evidence/issue-462-workspace-acceptance/screenshots/macos-dark.png
+{
+  "launch_to_evidence_ready_ms" : 1949.6920416131616,
+  "model_loaded" : true,
+  "screenshot_bytes" : 286539,
+  "screenshot_error" : null
+}docs/evidence/issue-462-workspace-acceptance/screenshots/macos-accessibility3.png: PNG image data, 2284 x 1690, 8-bit/color RGBA, non-interlaced
+5a0ed832bf42220d98b7e53f3c0ce33e4591f8a8a745bef37d2fa9a8eea8a434  docs/evidence/issue-462-workspace-acceptance/screenshots/macos-accessibility3.png
+{
+  "launch_to_evidence_ready_ms" : 2058.3230834454298,
+  "model_loaded" : true,
+  "screenshot_bytes" : 261630,
+  "screenshot_error" : null
+}EXIT_CODE=0

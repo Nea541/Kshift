@@ -1,0 +1,47 @@
+COMMAND: python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 456 --issue 457 --issue 458 --issue 459 --issue 460 --issue 461 --issue 462 --pr 463 --pr 464 --pr 465 --pr 466
+STARTED_UTC: 2026-12-18T07:33:26Z
+PASS #456 [Research] 决定 Workspace 隔离边界、默认空间与成员权限模型
+  INFO  type=Research
+  URL   https://github.com/Nea541/Kshift/issues/456
+PASS #457 [Feature] Workspace 隔离、默认空间与成员权限
+  INFO  type=Feature
+  INFO  sub-issues=#458, #459, #460, #461, #462
+  URL   https://github.com/Nea541/Kshift/issues/457
+PASS #458 [Task] Workspace 领域模型、Active Spec 与 v1 合同
+  INFO  type=Task
+  INFO  blocking=#462
+  URL   https://github.com/Nea541/Kshift/issues/458
+PASS #459 [Task] 实现 Workspace 数据模型、迁移、服务端鉴权与跨适配器能力
+  INFO  type=Task
+  INFO  blocking=#462
+  URL   https://github.com/Nea541/Kshift/issues/459
+PASS #460 [Task] 实现 macOS/iOS Workspace Switcher、管理与状态隔离
+  INFO  type=Task
+  INFO  blocking=#462
+  URL   https://github.com/Nea541/Kshift/issues/460
+PASS #461 [Task] 实现 Windows Workspace 列表、切换与项目隔离
+  INFO  type=Task
+  INFO  blocking=#462
+  URL   https://github.com/Nea541/Kshift/issues/461
+PASS #462 [Acceptance] 验收 Workspace 默认空间、隔离与成员权限
+  INFO  type=Acceptance
+  INFO  blocked_by=#458, #459, #460, #461
+  URL   https://github.com/Nea541/Kshift/issues/462
+PASS PR #463 [#458] Define Workspace domain model, Active Spec and v1 contract
+  INFO  closes=false
+  INFO  part_of=true
+  URL   https://github.com/Nea541/Kshift/pull/463
+PASS PR #464 [#459] Implement Workspace server boundary and adapters
+  INFO  closes=false
+  INFO  part_of=true
+  URL   https://github.com/Nea541/Kshift/pull/464
+PASS PR #465 [#461] Implement Windows Workspace list, switching, isolation, and management
+  INFO  closes=false
+  INFO  part_of=true
+  URL   https://github.com/Nea541/Kshift/pull/465
+PASS PR #466 [#460] macOS/iOS Workspace Switcher、管理与状态隔离
+  INFO  closes=false
+  INFO  part_of=true
+  URL   https://github.com/Nea541/Kshift/pull/466
+SUMMARY: 11 subject(s), 0 error(s), 0 warning(s)
+EXIT_CODE=0

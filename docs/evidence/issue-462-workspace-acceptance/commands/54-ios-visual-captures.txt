@@ -1,0 +1,29 @@
+COMMAND: xcrun simctl install/launch/io screenshot for iPhone 18 Pro and iPad Pro 11-inch (M5)
+STARTED_UTC: 2026-12-18T07:50:24Z
+iPhone=iPhone 18 Pro UDID=062A2669-EC77-4241-9DE9-B2A7667AC126
+iPad=iPad Pro 11-inch (M5) UDID=A18C3368-AC44-4DA3-ABE8-D41C186415C7
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 750E01B4-D4E0-4796-BF5C-1B2C3BC5E5A4 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/ios-light.png
+CAPTURED docs/evidence/issue-462-workspace-acceptance/screenshots/ios-light.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 750E01B4-D4E0-4796-BF5C-1B2C3BC5E5A4 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/ios-dark.png
+CAPTURED docs/evidence/issue-462-workspace-acceptance/screenshots/ios-dark.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: 750E01B4-D4E0-4796-BF5C-1B2C3BC5E5A4 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/ios-accessibility3.png
+CAPTURED docs/evidence/issue-462-workspace-acceptance/screenshots/ios-accessibility3.png
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: E3389C31-7F57-49AC-A2BA-FA63DB1AE070 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/ipados-regular.png
+CAPTURED docs/evidence/issue-462-workspace-acceptance/screenshots/ipados-regular.png
+docs/evidence/issue-462-workspace-acceptance/screenshots/ios-light.png: PNG image data, 1206 x 2622, 8-bit/color RGBA, non-interlaced
+f6e6b1a5ba6b29d2f626c60317f74b7ec7cde3a62fc13dd1e2017cefd47c6156  docs/evidence/issue-462-workspace-acceptance/screenshots/ios-light.png
+docs/evidence/issue-462-workspace-acceptance/screenshots/ios-dark.png: PNG image data, 1206 x 2622, 8-bit/color RGBA, non-interlaced
+efa569612b05359049499b62cc5028f82284be35065546cd7e385bfe588f8a58  docs/evidence/issue-462-workspace-acceptance/screenshots/ios-dark.png
+docs/evidence/issue-462-workspace-acceptance/screenshots/ios-accessibility3.png: PNG image data, 1206 x 2622, 8-bit/color RGBA, non-interlaced
+777501c8a48b0c22471d676ca420db8dc73edca353eb669a2ef39852df8d3932  docs/evidence/issue-462-workspace-acceptance/screenshots/ios-accessibility3.png
+docs/evidence/issue-462-workspace-acceptance/screenshots/ipados-regular.png: PNG image data, 1668 x 2420, 8-bit/color RGBA, non-interlaced
+ef9f9dbf73e6b307666ab22a283e03462d4b7d34463e7875806ead6bd594fd6a  docs/evidence/issue-462-workspace-acceptance/screenshots/ipados-regular.png
+EXIT_CODE=0

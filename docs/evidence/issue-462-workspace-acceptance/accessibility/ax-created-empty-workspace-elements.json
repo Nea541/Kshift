@@ -1,0 +1,4549 @@
+[
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : -1,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXApplication",
+    "subrole" : "",
+    "title" : "Kshift-macOS",
+    "value" : "",
+    "width" : -1,
+    "x" : -1,
+    "y" : -1
+  },
+  {
+    "actions" : [
+      "AXRaise"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 845,
+    "help" : "",
+    "identifier" : "SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI._ConditionalContent<KshiftUI.DeliveryPipelineHostView, KshiftUI.KshiftSourceReaderDesktopHost<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftRootView, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.WorkflowCockpitProviding>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.WorkflowRepositoryBindingProviding>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.DeliveryPipelineProviding>>>>>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayout>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<SwiftUI.Color>>>, SwiftUI._BackgroundModifier<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftAppKitAdapter.AppKitWindowAccessor, SwiftUI._FrameLayout>, SwiftUI.AccessibilityAttachmentModifier>>>, SwiftUI._BackgroundModifier<Swift.Optional<Kshift_macOS.MacReleaseEvidenceCoordinator>>>>-1-AppWindow-1",
+    "role" : "AXWindow",
+    "subrole" : "AXStandardWindow",
+    "title" : "Kshift Dev",
+    "value" : "",
+    "width" : 1142,
+    "x" : 120,
+    "y" : 50
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 845,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXGroup",
+    "subrole" : "AXHostingView",
+    "title" : "",
+    "value" : "",
+    "width" : 1142,
+    "x" : 120,
+    "y" : 50
+  },
+  {
+    "actions" : [
+      "AXPress"
+    ],
+    "description" : "切换工作区，当前 Release Ops QA，团队，团队 · 所有者",
+    "enabled" : true,
+    "height" : 44,
+    "help" : "打开工作区菜单",
+    "identifier" : "workspace-switcher",
+    "role" : "AXButton",
+    "subrole" : "",
+    "title" : "",
+    "value" : "已激活",
+    "width" : 300,
+    "x" : 132,
+    "y" : 130
+  },
+  {
+    "actions" : [
+      "AXScrollLeftByPage",
+      "AXScrollRightByPage",
+      "AXScrollUpByPage",
+      "AXScrollDownByPage"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 56,
+    "help" : "",
+    "identifier" : "project-tabs",
+    "role" : "AXScrollArea",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 1122,
+    "x" : 130,
+    "y" : 178
+  },
+  {
+    "actions" : [
+      "AXShowMenu",
+      "AXPress"
+    ],
+    "description" : "新项目，新项目",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "project-tab-FFE9CA25-A536-4929-8A02-960B537A0295",
+    "role" : "AXButton",
+    "subrole" : "",
+    "title" : "",
+    "value" : "已激活",
+    "width" : 50,
+    "x" : 140,
+    "y" : 191
+  },
+  {
+    "actions" : [
+      "AXPress"
+    ],
+    "description" : "关闭 新项目 Tab",
+    "enabled" : true,
+    "height" : 22,
+    "help" : "",
+    "identifier" : "xmark",
+    "role" : "AXButton",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 22,
+    "x" : 194,
+    "y" : 195
+  },
+  {
+    "actions" : [
+      "AXPress"
+    ],
+    "description" : "新建项目 Tab",
+    "enabled" : true,
+    "height" : 44,
+    "help" : "新建项目 Tab",
+    "identifier" : "new-project-tab",
+    "role" : "AXButton",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 44,
+    "x" : 227,
+    "y" : 184
+  },
+  {
+    "actions" : [
+      "AXScrollLeftByPage",
+      "AXScrollRightByPage",
+      "AXScrollUpByPage",
+      "AXScrollDownByPage"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 661,
+    "help" : "",
+    "identifier" : "project-launcher",
+    "role" : "AXScrollArea",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 720,
+    "x" : 331,
+    "y" : 234
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 20.5,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXStaticText",
+    "subrole" : "",
+    "title" : "",
+    "value" : "打开项目",
+    "width" : 67.5,
+    "x" : 351,
+    "y" : 254
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 15,
+    "help" : "",
+    "identifier" : "project-launcher-workspace-context",
+    "role" : "AXStaticText",
+    "subrole" : "",
+    "title" : "",
+    "value" : "当前工作区：Release Ops QA · 团队 · 所有者",
+    "width" : 265.5,
+    "x" : 351,
+    "y" : 280.4775390625
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 15,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXStaticText",
+    "subrole" : "",
+    "title" : "",
+    "value" : "每个 Tab 固定追踪一个项目。已有项目、创建项目和 GitHub 导入仅作用于当前工作区。",
+    "width" : 467,
+    "x" : 351,
+    "y" : 301
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 16,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXStaticText",
+    "subrole" : "",
+    "title" : "",
+    "value" : "项目入口",
+    "width" : 52,
+    "x" : 351,
+    "y" : 338
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 24,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXRadioGroup",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 288,
+    "x" : 411,
+    "y" : 334
+  },
+  {
+    "actions" : [
+      "AXPress"
+    ],
+    "description" : "已有项目",
+    "enabled" : true,
+    "height" : 24,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXRadioButton",
+    "subrole" : "AXSegment",
+    "title" : "",
+    "value" : "",
+    "width" : 96,
+    "x" : 411,
+    "y" : 334
+  },
+  {
+    "actions" : [
+      "AXPress"
+    ],
+    "description" : "创建项目",
+    "enabled" : true,
+    "height" : 24,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXRadioButton",
+    "subrole" : "AXSegment",
+    "title" : "",
+    "value" : "",
+    "width" : 96,
+    "x" : 507,
+    "y" : 334
+  },
+  {
+    "actions" : [
+      "AXPress"
+    ],
+    "description" : "GitHub 导入",
+    "enabled" : true,
+    "height" : 24,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXRadioButton",
+    "subrole" : "AXSegment",
+    "title" : "",
+    "value" : "",
+    "width" : 96,
+    "x" : 603,
+    "y" : 334
+  },
+  {
+    "actions" : [
+      "AXShowMenu",
+      "AXConfirm"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 24,
+    "help" : "",
+    "identifier" : "project-search",
+    "role" : "AXTextField",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 680,
+    "x" : 351,
+    "y" : 376
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 81,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXStaticText",
+    "subrole" : "",
+    "title" : "",
+    "value" : "没有匹配项目",
+    "width" : 89.5,
+    "x" : 506.25,
+    "y" : 441.5
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 19,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXStaticText",
+    "subrole" : "",
+    "title" : "",
+    "value" : "修改搜索条件，或创建自定义项目。",
+    "width" : 238.5,
+    "x" : 431.75,
+    "y" : 528.5
+  },
+  {
+    "actions" : [
+      "AXPress"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 16,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXButton",
+    "subrole" : "AXCloseButton",
+    "title" : "",
+    "value" : "",
+    "width" : 16,
+    "x" : 128,
+    "y" : 58
+  },
+  {
+    "actions" : [
+      "AXPress",
+      "AXZoomWindow",
+      "AXShowMenu"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 16,
+    "help" : "this button also has an action to zoom the window",
+    "identifier" : "",
+    "role" : "AXButton",
+    "subrole" : "AXFullScreenButton",
+    "title" : "",
+    "value" : "",
+    "width" : 16,
+    "x" : 174,
+    "y" : 58
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 14,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXGroup",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 14,
+    "x" : 175,
+    "y" : 59
+  },
+  {
+    "actions" : [
+
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 14,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXGroup",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 14,
+    "x" : 175,
+    "y" : 59
+  },
+  {
+    "actions" : [
+      "AXPress"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 16,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXButton",
+    "subrole" : "AXMinimizeButton",
+    "title" : "",
+    "value" : "",
+    "width" : 16,
+    "x" : 151,
+    "y" : 58
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBar",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 1778,
+    "x" : 0,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "Apple",
+    "value" : "",
+    "width" : 34,
+    "x" : 10,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_aboutThisMacRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "About This Mac",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_systemInformationRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "System Information",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_systemSettingsRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "System Settings…, 1 update",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_appStoreRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "App Store",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentsRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Recent Items",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Applications",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Automator.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Automator.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Dictionary.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Dictionary.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Font Book.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Font Book.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "IINA.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “IINA.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Image Capture.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Image Capture.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kite GPUI Preview.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Kite GPUI Preview.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kite GPUI Preview.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Kite GPUI Preview.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kocus.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Kocus.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kocus.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Kocus.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kocus.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Kocus.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kocus.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Kocus.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kocus.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Kocus.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "MindNode.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “MindNode.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Pearcleaner.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Pearcleaner.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "System Settings.app",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “System Settings.app” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Documents",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "CODEOWNERS",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “CODEOWNERS” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "EditorNavigatorModel.swift",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “EditorNavigatorModel.swift” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "kocus - #547.png",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “kocus - #547.png” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "kshift-github-workbench.html",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “kshift-github-workbench.html” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "ObsidianVault",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “ObsidianVault” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "PARA方法.md",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “PARA方法.md” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "README.md",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “README.md” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "runtime-matrix-100x-report.md",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “runtime-matrix-100x-report.md” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Stats-3.0.21-逆向工程报告.xmind",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Stats-3.0.21-逆向工程报告.xmind” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "TextEditorWindow.swift",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “TextEditorWindow.swift” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "ToolbarPreview",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “ToolbarPreview” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Untitled.workflow",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Untitled.workflow” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Usage.swift",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “Usage.swift” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "世界与纪元结构.md",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “世界与纪元结构.md” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "概览与金句.md",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show “概览与金句.md” in Finder",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Servers",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_recentItemRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "OrbStack",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_clearRecentItemsRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Clear Menu",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_forceQuitPanelRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Force Quit…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_forceQuitRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Force Quit Kshift-macOS",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_sleepRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Sleep",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_restartRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Restart…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_restartNowRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Restart",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_shutDownRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Shut Down…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_shutDownNowRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Shut Down",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_lockScreenRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Lock Screen",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_logOutRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Log Out wyz…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_logOutNowRequested:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Log Out wyz",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "Kshift-macOS",
+    "value" : "",
+    "width" : 112,
+    "x" : 43,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "orderFrontStandardAboutPanel:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "About Kshift Dev",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Services",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_processRequest:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Activity Monitor",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_processRequest:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Allocations & Leaks",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_processRequest:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "File Activity",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_processRequest:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "System Trace",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_processRequest:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Time Profile Active Application",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_processRequest:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Time Profile App Under Mouse",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_processRequest:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Time Profile Entire System",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_processRequest:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Toggle Instruments Recording",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_configureServicesMenu:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Services Settings…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "hide:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Hide Kshift Dev",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "hideOtherApplications:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Hide Others",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "unhideAllApplications:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show All",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "terminate:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Quit Kshift Dev",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "File",
+    "value" : "",
+    "width" : 42,
+    "x" : 154,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "新建任务",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "menuAction:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "新建项目 Tab",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "performClose:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Close",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "closeAll:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Close All",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "Edit",
+    "value" : "",
+    "width" : 44,
+    "x" : 195,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "undo:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Undo",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "redo:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Redo",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "cut:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Cut",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "copy:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Copy",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "paste:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Paste",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "delete:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Delete",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "selectAll:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Select All",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_NSMenuItemAutoFillIdentifier",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "AutoFill",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_handleInsertFromContactsCommand:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Contact…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_handleInsertFromPasswordsCommand:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Passwords…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_handleInsertFromCreditCardsCommand:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Credit Card…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "startDictation:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Start Dictation…",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "orderFrontCharacterPalette:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Emoji & Symbols",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "View",
+    "value" : "",
+    "width" : 50,
+    "x" : 238,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "toggleTabBar:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show Tab Bar",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "toggleTabOverview:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show All Tabs",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "toggleFullScreen:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Enter Full Screen",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "规划",
+    "value" : "",
+    "width" : 47,
+    "x" : 287,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "刷新共享快照",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "人员排期",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "工作列表",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "看板",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "日历",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "表格",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "删除选中任务",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "清除选择",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "原文",
+    "value" : "",
+    "width" : 47,
+    "x" : 333,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "menuAction:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "打开\/聚焦原文窗口",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "menuAction:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "复制原文窗口",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "Window",
+    "value" : "",
+    "width" : 69,
+    "x" : 379,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "performMiniaturize:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Minimize",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "miniaturizeAll:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Minimize All",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "performZoom:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Zoom",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "zoomAll:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Zoom All",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomFill:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Fill",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomCenter:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Center",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Move & Resize",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Halves",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomLeft:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Left",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomRight:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Right",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomTop:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Top",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomBottom:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Bottom",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Quarters",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomTopLeft:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Top Left",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomTopRight:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Top Right",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomBottomLeft:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Bottom Left",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomBottomRight:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Bottom Right",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Arrange",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomLeftAndRight:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Left & Right",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomLeftThreeUp:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Left & Quarters",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomRightAndLeft:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Right & Left",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomRightThreeUp:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Right & Quarters",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomTopAndBottom:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Top & Bottom",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomTopThreeUp:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Top & Quarters",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomBottomAndTop:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Bottom & Top",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomBottomThreeUp:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Bottom & Quarters",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomQuarters:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Quarters",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_zoomUntile:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Return to Previous Size",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Full Screen Tile",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_tileLeft:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Left of Screen",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_tileRight:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Right of Screen",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "menuAction:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "工作流命令确认",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "selectPreviousTab:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show Previous Tab",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "selectNextTab:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Show Next Tab",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "moveTabToNewWindow:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Move Tab to New Window",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "mergeAllWindows:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Merge All Windows",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "arrangeInFront:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Bring All to Front",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "alternateArrangeInFront:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Arrange in Front",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "_removeWindowFromStageManagerSet:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Remove Window from Set",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : false,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "makeKeyAndOrderFront:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kshift Dev",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 30,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenuBarItem",
+    "subrole" : "",
+    "title" : "Help",
+    "value" : "",
+    "width" : 49,
+    "x" : 447,
+    "y" : 0
+  },
+  {
+    "actions" : [
+      "AXCancel"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "",
+    "role" : "AXMenu",
+    "subrole" : "",
+    "title" : "",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  },
+  {
+    "actions" : [
+      "AXCancel",
+      "AXPress",
+      "AXPick"
+    ],
+    "description" : "",
+    "enabled" : true,
+    "height" : 0,
+    "help" : "",
+    "identifier" : "showHelp:",
+    "role" : "AXMenuItem",
+    "subrole" : "",
+    "title" : "Kshift Dev Help",
+    "value" : "",
+    "width" : 0,
+    "x" : 0,
+    "y" : 1000
+  }
+]

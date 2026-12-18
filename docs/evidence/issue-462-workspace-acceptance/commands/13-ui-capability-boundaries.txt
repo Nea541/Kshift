@@ -1,0 +1,4 @@
+COMMAND: python3 scripts/check_ui_capability_boundaries.py
+STARTED_UTC: 2026-12-18T07:32:30Z
+UI capability boundary check passed: 2 platforms, 79 mappings, 15 exceptions.
+EXIT_CODE=0

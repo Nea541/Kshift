@@ -1,0 +1,81 @@
+PID=42520
+STARTED_UTC: 2026-12-18T07:58:37Z
+FOUND id=workspace-management-close role=AXButton label=完成 actions=["AXPress"]
+CLICKED id=workspace-management-close at=919.0,763.0
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Launch Team QA，团队，团队 · 所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+FOUND id=workspace-switcher-item-33333333-3333-4333-8333-333333333333 role=AXButton label=Client Review，团队，成员 actions=["AXPress"]
+CLICKED id=workspace-switcher-item-33333333-3333-4333-8333-333333333333 at=233.0,217.0
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Client Review，团队，团队 · 成员 actions=["AXPress"]
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Client Review，团队，团队 · 成员 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+FOUND id=workspace-manage-entry role=AXButton label=管理工作区… actions=["AXPress"]
+CLICKED id=workspace-manage-entry at=233.0,380.0
+FOUND workspace-permissions-matrix
+COMMAND: swift scripts/audit-macos-accessibility.swift 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-readonly-management.json workspace-readonly-banner,workspace-members-restricted,workspace-permissions-matrix,workspace-management-close
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 331,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-management-close",
+    "workspace-members-restricted",
+    "workspace-permissions-matrix",
+    "workspace-readonly-banner"
+  ],
+  "interactive_element_count" : 40,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 33,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 21,
+    "AXHeading" : 6,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 6,
+    "AXMenuItem" : 192,
+    "AXScrollArea" : 5,
+    "AXScrollBar" : 1,
+    "AXSheet" : 1,
+    "AXStaticText" : 26,
+    "AXTextField" : 1,
+    "AXUnknown" : 11,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+DUMPED 331 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-readonly-management-elements.json
+READONLY_AX_MATCHES:
+AXButton	workspace-switcher	切换工作区，当前 Client Review，团队，团队 · 成员	已激活
+AXStaticText	workspace-readonly-banner		只读
+AXStaticText	workspace-members-restricted		仅所有者/管理员可查看成员
+AXGroup	workspace-permissions-matrix
+AXStaticText			成员：只读查看工作区元数据；仅访问已加入项目并按项目角色操作。
+AXStaticText			访客：只读查看工作区元数据；仅访问已加入项目，项目角色只能为查看者或编辑者。
+AXStaticText			Client Review：只读
+READONLY_WRITE_CONTROL_COUNT:
+0
+window 41937 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-readonly-0-41937.png
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-readonly-1-41840.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-readonly-management.png
+EXIT_CODE=0

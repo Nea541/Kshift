@@ -1,0 +1,57 @@
+COMMAND: gh run list --commit f7f23603e2b0bc11442276ec86f56cc5bd87893d --limit 20 --json databaseId,name,event,status,conclusion,workflowName,headSha,url,createdAt,updatedAt
+[
+    {
+        "conclusion": "success",
+        "createdAt": "2026-12-18T07:27:12Z",
+        "databaseId": 50248219786,
+        "event": "push",
+        "headSha": "f7f23603e2b0bc11442276ec86f56cc5bd87893d",
+        "name": "Operations CI",
+        "status": "completed",
+        "updatedAt": "2026-12-18T07:28:05Z",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50248219786",
+        "workflowName": "Operations CI"
+    },
+    {
+        "conclusion": "success",
+        "createdAt": "2026-12-18T07:27:12Z",
+        "databaseId": 50248219671,
+        "event": "push",
+        "headSha": "f7f23603e2b0bc11442276ec86f56cc5bd87893d",
+        "name": "R1 client FFI",
+        "status": "completed",
+        "updatedAt": "2026-12-18T07:38:26Z",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50248219671",
+        "workflowName": "R1 client FFI"
+    },
+    {
+        "conclusion": "success",
+        "createdAt": "2026-12-18T07:27:12Z",
+        "databaseId": 50248219689,
+        "event": "push",
+        "headSha": "f7f23603e2b0bc11442276ec86f56cc5bd87893d",
+        "name": "Windows client",
+        "status": "completed",
+        "updatedAt": "2026-12-18T07:42:06Z",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50248219689",
+        "workflowName": "Windows client"
+    },
+    {
+        "conclusion": "success",
+        "createdAt": "2026-12-18T07:27:12Z",
+        "databaseId": 50248219713,
+        "event": "push",
+        "headSha": "f7f23603e2b0bc11442276ec86f56cc5bd87893d",
+        "name": "R1 service",
+        "status": "completed",
+        "updatedAt": "2026-12-18T07:32:58Z",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50248219713",
+        "workflowName": "R1 service"
+    }
+]
+COMMAND: gh run view for each run on f7f23603
+{"conclusion":"success","databaseId":50248219786,"headSha":"f7f23603e2b0bc11442276ec86f56cc5bd87893d","jobs":[{"conclusion":"success","name":"ops-and-release-unit","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219786/job/154976935211"},{"conclusion":"success","name":"postgresql18-integration","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219786/job/154976935603"}],"name":"Operations CI","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219786","workflowName":"Operations CI"}
+{"conclusion":"success","databaseId":50248219671,"headSha":"f7f23603e2b0bc11442276ec86f56cc5bd87893d","jobs":[{"conclusion":"success","name":"client-ffi","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219671/job/154976934813"}],"name":"R1 client FFI","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219671","workflowName":"R1 client FFI"}
+{"conclusion":"success","databaseId":50248219689,"headSha":"f7f23603e2b0bc11442276ec86f56cc5bd87893d","jobs":[{"conclusion":"success","name":"windows-x86_64","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219689/job/154976935318"}],"name":"Windows client","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219689","workflowName":"Windows client"}
+{"conclusion":"success","databaseId":50248219713,"headSha":"f7f23603e2b0bc11442276ec86f56cc5bd87893d","jobs":[{"conclusion":"success","name":"service","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219713/job/154976934738"}],"name":"R1 service","status":"completed","url":"https://github.com/Nea541/Kshift/actions/runs/50248219713","workflowName":"R1 service"}
+EXIT_CODE=0

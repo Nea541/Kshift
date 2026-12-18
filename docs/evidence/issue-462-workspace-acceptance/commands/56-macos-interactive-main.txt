@@ -1,0 +1,54 @@
+PID=42520
+STARTED_UTC: 2026-12-18T07:52:17Z
+COMMAND: swift scripts/audit-macos-accessibility.swift 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-main.json workspace-switcher,project-switcher,project-tabs
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 304,
+  "exemptions" : {
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "project-switcher",
+    "project-tabs",
+    "workspace-switcher"
+  ],
+  "interactive_element_count" : 45,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 33,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 17,
+    "AXHeading" : 3,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 11,
+    "AXMenuItem" : 192,
+    "AXScrollArea" : 4,
+    "AXStaticText" : 4,
+    "AXTextField" : 1,
+    "AXUnknown" : 12,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+COMMAND: /tmp/kshift_ax dump 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-main-elements.json
+DUMPED 304 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-main-elements.json
+COMMAND: /tmp/capture_windows 42520 /tmp/kshift462-main
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-main-0-41840.png
+CAPTURE_FILES= ['/tmp/kshift462-main-0-41840.png']
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-interactive-main.png
+EXIT_CODE=0

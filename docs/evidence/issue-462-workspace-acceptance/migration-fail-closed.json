@@ -1,0 +1,11 @@
+{
+  "error": "psql:migrations/0020_workspace_boundary.sql:221: ERROR:  workspace migration cannot create an owner for existing projects\nCONTEXT:  PL/pgSQL function inline_code_block line 8 at RAISE",
+  "exit_code": 3,
+  "expected_nonzero_exit": true,
+  "issue": 462,
+  "passed": true,
+  "project_count_after_rollback": 1,
+  "scenario": "projects exist with no active app_user",
+  "user_count_after_rollback": 1,
+  "workspace_table_after_failure": "NULL"
+}

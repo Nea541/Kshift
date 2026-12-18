@@ -1,0 +1,4 @@
+COMMAND: python3 scripts/check_capability_catalog.py
+STARTED_UTC: 2026-12-18T07:32:29Z
+Capability catalog check passed: 78 capabilities, 54 RPCs.
+EXIT_CODE=0

@@ -1,0 +1,26 @@
+Issue #462 independent acceptance environment
+Recorded at (UTC): 2026-12-18T07:32:27Z
+Command: uname -a; sw_vers; xcodebuild -version; swift --version; python3 --version; node --version; psql --version
+Darwin wyzdeMacBook-Pro.local 27.0.0 Darwin Kernel Version 27.0.0: Tue Aug 11 21:22:49 PDT 2026; root:xnu-13432.1.9~1/RELEASE_ARM64_T6000 arm64
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+Xcode 27.3
+Build version 27C47
+swift-driver version: 1.168.6 Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)
+Target: arm64-apple-macosx27.0.0
+Python 3.9.6
+v26.10.0
+psql (PostgreSQL) 18.6 (Homebrew)
+Command: git status --short --branch; git rev-parse HEAD; git log -4 --oneline
+## issue/462-workspace-acceptance...origin/main
+?? docs/evidence/issue-462-workspace-acceptance/
+f7f23603e2b0bc11442276ec86f56cc5bd87893d
+f7f23603 [#460] implement SwiftUI workspace switcher, management, and isolation (#466)
+99b01cd2 [#461] Implement Windows Workspace switching and management (#465)
+08aa98c3 [#459] Implement Workspace server boundary and adapters (#464)
+77e24049 [#458] Define Workspace domain model, Active Spec and v1 contract (#463)
+Command: shasum -a 256 docs/workflow.drawio
+9defce4eb388cf58089ee43e8da4791fd4169676d4c1fd0959bac1889d8f2055  docs/workflow.drawio
+Expected workflow digest: 9defce4eb388cf58089ee43e8da4791fd4169676d4c1fd0959bac1889d8f2055
+EXIT_CODE=0

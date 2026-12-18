@@ -1,0 +1,53 @@
+PID=42520
+INTERACTION: CUA entered name Release Ops QA and color #00AABB in the new-workspace sheet, then clicked workspace-create-submit
+STARTED_UTC: 2026-12-18T07:56:14Z
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 243,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "new-project-tab",
+    "project-launcher",
+    "project-tabs",
+    "workspace-switcher"
+  ],
+  "interactive_element_count" : 11,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 7,
+    "AXGroup" : 3,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 194,
+    "AXRadioButton" : 3,
+    "AXRadioGroup" : 1,
+    "AXScrollArea" : 2,
+    "AXStaticText" : 6,
+    "AXTextField" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+DUMPED 243 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-created-empty-workspace-elements.json
+CREATED_WORKSPACE_AX:
+AXButton	workspace-switcher	切换工作区，当前 Release Ops QA，团队，团队 · 所有者	已激活
+AXScrollArea	project-tabs
+AXScrollArea	project-launcher
+AXStaticText	project-launcher-workspace-context		当前工作区：Release Ops QA · 团队 · 所有者
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-created-0-41840.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-created-empty-workspace.png
+EXIT_CODE=0

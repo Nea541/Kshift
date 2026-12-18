@@ -1,0 +1,59 @@
+PID=42520
+STARTED_UTC: 2026-12-18T07:52:28Z
+COMMAND: /tmp/kshift_ax click-id 42520 workspace-switcher
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 个人空间，个人，个人 · 所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+COMMAND: swift scripts/audit-macos-accessibility.swift 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-workspace-menu.json workspace-switcher,workspace-switcher-menu,workspace-create-entry,workspace-manage-entry
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 315,
+  "exemptions" : {
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-create-entry",
+    "workspace-manage-entry",
+    "workspace-switcher",
+    "workspace-switcher-menu"
+  ],
+  "interactive_element_count" : 50,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 38,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 19,
+    "AXHeading" : 3,
+    "AXIncrementor" : 1,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 11,
+    "AXMenuItem" : 194,
+    "AXPopover" : 1,
+    "AXScrollArea" : 4,
+    "AXStaticText" : 4,
+    "AXTextField" : 1,
+    "AXUnknown" : 12,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+COMMAND: /tmp/kshift_ax dump 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-workspace-menu-elements.json
+DUMPED 315 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-workspace-menu-elements.json
+COMMAND: /tmp/capture_windows 42520 /tmp/kshift462-menu
+window 41858 bounds=(70.0, 142.0, 326.0, 237.0) pixels=652x474 -> /tmp/kshift462-menu-0-41858.png
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-menu-1-41840.png
+EXIT_CODE=0

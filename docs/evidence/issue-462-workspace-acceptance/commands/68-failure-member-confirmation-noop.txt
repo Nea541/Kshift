@@ -1,0 +1,27 @@
+PID=42520
+RECORDED_UTC: 2026-12-18T07:58:28Z
+FINDING: macOS real-app member role change and member removal confirmations dismiss without applying the requested mutation.
+OBSERVED_SEQUENCE:
+1. Owner opened Launch Team QA management and selected candidate Lin Zhou (workspace-member-candidate-person-lin); CUA clicked workspace-member-add (enabled) and AX reported '已将 Lin Zhou 添加为成员。'
+2. CUA opened workspace-member-role-person-lin, selected workspace-member-role-option-person-lin-guest, and the confirmation alert exposed: '更改角色？ 将 Lin Zhou 的角色从成员改为访客？' with action-button-1 '改为访客'.
+3. CUA clicked action-button-1. Alert dismissed. AX after re-fetch still showed Lin Zhou as '成员', workspace-member-role-person-lin value '成员', and the old success message remained.
+4. CUA clicked workspace-member-remove-person-lin and the confirmation alert exposed: '移除成员？ 将 Lin Zhou 移出当前工作区，并移除其在工作区内所有项目的成员关系。此操作不可撤销。' with action-button-1 '移除 Lin Zhou'.
+5. CUA clicked action-button-1. Alert dismissed. AX after re-fetch still shows Lin Zhou in workspace-members-list with role '成员'; no error message is shown; success message remains the earlier add message.
+COMMAND: /tmp/kshift_ax dump 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-member-confirmation-noop.json
+DUMPED 355 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-member-confirmation-noop.json
+POST_FAILURE_AX_MATCHES:
+AXButton	workspace-member-role-person-ada	Ada Lin 的角色	成员
+AXButton	workspace-member-remove-person-ada	移除 Ada Lin
+AXStaticText			Lin Zhou
+AXButton	workspace-member-role-person-lin	Lin Zhou 的角色	成员
+AXButton	workspace-member-remove-person-lin	移除 Lin Zhou
+AXButton	workspace-member-role-person-mia	Mia Chen 的角色	所有者
+AXButton	workspace-member-remove-person-mia	移除 Mia Chen
+AXButton	workspace-member-role-person-noah	Noah Li 的角色	管理员
+AXButton	workspace-member-remove-person-noah	移除 Noah Li
+AXStaticText	workspace-management-success		已将 Lin Zhou 添加为成员。
+window 41924 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-noop-0-41924.png
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-noop-1-41840.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-member-confirmation-noop.png
+SOURCE_EVIDENCE: WorkspaceManagementView.swift confirmationDialog Button closures launch Swift.Task { await model.confirmRoleChange()/confirmRemoval() }, while the isPresented Binding clears pendingRoleChange/memberPendingRemoval when the alert dismisses; the async task then reads a nil pending value and returns early.
+EXIT_CODE=0

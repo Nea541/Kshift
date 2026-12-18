@@ -1,0 +1,96 @@
+COMMAND: ./scripts/rust-toolchain.sh run cargo test --locked -p kshift-windows
+STARTED_UTC: 2026-12-18T07:39:48Z
+   Compiling serde_core v1.0.229
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling memchr v2.8.3
+   Compiling smallvec v1.16.5
+   Compiling getrandom v0.4.3
+   Compiling synstructure v0.14.0
+   Compiling displaydoc v0.2.7
+   Compiling zerovec-derive v0.11.7
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling tinystr v0.8.5
+   Compiling zerotrie v0.2.5
+   Compiling zerofrom v0.1.8
+   Compiling serde_json v1.0.154
+   Compiling uuid v1.29.2
+   Compiling icu_locale_core v2.4.0
+   Compiling yoke v0.8.4
+   Compiling serde v1.0.229
+   Compiling zerovec v0.11.9
+   Compiling chrono v0.4.45
+   Compiling potential_utf v0.1.6
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling chrono-tz v0.10.4
+   Compiling kshift-windows v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-windows)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.88s
+     Running unittests src/lib.rs (target/debug/deps/kshift_windows-d1aa2e19a2490f5e)
+
+running 52 tests
+test editing::tests::conflict_error_retains_latest_revisions ... ok
+test editing::tests::draft_preserves_expected_versions_and_fields ... ok
+test editing::tests::command_outcome_ignores_event_payload ... ok
+test editing::tests::malformed_error_keeps_a_visible_fallback_message ... ok
+test editing::tests::assignee_toggle_preserves_order_and_removes_existing ... ok
+test editing::tests::rebase_converges_when_local_and_remote_make_the_same_edit ... ok
+test editing::tests::rebase_reports_both_divergent_fields_against_the_old_baseline ... ok
+test editing::tests::command_payload_sets_only_editor_fields ... ok
+test editing::tests::rebase_and_retry_project_only_the_title_or_description_edit ... ok
+test editing::tests::planned_date_same_day_converges_and_different_days_conflict ... ok
+test editing::tests::assignee_rebase_distinguishes_convergence_adoption_and_conflict ... ok
+test model::tests::labels_match_the_macos_host ... ok
+test editing::tests::empty_and_invalid_planned_dates_are_raw_edits_not_unset_or_equal ... ok
+test editing::tests::text_edits_respect_utf8_boundaries ... ok
+test model::tests::missing_optional_fields_use_defaults ... ok
+test model::tests::parses_the_ffi_projection ... ok
+test model::tests::member_and_guest_snapshots_hide_the_member_directory ... ok
+test model::tests::role_defaults_to_viewer ... ok
+test model::tests::project_workspace_id_accepts_missing_empty_and_nonempty_values ... ok
+test planner::tests::planner_badges_keep_warning_success_and_p2_distinct_from_schedule_blocked ... ok
+test editing::tests::assignee_dirty_and_both_patch_paths_use_set_semantics ... ok
+test model::tests::workspace_roles_accept_compatibility_aliases ... ok
+test model::tests::workspace_list_flattens_access_and_pins_personal_first ... ok
+test model::tests::workspace_snapshot_joins_users_members_and_falls_back_actor_role ... ok
+test schedule::tests::overlapping_bars_use_separate_lanes ... ok
+test schedule::tests::bars_clip_to_the_window ... ok
+test schedule::tests::colors_match_the_spec ... ok
+test planner::tests::views_share_filters_and_date_without_changing_their_local_order ... ok
+test planner::tests::calendar_month_clamps_end_of_month_and_keeps_natural_project_days ... ok
+test planner::tests::shared_snapshot_deduplicates_and_filters_equivalent_tags ... ok
+test schedule::tests::row_counts_follow_visible_tasks ... ok
+test planner::tests::table_sort_and_local_view_tie_breaks_follow_snapshot_position ... ok
+test planner::tests::filters_use_or_within_each_dimension_and_and_between_dimensions ... ok
+test schedule::tests::span_prefers_explicit_dates_and_swaps_inverted_ranges ... ok
+test schedule::tests::rows_order_by_priority_then_status ... ok
+test planner::tests::shared_macos_planner_queries ... ok
+test workspace::tests::command_result_and_conflict_fields_parse ... ok
+test schedule::tests::unassigned_row_collects_orphan_tasks ... ok
+test workspace::tests::readable_errors_cover_last_owner_and_active_assignments ... ok
+test workspace::tests::member_role_gates_are_presentation_only_and_reflect_role ... ok
+test workspace::tests::command_builders_validate_and_emit_strict_snake_case_json ... ok
+test workspace::tests::personal_is_default_and_invalid_saved_selection_falls_back ... ok
+test workspace::tests::project_snapshot_rejects_cross_workspace_leak_and_retains_legacy_rows ... ok
+test workspace::tests::stale_workspace_loads_are_ignored_after_switch ... ok
+test workspace::tests::role_downgrade_clears_derived_context_until_reload ... ok
+test workspace::tests::workspace_switch_clears_old_projects_tasks_and_snapshots_atomically ... ok
+test workspace_preferences::tests::invalid_actor_does_not_write_a_file ... ok
+test workspace::tests::revoked_workspace_falls_back_to_personal ... ok
+test schedule::tests::schedule_week_matches_shared_swift_fixture ... ok
+test workspace_preferences::tests::malformed_or_missing_preferences_fall_back_without_error ... ok
+test view_preferences::tests::workspace_and_project_form_the_restore_key ... ok
+test workspace::tests::workspace_preferences_are_isolated_by_actor ... ok
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kshift_windows
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_CODE=0

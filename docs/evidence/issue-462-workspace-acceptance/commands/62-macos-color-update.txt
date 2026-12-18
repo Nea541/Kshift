@@ -1,0 +1,26 @@
+PID=42520
+STARTED_UTC: 2026-12-18T07:53:47Z
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Launch Team QA，团队，团队 · 所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+FOUND id=workspace-manage-entry role=AXButton label=管理工作区… actions=["AXPress"]
+CLICKED id=workspace-manage-entry at=233.0,342.0
+FOUND workspace-color-picker
+COMMAND: /tmp/kshift_ax click-id 42520 workspace-color-picker
+FOUND id=workspace-color-picker role=AXTextField label=工作区颜色 actions=["AXShowMenu", "AXConfirm"]
+CLICKED id=workspace-color-picker at=897.0,288.5
+COMMAND: /tmp/kshift_type 42520 '#123456' clear
+TYPED #123456
+TIMEOUT workspace-save-general
+COMMAND: /tmp/kshift_ax click-id 42520 workspace-save-general
+NOT_FOUND workspace-save-general
+DUMPED 363 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-management-after-color.json
+COLOR_UPDATE_MATCHES:
+AXTextField	workspace-name-field	工作区名称	Launch Team QA
+AXTextField	workspace-color-picker	工作区颜色	#5E5CE6
+window 41879 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-team-manage-updated-0-41879.png
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-team-manage-updated-1-41840.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-team-management-updated.png
+FOUND id=workspace-management-close role=AXButton label=完成 actions=["AXPress"]
+CLICKED id=workspace-management-close at=919.0,763.0
+EXIT_CODE=0
