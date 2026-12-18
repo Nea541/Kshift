@@ -25,7 +25,7 @@ description: 记录 Workspace Option A 的 domain/architecture/ui/integration Ac
 - **默认空间**：每个 active `app_user` 拥有唯一默认个人 Workspace，置顶且无有效偏好时默认进入；个人 Workspace 只有 Owner，不能添加成员或删除。用户可创建多个团队 Workspace。
 - **角色与隔离**：Workspace 角色为 `owner` / `admin` / `member` / `guest`；项目级 `viewer` / `editor` / `admin` 继续作为项目能力上限。Workspace Owner/Admin 未加入 Project 时不能读取任务、审计、附件或 GitHub 派生数据。
 - **成员与生命周期**：最后 Owner 不可移除/降级；存在未完成（非 `done`）任务指派时拒绝移除成员；无活跃指派时在同一事务清理该用户在该 Workspace 的全部 `project_member` 与 `workspace_member`，不得遗留非成员 ProjectMember。首期只管理已有 active `app_user`，不做邮箱邀请、SSO、Workspace 删除或所有权转移。
-- **兼容与合同**：`kshift.v1` 只做 additive 扩展：`Project.workspace_id`（7）、`ListProjectsRequest.workspace_id`（1）、`ListProjectsResponse.access`（2）、`CreateProjectCommand.workspace_id`（3）、`ErrorDetail.workspace_id`（9）/`current_workspace_version`（10），新增 4 个 Workspace RPC 与对应 FFI/CLI/MCP/capability 边界。旧客户端省略 `workspace_id` 仍返回其 ProjectMember 可访问项目；新客户端显式携带并严格过滤。
+- **兼容与合同**：Workspace additive 扩展保持现有 snapshot/event `SCHEMA_VERSION`（当前 3），旧客户端继续忽略未知 `Project.workspace_id`，不因版本严格检查失效。`kshift.v1` 只做 additive 扩展：`Project.workspace_id`（7）、`ListProjectsRequest.workspace_id`（1）、`ListProjectsResponse.access`（2）、`CreateProjectCommand.workspace_id`（3）、`ErrorDetail.workspace_id`（9）/`current_workspace_version`（10），新增 4 个 Workspace RPC 与对应 FFI/CLI/MCP/capability 边界。旧客户端省略 `workspace_id` 仍返回其 ProjectMember 可访问项目；新客户端显式携带并严格过滤。
 - **迁移**：为所有 active 用户创建个人 Workspace；存在现有项目时创建迁移团队 Workspace“默认工作区”，回填项目并映射成员；如存在项目但无任何 active 用户则 fail closed。迁移不改变现有 Project/Task/Audit/GitHub binding 的 ID 或 revision 语义。
 - **UI**：新增 Workspace Switcher、Management（General/Members/Permissions）、创建团队 Workspace、项目/Tab/搜索状态隔离与 AX/HIG 规则，并修正 Section 4 标题层级。
 

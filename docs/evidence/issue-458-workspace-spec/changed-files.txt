@@ -1,24 +1,20 @@
 # Changed files
 
-## issue/458-workspace-spec...origin/main
- M docs/contracts/README.md
+## issue/458-workspace-spec...origin/issue/458-workspace-spec
+ M docs/contracts/workspace-v1.md
+ M docs/evidence/issue-458-workspace-spec/README.md
+ M docs/evidence/issue-458-workspace-spec/changed-files.txt
  M docs/specs/architecture.md
- M docs/specs/domain.md
- M docs/specs/integration.md
- M docs/specs/ui.md
-?? docs/contracts/workspace-v1.md
-?? docs/evidence/issue-458-workspace-spec/
 
 # Diff stat (tracked)
- docs/contracts/README.md   |  7 ++++---
- docs/specs/architecture.md | 17 ++++++++++++++++-
- docs/specs/domain.md       | 24 +++++++++++++++++++++---
- docs/specs/integration.md  |  3 ++-
- docs/specs/ui.md           | 30 +++++++++++++++++++++++-------
- 5 files changed, 66 insertions(+), 15 deletions(-)
+ docs/contracts/workspace-v1.md                     |  1 +
+ docs/evidence/issue-458-workspace-spec/README.md   |  2 +-
+ .../issue-458-workspace-spec/changed-files.txt     | 23 ++++------------------
+ docs/specs/architecture.md                         |  2 +-
+ 4 files changed, 7 insertions(+), 21 deletions(-)
 
 # New contract / evidence files
-     358 docs/contracts/workspace-v1.md
+     359 docs/contracts/workspace-v1.md
       75 docs/evidence/issue-458-workspace-spec/README.md
       21 docs/evidence/issue-458-workspace-spec/rule-trace.txt
-     454 total
+     455 total

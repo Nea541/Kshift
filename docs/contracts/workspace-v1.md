@@ -24,6 +24,7 @@ description: 定义 Kshift 在 kshift.v1 中新增的 Workspace 边界、默认�
 - `kshift.v1` 只做兼容扩展：新增 message/enum/RPC/optional 字段；不得删除或重编号既有字段。
 - 既有 `Project`、`ProjectMember`、`Task`、`ProjectSnapshot`、`ProjectChangeEvent`、`WatchProjectChanges` 和 `ExecuteCommand` 的行为保持；新 Workspace 归属与授权在服务端追加。
 - 旧客户端省略 `workspace_id` 时仍可工作，且只能看到调用者通过 active `ProjectMember` 可访问的项目；新客户端必须显式携带当前 `workspace_id`。
+- Workspace 的 additive 扩展不提升既有 snapshot/event `SCHEMA_VERSION`（当前为 `3`）；旧客户端继续按 version 3 解析并忽略未知的 `Project.workspace_id`。任何无法被旧客户端解释的版本提升都必须通过独立 Decision 和新协议版本处理。
 - 所有 Workspace 角色、成员关系和项目归属由服务端认证和事务裁决；客户端、FFI、CLI、MCP 不得提交可信 actor/role 或复制权限逻辑。
 - 首期不提供 Workspace 删除、所有权转移、跨 Workspace 移动 Project、邮箱邀请、公开注册或 SSO。
 
