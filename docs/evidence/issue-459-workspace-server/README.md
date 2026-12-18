@@ -35,7 +35,7 @@ description: 记录 Issue #459 的 Workspace migration、服务端双层鉴权�
 - **数据模型与迁移**：新增 `migrations/0020_workspace_boundary.sql`，创建 `workspace`、`workspace_member`、`workspace_audit_log`、`workspace_command_result`，为 `project` 增加非空 `workspace_id`、外键与索引；为每个 active 用户幂等回填个人空间，为现有项目创建“默认工作区”，按合同映射角色，包含 inactive 既有 `project_member`，并在无 active owner 时提升最早 active 用户；存在项目但无任何 active 用户时 fail closed。数据库触发器保护个人空间、最后 Owner、Guest 不得保留 Project Admin、ProjectMember 不得孤儿化。
 - **兼容边界**：`domain::SCHEMA_VERSION` 仍为 `3`；新增 `WORKSPACE_SNAPSHOT_SCHEMA_VERSION = 1`。Proto 新增 Workspace 枚举/消息/4 个 RPC 及 additive 字段：`Project.workspace_id=7`、`ListProjectsRequest.workspace_id=1`、`ListProjectsResponse.access=2`、`CreateProjectCommand.workspace_id=3`、`ErrorDetail.workspace_id=9`、`ErrorDetail.current_workspace_version=10`。
 - **服务端鉴权**：所有 project-scoped 内容读取同时要求 active Workspace 成员与 active ProjectMember；跨 Workspace 统一返回 `PERMISSION_DENIED`。Workspace Owner/Admin 可读取项目元数据并通过 `project.member.add` 管理项目成员，但没有 ProjectMember 时不能读取 Task、Audit、附件、Plan Depth、Workflow 或 GitHub 派生数据。旧的全局 `app_user.is_admin` 项目内容绕过已移除；GitHub 外层门复用 active Workspace + ProjectMember + repo permission + installation 授权，并在成员移除/降级时失效权限缓存与 pipeline cache，watch 每轮复核 ProjectMember。
-- **Workspace 命令**：实现 `ExecuteWorkspaceCommand` 的 Create/Update/Upsert/Remove，支持 `(client_id, command_id)` 幂等、规范化请求摘要、`expected_workspace_version` 乐观并发、事务内审计与结果表、最后 Owner 保护、Guest/Project Admin 限制、活跃任务指派阻止移除、同事务清理该 Workspace 的全部 ProjectMember + WorkspaceMember，以及结构化 Workspace 版本冲突详情。
+- **Workspace 命令**：实现 `ExecuteWorkspaceCommand` 的 Create/Update/Upsert/Remove，支持 `(client_id, command_id)` 幂等、规范化请求摘要、`expected_workspace_version` 乐观并发、事务内审计与结果表、最后 Owner 保护、Guest/Project Admin 限制、活跃任务指派阻止移除、同事务清理该 Workspace 的全部 ProjectMember + WorkspaceMember，以及结构化 Workspace 版本冲突详情。 已完成任务在被移除成员后保留历史负责人；仅当负责人集合变化或任务从 `done` 重新激活时重新校验 active assignee，避免历史成员阻塞无关编辑。
 - **跨适配器**：新增 client 的 `list_workspaces`、`get_workspace_snapshot`、`search_workspace_member_candidates`、`execute_workspace_command`、`list_workspace_projects`；缓存按 Workspace 分区清理/保留；FFI 新增 5 个 C ABI 符号及 header，严格 snake_case JSON；CLI 新增 `workspace.list` 与 `workspace.projects.list`，旧 `project.list` 保留并支持 optional `workspace_id`；MCP 新增只读 Workspace 列表/项目列表并保持 Workspace 写入 `forbidden`。
 - **Capability**：登记 9 个新 Workspace capability，更新 `project.list`、`project.create`、`project.snapshot`、`project.member.add`，同步 `capabilities/migration.v1.json`、`capabilities/reverse-coverage.v1.json`、fixtures、schema/checker 与测试。Workspace UI exposure 全部为 `planned`，未添加 `capabilities/ui-map.v1.json` 映射。
 
@@ -134,6 +134,10 @@ UI mapping 不适用原因：本 Issue 按边界不修改 SwiftUI/Windows UI，c
 - **CLI**：`workspace.list` / `workspace.projects.list` 成功路径与 strict input 通过；旧 `project.list` 省略/显式 `workspace_id` 行为通过 `test-cli-contract.sh` 验证。
 - **MCP**：`list_workspaces`、`list_workspace_projects`、`list_projects(workspace_id)` 与写工具拒绝通过 protocol tests 和 `test-cli-contract.sh` 验证。
 - **UI**：本 Issue 不交付 UI；新 Workspace UI exposure 为 `planned`，`#460/#461` 负责 SwiftUI/Windows UI 与真实视觉/AX 证据。
+
+## 复核补充
+
+Lead 复核发现成员移除后，已完成任务若保留历史负责人，修改标题等非负责人字段会被全量 assignee 校验误拦。已在 `apply_update_task` 修复为仅在 `assignee_ids` 变更或任务从 `done` 重新激活时校验 active assignee，并在 `workspace_integration.rs` 增加“历史负责人不阻塞已完成任务编辑”和“已移除成员不能作为新指派”断言。复核后重新运行 fmt、workspace clippy 与完整 workspace tests：417 passed、0 failed、6 intentional ignored。
 
 ## 未运行项与边界
 

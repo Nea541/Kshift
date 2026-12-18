@@ -1631,6 +1631,39 @@ async fn last_owner_and_member_removal_cleanup_are_transactional() {
     .unwrap();
     assert_eq!(after_remove, (0, 0, 1, 0));
 
+    // Historical assignees on completed tasks remain readable and do not make
+    // unrelated edits fail after the member leaves the Workspace.
+    let edited = KshiftService::execute_command(
+        &api.api,
+        request(
+            update_task_title(
+                project_id,
+                Uuid::new_v4(),
+                task_id,
+                "Completed task edited after removal",
+                4,
+                2,
+            ),
+            api.token(owner),
+        ),
+    )
+    .await
+    .expect("completed task with a historical assignee should remain editable")
+    .into_inner();
+    assert_eq!(response_revision(&edited), 5);
+
+    // A removed member is still invalid as a new or reopened active assignee.
+    let reassign_removed = KshiftService::execute_command(
+        &api.api,
+        request(
+            update_task_assignees(project_id, Uuid::new_v4(), task_id, vec![member], 5, 3),
+            api.token(owner),
+        ),
+    )
+    .await
+    .expect_err("removed member must not be accepted as a new assignee");
+    assert_eq!(reassign_removed.code(), Code::InvalidArgument);
+
     let pipeline_after_remove: i64 = sqlx::query_scalar(
         "SELECT revision FROM kshift.pipeline_cache_revision WHERE project_id = $1",
     )

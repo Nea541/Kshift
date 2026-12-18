@@ -366,6 +366,40 @@ pub fn update_task_title(
     )
 }
 
+pub fn update_task_assignees(
+    project_id: Uuid,
+    command_id: Uuid,
+    task_id: Uuid,
+    assignee_ids: Vec<Uuid>,
+    expected_revision: u64,
+    expected_entity_version: u64,
+) -> v1::ExecuteCommandRequest {
+    execute_envelope(
+        project_id,
+        command_id,
+        expected_revision,
+        ProtoCommand::UpdateTask(v1::UpdateTaskCommand {
+            task_id: task_id.to_string(),
+            expected_entity_version,
+            patch: Some(v1::TaskPatch {
+                title: None,
+                description_markdown: None,
+                status: None,
+                priority: None,
+                assignee_ids: Some(v1::StringList {
+                    values: assignee_ids.into_iter().map(|id| id.to_string()).collect(),
+                }),
+                planned_on: None,
+                starts_on: None,
+                due_on: None,
+                tags: None,
+                parent_task_id: None,
+                dependency_task_ids: None,
+            }),
+        }),
+    )
+}
+
 pub fn batch_update_status(
     project_id: Uuid,
     command_id: Uuid,

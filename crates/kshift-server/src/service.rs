@@ -2517,7 +2517,15 @@ async fn apply_update_task(
         &updated.dependency_task_ids,
     )
     .await?;
-    validate_assignees(tx, project_id, &updated.assignee_ids).await?;
+    // Completed tasks may retain a historical assignee after Workspace
+    // member removal. Only validate the replacement set when the caller
+    // changes assignees, or when a completed task becomes active again and
+    // therefore needs current active project members as assignees.
+    let assignees_must_be_active = matches!(patch.assignee_ids, domain::Maybe::Value(_))
+        || (existing.status == TaskStatus::Done && updated.status != TaskStatus::Done);
+    if assignees_must_be_active {
+        validate_assignees(tx, project_id, &updated.assignee_ids).await?;
+    }
 
     sqlx::query(
         r#"
