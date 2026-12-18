@@ -1,0 +1,15 @@
+COMMAND: TEST_DATABASE_URL=postgres://wyz@127.0.0.1:5432/postgres ./scripts/rust-toolchain.sh run cargo test -p kshift-server --test workspace_integration -- --nocapture
+STARTED_UTC: 2026-12-18T07:34:59Z
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.11s
+     Running tests/workspace_integration.rs (target/debug/deps/workspace_integration-c9ae7e20c897ed16)
+
+running 4 tests
+test personal_workspace_is_created_idempotently_and_listed_first ... ok
+test last_owner_and_member_removal_cleanup_are_transactional ... ok
+test workspace_commands_roles_candidates_and_idempotency_are_enforced ... ok
+test project_visibility_and_dual_authorization_are_enforced ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+
+EXIT_CODE=0

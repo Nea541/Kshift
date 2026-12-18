@@ -1,0 +1,155 @@
+{
+  "after": {
+    "attachments": [
+      {
+        "project_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "audits": [
+      "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "ffffffff-ffff-4fff-8fff-ffffffffffff"
+    ],
+    "counts": {
+      "active_users": 4,
+      "audit_logs": 2,
+      "github_bindings": 1,
+      "plan_attachments": 1,
+      "project_members": 5,
+      "projects": 2,
+      "tasks": 2,
+      "users": 5,
+      "workflow_instances": 1
+    },
+    "github_bindings": [
+      {
+        "id": "30000000-0000-4000-8000-000000000003",
+        "project_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "repository_uuid": "20000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "projects": [
+      {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "name": "Migration A",
+        "revision": 4
+      },
+      {
+        "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "name": "Migration B",
+        "revision": 7
+      }
+    ],
+    "tasks": [
+      "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    ],
+    "workflows": [
+      "40000000-0000-4000-8000-000000000004"
+    ],
+    "workspace_invariants": {
+      "active_users_with_exactly_one_personal_workspace": 4,
+      "github_binding_workspace_ids": [
+        {
+          "binding_id": "30000000-0000-4000-8000-000000000003",
+          "project_workspace_id": "b791adb1-3383-447e-9484-96911c4d5965"
+        }
+      ],
+      "migration_team_color": "#5E5CE6",
+      "migration_team_id": "b791adb1-3383-447e-9484-96911c4d5965",
+      "migration_team_name": "默认工作区",
+      "migration_team_workspaces": 1,
+      "orphan_project_members": 0,
+      "personal_owners_with_owner_membership": 4,
+      "personal_workspaces": 4,
+      "projects_in_one_migration_team": 2,
+      "projects_with_null_workspace": 0,
+      "team_member_roles": [
+        {
+          "role": "owner",
+          "user_id": "11111111-1111-4111-8111-111111111111"
+        },
+        {
+          "role": "member",
+          "user_id": "22222222-2222-4222-8222-222222222222"
+        },
+        {
+          "role": "guest",
+          "user_id": "33333333-3333-4333-8333-333333333333"
+        },
+        {
+          "role": "member",
+          "user_id": "55555555-5555-4555-8555-555555555555"
+        }
+      ]
+    }
+  },
+  "before": {
+    "attachments": [
+      {
+        "project_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ],
+    "audits": [
+      "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      "ffffffff-ffff-4fff-8fff-ffffffffffff"
+    ],
+    "counts": {
+      "active_users": 4,
+      "audit_logs": 2,
+      "github_bindings": 1,
+      "plan_attachments": 1,
+      "project_members": 5,
+      "projects": 2,
+      "tasks": 2,
+      "users": 5,
+      "workflow_instances": 1
+    },
+    "github_bindings": [
+      {
+        "id": "30000000-0000-4000-8000-000000000003",
+        "project_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "repository_uuid": "20000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "projects": [
+      {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "name": "Migration A",
+        "revision": 4
+      },
+      {
+        "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "name": "Migration B",
+        "revision": 7
+      }
+    ],
+    "tasks": [
+      "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    ],
+    "workflows": [
+      "40000000-0000-4000-8000-000000000004"
+    ]
+  },
+  "checks": {
+    "all_checks_passed": true,
+    "all_projects_moved_to_team_workspace": true,
+    "attachment_projection_unchanged": true,
+    "audit_ids_unchanged": true,
+    "every_active_user_has_one_personal_workspace": true,
+    "every_personal_owner_has_owner_membership": true,
+    "github_binding_ids_targets_unchanged": true,
+    "github_bindings_inherit_team_workspace": true,
+    "no_orphan_project_members": true,
+    "project_ids_revisions_names_unchanged": true,
+    "row_counts_unchanged": true,
+    "single_migration_team_workspace_created": true,
+    "task_ids_unchanged": true,
+    "team_member_roles_match_contract": true,
+    "workflow_ids_unchanged": true
+  },
+  "command": "independent populated-DB apply of migrations 0001-0019 -> seed -> migration 0020 in one transaction",
+  "issue": 462
+}

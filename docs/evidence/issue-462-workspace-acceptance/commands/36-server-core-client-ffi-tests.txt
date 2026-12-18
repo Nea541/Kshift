@@ -1,0 +1,471 @@
+COMMAND: TEST_DATABASE_URL=postgres://wyz@127.0.0.1:5432/postgres ./scripts/rust-toolchain.sh run cargo test --locked -p kshift-server -p kshift-core -p kshift-client -p kshift-ffi
+STARTED_UTC: 2026-12-18T07:37:53Z
+   Compiling tokio v1.54.1
+   Compiling tokio-util v0.7.20
+   Compiling tokio-rustls v0.26.6
+   Compiling fs-err v3.3.2
+   Compiling h2 v0.4.20
+   Compiling tokio-stream v0.1.19
+   Compiling tower v0.5.3
+   Compiling sqlx-core v0.8.6
+   Compiling tower-http v0.6.11
+   Compiling sqlx-postgres v0.8.6
+   Compiling hyper v1.12.0
+   Compiling hyper-util v0.1.21
+   Compiling sqlx v0.8.6
+   Compiling kshift-plan-store v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-plan-store)
+   Compiling axum v0.8.9
+   Compiling hyper-timeout v0.5.2
+   Compiling hyper-rustls v0.27.10
+   Compiling axum-server v0.9.2
+   Compiling reqwest v0.13.5
+   Compiling tonic v0.13.1
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-contract)
+   Compiling tonic-health v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-client)
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-server)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-mcp)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-cli)
+   Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-ffi)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 58.02s
+     Running unittests src/lib.rs (target/debug/deps/kshift_client-f29ddb3f1dc05ba0)
+
+running 14 tests
+test cache::tests::cached_snapshot_json_benchmark ... ignored, cached snapshot JSON benchmark; run explicitly in release mode
+test error::tests::conflict_detail_is_preserved ... ok
+test cache::tests::budget_counts_normalized_snapshot_and_canonical_json ... ok
+test cache::tests::upserts_member_on_event ... ok
+test cache::tests::evicts_least_recent_project ... ok
+test cache::tests::workspace_cache_clears_only_matching_and_legacy_partitions ... ok
+test cache::tests::cached_json_matches_snapshot_and_tracks_mutations ... ok
+test cache::tests::applies_consecutive_event_and_rejects_gap ... ok
+test cache::tests::workspace_cache_retains_only_accessible_workspaces ... ok
+test retry::tests::backoff_is_bounded_and_jittered ... ok
+test client::watch_tests::watch_does_not_retry_remote_or_protocol_errors ... ok
+test error::tests::error_view_is_bounded_and_control_free ... ok
+test error::tests::workspace_conflict_detail_is_preserved ... ok
+test client::watch_tests::watch_retries_local_h2_io_error ... ok
+
+test result: ok. 13 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tls_client.rs (target/debug/deps/tls_client-d362997b1404bd18)
+
+running 5 tests
+test revision_gap_resets_and_refetches_snapshot ... ok
+test workspace_protocol_projections_and_cache_partitions_work ... ok
+test plan_depth_snapshot_command_and_report_use_typed_grpc ... ok
+test cancellation_and_deadline_are_typed ... ok
+test tls_snapshot_and_retry_work ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running unittests src/lib.rs (target/debug/deps/kshift_core-cd29e1245d669f54)
+
+running 25 tests
+test mind_map::tests::rejects_cross_project_task_data ... ok
+test capability_projection::tests::task_summary_preserves_version_and_dates ... ok
+test capability_projection::tests::search_rejects_invalid_bounds ... ok
+test mind_map::tests::empty_project_returns_empty_graph ... ok
+test capability_projection::tests::overview_counts_use_stable_names ... ok
+test capability_projection::tests::search_is_case_insensitive_and_bounded ... ok
+test capability_projection::tests::project_audit_and_task_history_are_revision_bound ... ok
+test mind_map::tests::node_limit_is_stable_and_marks_truncation ... ok
+test mind_map::tests::projects_parent_and_dependency_edges ... ok
+test store::tests::batch_update_is_atomic ... ok
+test plan_depth::tests::reschedule_requires_a_date_change_and_reason ... ok
+test plan_depth::tests::rejects_direct_and_indirect_dependency_cycles ... ok
+test store::tests::projects_are_isolated ... ok
+test plan_depth::tests::command_replay_does_not_increment_revision_twice ... ok
+test store::tests::create_update_and_conflict_are_audited ... ok
+test plan_depth::tests::reschedule_appends_delay_evidence_and_updates_task_version ... ok
+test plan_depth::tests::work_report_and_html_share_one_source_revision ... ok
+test work_list::tests::applies_a_deterministic_limit_and_truncation_flag ... ok
+test work_list::tests::combines_tasks_and_github_objects_without_a_new_store ... ok
+test plan_depth::tests::rejects_subtask_cycles_and_cross_day_errors ... ok
+test store::tests::request_id_is_idempotent ... ok
+test plan_depth::tests::attachment_is_type_checked_and_deduplicated_by_sha256 ... ok
+test store::tests::stale_project_revision_is_rejected ... ok
+test plan_depth::tests::rollback_requires_admin_and_records_restore_evidence ... ok
+test plan_depth::tests::set_task_status_updates_version_and_completion_time ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/kshift_ffi-20729ce41af6a8e0)
+
+running 18 tests
+test command::tests::parses_r3_status_command ... ok
+test command::tests::parses_r3_reschedule_command ... ok
+test command::tests::checked_in_task_update_fixture_parses ... ok
+test command::tests::parses_atomic_batch_update ... ok
+test command::tests::update_patch_distinguishes_omitted_and_explicit_null ... ok
+test github::tests::source_projection_preserves_identity_freshness_and_order_fields ... ok
+test command::tests::workspace_candidate_search_is_strict_and_bounded ... ok
+test github::tests::import_support_projection_keeps_authorization_binding_and_progress_fields ... ok
+test command::tests::parses_and_normalizes_workspace_commands_strictly ... ok
+test tests::github_work_item_projection_serializes_stable_list_fields ... ok
+test tests::plan_report_json_flattens_the_work_report ... ok
+test command::tests::update_task_distinguishes_equivalent_planned_dates_from_empty_null_and_unset ... ok
+test tests::panic_is_contained_at_the_boundary ... ok
+test host::tests::command_input_boundary_is_bounded_json ... ok
+test tests::create_call_destroy_and_stale_handle_are_explicit ... ok
+test tests::attachment_cache_round_trips_bounded_bytes ... ok
+test tests::invalid_utf8_oversize_json_and_buffer_lifecycle_are_explicit ... ok
+test host::tests::typed_command_validation_precedes_transport ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/kshift_server-420373d2e56fe0f4)
+
+running 75 tests
+test config::tests::webhook_configuration_is_bounded_and_requires_github_integration ... ok
+test config::tests::insecure_webhook_transport_is_loopback_and_explicit_only ... ok
+test core_github_api::tests::mutation_capabilities_are_individually_modeled ... ok
+test core_github_api::tests::unregistered_control_plane_capabilities_are_explicit ... ok
+test core_watch_api::tests::reset_reason_names_are_stable ... ok
+test core_api::tests::cancelled_context_is_a_typed_core_error ... ok
+test core_attachment_api::tests::metadata_projection_preserves_validated_bytes_budget ... ok
+test core_api::tests::expired_deadline_is_a_typed_core_error ... ok
+test core_attachment_api::tests::contract_only_api_does_not_pretend_to_persist ... ok
+test core_github_api::tests::all_github_capabilities_have_unique_stable_ids_and_rpcs ... ok
+test github::client::source_document_tests::comment_body_must_be_present_but_null_is_empty ... ok
+test github::client::tests::text_truncation_respects_utf8_boundary ... ok
+test auth::tests::bearer_authentication_accepts_valid_token ... ok
+test github::client::tests::next_link_parser_extracts_page ... ok
+test github::client::tests::provider_error_redacts_the_active_token ... ok
+test github::fact::tests::missing_body_is_not_an_explicit_empty_body ... ok
+test github::client::source_document_tests::discussion_reply_metadata_must_be_present ... ok
+test auth::tests::bearer_metadata_rejects_non_bearer_scheme ... ok
+test github::fact::tests::explicit_null_body_is_empty_and_missing_comment_count_stays_unknown ... ok
+test auth::tests::auth_file_requires_exact_0600_and_service_user_owner ... ok
+test github::client::source_document_tests::full_last_comment_page_without_link_is_exhausted ... ok
+test github::service::source_comment_verification_tests::continuation_response_filters_identity_already_returned ... ok
+test github::webhook::tests::discussion_identity_prefers_strings_then_uses_numeric_id ... ok
+test github::client::source_document_tests::comment_body_truncation_marks_the_thread_incomplete ... ok
+test github::secret::tests::in_memory_secret_does_not_render_value ... ok
+test github::webhook::tests::event_key_is_stable_and_changes_with_version ... ok
+test github::service::source_comment_verification_tests::final_verification_rejects_same_version_comment_count_content_and_size_changes ... ok
+test service::runtime_read_cache_tests::oversized_task_summary_is_not_cached_or_counted ... ok
+test service::runtime_read_cache_tests::task_summary_byte_budget_evicts_lru_and_tracks_bytes ... ok
+test github::service::source_comment_verification_tests::final_verification_rejects_source_body_and_truncation_changes_for_all_kinds ... ok
+test service::runtime_read_cache_tests::task_history_byte_budget_evicts_lru_and_tracks_bytes ... ok
+test workflow::evidence::evidence_tests::w64_workflow_fact_batch_benchmark ... ignored, run in release mode with TEST_DATABASE_URL to collect the W64 PostgreSQL benchmark
+test github::webhook::tests::provider_event_shapes_normalize_to_existing_object_kinds ... ok
+test github::webhook::tests::discussion_repository_webhook_uses_node_id_and_matches_graphql_fact ... ok
+test github::webhook::tests::webhook_normalization_matches_polling_for_shared_rest_shapes ... ok
+test github::webhook::tests::signature_rejects_tampering_and_non_hex_values ... ok
+test workflow::pipeline::tests::dirty_or_conflicting_objects_never_upgrade_to_fresh ... ok
+test workflow::pipeline::tests::cross_binding_relation_is_quarantined ... ok
+test workflow::pipeline::tests::child_issue_anchor_resolves_the_root_main_issue ... ok
+test workflow::pipeline::tests::discussion_anchor_quarantines_sibling_discussions ... ok
+test workflow::pipeline::tests::graph_cycle_and_orphan_are_isolated ... ok
+test workflow::pipeline::tests::comment_rules_distinguish_missing_empty_and_present_comments ... ok
+test workflow::pipeline::tests::body_rules_use_only_body_and_distinguish_missing_from_empty ... ok
+test workflow::pipeline::tests::incomplete_check_pagination_blocks_ci_rule ... ok
+test workflow::pipeline::tests::incomplete_review_pagination_blocks_approval_rules ... ok
+test workflow::pipeline::tests::kshift_authority_rules_emit_valid_pass_evidence ... ok
+test workflow::pipeline::tests::merge_order_uses_review_submission_time ... ok
+test workflow::pipeline::tests::multiple_historical_pull_requests_are_quarantined ... ok
+test github::webhook::tests::payload_size_limit_returns_413_before_handler ... ok
+test workflow::pipeline::tests::graph_node_limit_is_quarantined_and_never_truncated_to_pass ... ok
+test workflow::pipeline::tests::multiple_linked_discussions_are_quarantined_instead_of_first_wins ... ok
+test workflow::pipeline::tests::multiple_primary_issues_are_quarantined_instead_of_first_wins ... ok
+test workflow::pipeline::tests::parallel_child_issues_with_current_prs_and_discussions_are_quarantined ... ok
+test workflow::pipeline::tests::pipeline_cache_key_tracks_contract_schema_authorization_and_freshness ... ok
+test workflow::pipeline::tests::graph_rule_fails_when_source_is_truncated ... ok
+test workflow::pipeline::tests::graph_isolation_forces_a_non_compliant_snapshot ... ok
+test workflow::pipeline::tests::pipeline_cache_source_fingerprint_tracks_source_workflow_and_project_changes ... ok
+test workflow::pipeline::tests::component_truncation_prevents_cross_entity_and_graph_pass ... ok
+test workflow::pipeline::tests::source_content_batch_preserves_comment_limit_order_and_freshness ... ok
+test workflow::pipeline::tests::pull_request_linked_to_multiple_issues_is_quarantined ... ok
+test workflow::pipeline::tests::current_open_pr_is_selected_over_old_merged_pr ... ok
+test workflow::pipeline::tests::source_content_batch_statement_budget_is_constant ... ok
+test workflow::pipeline::tests::source_content_batch_preserves_per_object_comment_byte_limit ... ok
+test workflow::pipeline::tests::source_content_batch_preserves_total_byte_limit ... ok
+test workflow::pipeline::tests::truncated_parent_pr_blocks_review_and_ci_rules ... ok
+test workflow::pipeline::tests::workflow_freshness_rule_rejects_stale_evidence ... ok
+test workflow::pipeline::tests::unavailable_parent_pr_blocks_review_ci_and_test_evidence_rules ... ok
+test workflow::pipeline::tests::pipeline_cache_returns_exact_snapshot_until_bounded_deadline ... ok
+test workflow::pipeline::tests::pipeline_cache_enforces_byte_budget_with_lru_eviction ... ok
+test workflow::pipeline::tests::provider_gap_remains_unknown_and_never_compliant ... ok
+test workflow::pipeline::tests::unreached_rules_are_waiting_and_do_not_pollute_aggregates ... ok
+test workflow::pipeline::tests::stale_fact_is_never_compliant ... ok
+test workflow::pipeline::tests::same_facts_and_rules_produce_same_result_digest ... ok
+test github::secret::tests::envelope_file_encrypts_and_authenticates_user_tokens ... ok
+test workflow::evidence::evidence_tests::w64_batch_preserves_provider_fact_verdicts ... ok
+
+test result: ok. 74 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running unittests src/main.rs (target/debug/deps/kshift_server-830e42fdd9ae6f51)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli_write_conformance.rs (target/debug/deps/cli_write_conformance-c367ad48382cd57d)
+
+running 1 test
+test cli_task_update_matches_core_grpc_ffi_on_postgresql ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.01s
+
+     Running tests/core_api_conformance.rs (target/debug/deps/core_api_conformance-f4b113caeaf38750)
+
+running 2 tests
+test core_api_and_grpc_share_revision_and_idempotency ... ok
+test core_api_and_grpc_return_the_same_conflict_semantics ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running tests/core_api_plan_conformance.rs (target/debug/deps/core_api_plan_conformance-14d23f474fe55368)
+
+running 1 test
+test shell_neutral_core_exposes_the_complete_plan_authority ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/github_http_transport.rs (target/debug/deps/github_http_transport-5780b7e0455cdb57)
+
+running 13 tests
+test reqwest_source_classifies_secondary_rate_limit_without_leaking_body_to_logs ... ok
+test reqwest_source_sends_auth_and_normalizes_repository_json ... ok
+test lifecycle_projection_distinguishes_test_merge_sha_from_a_confirmed_merge ... ok
+test reqwest_write_create_issue_uses_user_token_and_operation_marker ... ok
+test discussion_source_pages_preserve_reply_order_positions_and_deep_links ... ok
+test user_token_refresh_rotates_expiring_tokens ... ok
+test reqwest_write_classifies_403_429_and_5xx_without_retrying_unknown_creates ... ok
+test reqwest_write_patch_reads_back_and_never_claims_unverified_success ... ok
+test issue_source_two_page_rest_json_uses_provider_link_and_exhausts_last_page ... ok
+test installation_token_exchange_returns_token_on_success ... ok
+test app_installation_token_source_preserves_transient_classification ... ok
+test installation_token_exchange_classifies_provider_failures ... ok
+test reqwest_write_timeout_is_unknown_and_create_pr_only_posts_existing_refs ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/github_sync_integration.rs (target/debug/deps/github_sync_integration-69b79bcdcd95474e)
+
+running 16 tests
+test apply_page_set_based_performance_benchmark ... ignored, manual PostgreSQL apply_page performance benchmark
+test failure_classes_preserve_stale_projection_or_revoke_connection ... ok
+test older_source_reader_observation_cannot_resurrect_a_newer_tombstone ... ok
+test permission_reason_is_stable_for_denied_result ... ok
+test import_repository_reuses_binding_and_reports_backfill_checkpoint ... ok
+test complete_finalize_promotes_only_eligible_objects_observed_by_the_run ... ok
+test older_reconcile_observation_does_not_advance_promotion_generation_or_tombstone ... ok
+test backfill_reconcile_permissions_and_source_reader_work ... ok
+test multi_run_backfill_promotes_objects_seen_before_the_final_page ... ok
+test core_github_authority_covers_all_github_capabilities_and_stream_reset ... ok
+test apply_page_batch_preserves_large_page_semantics ... ok
+test permission_intersection_hides_github_content ... ok
+test same_version_different_payload_conflict_survives_complete_reconcile ... ok
+test truncated_incremental_observations_are_stale_on_insert_and_version_change ... ok
+test source_reader_comment_persistence_over_tls_postgres ... ok
+test nested_relation_review_and_check_truncation_never_promotes_fresh ... ok
+
+test result: ok. 15 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.06s
+
+     Running tests/github_webhook_integration.rs (target/debug/deps/github_webhook_integration-854c0b9e37cbfd4f)
+
+running 9 tests
+test reconcile_requested_during_incremental_run_is_preserved ... ok
+test webhook_tls_postgres_idempotency_order_replay_and_reconcile ... ok
+test check_run_queued_in_progress_completed_is_monotonic ... ok
+test webhook_and_sync_finalize_serialize_on_the_same_projection_locks ... ok
+test webhook_edits_reconcile_freshness_only_after_complete_worker_success ... ok
+test stale_source_reader_response_does_not_clear_newer_invalidation ... ok
+test same_second_different_poll_payload_requires_authoritative_resolution ... ok
+test discussion_repository_webhook_projects_node_identity_without_poll_churn ... ok
+test same_second_webhook_conflicts_defer_to_authoritative_poll ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.58s
+
+     Running tests/github_write_integration.rs (target/debug/deps/github_write_integration-9d44c164bb1e719f)
+
+running 40 tests
+test workflow_cases::automation::automation_policy_lock_blocks_sync_state_in_reverse_direction ... ok
+test revoked_permission_blocks_send_and_unknown_can_be_abandoned ... ok
+test permission_403_and_rate_limit_paths_are_distinct ... ok
+test confirmed_write_has_attempt_and_redacted_audit ... ok
+test workflow_cases::automation::bot_worker_classifies_transient_installation_exchange_as_retryable ... ok
+test discussion_writeback_replays_same_operation_after_provider_version_advances ... ok
+test workflow_cases::automation::binding_mismatch_and_audit_projection_fail_closed ... ok
+test command_id_is_concurrent_idempotent_and_digest_bound ... ok
+test ambiguous_result_requires_manual_reconcile_and_never_auto_retries ... ok
+test workflow_cases::automation::bot_worker_rejects_provider_author_identity_mismatch ... ok
+test workflow_cases::automation::concurrent_prepare_and_execute_reuse_one_intent_and_receipt ... ok
+test workflow_cases::automation::exact_replay_rejects_changed_command_and_impact ... ok
+test workflow_cases::automation::bot_worker_rejects_installation_ref_mismatch ... ok
+test workflow_cases::automation::bot_worker_fails_closed_when_installation_credential_is_unavailable ... ok
+test workflow_cases::automation::concurrent_recover_returns_one_observation ... ok
+test workflow_cases::automation::bot_worker_fails_closed_when_bot_policy_or_allowlist_revoked ... ok
+test workflow_cases::automation::enforce_prepare_execute_and_bot_attribution_are_atomic ... ok
+test workflow_cases::automation::bot_worker_handoff_isolated_and_unknown_reconcile_is_read_only ... ok
+test workflow_cases::automation::legacy_execute_and_s3_cannot_bypass_any_automation_policy_row ... ok
+test workflow_cases::automation::observe_suspend_revoke_and_wrong_principal_fail_closed ... ok
+test workflow_cases::automation::prepare_and_execute_collide_before_pending_or_closed_observation ... ok
+test workflow_cases::automation::revoked_bot_identity_and_binding_grant_fail_closed ... ok
+test workflow_cases::automation::prepare_intent_replay_survives_revision_and_source_change ... ok
+test workflow_cases::automation::recover_observation_is_stable_and_then_terminal ... ok
+test workflow_cases::automation::recovery_uses_intent_ttl_and_rejects_changed_observation_or_tombstone ... ok
+test workflow_cases::macos_cockpit_tls_fixture ... ignored, interactive SwiftUI / cross-adapter TLS fixture
+test workflow_cases::automation::limits_stale_source_revision_and_invalid_edge_fail_closed ... ok
+test workflow_cases::automation::revoked_bot_identity_fails_closed ... ok
+test workflow_cases::automation::sync_state_lock_serializes_before_automation_state ... ok
+test workflow_cases::automation::tls_grpc_automation_service_authenticates_workload_bearer ... ok
+test workflow_cases::provider_gates_fail_closed_and_verified_path_reaches_archive ... ok
+test workflow_cases::expired_send_fence_is_ambiguous_not_a_second_post ... ok
+test workflow_cases::automation::stale_discussion_fails_before_intent_creation ... ok
+test workflow_cases::discussion_handoff_replays_after_lost_ack_and_reconciles_unknown ... ok
+test workflow_cases::repo_binding::imported_workflow_binding_tls_postgres_and_ffi ... ok
+test workflow_cases::tls_rust_client_and_ffi_share_one_committed_workflow ... ok
+test workflow_cases::automation::bot_handoff_fails_closed_on_policy_principal_identity_and_installation_revocation ... ok
+test workflow_cases::automation::queued_bot_operation_rechecks_policy_principal_and_bot_revocation ... ok
+test workflow_cases::revision_guards_dri_tiers_platforms_baseline_and_atomic_outbox ... ok
+test workflow_cases::s3::s3_is_opt_in_signed_serial_and_fail_closed ... ok
+
+test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.53s
+
+     Running tests/grpc_transport.rs (target/debug/deps/grpc_transport-2c557c9ca7051e7f)
+
+running 1 test
+test grpc_health_and_graceful_shutdown_work ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/legacy_plan_upgrade.rs (target/debug/deps/legacy_plan_upgrade-dd990b4b580cb5bc)
+
+running 7 tests
+test legacy_lost_response_never_leaks_or_reexecutes_unverifiable_command ... ok
+test legacy_rollback_restores_seed_and_modified_checkpoint_without_inventing_facts ... ok
+test upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_projects ... ok
+test legacy_rollback_does_not_guess_when_pre_cutover_baseline_cannot_be_proven ... ok
+test short_outbox_page_behind_project_head_is_a_reset_without_cutover_marker ... ok
+test legacy_same_revision_ordinary_commit_blocks_migration_before_overwriting_status ... ok
+test legacy_watch_gap_forces_reset_even_for_old_head_then_continues_from_new_snapshot ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+
+     Running tests/load_integration.rs (target/debug/deps/load_integration-c7a460705ed9f650)
+
+running 1 test
+test two_times_target_concurrency_holds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s
+
+     Running tests/migration_integration.rs (target/debug/deps/migration_integration-24f7b7e2884ad787)
+
+running 7 tests
+test workspace_0020_fails_closed_when_projects_have_no_active_user ... ok
+test migration_digest_mismatch_blocks_startup ... ok
+test migration_0019_backfills_retained_audit_revisions ... ok
+test source_reader_0015_supports_complete_page_response_upsert ... ok
+test workspace_0020_backfills_populated_database_without_losing_rows ... ok
+test audit_performance_indexes_support_exact_lookup_and_ordering ... ok
+test workspace_0020_promotes_earliest_active_user_when_no_owner_exists ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+     Running tests/pipeline_cache_integration.rs (target/debug/deps/pipeline_cache_integration-837b1026131d4219)
+
+running 4 tests
+test pipeline_p256_w64_immutable_cache_benchmark ... ignored, deterministic P256/W64 release benchmark; run through scripts/benchmark-pipeline-cache.sh
+test pipeline_cache_revision_triggers_cover_all_fact_tables ... ok
+test pipeline_cache_deadline_uses_source_fetched_at ... ok
+test pipeline_snapshot_cache_invalidates_on_source_workflow_project_and_scope_changes ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.80s
+
+     Running tests/pipeline_core_integration.rs (target/debug/deps/pipeline_core_integration-eda4df457b2ce001)
+
+running 1 test
+test pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.81s
+
+     Running tests/plan_depth_transport.rs (target/debug/deps/plan_depth_transport-e7cf313b94e1cb6e)
+
+running 5 tests
+test plan_depth_transport_reads_writes_and_reports_the_same_revision ... ok
+test linked_outbox_failed_commit_and_concurrent_ordinary_write_never_split_state ... ok
+test linked_replay_after_lost_response_restart_and_new_revision_reauthenticates ... ok
+test predictions_use_trusted_completion_and_never_write ... ok
+test rollback_restores_shared_facts_and_retains_the_committed_reschedule_checkpoint ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+     Running tests/restart_integration.rs (target/debug/deps/restart_integration-b8b45c280a302c5f)
+
+running 1 test
+test api_restart_replays_outbox_and_continues_revision ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/service_integration.rs (target/debug/deps/service_integration-790335f12d3e6145)
+
+running 14 tests
+test idempotent_command_replays_without_second_write ... ok
+test batch_status_update_is_atomic ... ok
+test concurrent_writes_do_not_silently_overwrite ... ok
+test logs_do_not_contain_token_or_command_body ... ok
+test compact_project_overview_matches_snapshot_and_preserves_authorization ... ok
+test assignees_are_project_members_and_read_back_in_stable_order ... ok
+test project_isolation_and_member_access_are_enforced ... ok
+test failed_transaction_rolls_back_business_and_outbox ... ok
+test snapshot_maps_task_history_and_project_audit ... ok
+test snapshot_audit_preserves_bounded_order_revision_and_label_fallback ... ok
+test task_history_rechecks_membership_after_warm_cache_at_same_revision ... ok
+test watch_replays_outbox_and_reports_retention_gap ... ok
+test task_history_cold_and_warm_match_after_outbox_retention ... ok
+test task_planning_fields_and_relations_round_trip ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.30s
+
+     Running tests/token_lifecycle.rs (target/debug/deps/token_lifecycle-2a576f17e8b0c6a4)
+
+running 1 test
+test token_lifecycle_over_tls_with_process_restart ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+
+     Running tests/watch_tls_transport.rs (target/debug/deps/watch_tls_transport-e9fc0e1fd9739c2b)
+
+running 1 test
+test tls_grpc_event_watch_emits_change_and_reset_from_core_port ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/workspace_integration.rs (target/debug/deps/workspace_integration-9a836361ffc258cd)
+
+running 4 tests
+test personal_workspace_is_created_idempotently_and_listed_first ... ok
+test workspace_commands_roles_candidates_and_idempotency_are_enforced ... ok
+test last_owner_and_member_removal_cleanup_are_transactional ... ok
+test project_visibility_and_dual_authorization_are_enforced ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+   Doc-tests kshift_client
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kshift_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kshift_ffi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kshift_server
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_CODE=0

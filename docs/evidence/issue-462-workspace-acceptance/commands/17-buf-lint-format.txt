@@ -1,0 +1,19 @@
+COMMAND: buf format -d
+diff -u proto/kshift/v1/kshift.proto.orig proto/kshift/v1/kshift.proto
+--- proto/kshift/v1/kshift.proto.orig	2026-12-18 15:36:26
++++ proto/kshift/v1/kshift.proto	2026-12-18 15:36:26
+@@ -872,8 +872,6 @@
+   rpc GetPlanDepthReport(GetPlanDepthReportRequest) returns (GetPlanDepthReportResponse);
+   rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse);
+   rpc GetWorkspaceSnapshot(GetWorkspaceSnapshotRequest) returns (GetWorkspaceSnapshotResponse);
+-  rpc SearchWorkspaceMemberCandidates(SearchWorkspaceMemberCandidatesRequest)
+-      returns (SearchWorkspaceMemberCandidatesResponse);
+-  rpc ExecuteWorkspaceCommand(ExecuteWorkspaceCommandRequest)
+-      returns (ExecuteWorkspaceCommandResponse);
++  rpc SearchWorkspaceMemberCandidates(SearchWorkspaceMemberCandidatesRequest) returns (SearchWorkspaceMemberCandidatesResponse);
++  rpc ExecuteWorkspaceCommand(ExecuteWorkspaceCommandRequest) returns (ExecuteWorkspaceCommandResponse);
+ }
+BUF_FORMAT_EXIT_CODE=0
+COMMAND: buf lint
+BUF_LINT_EXIT_CODE=0
+EXIT_CODE=0

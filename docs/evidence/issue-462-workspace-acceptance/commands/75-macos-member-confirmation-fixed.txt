@@ -1,0 +1,168 @@
+PID=77987
+BASE_COMMIT=467f34dbfd50a0dbc73d46af2ab924f87c63bbf6
+STARTED_UTC=2026-12-18T08:23:37Z
+LAUNCH_ENV=KSHIFT_DEMO_MODE=1 KSHIFT_RESET_PLANNER_VIEW_STATE=1 KSHIFT_UI_TEST_DEFAULTS_SUITE=kshift.acceptance.462.mac.fixed
+STEP 1: confirm default personal Workspace
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 个人空间，个人，个人 · 所有者 actions=["AXPress"]
+STEP 2: switch to Launch Team (22222222-2222-4222-8222-222222222222)
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 个人空间，个人，个人 · 所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+FOUND id=workspace-switcher-item-22222222-2222-4222-8222-222222222222 role=AXButton label=Launch Team，团队，所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher-item-22222222-2222-4222-8222-222222222222 at=233.0,255.0
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Launch Team，团队，团队 · 所有者 actions=["AXPress"]
+STEP 3: open Launch Team management
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Launch Team，团队，团队 · 所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+FOUND id=workspace-manage-entry role=AXButton label=管理工作区… actions=["AXPress"]
+CLICKED id=workspace-manage-entry at=233.0,342.0
+FOUND workspace-members-list
+DUMPED 350 elements to /tmp/kshift462-fixed-before.json
+PRE_TEST_MEMBERS:
+AXStaticText			Mia Chen
+AXStaticText			Ada Lin
+AXButton	workspace-member-role-person-ada	Ada Lin 的角色	成员
+AXButton	workspace-member-remove-person-ada	移除 Ada Lin
+AXStaticText			Mia Chen
+AXButton	workspace-member-role-person-mia	Mia Chen 的角色	所有者
+AXButton	workspace-member-remove-person-mia	移除 Mia Chen
+AXStaticText			Noah Li
+AXButton	workspace-member-role-person-noah	Noah Li 的角色	管理员
+AXButton	workspace-member-remove-person-noah	移除 Noah Li
+AXTextField	workspace-member-search	搜索成员
+AXButton	workspace-member-candidate-person-lin	选择成员 Lin Zhou	未选择
+AXButton	workspace-member-add-role	添加成员角色	成员
+AXButton	workspace-member-add	添加成员
+READY_FOR_CUA_FIXED_MEMBER_FLOW
+STEP 4: CUA selected Lin Zhou candidate, clicked workspace-member-add, opened role picker, selected workspace-member-role-option-person-lin-guest, and clicked action-button-1 (改为访客).
+ROLE_CHANGE_RESULT:
+DUMPED 355 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-member-role-fixed.json
+AXStaticText			Lin Zhou
+AXButton	workspace-member-role-person-lin	Lin Zhou 的角色	访客
+AXButton	workspace-member-remove-person-lin	移除 Lin Zhou
+AXStaticText	workspace-management-success		Lin Zhou 的角色已更新为访客。
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 356,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-management-close",
+    "workspace-management-success",
+    "workspace-member-remove-person-lin",
+    "workspace-member-role-person-lin",
+    "workspace-members-list"
+  ],
+  "interactive_element_count" : 55,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 44,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 22,
+    "AXHeading" : 7,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 7,
+    "AXMenuItem" : 192,
+    "AXScrollArea" : 5,
+    "AXScrollBar" : 1,
+    "AXSheet" : 1,
+    "AXStaticText" : 34,
+    "AXTextField" : 4,
+    "AXUnknown" : 11,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+window 41990 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-role-fixed-0-41990.png
+window 41981 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-role-fixed-1-41981.png
+window 41990 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-role-fixed-0-41990.png
+window 41981 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-role-fixed-1-41981.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-member-role-fixed.png
+ROLE_CHANGE_EXPECTED=Lin Zhou role Guest; success 'Lin Zhou 的角色已更新为访客。'
+STEP 5: CUA clicked workspace-member-remove-person-lin and clicked action-button-1 (移除 Lin Zhou).
+REMOVAL_RESULT:
+DUMPED 351 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-member-confirmation-fixed.json
+AXButton	workspace-member-candidate-person-lin	选择成员 Lin Zhou	未选择
+AXStaticText	workspace-management-success		已将 Lin Zhou 移出工作区。
+LIN_ZHOU_MEMBER_ROWS_AFTER_REMOVAL:
+1
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 352,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-management-close",
+    "workspace-management-success",
+    "workspace-member-candidate-person-lin",
+    "workspace-members-list"
+  ],
+  "interactive_element_count" : 54,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 43,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 22,
+    "AXHeading" : 7,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 7,
+    "AXMenuItem" : 192,
+    "AXScrollArea" : 5,
+    "AXScrollBar" : 1,
+    "AXSheet" : 1,
+    "AXStaticText" : 31,
+    "AXTextField" : 4,
+    "AXUnknown" : 11,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+window 41990 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-removal-fixed-0-41990.png
+window 41981 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-removal-fixed-1-41981.png
+window 41990 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-removal-fixed-0-41990.png
+window 41981 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-removal-fixed-1-41981.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-member-confirmation-fixed.png
+EXPECTED=Lin Zhou absent from workspace-members-list; success '已将 Lin Zhou 移出工作区。'; candidate Lin Zhou available again.
+EXIT_CODE=0
+CLARIFICATION: prior LIN_ZHOU_MEMBER_ROWS_AFTER_REMOVAL=1 counted the workspace-members-list container itself. Actual removed-member controls/rows after removal:
+workspace-member-role/remove-person-lin count=0
+static-text Lin Zhou count=0
+candidate Lin Zhou present=1
+success text=已将 Lin Zhou 移出工作区。

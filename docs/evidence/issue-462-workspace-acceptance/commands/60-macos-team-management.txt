@@ -1,0 +1,86 @@
+PID=42520
+STARTED_UTC: 2026-12-18T07:53:11Z
+NOT_FOUND close-project-switcher
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Launch Team，团队，团队 · 所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+FOUND id=workspace-manage-entry role=AXButton label=管理工作区… actions=["AXPress"]
+CLICKED id=workspace-manage-entry at=233.0,342.0
+FOUND workspace-permissions-matrix
+COMMAND: swift scripts/audit-macos-accessibility.swift 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-management.json workspace-management-close,workspace-name-field,workspace-color-picker,workspace-members-list,workspace-member-search,workspace-member-add,workspace-permissions-matrix
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 350,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-color-picker",
+    "workspace-management-close",
+    "workspace-member-add",
+    "workspace-member-search",
+    "workspace-members-list",
+    "workspace-name-field",
+    "workspace-permissions-matrix"
+  ],
+  "interactive_element_count" : 54,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 43,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 21,
+    "AXHeading" : 7,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 7,
+    "AXMenuItem" : 192,
+    "AXScrollArea" : 5,
+    "AXScrollBar" : 1,
+    "AXSheet" : 1,
+    "AXStaticText" : 30,
+    "AXTextField" : 4,
+    "AXUnknown" : 11,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+COMMAND: /tmp/kshift_ax dump 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-management-elements.json
+DUMPED 350 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-management-elements.json
+COMMAND: /tmp/capture_windows 42520 /tmp/kshift462-team-manage
+window 41871 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-team-manage-0-41871.png
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-team-manage-1-41840.png
+CAPTURE_FILES= ['/tmp/kshift462-team-manage-0-41871.png', '/tmp/kshift462-team-manage-1-41840.png']
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-team-management.png
+TEAM_MANAGEMENT_IDS:
+AXTextField	workspace-name-field	工作区名称	Launch Team	true
+AXTextField	workspace-color-picker	工作区颜色	#5E5CE6	true
+AXGroup	workspace-members-list			true
+AXButton	workspace-member-role-person-ada	Ada Lin 的角色	成员	true
+AXButton	workspace-member-remove-person-ada	移除 Ada Lin		true
+AXButton	workspace-member-role-person-mia	Mia Chen 的角色	所有者	true
+AXButton	workspace-member-remove-person-mia	移除 Mia Chen		true
+AXButton	workspace-member-role-person-noah	Noah Li 的角色	管理员	true
+AXButton	workspace-member-remove-person-noah	移除 Noah Li		true
+AXTextField	workspace-member-search	搜索成员		true
+AXButton	workspace-member-candidate-person-lin	选择成员 Lin Zhou	未选择	true
+AXButton	workspace-member-add-role	添加成员角色	成员	true
+AXButton	workspace-member-add	添加成员		false
+AXGroup	workspace-permissions-matrix			true
+AXButton	workspace-management-close	完成		true
+EXIT_CODE=0

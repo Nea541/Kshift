@@ -1,0 +1,41 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 243,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "new-project-tab",
+    "project-launcher",
+    "project-tabs",
+    "workspace-switcher"
+  ],
+  "interactive_element_count" : 11,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 7,
+    "AXGroup" : 3,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 194,
+    "AXRadioButton" : 3,
+    "AXRadioGroup" : 1,
+    "AXScrollArea" : 2,
+    "AXStaticText" : 6,
+    "AXTextField" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

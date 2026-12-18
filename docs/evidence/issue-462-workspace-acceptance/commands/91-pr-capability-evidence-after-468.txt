@@ -1,0 +1,4 @@
+COMMAND: python3 scripts/check_pr_capability_evidence.py --body-file /tmp/issue-462-pr-body-final.md
+STARTED_UTC: 2026-12-18T08:28:07Z
+PR capability evidence check passed.
+EXIT_CODE=0

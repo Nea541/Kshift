@@ -1,0 +1,25 @@
+PID=42520
+STARTED_UTC: 2026-12-18T07:53:03Z
+COMMAND: /tmp/kshift_ax click-id 42520 project-switcher
+FOUND id=project-switcher role=AXButton label=切换项目，当前 Roadmap actions=["AXPress"]
+CLICKED id=project-switcher at=233.0,166.0
+COMMAND: /tmp/kshift_ax dump 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-project-switcher.json
+DUMPED 325 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-project-switcher.json
+PROJECT_SWITCHER_MATCHES:
+AXButton	project-switcher		切换项目，当前 Roadmap	ROADMAP · 本地项目
+AXScrollArea	project-launcher
+AXStaticText	project-launcher-workspace-context			当前工作区：Launch Team · 团队 · 所有者
+AXStaticText				Roadmap
+AXButton	plus.rectangle.on.rectangle		在新 Tab 打开 Roadmap
+AXStaticText				Website Refresh
+AXButton	plus.rectangle.on.rectangle		在新 Tab 打开 Website Refresh
+AXStaticText				Archive
+AXButton	plus.rectangle.on.rectangle		在新 Tab 打开 Archive
+AXButton	project-tab-project-team-roadmap		Roadmap，已加载	已激活
+AXButton	xmark		关闭 Roadmap Tab
+NOT_PERSONAL_PROJECTS_IN_TEAM_SWITCHER_COUNT:
+0
+COMMAND: /tmp/capture_windows 42520 /tmp/kshift462-project-switcher
+window 41861 bounds=(0.0, 188.0, 666.0, 646.0) pixels=1332x1292 -> /tmp/kshift462-project-switcher-0-41861.png
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-project-switcher-1-41840.png
+EXIT_CODE=0

@@ -1,0 +1,63 @@
+PID=42520
+STARTED_UTC: 2026-12-18T07:52:48Z
+COMMAND: /tmp/kshift_ax click-id 42520 workspace-switcher-item-22222222-2222-4222-8222-222222222222
+FOUND id=workspace-switcher-item-22222222-2222-4222-8222-222222222222 role=AXButton label=Launch Team，团队，所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher-item-22222222-2222-4222-8222-222222222222 at=233.0,255.0
+COMMAND: /tmp/kshift_ax get-id 42520 workspace-switcher
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Launch Team，团队，团队 · 所有者 actions=["AXPress"]
+COMMAND: swift scripts/audit-macos-accessibility.swift 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-workspace.json workspace-switcher,project-switcher,project-tabs
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 297,
+  "exemptions" : {
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "project-switcher",
+    "project-tabs",
+    "workspace-switcher"
+  ],
+  "interactive_element_count" : 37,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 29,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 16,
+    "AXHeading" : 3,
+    "AXIncrementor" : 1,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 7,
+    "AXMenuItem" : 194,
+    "AXScrollArea" : 4,
+    "AXStaticText" : 4,
+    "AXTextField" : 1,
+    "AXUnknown" : 11,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+COMMAND: /tmp/kshift_ax dump 42520 /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-workspace-elements.json
+DUMPED 297 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-workspace-elements.json
+COMMAND: /tmp/capture_windows 42520 /tmp/kshift462-team
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-team-0-41840.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-team-workspace.png
+TEAM_WORKSPACE_AX_TEXT_MATCHES:
+AXButton	workspace-switcher		切换工作区，当前 Launch Team，团队，团队 · 所有者	已激活
+AXButton	project-switcher		切换项目，当前 Roadmap	ROADMAP · 本地项目
+AXButton	project-tab-project-team-roadmap		Roadmap，已加载	已激活
+AXButton	xmark		关闭 Roadmap Tab
+EXIT_CODE=0

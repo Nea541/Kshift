@@ -1,0 +1,84 @@
+COMMAND: ./scripts/rust-toolchain.sh run cargo test --locked -p kshift-mcp
+STARTED_UTC: 2026-12-18T07:59:57Z
+   Compiling cfg-if v1.0.5
+   Compiling once_cell v1.21.4
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.1
+   Compiling tokio v1.54.1
+   Compiling log v0.4.35
+   Compiling getrandom v0.2.17
+   Compiling getrandom v0.4.3
+   Compiling sha2 v0.10.9
+   Compiling tracing-core v0.1.36
+   Compiling tempfile v3.27.0
+   Compiling ring v0.17.14
+   Compiling uuid v1.29.2
+   Compiling indexmap v2.14.2
+   Compiling tracing v0.1.44
+   Compiling kshift-domain v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-domain)
+   Compiling petgraph v0.7.1
+   Compiling kshift-core v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-core)
+   Compiling rustls-webpki v0.103.17
+   Compiling rustls v0.23.46
+   Compiling prost-build v0.13.5
+   Compiling tonic-build v0.13.1
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-contract)
+   Compiling tokio-util v0.7.20
+   Compiling h2 v0.4.20
+   Compiling tower v0.5.3
+   Compiling tokio-stream v0.1.19
+   Compiling tokio-rustls v0.26.6
+   Compiling axum v0.8.9
+   Compiling hyper v1.12.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-timeout v0.5.2
+   Compiling tonic v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-client)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/crates/kshift-mcp)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.48s
+     Running unittests src/lib.rs (target/debug/deps/kshift_mcp-95bb982e5b953841)
+
+running 7 tests
+test protocol::tests::warm_path_benchmark ... ignored, warm-path MCP microbenchmark; run explicitly in release mode
+test protocol::tests::project_summaries_serialize_for_tools ... ok
+test protocol::tests::limit_is_bounded ... ok
+test protocol::tests::task_summary_uses_stable_names ... ok
+test protocol::tests::unknown_resource_is_rejected ... ok
+test protocol::tests::tool_ok_mirror_is_the_same_json_as_structured_content ... ok
+test protocol::tests::large_tool_results_do_not_duplicate_text_and_structured_content ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running unittests src/main.rs (target/debug/deps/kshift_mcp-fe54c3b0af9a617f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/protocol.rs (target/debug/deps/protocol-d44f09a3758a8ece)
+
+running 7 tests
+test fixture_is_project_scoped ... ok
+test resources_read_returns_compact_snapshot_and_mind_map ... ok
+test workspace_read_tools_return_scoped_lists ... ok
+test read_tools_and_mind_map_are_bounded ... ok
+test write_tools_and_unauthorized_projects_are_rejected ... ok
+test initialize_and_tools_list_are_read_only ... ok
+test tools_list_cache_is_stable_and_does_not_mutate_catalog ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/workflow_tls.rs (target/debug/deps/workflow_tls-2421e5b13c2daadc)
+
+running 1 test
+test stdio_workflow_reads_and_preview_use_typed_tls_without_any_writes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+   Doc-tests kshift_mcp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_CODE=0

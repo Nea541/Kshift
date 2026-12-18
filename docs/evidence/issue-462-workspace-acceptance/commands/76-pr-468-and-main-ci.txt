@@ -1,0 +1,76 @@
+COMMAND: git show --stat --oneline --summary cdc476c7
+cdc476c7 [#460] Fix member confirmation after dialog dismissal (#468)
+ .../Workspace/WorkspaceManagementView.swift        |  12 +-
+ .../KshiftCoreTests/WorkspaceIsolationTests.swift  |  35 +
+ .../evidence/issue-460-workspace-swiftui/README.md |   4 +
+ .../issue-460-workspace-swiftui/SHA256SUMS         |  87 +--
+ .../confirmation-fix-swift-test.txt                | 802 +++++++++++++++++++++
+ 5 files changed, 891 insertions(+), 49 deletions(-)
+ create mode 100644 docs/evidence/issue-460-workspace-swiftui/confirmation-fix-swift-test.txt
+COMMAND: gh pr view 468 --repo Nea541/Kshift --json number,title,state,mergedAt,mergeCommit,baseRefName,headRefName,statusCheckRollup,url
+{
+    "baseRefName": "main",
+    "headRefName": "issue/460-workspace-swiftui",
+    "mergeCommit": {
+        "oid": "cdc476c729b0ed1431c449db248a73a2dc5dcfa4"
+    },
+    "mergedAt": "2026-12-18T08:20:18Z",
+    "number": 468,
+    "state": "MERGED",
+    "statusCheckRollup": [
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T08:13:39Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50254712695/job/154998308938",
+            "name": "ops-and-release-unit",
+            "startedAt": "2026-12-18T08:12:58Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T08:13:19Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50254712649/job/154998308713",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T08:13:03Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T08:20:32Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50255826088/job/155001998425",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T08:20:18Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T08:13:52Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50254712695/job/154998309478",
+            "name": "postgresql18-integration",
+            "startedAt": "2026-12-18T08:13:03Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        }
+    ],
+    "title": "[#460] Fix Workspace member confirmation after dialog dismissal",
+    "url": "https://github.com/Nea541/Kshift/pull/468"
+}
+COMMAND: gh run list --commit cdc476c729b0ed1431c449db248a73a2dc5dcfa4 --limit 10 --json databaseId,workflowName,status,conclusion,headSha,url
+[
+    {
+        "conclusion": "success",
+        "databaseId": 50255852865,
+        "headSha": "cdc476c729b0ed1431c449db248a73a2dc5dcfa4",
+        "status": "completed",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50255852865",
+        "workflowName": "Operations CI"
+    }
+]
+EXIT_CODE=0

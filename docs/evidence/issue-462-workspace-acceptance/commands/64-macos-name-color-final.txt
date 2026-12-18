@@ -1,0 +1,71 @@
+PID=42520
+INTERACTION: CUA native click/type on workspace-color-picker; entered #123456; clicked workspace-save-general
+STARTED_UTC: 2026-12-18T07:55:40Z
+DUMPED 351 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-team-management-after-color.json
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 352,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-color-picker",
+    "workspace-management-close",
+    "workspace-management-success",
+    "workspace-member-add",
+    "workspace-member-search",
+    "workspace-members-list",
+    "workspace-name-field",
+    "workspace-permissions-matrix"
+  ],
+  "interactive_element_count" : 54,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 43,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 22,
+    "AXHeading" : 7,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 7,
+    "AXMenuItem" : 192,
+    "AXScrollArea" : 5,
+    "AXScrollBar" : 1,
+    "AXSheet" : 1,
+    "AXStaticText" : 31,
+    "AXTextField" : 4,
+    "AXUnknown" : 11,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+FINAL_NAME_COLOR_SUCCESS:
+AXButton	workspace-switcher	切换工作区，当前 Launch Team QA，团队，团队 · 所有者	已激活
+AXTextField	workspace-name-field	工作区名称	Launch Team QA
+AXTextField	workspace-color-picker	工作区颜色	#123456
+AXStaticText	workspace-management-success		工作区设置已更新。
+window 41891 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-team-manage-final-0-41891.png
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-team-manage-final-1-41840.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-team-management-updated.png
+COMMAND: /tmp/kshift_ax click-id 42520 workspace-management-close
+FOUND id=workspace-management-close role=AXButton label=完成 actions=["AXPress"]
+CLICKED id=workspace-management-close at=919.0,763.0
+COMMAND: /tmp/kshift_ax get-id 42520 workspace-switcher
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Launch Team QA，团队，团队 · 所有者 actions=["AXPress"]
+EXIT_CODE=0

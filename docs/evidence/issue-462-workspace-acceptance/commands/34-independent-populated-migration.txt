@@ -1,0 +1,5 @@
+COMMAND: /tmp/verify_462_migration.sh
+DESCRIPTION: Creates fresh PostgreSQL 18 databases, applies migrations 0001-0019, seeds populated data, applies migration 0020 in one transaction, verifies row-count/identity/workspace invariants, then runs a separate fail-closed database test.
+STARTED_UTC: 2026-12-18T07:35:51Z
+MIGRATION_ACCEPTANCE_OK
+EXIT_CODE=0

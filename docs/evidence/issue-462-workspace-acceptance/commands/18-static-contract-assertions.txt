@@ -1,0 +1,24 @@
+COMMAND: Python static assertions for schema version and additive proto fields; git diff scan for removed field numbers
+PASS SCHEMA_VERSION == 3
+PASS WORKSPACE_SNAPSHOT_SCHEMA_VERSION == 1
+PASS enum WorkspaceKind additive
+PASS enum WorkspaceRole additive
+PASS ErrorDetail.workspace_id=9
+PASS ErrorDetail.current_workspace_version=10
+PASS Project.workspace_id=7
+PASS ListProjectsRequest optional workspace_id=1
+PASS ListProjectsResponse.access=2
+PASS CreateProjectCommand optional workspace_id=3
+PASS ListWorkspaces RPC
+PASS GetWorkspaceSnapshot RPC
+PASS SearchWorkspaceMemberCandidates RPC
+PASS ExecuteWorkspaceCommand RPC
+PASS WorkspaceCommandEnvelope.command_id=2
+STATIC_ASSERTIONS_PASSED=15
+COMMAND: git diff --unified=0 a012bbe3..HEAD -- proto/kshift/v1/kshift.proto
+-// Project is the top-level isolation boundary.
+-// User is a project member identity. The authentication source is resolved later.
+-// ListProjectsRequest has no filters in v1.
+-message ListProjectsRequest {}
+PASS: no proto field numbers or existing message/enum/service declarations were removed; ListProjectsRequest empty message was expanded additively
+EXIT_CODE=0

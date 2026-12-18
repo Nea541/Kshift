@@ -1,0 +1,81 @@
+PID=42520
+STARTED_UTC: 2026-12-18T07:58:55Z
+FOUND id=workspace-management-close role=AXButton label=完成 actions=["AXPress"]
+CLICKED id=workspace-management-close at=919.0,763.0
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 Client Review，团队，团队 · 成员 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+FOUND id=workspace-switcher-item-11111111-1111-4111-8111-111111111111 role=AXButton label=个人空间，个人，所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher-item-11111111-1111-4111-8111-111111111111 at=233.0,179.0
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 个人空间，个人，个人 · 所有者 actions=["AXPress"]
+FOUND id=workspace-switcher role=AXButton label=切换工作区，当前 个人空间，个人，个人 · 所有者 actions=["AXPress"]
+CLICKED id=workspace-switcher at=233.0,120.0
+FOUND workspace-switcher-menu
+FOUND id=workspace-manage-entry role=AXButton label=管理工作区… actions=["AXPress"]
+CLICKED id=workspace-manage-entry at=233.0,380.0
+FOUND workspace-personal-members-message
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 341,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-color-picker",
+    "workspace-management-close",
+    "workspace-name-field",
+    "workspace-permissions-matrix",
+    "workspace-personal-members-message"
+  ],
+  "interactive_element_count" : 52,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 38,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 21,
+    "AXHeading" : 6,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 11,
+    "AXMenuItem" : 192,
+    "AXScrollArea" : 5,
+    "AXScrollBar" : 1,
+    "AXSheet" : 1,
+    "AXStaticText" : 23,
+    "AXTextField" : 3,
+    "AXUnknown" : 12,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
+DUMPED 341 elements to /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/accessibility/ax-personal-management-elements.json
+PERSONAL_AX_MATCHES:
+AXButton	workspace-switcher	切换工作区，当前 个人空间，个人，个人 · 所有者	已激活
+AXTextField	workspace-name-field	工作区名称	个人空间
+AXTextField	workspace-color-picker	工作区颜色	#0A84FF
+AXStaticText	workspace-personal-members-message		个人工作区不支持添加成员
+AXGroup	workspace-permissions-matrix
+PERSONAL_MEMBER_WRITE_CONTROL_COUNT:
+0
+window 41942 bounds=(411.0, 140.0, 560.0, 665.0) pixels=1120x1330 -> /tmp/kshift462-personal-0-41942.png
+window 41840 bounds=(120.0, 50.0, 1142.0, 845.0) pixels=2284x1690 -> /tmp/kshift462-personal-1-41840.png
+SAVED /Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/docs/evidence/issue-462-workspace-acceptance/screenshots/macos-personal-management.png
+FOUND id=workspace-management-close role=AXButton label=完成 actions=["AXPress"]
+CLICKED id=workspace-management-close at=919.0,763.0
+EXIT_CODE=0

@@ -1,0 +1,399 @@
+Independent GitHub delivery PR and CI inspection
+STARTED_UTC: 2026-12-18T07:33:04Z
+COMMAND: gh repo view --json nameWithOwner,url
+{"nameWithOwner":"Nea541/Kshift","url":"https://github.com/Nea541/Kshift"}
+
+COMMAND: gh pr view 463 --json number,title,state,mergedAt,mergeCommit,baseRefName,headRefName,headRefOid,statusCheckRollup,url
+{
+    "baseRefName": "main",
+    "headRefName": "issue/458-workspace-spec",
+    "headRefOid": "639a8c2d0555c3a473c232372fc7d573cd4ea3a6",
+    "mergeCommit": {
+        "oid": "77e240498f4d3a4edd2f27b25af231d8f56f0f64"
+    },
+    "mergedAt": "2026-12-18T03:57:40Z",
+    "number": 463,
+    "state": "MERGED",
+    "statusCheckRollup": [
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T03:33:02Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50217883232/job/154878011843",
+            "name": "ops-and-release-unit",
+            "startedAt": "2026-12-18T03:32:14Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T03:32:53Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50217883354/job/154878012271",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T03:32:35Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T03:32:32Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50217893293/job/154878044394",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T03:32:19Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T03:43:32Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50217883277/job/154878012318",
+            "name": "client-ffi",
+            "startedAt": "2026-12-18T03:32:15Z",
+            "status": "COMPLETED",
+            "workflowName": "R1 client FFI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T03:56:36Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50217883651/job/154878113448",
+            "name": "windows-x86_64",
+            "startedAt": "2026-12-18T03:32:30Z",
+            "status": "COMPLETED",
+            "workflowName": "Windows client"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T03:33:19Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50217883232/job/154878011937",
+            "name": "postgresql18-integration",
+            "startedAt": "2026-12-18T03:32:25Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        }
+    ],
+    "title": "[#458] Define Workspace domain model, Active Spec and v1 contract",
+    "url": "https://github.com/Nea541/Kshift/pull/463"
+}
+MERGE_COMMIT_IS_ANCESTOR_OF_HEAD=yes
+
+COMMAND: gh pr view 464 --json number,title,state,mergedAt,mergeCommit,baseRefName,headRefName,headRefOid,statusCheckRollup,url
+{
+    "baseRefName": "main",
+    "headRefName": "issue/459-workspace-server",
+    "headRefOid": "34cfb4300ff8832490af16e1e126d852bf431148",
+    "mergeCommit": {
+        "oid": "08aa98c3d9e55ff22011bd2fecac98b6adee4f93"
+    },
+    "mergedAt": "2026-12-18T05:27:43Z",
+    "number": 464,
+    "state": "MERGED",
+    "statusCheckRollup": [
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T05:11:17Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50230154003/job/154918011627",
+            "name": "ops-and-release-unit",
+            "startedAt": "2026-12-18T05:10:28Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T05:11:00Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50230154005/job/154918011542",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T05:10:47Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T05:10:48Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50230162698/job/154918040244",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T05:10:35Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T05:22:42Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50230154013/job/154918011607",
+            "name": "client-ffi",
+            "startedAt": "2026-12-18T05:10:29Z",
+            "status": "COMPLETED",
+            "workflowName": "R1 client FFI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T05:15:06Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50230154186/job/154918011701",
+            "name": "service",
+            "startedAt": "2026-12-18T05:10:28Z",
+            "status": "COMPLETED",
+            "workflowName": "R1 service"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T05:26:45Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50230154018/job/154918117007",
+            "name": "windows-x86_64",
+            "startedAt": "2026-12-18T05:10:41Z",
+            "status": "COMPLETED",
+            "workflowName": "Windows client"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T05:11:11Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50230154003/job/154918011286",
+            "name": "postgresql18-integration",
+            "startedAt": "2026-12-18T05:10:32Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        }
+    ],
+    "title": "[#459] Implement Workspace server boundary and adapters",
+    "url": "https://github.com/Nea541/Kshift/pull/464"
+}
+MERGE_COMMIT_IS_ANCESTOR_OF_HEAD=yes
+
+COMMAND: gh pr view 465 --json number,title,state,mergedAt,mergeCommit,baseRefName,headRefName,headRefOid,statusCheckRollup,url
+{
+    "baseRefName": "main",
+    "headRefName": "issue/461-workspace-windows",
+    "headRefOid": "4e42291b940c3fb09bad9c6a14968a5da798356b",
+    "mergeCommit": {
+        "oid": "99b01cd22cd41b71f97c023c102fe05fdabfc43d"
+    },
+    "mergedAt": "2026-12-18T06:50:35Z",
+    "number": 465,
+    "state": "MERGED",
+    "statusCheckRollup": [
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T06:23:39Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50239429285/job/154948190350",
+            "name": "ops-and-release-unit",
+            "startedAt": "2026-12-18T06:22:37Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T06:22:40Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50239429157/job/154948189916",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T06:22:26Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T06:49:13Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50242971189/job/154959733730",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T06:48:47Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T06:50:48Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50243217956/job/154960531058",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T06:50:35Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T06:32:17Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50239429238/job/154948189912",
+            "name": "client-ffi",
+            "startedAt": "2026-12-18T06:22:21Z",
+            "status": "COMPLETED",
+            "workflowName": "R1 client FFI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T06:28:30Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50239429225/job/154948190033",
+            "name": "service",
+            "startedAt": "2026-12-18T06:22:25Z",
+            "status": "COMPLETED",
+            "workflowName": "R1 service"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T06:47:05Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50239429236/job/154948190403",
+            "name": "windows-x86_64",
+            "startedAt": "2026-12-18T06:22:22Z",
+            "status": "COMPLETED",
+            "workflowName": "Windows client"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T06:23:37Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50239429285/job/154948190635",
+            "name": "postgresql18-integration",
+            "startedAt": "2026-12-18T06:22:41Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        }
+    ],
+    "title": "[#461] Implement Windows Workspace list, switching, isolation, and management",
+    "url": "https://github.com/Nea541/Kshift/pull/465"
+}
+MERGE_COMMIT_IS_ANCESTOR_OF_HEAD=yes
+
+COMMAND: gh pr view 466 --json number,title,state,mergedAt,mergeCommit,baseRefName,headRefName,headRefOid,statusCheckRollup,url
+{
+    "baseRefName": "main",
+    "headRefName": "issue/460-workspace-swiftui",
+    "headRefOid": "7bffb2a2ba56638f833c29d663f4752d351c063b",
+    "mergeCommit": {
+        "oid": "f7f23603e2b0bc11442276ec86f56cc5bd87893d"
+    },
+    "mergedAt": "2026-12-18T07:27:10Z",
+    "number": 466,
+    "state": "MERGED",
+    "statusCheckRollup": [
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T07:02:36Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50244676265/job/154965335533",
+            "name": "ops-and-release-unit",
+            "startedAt": "2026-12-18T07:01:40Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T07:01:50Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50244676278/job/154965335426",
+            "name": "capability-evidence",
+            "startedAt": "2026-12-18T07:01:36Z",
+            "status": "COMPLETED",
+            "workflowName": "PR governance"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T07:12:20Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50244676418/job/154965335239",
+            "name": "client-ffi",
+            "startedAt": "2026-12-18T07:01:36Z",
+            "status": "COMPLETED",
+            "workflowName": "R1 client FFI"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T07:06:57Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50244676459/job/154965335280",
+            "name": "service",
+            "startedAt": "2026-12-18T07:01:40Z",
+            "status": "COMPLETED",
+            "workflowName": "R1 service"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T07:24:23Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50244676274/job/154965335803",
+            "name": "windows-x86_64",
+            "startedAt": "2026-12-18T07:01:36Z",
+            "status": "COMPLETED",
+            "workflowName": "Windows client"
+        },
+        {
+            "__typename": "CheckRun",
+            "completedAt": "2026-12-18T07:02:43Z",
+            "conclusion": "SUCCESS",
+            "detailsUrl": "https://github.com/Nea541/Kshift/actions/runs/50244676265/job/154965335152",
+            "name": "postgresql18-integration",
+            "startedAt": "2026-12-18T07:01:55Z",
+            "status": "COMPLETED",
+            "workflowName": "Operations CI"
+        }
+    ],
+    "title": "[#460] macOS/iOS Workspace Switcher\u3001\u7ba1\u7406\u4e0e\u72b6\u6001\u9694\u79bb",
+    "url": "https://github.com/Nea541/Kshift/pull/466"
+}
+MERGE_COMMIT_IS_ANCESTOR_OF_HEAD=yes
+
+COMMAND: gh run list --commit f7f23603e2b0bc11442276ec86f56cc5bd87893d --limit 20 --json databaseId,name,event,status,conclusion,workflowName,headSha,url,createdAt,updatedAt
+[
+    {
+        "conclusion": "success",
+        "createdAt": "2026-12-18T07:27:12Z",
+        "databaseId": 50248219786,
+        "event": "push",
+        "headSha": "f7f23603e2b0bc11442276ec86f56cc5bd87893d",
+        "name": "Operations CI",
+        "status": "completed",
+        "updatedAt": "2026-12-18T07:28:05Z",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50248219786",
+        "workflowName": "Operations CI"
+    },
+    {
+        "conclusion": "",
+        "createdAt": "2026-12-18T07:27:12Z",
+        "databaseId": 50248219689,
+        "event": "push",
+        "headSha": "f7f23603e2b0bc11442276ec86f56cc5bd87893d",
+        "name": "Windows client",
+        "status": "in_progress",
+        "updatedAt": "2026-12-18T07:27:17Z",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50248219689",
+        "workflowName": "Windows client"
+    },
+    {
+        "conclusion": "",
+        "createdAt": "2026-12-18T07:27:12Z",
+        "databaseId": 50248219671,
+        "event": "push",
+        "headSha": "f7f23603e2b0bc11442276ec86f56cc5bd87893d",
+        "name": "R1 client FFI",
+        "status": "in_progress",
+        "updatedAt": "2026-12-18T07:27:16Z",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50248219671",
+        "workflowName": "R1 client FFI"
+    },
+    {
+        "conclusion": "success",
+        "createdAt": "2026-12-18T07:27:12Z",
+        "databaseId": 50248219713,
+        "event": "push",
+        "headSha": "f7f23603e2b0bc11442276ec86f56cc5bd87893d",
+        "name": "R1 service",
+        "status": "completed",
+        "updatedAt": "2026-12-18T07:32:58Z",
+        "url": "https://github.com/Nea541/Kshift/actions/runs/50248219713",
+        "workflowName": "R1 service"
+    }
+]
+EXIT_CODE=0
