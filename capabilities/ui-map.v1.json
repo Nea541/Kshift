@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-14",
+  "updated": "2026-12-18",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -728,10 +728,10 @@
       "id": "windows.project.snapshot",
       "platform": "windows-gpui",
       "capability": "project.snapshot",
-      "surface": "Windows planner snapshot load and post-write refresh",
+      "surface": "Windows Workspace-scoped project snapshot load and post-write refresh",
       "source": "crates/kshift-windows-gpui/src/main.rs",
       "markers": [
-        "let json = client.snapshot_json(&project_id)?;"
+        "client.snapshot_json(&project_id)"
       ]
     },
     {
@@ -1357,6 +1357,209 @@
         {
           "source": "crates/kshift-ffi/src/workflow.rs",
           "marker": "kshift_client_get_delivery_pipeline"
+        }
+      ]
+    },
+    {
+      "id": "windows.workspace.list",
+      "platform": "windows-gpui",
+      "capability": "workspace.list",
+      "surface": "Windows Workspace Switcher with personal Workspace pinned first and actor-scoped list",
+      "source": "crates/kshift-windows-gpui/src/workspace_ui.rs",
+      "markers": [
+        "workspace-switcher",
+        "workspace-switcher-menu"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
+          "marker": "complete_workspace_refresh"
+        },
+        {
+          "source": "crates/kshift-ffi/src/host.rs",
+          "marker": "pub fn list_workspaces_json"
+        }
+      ]
+    },
+    {
+      "id": "windows.workspace.projects.list",
+      "platform": "windows-gpui",
+      "capability": "workspace.projects.list",
+      "surface": "Windows Workspace-scoped project navigation and switching",
+      "source": "crates/kshift-windows-gpui/src/workspace_ui.rs",
+      "markers": [
+        "render_project_navigation",
+        "project-option-{}"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
+          "marker": "list_workspace_projects_json(&workspace_for_task)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/host.rs",
+          "marker": "pub fn list_workspace_projects_json"
+        }
+      ]
+    },
+    {
+      "id": "windows.workspace.snapshot",
+      "platform": "windows-gpui",
+      "capability": "workspace.snapshot",
+      "surface": "Windows General, Members, read-only state, and Permissions management panel",
+      "source": "crates/kshift-windows-gpui/src/workspace_ui.rs",
+      "markers": [
+        "render_management_general",
+        "render_management_members",
+        "workspace-permissions-matrix"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
+          "marker": "workspace_snapshot_json(&workspace_for_task)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/host.rs",
+          "marker": "pub fn workspace_snapshot_json"
+        }
+      ]
+    },
+    {
+      "id": "windows.workspace.member_candidates.search",
+      "platform": "windows-gpui",
+      "capability": "workspace.member_candidates.search",
+      "surface": "Windows Workspace member candidate search for existing users",
+      "source": "crates/kshift-windows-gpui/src/workspace_ui.rs",
+      "markers": [
+        "workspace-member-search",
+        "workspace-member-candidates-list"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
+          "marker": "search_workspace_member_candidates_json(&request)"
+        },
+        {
+          "source": "crates/kshift-ffi/src/host.rs",
+          "marker": "pub fn search_workspace_member_candidates_json"
+        }
+      ]
+    },
+    {
+      "id": "windows.workspace.create",
+      "platform": "windows-gpui",
+      "capability": "workspace.create",
+      "surface": "Windows new team Workspace form with name, color, optimistic validation, and server-confirmed switch",
+      "source": "crates/kshift-windows-gpui/src/workspace_ui.rs",
+      "markers": [
+        "workspace-create-panel",
+        "workspace-create-submit",
+        "submit_create_workspace"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public final class RustClient:"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "pub fn workspace_command_from_json"
+        },
+        {
+          "source": "crates/kshift-ffi/src/host.rs",
+          "marker": "pub fn execute_workspace_command_json"
+        },
+        {
+          "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
+          "marker": "build_workspace_command_json"
+        }
+      ]
+    },
+    {
+      "id": "windows.workspace.update",
+      "platform": "windows-gpui",
+      "capability": "workspace.update",
+      "surface": "Windows General Workspace name/color edit and conflict-preserving save",
+      "source": "crates/kshift-windows-gpui/src/workspace_ui.rs",
+      "markers": [
+        "workspace-general-save",
+        "save_general"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public final class RustClient:"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "pub fn workspace_command_from_json"
+        },
+        {
+          "source": "crates/kshift-ffi/src/host.rs",
+          "marker": "pub fn execute_workspace_command_json"
+        },
+        {
+          "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
+          "marker": "build_workspace_command_json"
+        }
+      ]
+    },
+    {
+      "id": "windows.workspace.member.upsert",
+      "platform": "windows-gpui",
+      "capability": "workspace.member.upsert",
+      "surface": "Windows member candidate add and role change controls with explicit confirmation",
+      "source": "crates/kshift-windows-gpui/src/workspace_ui.rs",
+      "markers": [
+        "workspace-member-add-",
+        "workspace-member-role-",
+        "submit_member_upsert"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public final class RustClient:"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "pub fn workspace_command_from_json"
+        },
+        {
+          "source": "crates/kshift-ffi/src/host.rs",
+          "marker": "pub fn execute_workspace_command_json"
+        },
+        {
+          "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
+          "marker": "build_workspace_command_json"
+        }
+      ]
+    },
+    {
+      "id": "windows.workspace.member.remove",
+      "platform": "windows-gpui",
+      "capability": "workspace.member.remove",
+      "surface": "Windows member removal with inline confirmation and precondition recovery",
+      "source": "crates/kshift-windows-gpui/src/workspace_ui.rs",
+      "markers": [
+        "workspace-member-remove-confirm-",
+        "submit_member_remove"
+      ],
+      "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "public final class RustClient:"
+        },
+        {
+          "source": "crates/kshift-ffi/src/command.rs",
+          "marker": "pub fn workspace_command_from_json"
+        },
+        {
+          "source": "crates/kshift-ffi/src/host.rs",
+          "marker": "pub fn execute_workspace_command_json"
+        },
+        {
+          "source": "crates/kshift-windows-gpui/src/workspace_actions.rs",
+          "marker": "build_workspace_command_json"
         }
       ]
     }

@@ -1,0 +1,5 @@
+$ cargo fmt --all -- --check
+PASS (exit 0)
+
+$ (cd crates/kshift-windows-gpui && cargo fmt --check)
+PASS (exit 0)

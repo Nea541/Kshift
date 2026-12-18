@@ -67,19 +67,32 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
             capability = self.capability(self.base, cap_id)
             self.assertEqual(capability["exposure"]["mcp"], "forbidden", cap_id)
             self.assertEqual(capability["exposure"]["cli"], "not_applicable", cap_id)
-            self.assertEqual(capability["exposure"]["ui"], "planned", cap_id)
             self.assertNotEqual(capability["auth"], "project_admin", cap_id)
+
+        for cap_id in ["workspace.create", "workspace.update", "workspace.member.upsert", "workspace.member.remove"]:
+            self.assertIn(
+                self.capability(self.base, cap_id)["exposure"]["ui"],
+                {"active", "derived"},
+                cap_id,
+            )
+        # Project creation remains outside the Windows/SwiftUI surface delivered by
+        # #460/#461 until an implementation exposes it.
+        self.assertIn(
+            self.capability(self.base, "workspace.project.create")["exposure"]["ui"],
+            {"active", "derived", "planned"},
+        )
 
         for cap_id in ["workspace.list", "workspace.projects.list"]:
             capability = self.capability(self.base, cap_id)
             self.assertEqual(capability["exposure"]["mcp"], "active", cap_id)
             self.assertEqual(capability["exposure"]["cli"], "active", cap_id)
-            self.assertEqual(capability["exposure"]["ui"], "planned", cap_id)
+            self.assertIn(capability["exposure"]["ui"], {"active", "derived"}, cap_id)
 
         for cap_id in ["workspace.snapshot", "workspace.member_candidates.search"]:
             capability = self.capability(self.base, cap_id)
             self.assertEqual(capability["exposure"]["mcp"], "not_applicable", cap_id)
             self.assertEqual(capability["exposure"]["cli"], "not_applicable", cap_id)
+            self.assertIn(capability["exposure"]["ui"], {"active", "derived"}, cap_id)
 
         self.assertEqual(
             self.capability(self.base, "project.member.add")["auth"],

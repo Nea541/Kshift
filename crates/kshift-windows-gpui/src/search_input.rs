@@ -39,6 +39,10 @@ actions!(
 const KEY_CONTEXT: &str = "PlannerSearch";
 
 pub(super) struct SearchInput {
+    id: SharedString,
+    placeholder: SharedString,
+    aria_label: SharedString,
+    width: f32,
     focus: FocusHandle,
     content: String,
     committed: String,
@@ -52,7 +56,37 @@ pub(super) struct SearchInput {
 
 impl SearchInput {
     pub fn new(cx: &mut Context<Self>) -> Self {
+        Self::with_config(
+            "planner-search",
+            "搜索标题、描述或标签",
+            "搜索标题、描述或标签",
+            214.0,
+            cx,
+        )
+    }
+
+    pub fn workspace_field(
+        id: impl Into<SharedString>,
+        placeholder: impl Into<SharedString>,
+        aria_label: impl Into<SharedString>,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self::with_config(id, placeholder, aria_label, width, cx)
+    }
+
+    fn with_config(
+        id: impl Into<SharedString>,
+        placeholder: impl Into<SharedString>,
+        aria_label: impl Into<SharedString>,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) -> Self {
         Self {
+            id: id.into(),
+            placeholder: placeholder.into(),
+            aria_label: aria_label.into(),
+            width,
             focus: cx.focus_handle().tab_stop(true),
             content: String::new(),
             committed: String::new(),
@@ -86,6 +120,16 @@ impl SearchInput {
 
     pub fn committed(&self) -> &str {
         &self.committed
+    }
+
+    pub fn set_value(&mut self, value: impl Into<String>, cx: &mut Context<Self>) {
+        self.content = value.into().replace(['\r', '\n'], " ");
+        self.committed.clone_from(&self.content);
+        self.anchor = self.content.len();
+        self.cursor = self.content.len();
+        self.marked = None;
+        self.preedit_selection = None;
+        cx.notify();
     }
 
     pub fn is_composing(&self) -> bool {
@@ -347,15 +391,29 @@ impl EntityInputHandler for SearchInput {
 impl Render for SearchInput {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let input = cx.entity();
+        let input_id = self.id.clone();
+        let debug_id = self.id.clone();
+        let placeholder = self.placeholder.clone();
+        let accessibility_value = if self.content.is_empty() {
+            self.placeholder.to_string()
+        } else {
+            self.content.clone()
+        };
+        crate::accessibility::declare(
+            input_id.to_string(),
+            crate::accessibility::AccessibleRole::TextInput,
+            self.aria_label.to_string(),
+            accessibility_value,
+        );
         div()
-            .id("planner-search")
-            .debug_selector(|| "planner-search".into())
+            .id(input_id)
+            .debug_selector(move || debug_id.to_string())
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus)
             .cursor(CursorStyle::IBeam)
             .flex()
             .items_center()
-            .w(px(214.))
+            .w(px(self.width))
             .h(px(32.))
             .px_2()
             .rounded_md()
@@ -440,14 +498,14 @@ impl Render for SearchInput {
                         let state = input.read(cx);
                         let focus = state.focus.clone();
                         let focused = focus.is_focused(window);
-                        let placeholder = state.content.is_empty();
-                        let text: SharedString = if placeholder {
-                            "搜索标题、描述或标签".into()
+                        let is_placeholder = state.content.is_empty();
+                        let text: SharedString = if is_placeholder {
+                            placeholder
                         } else {
                             state.content.clone().into()
                         };
                         let style = window.text_style();
-                        let color = rgb(if placeholder { MUTED } else { TEXT }).into();
+                        let color = rgb(if is_placeholder { MUTED } else { TEXT }).into();
                         let run = TextRun {
                             len: text.len(),
                             font: style.font(),
