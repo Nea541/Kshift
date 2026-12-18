@@ -1,0 +1,30 @@
+COMMAND: KSHIFT_FFI_PATH=/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance/.build/ffi/macos/libkshift_ffi.a swift test --filter WorkspaceIsolationTests/testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal
+STARTED_UTC: 2026-12-18T08:22:23Z
+Building for debugging...
+[Computing dependencies]
+[1 / 4] KshiftCore
+Build complete! (0.53 sec)
+Test Suite 'Selected tests' started at 2026-12-18 16:22:26.494.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-18 16:22:26.495.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-18 16:22:26.495.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-18 16:22:26.495.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-18 16:22:26.598.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-18 16:22:26.599.
+Test Suite 'WorkspaceIsolationTests' started at 2026-12-18 16:22:26.599.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' passed (0.011 seconds).
+Test Suite 'WorkspaceIsolationTests' passed at 2026-12-18 16:22:26.611.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-18 16:22:26.611.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'Selected tests' passed at 2026-12-18 16:22:26.611.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.011 (0.013) seconds
+Test Suite 'Selected tests' started at 2026-12-18 16:22:26.722.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-18 16:22:26.724.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-18 16:22:26.724.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-18 16:22:26.724.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+EXIT_CODE=0

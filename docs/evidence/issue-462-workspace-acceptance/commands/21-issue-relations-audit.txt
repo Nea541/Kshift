@@ -1,5 +1,5 @@
-COMMAND: python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 456 --issue 457 --issue 458 --issue 459 --issue 460 --issue 461 --issue 462 --pr 463 --pr 464 --pr 465 --pr 466
-STARTED_UTC: 2026-12-18T07:33:26Z
+COMMAND: python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 456 --issue 457 --issue 458 --issue 459 --issue 460 --issue 461 --issue 462 --pr 463 --pr 464 --pr 465 --pr 466 --pr 468
+STARTED_UTC: 2026-12-18T08:25:42Z
 PASS #456 [Research] 决定 Workspace 隔离边界、默认空间与成员权限模型
   INFO  type=Research
   URL   https://github.com/Nea541/Kshift/issues/456
@@ -43,5 +43,9 @@ PASS PR #466 [#460] macOS/iOS Workspace Switcher、管理与状态隔离
   INFO  closes=false
   INFO  part_of=true
   URL   https://github.com/Nea541/Kshift/pull/466
-SUMMARY: 11 subject(s), 0 error(s), 0 warning(s)
+PASS PR #468 [#460] Fix Workspace member confirmation after dialog dismissal
+  INFO  closes=false
+  INFO  part_of=true
+  URL   https://github.com/Nea541/Kshift/pull/468
+SUMMARY: 12 subject(s), 0 error(s), 0 warning(s)
 EXIT_CODE=0

@@ -1,18 +1,18 @@
 COMMAND: python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 17 --strict
-STARTED_UTC: 2026-12-18T07:33:41Z
+STARTED_UTC: 2026-12-18T08:28:25Z
 # Worktree audit
 
 Read-only snapshot. The command does not fetch, prune, remove, rename, or delete.
 
 - Audit root: `~/repo/_worktrees/Kshift/issue-462-workspace-acceptance`
 - Main worktree: `~/repo/Kshift`
-- Base: `origin/main` at `f7f23603e2b0bc11442276ec86f56cc5bd87893d`
+- Base: `origin/main` at `cdc476c729b0ed1431c449db248a73a2dc5dcfa4`
 - Counts: 17 task worktrees, 0 cleanup candidates, 16 manual review, 1 active
 - Expected task worktrees: `17` (match)
 
 | Role | Disposition | Issues | Branch | HEAD | Dirty | Merged | Remote | Unpushed | Path |
 | --- | --- | --- | --- | --- | --- | --- | --- | ---: | --- |
-| main | retain | unknown | `main` | `f7f23603e2b0` | no | yes | present | 0 | `~/repo/Kshift` |
+| main | retain | unknown | `main` | `cdc476c729b0` | no | yes | present | 0 | `~/repo/Kshift` |
 | task | manual-review | #387 | `issue/387-board-calendar-polish` | `e4dbf7867b90` | no | no | missing | 5 | `~/repo/_worktrees/Kshift/issue-387-board-calendar-polish` |
 | task | manual-review | #425 | `issue/425-double-capsule` | `37cb2cb8ad7e` | yes | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-425-double-capsule` |
 | task | manual-review | #435 | `issue/435-markdown-editor-refinement` | `2787312ac6a1` | no | no | missing | 17 | `~/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement` |
@@ -27,9 +27,9 @@ Read-only snapshot. The command does not fetch, prune, remove, rename, or delete
 | task | manual-review | #455 | `issue/455-launcher-shell-repair` | `a012bbe3b312` | yes | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-455-launcher-shell-repair` |
 | task | manual-review | #458 | `issue/458-workspace-spec` | `639a8c2d0555` | no | no | missing | 2 | `~/repo/_worktrees/Kshift/issue-458-workspace-spec` |
 | task | manual-review | #459 | `issue/459-workspace-server` | `34cfb4300ff8` | no | no | missing | 2 | `~/repo/_worktrees/Kshift/issue-459-workspace-server` |
-| task | manual-review | #460 | `issue/460-workspace-swiftui` | `7bffb2a2ba56` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-460-workspace-swiftui` |
+| task | manual-review | #460 | `issue/460-workspace-swiftui` | `a887169d5dae` | yes | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-460-workspace-swiftui` |
 | task | manual-review | #461 | `issue/461-workspace-windows` | `4e42291b940c` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-461-workspace-windows` |
-| task | active | #462 | `issue/462-workspace-acceptance` | `f7f23603e2b0` | yes | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-462-workspace-acceptance` |
+| task | active | #462 | `issue/462-workspace-acceptance` | `467f34dbfd50` | yes | no | present | 2 | `~/repo/_worktrees/Kshift/issue-462-workspace-acceptance` |
 
 ## Manual review reasons
 
@@ -47,6 +47,6 @@ Read-only snapshot. The command does not fetch, prune, remove, rename, or delete
 - `~/repo/_worktrees/Kshift/issue-455-launcher-shell-repair`: uncommitted-changes
 - `~/repo/_worktrees/Kshift/issue-458-workspace-spec`: unmerged-to-origin-main
 - `~/repo/_worktrees/Kshift/issue-459-workspace-server`: unmerged-to-origin-main
-- `~/repo/_worktrees/Kshift/issue-460-workspace-swiftui`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-460-workspace-swiftui`: uncommitted-changes, unmerged-to-origin-main
 - `~/repo/_worktrees/Kshift/issue-461-workspace-windows`: unmerged-to-origin-main
 EXIT_CODE=0

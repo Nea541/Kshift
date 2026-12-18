@@ -1,4 +1,4 @@
 COMMAND: python3 scripts/check_reverse_coverage.py
-STARTED_UTC: 2026-12-18T07:32:30Z
+STARTED_UTC: 2026-12-18T08:25:30Z
 Reverse coverage check passed: 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities.
 EXIT_CODE=0

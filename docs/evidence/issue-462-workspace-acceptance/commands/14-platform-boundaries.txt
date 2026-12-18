@@ -1,5 +1,5 @@
 COMMAND: ./scripts/check-platform-boundaries.sh
-STARTED_UTC: 2026-12-18T07:32:31Z
+STARTED_UTC: 2026-12-18T08:25:31Z
 UI capability boundary check passed: 2 platforms, 79 mappings, 15 exceptions.
 Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions.
 Platform boundary check passed.

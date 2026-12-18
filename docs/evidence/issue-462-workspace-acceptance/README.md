@@ -14,35 +14,44 @@ keywords:
   - iOS
   - Windows
   - Evidence
-description: Issue #462 独立验收的最终结论、验收矩阵、实际命令与结果、真实 App 截图/ AX、未运行边界和失败回链。
+description: Issue #462 独立验收的最终结论（PASS WITH EXCEPTIONS）、验收矩阵、实际命令与结果、真实 App 截图/AX、已解决阻断和未运行边界。
 ---
 
 # Issue #462 — Workspace 默认空间、隔离与成员权限独立验收
 
 ## 结论
 
-**唯一结论：FAIL**
+**唯一结论：PASS WITH EXCEPTIONS**
 
-本次验收独立复核了已合并到 `main` `f7f23603e2b0bc11442276ec86f56cc5bd87893d` 的交付 PR #463（#458）、#464（#459）、#465（#461）、#466（#460），并重新运行了数据库迁移集成、服务端/客户端/FFI/MCP/CLI/Windows/Swift 测试、macOS/iOS 构建、真实 Debug App 截图与外部 AX 审计，以及真实 macOS 成员管理交互。
+本次验收最终复核基线为 `origin/main` `cdc476c729b0ed1431c449db248a73a2dc5dcfa4`，包含交付 PR #463（#458）、#464（#459）、#465（#461）、#466（#460）以及修复 PR #468（#460）。所有可运行的验收矩阵项均通过；**先前真实 macOS 成员角色变更/移除确认失败已由 #468 修复并在本验收中重新实测通过**。
 
-阻断开源在交付 **Issue #460 / PR #466**：真实 macOS Debug App 中，Workspace 成员角色变更和成员移除的确认对话框可以打开、按钮可点击，但点击确认后对话框关闭且**没有执行服务端命令**。已加入成员仍保留原角色/成员身份，界面只保留旧的“已将 Lin Zhou 添加为成员。”成功文案，没有错误提示。该行为违反了 `UI-WS-016`、#460 验收标准和 #462 验收矩阵第 5 项的“成员/权限管理”要求，因此不能给出 PASS 或 PASS WITH EXCEPTIONS。详细复现与代码位置见 [验收矩阵](acceptance-matrix.md#5-macosios) 和 [失败日志](commands/68-failure-member-confirmation-noop.txt)。
+保留的例外均为明确记录的未运行边界，不计为通过：物理 iOS/iPadOS 设备 VoiceOver、真实 Windows 桌面 UI（含 1280×800 与 150% 缩放截图）、`gpui 0.2.2` 无 AccessKit/Windows UIA 桥导致的真实 Windows UIA/Narrator 限制、生产 GitHub App/OAuth/TLS live soak；2026-12-18 08:20 的 #468 之后本地只重跑了受影响的 macOS/iOS/Swift 构建与真实 macOS 确认流程，并复核了本次变更未触及的 Rust/DB/Windows 既有结果。
 
-其余可运行矩阵项均通过：Spec/Contract 治理、SCHEMA_VERSION=3 兼容、已填充数据库迁移与 fail-closed、服务端双层鉴权/角色矩阵/最后 Owner/活跃指派清理、旧客户端兼容、新客户端显式 Workspace 过滤、幂等重放/摘要冲突/版本冲突、能力目录/FFI/CLI/MCP/reverse/UI/platform 边界、macOS/iOS/Windows 构建与测试，以及交付证据迁移和 SHA-256 完整性。
+本次 Acceptance **没有修改产品实现、Active Spec、协议合同或其他 Worktree**；本分支新增内容仅位于 `docs/evidence/issue-462-workspace-acceptance/`。
 
-本次 Acceptance **没有修改产品实现、Active Spec、协议合同或其他 Worktree**；唯一新增内容为 `docs/evidence/issue-462-workspace-acceptance/` 下的验收证据和报告。
+## 先前阻断的发现与解决
 
-## 交付 PR 与 CI 核验
+- **发现（基线 f7f23603）**：在真实 macOS Debug App 中，Owner 添加候选 `Lin Zhou` 后，点击成员角色“改为访客”并确认、以及点击“移除 Lin Zhou”并确认，对话框关闭但成员仍为 `成员`、旧成功文案保留且无错误提示。原始失败证据保留在 [commands/68-failure-member-confirmation-noop.txt](commands/68-failure-member-confirmation-noop.txt)、[accessibility/ax-member-confirmation-noop.json](accessibility/ax-member-confirmation-noop.json)、[screenshots/macos-member-confirmation-noop.png](screenshots/macos-member-confirmation-noop.png)。
+- **修复**：PR [#468](https://github.com/Nea541/Kshift/pull/468) 已合入 `cdc476c7`，在 `WorkspaceManagementView.swift` 中将 `.confirmationDialog` 的 presented `change` / `member` 直接传给 `confirmRoleChange(_:)` / `confirmRemoval(_:)`，并新增回归测试 `WorkspaceIsolationTests.testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal`。
+- **重测（cdc476c7）**：重新构建并启动真实 macOS Debug App，独立使用 CUA/AX 重跑相同成员流程：
+  - `Lin Zhou` 添加为成员后，角色改为 `访客` 并确认：AX 显示 `Lin Zhou 访客`，成功文案为 `Lin Zhou 的角色已更新为访客。`，审计 0 issues/0 duplicates。
+  - 随后“移除 Lin Zhou”并确认：成员列表中 `workspace-member-role-person-lin` / `workspace-member-remove-person-lin` 数量为 0，静态文本 `Lin Zhou` 成员行为 0，`Lin Zhou` 重新出现在候选列表，成功文案为 `已将 Lin Zhou 移出工作区。`，审计 0 issues/0 duplicates。
+  - 新回归测试定向运行 1/1 通过；完整 Swift 测试中 `KshiftCoreTests` 257 项（13 skipped）、其余测试全部通过；macOS 与 iOS Debug 构建均 `** BUILD SUCCEEDED **`。
+- 因此先前失败为**已找到并已解决的历史阻断**，不是当前最终结论的阻断；最终结论为 **PASS WITH EXCEPTIONS**。
 
-仓库的实际 GitHub 归属为 `Nea541/Kshift`（原 `wyz541/Kshift` 重定向）。四个交付 PR 均已合并，且 merge commit 均为当前 `HEAD` 的祖先：
+## 交付 PR、修复 PR 与 CI 核验
 
-| 交付 Issue | PR | Merge commit | PR CI | 结论 |
+仓库实际 GitHub 归属为 `Nea541/Kshift`（原 `wyz541/Kshift` 重定向）。相关 PR 均已合并，merge commit 均为当前基线祖先：
+
+| 交付/修复 Issue | PR | Merge commit | PR CI | 状态 |
 | --- | --- | --- | --- | --- |
 | #458 | [#463](https://github.com/Nea541/Kshift/pull/463) | `77e240498f4d3a4edd2f27b25af231d8f56f0f64` | 6 项检查全部 SUCCESS | 合入 main |
 | #459 | [#464](https://github.com/Nea541/Kshift/pull/464) | `08aa98c3d9e55ff22011bd2fecac98b6adee4f93` | 7 项检查全部 SUCCESS | 合入 main |
 | #461 | [#465](https://github.com/Nea541/Kshift/pull/465) | `99b01cd22cd41b71f97c023c102fe05fdabfc43d` | 8 项检查全部 SUCCESS | 合入 main |
-| #460 | [#466](https://github.com/Nea541/Kshift/pull/466) | `f7f23603e2b0bc11442276ec86f56cc5bd87893d` | 6 项检查全部 SUCCESS | 合入 main；存在本报告阻断项 |
+| #460 | [#466](https://github.com/Nea541/Kshift/pull/466) | `f7f23603e2b0bc11442276ec86f56cc5bd87893d` | 6 项检查全部 SUCCESS | 合入 main |
+| #460 修复 | [#468](https://github.com/Nea541/Kshift/pull/468) | `cdc476c729b0ed1431c449db248a73a2dc5dcfa4` | 4 项检查全部 SUCCESS | 合入 main；解决先前 macOS 确认阻断 |
 
-`main` push CI（sha `f7f23603e2b0bc11442276ec86f56cc5bd87893d`）的 4 个 workflow 均已完成并成功：Operations CI、R1 client FFI、Windows client、R1 service。原始检查结果见 [交付 PR/CI 日志](commands/20-delivery-pr-ci.txt) 和 [main push CI 日志](commands/24-main-push-ci.txt)。
+`cdc476c7` 的 `git show --stat` 只改动 `WorkspaceManagementView.swift`、`WorkspaceIsolationTests.swift` 与 #460 evidence；Rust、Proto/合同、数据库迁移、Windows 实现均未变化。main push `cdc476c7` 的 Operations CI 为 SUCCESS。原始检查见 [交付 PR/CI 日志](commands/20-delivery-pr-ci.txt)、[main f7f23603 CI 日志](commands/24-main-push-ci.txt)、[PR #468 / cdc476c7 CI 日志](commands/76-pr-468-and-main-ci.txt)。
 
 ## 验收矩阵摘要
 
@@ -50,54 +59,18 @@ description: Issue #462 独立验收的最终结论、验收矩阵、实际命�
 
 | # | 矩阵项 | 结果 | 关键证据 |
 | --- | --- | --- | --- |
-| 1 | Spec/Contract、Governance/R0、关系审计、SCHEMA_VERSION=3 | PASS | `check_spec_governance.py`（8 specs/646 rules）、`check-r0.sh`、Issue 关系 11 subjects/0 errors/0 warnings、静态断言与 proto 增量扫描 |
+| 1 | Spec/Contract、Governance/R0、关系审计、SCHEMA_VERSION=3 | PASS | spec governance（8 specs/646 rules）、R0、Issue 关系 12 subjects/0 errors/0 warnings、静态断言与 proto 增量扫描 |
 | 2 | 迁移、默认个人 Workspace、团队 Workspace、无数据丢失、无 active 用户 fail closed | PASS | 独立 PostgreSQL 18 填充库迁移（[migration-row-counts.json](migration-row-counts.json)）、[migration-fail-closed.json](migration-fail-closed.json)、migration integration 7/7 |
-| 3 | 隔离/权限、Owner/Admin/Member/Guest、最后 Owner、成员移除事务清理 | PASS | Workspace integration 4/4、Workspace 命令/角色/身份/幂等断言、GitHub 外层门与缓存失效代码/测试 |
+| 3 | 隔离/权限、Owner/Admin/Member/Guest、最后 Owner、成员移除事务清理 | PASS | Workspace integration 4/4、Workspace 命令/角色/身份/幂等断言、GitHub 外层门与缓存失效测试 |
 | 4 | 旧客户端省略 `workspace_id`、新客户端严格过滤、幂等/摘要/版本冲突 | PASS | server/client TLS/CLI contract 测试与 `ErrorDetail` 断言 |
-| 5 | macOS/iOS 真实 App、Switcher、创建/命名/颜色、成员/权限管理、Light/Dark/AX、Accessibility 3 | **FAIL** | 真实 App 交互截图与 AX 审计已完成；成员角色变更/移除确认后**未执行变更**（#460 / PR #466） |
-| 6 | Windows 模型/切换/隔离/管理面测试、Windows CI 构建 | PASS | kshift-windows 52/52、gpui 47/47、clippy/fmt、xwin check、Windows CI success；真实 Windows 桌面/UIA 列为未运行 |
+| 5 | macOS/iOS 真实 App、Switcher、创建/命名/颜色、成员/权限管理、Light/Dark/AX、Accessibility 3 | PASS（原 FAIL 已由 #468 解决） | 真实 macOS 默认/菜单/切换/隔离/创建/改名改色/只读/个人/成员确认固定流程；iOS/iPadOS 截图与 5/5 UI 回归；AX 0 issues/0 duplicates |
+| 6 | Windows 模型/切换/隔离/管理面测试、Windows CI 构建 | PASS（桌面人工范围未运行） | kshift-windows 52/52、gpui 47/47、clippy/fmt、xwin check、Windows CI SUCCESS；真实桌面/UIA 见未运行项 |
 | 7 | 跨适配器/capability：catalog、FFI、CLI、MCP、reverse、UI mapping、boundaries、R0、spec governance | PASS | catalog 78/54、reverse 78/54/15/55/62/21、UI 79 mappings、platform 19 surfaces、CLI contract、MCP 14/14 |
-| 8 | 文档/证据迁移、Before/After、真实命令、未覆盖边界、Issue/Worktree 审计 | PASS（记录未运行边界） | 交付证据 SHA-256 全部 OK；实际命令日志、截图、AX JSON、Issue 关系与 worktree 审计；未运行项见下 |
+| 8 | 文档/证据迁移、Before/After、真实命令、未覆盖边界、Issue/Worktree 审计 | PASS（未运行边界已记录） | 交付证据 SHA-256 全部 OK；实际命令日志、截图、AX JSON、Issue 关系与 worktree 审计；未运行项见下 |
 
-## 真实 App 与 Before/After 证据
+## 实际命令与结果（最终基线复核）
 
-### macOS Debug App（本验收重新运行）
-
-- 默认入口：隔离 demo defaults 首次启动为 `个人空间`（个人 · 所有者），Workspace Switcher 位于 ProjectSwitcher 上方；外部 AX 树 `audit_passed=true`、`issue_count=0`、无重复 identifier。
-- Workspace 菜单：个人空间置顶并带激活态；列出 `Client Review`（团队 · 成员）与 `Launch Team`（团队 · 所有者）；包含新建/管理入口。
-- 切换隔离：切换到团队后，ProjectSwitcher 只显示当前团队项目 `Roadmap`、`Website Refresh`、`Archive`，`Launch Team` 上下文可见，个人项目 `Launch Room` 不出现；AX 文本匹配计数为 0。
-- 管理面：Team Owner 管理打开原生 grouped Form，包含 General / Members / Permissions；真实输入完成了 Workspace 命名（`Launch Team QA`）和颜色（`#123456`），真实创建了新团队 `Release Ops QA`（颜色 `#00AABB`）并自动切换到空的 Workspace。
-- 只读/个人限制：`Client Review` 作为团队 Member 显示 `workspace-readonly-banner`、`仅所有者/管理员可查看成员`，无可写成员控件；个人空间管理显示 `个人工作区不支持添加成员`，无添加/移除成员控件。
-- **失败路径**：Owner 在 `Launch Team QA` 中实际添加候选成员 `Lin Zhou` 成功；随后实际尝试将 `Lin Zhou` 改为 Guest 并确认，以及实际尝试移除 `Lin Zhou` 并确认，两次确认对话框均关闭但成员仍为 `成员`，没有执行变更，仍显示旧成功文案。证据：[失败日志](commands/68-failure-member-confirmation-noop.txt)、[AX 状态](accessibility/ax-member-confirmation-noop.json)、[截图](screenshots/macos-member-confirmation-noop.png)。
-
-静态 Light / Dark / Accessibility 3 截图由真实 Debug App 通过 `KSHIFT_CAPTURE_PNG` 直接生成，metrics 均记录 `model_loaded=true` 且 `screenshot_error=null`：
-
-| Before（交付 #460 基线） | After（本验收真实 App） | 结果 |
-| --- | --- | --- |
-| [before-macos-light.png](../issue-460-workspace-swiftui/before-macos-light.png) | [macos-light.png](screenshots/macos-light.png) | 个人 Workspace Switcher 置顶、可读 |
-| [before-macos-dark.png](../issue-460-workspace-swiftui/before-macos-dark.png) | [macos-dark.png](screenshots/macos-dark.png) | Dark Mode 语义可读 |
-| [before-macos-accessibility3.png](../issue-460-workspace-swiftui/before-macos-accessibility3.png) | [macos-accessibility3.png](screenshots/macos-accessibility3.png) | Accessibility 3 下 Switcher 无裁切 |
-| — | [macos-workspace-menu.png](screenshots/macos-workspace-menu.png) | 真实 Workspace 菜单 |
-| — | [macos-team-workspace.png](screenshots/macos-team-workspace.png) | 切换到团队后的主窗口 |
-| — | [macos-team-project-switcher.png](screenshots/macos-team-project-switcher.png) | 团队项目隔离 |
-| — | [macos-team-management.png](screenshots/macos-team-management.png) | Team Owner 管理面 |
-| — | [macos-team-management-updated.png](screenshots/macos-team-management-updated.png) | 真实命名/颜色更新 |
-| — | [macos-create-workspace.png](screenshots/macos-create-workspace.png) | 新建团队 Workspace sheet |
-| — | [macos-created-empty-workspace.png](screenshots/macos-created-empty-workspace.png) | 创建并切换到空的新团队 |
-| — | [macos-readonly-management.png](screenshots/macos-readonly-management.png) | Member 只读管理面 |
-| — | [macos-personal-management.png](screenshots/macos-personal-management.png) | 个人 Workspace 限制 |
-
-### iOS / iPadOS Simulator（本验收重新运行）
-
-- iPhone 18 Pro（iOS 27.0 Simulator）重新安装本验收构建的 `Kshift-iOS.app`，以隔离 demo defaults 启动并截图：Light、Dark、Accessibility 3（系统 `content_size=accessibility-extra-large`）。
-- iPad Pro 11-inch (M5)（iPadOS 27.0 Simulator）以 regular 布局启动并截图：Sidebar 中 `Workspace Switcher → ProjectSwitcher` 顺序可见。
-- `KshiftProjectTabsUITests` 重新执行 5 项，全部通过（项目启动器、创建项目、GitHub 导入、重新授权、过期恢复）。
-
-截图：[ios-light.png](screenshots/ios-light.png)、[ios-dark.png](screenshots/ios-dark.png)、[ios-accessibility3.png](screenshots/ios-accessibility3.png)、[ipados-regular.png](screenshots/ipados-regular.png)。
-
-## 实际命令与结果
-
-全部原始输出位于 [commands/](commands/)，下面列出关键结果；每个日志均包含实际命令与退出码。
+全部原始输出位于 [commands/](commands/)，每个日志均包含实际命令与退出码；修复后新增日志编号为 72–78。
 
 | 检查 | 命令 | 实际结果 |
 | --- | --- | --- |
@@ -106,58 +79,90 @@ description: Issue #462 独立验收的最终结论、验收矩阵、实际命�
 | Reverse coverage | `python3 scripts/check_reverse_coverage.py` | PASS：78 capabilities，54 RPCs，15 command variants，55 client methods，62 FFI symbols，21 utilities |
 | UI boundaries | `python3 scripts/check_ui_capability_boundaries.py` | PASS：2 platforms，79 mappings，15 exceptions |
 | Platform boundaries | `./scripts/check-platform-boundaries.sh` | PASS：19 classified surfaces，4 adapter utilities，15 UI exceptions |
-| R0 | `./scripts/check-r0.sh` | PASS：docs/JSON/spec/capability/UI/platform/reverse/release schema 检查通过，`R0 checks passed` |
+| R0 | `./scripts/check-r0.sh` | PASS：`R0 checks passed` |
 | CLI contract | `bash scripts/test-cli-contract.sh` | PASS：`CLI contract checks passed` |
-| Proto | `buf lint` / `buf format -d` | `buf lint` exit 0；`buf format -d` 报出 2 处 RPC 换行排版差异但退出 0（非功能合同失败，见日志） |
-| Rust format | `./scripts/rust-toolchain.sh run cargo fmt --all -- --check` | PASS（exit 0） |
-| Rust clippy | `./scripts/rust-toolchain.sh run cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` | PASS（exit 0） |
-| Rust full tests | `TEST_DATABASE_URL=postgres://wyz@127.0.0.1:5432/postgres ./scripts/rust-toolchain.sh run cargo test --locked --workspace --no-fail-fast` | PASS：47 suites，436 passed，0 failed，6 ignored |
-| Server/Core/Client/FFI tests | 同上，`-p kshift-server -p kshift-core -p kshift-client -p kshift-ffi` | PASS：29 suites，261 passed，0 failed，5 ignored |
+| Proto | `buf lint` / `buf format -d` | `buf lint` exit 0；`buf format -d` exit 0 且仅提示 2 处新增 RPC 换行排版（非功能失败） |
+| Rust format / lint | `cargo fmt --all -- --check`；`cargo clippy --locked --workspace --all-targets --all-features -- -D warnings` | PASS（exit 0，f7f23603 基线；cdc476c7 无 Rust 变更） |
+| Rust full tests | `TEST_DATABASE_URL=postgres://wyz@127.0.0.1:5432/postgres cargo test --locked --workspace --no-fail-fast` | PASS（f7f23603 基线）：47 suites，436 passed，0 failures，6 ignored；cdc476c7 无 Rust 变更 |
+| Server/Core/Client/FFI tests | 同上，`-p kshift-server -p kshift-core -p kshift-client -p kshift-ffi` | PASS（f7f23603 基线）：29 suites，261 passed，0 failures，5 ignored |
 | Migration integration | `TEST_DATABASE_URL=... cargo test -p kshift-server --test migration_integration -- --nocapture` | PASS：7/7，包含 populated DB 回填、最早用户提升、无 active 用户 fail closed |
 | Workspace integration | `TEST_DATABASE_URL=... cargo test -p kshift-server --test workspace_integration -- --nocapture` | PASS：4/4，覆盖默认个人空间、角色/候选/幂等、双层鉴权、最后 Owner/成员事务清理 |
-| Independent populated migration | `commands/verify-populated-migration.sh` | PASS：行数/ID/revision/任务/审计/附件/GitHub binding 不丢失；4 个 active 用户各 1 个个人空间；2 个项目均进入 `默认工作区`；无孤儿 ProjectMember；无 active 用户时独立库回滚并退出 3 |
-| MCP tests | `./scripts/rust-toolchain.sh run cargo test --locked -p kshift-mcp` | PASS：14 passed，0 failed，1 ignored |
-| Swift tests | `CARGO_NET_OFFLINE=true make swift-test` | PASS：KshiftFFITests 5、KshiftCoreTests 256（13 skipped）、KshiftAdapterBoundaryTests 6、Swift Testing 7；0 failures |
-| macOS build | `CARGO_NET_OFFLINE=true make mac-build` | PASS：`** BUILD SUCCEEDED **` |
-| iOS build | `CARGO_NET_OFFLINE=true make ios-build` | PASS：`** BUILD SUCCEEDED **` |
-| iOS UI regression | `xcodebuild ... test -only-testing:Kshift-iOS-PlannerUITests/KshiftProjectTabsUITests` | PASS：5 tests，0 failures |
-| Windows library tests | `cargo test --locked -p kshift-windows` | PASS：52 passed，0 failed |
-| Windows gpui tests | `cargo test --bin kshift-windows-gpui`（standalone gpui workspace） | PASS：47 passed，0 failed |
-| Windows lint/format | `cargo fmt -p kshift-windows --check`、`cargo clippy -p kshift-windows --all-targets -- -D warnings`、gpui 对应命令 | PASS（exit 0） |
-| Windows cross check | `cargo check --locked -p kshift-windows --target x86_64-pc-windows-msvc`；gpui `cargo xwin check --target x86_64-pc-windows-msvc --all-targets` | PASS（exit 0） |
-| Delivery evidence integrity | 对 #458–#461 的 `SHA256SUMS` 运行 `shasum -a 256 -c` | PASS：所有清单条目 OK |
-| Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 456 ... --pr 466` | PASS：11 subjects，0 errors，0 warnings |
-| Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 17 --strict` | PASS（exit 0）：main clean；17 task worktrees；#462 为 active；#458–#461 仍登记在 worktree 审计中，等待 owner 清理流程 |
-| PR capability evidence | `python3 scripts/check_pr_capability_evidence.py --body-file /tmp/issue-462-pr-body.md` | PASS：`PR capability evidence check passed.` |
+| Independent populated migration | [commands/verify-populated-migration.sh](commands/verify-populated-migration.sh) | PASS：行数/ID/revision/任务/审计/附件/GitHub binding 不丢失；4 active 用户各 1 个个人空间；2 项目均进入 `默认工作区`；无孤儿 ProjectMember；无 active 用户时独立库回滚并 exit 3 |
+| MCP tests | `cargo test --locked -p kshift-mcp` | PASS：14 passed，0 failures，1 ignored |
+| Swift full tests after #468 | `CARGO_NET_OFFLINE=true make swift-test` | PASS：KshiftFFITests 5、KshiftCoreTests 257（13 skipped）、KshiftAdapterBoundaryTests 6、Swift Testing 7；0 failures |
+| New regression test | `swift test --filter WorkspaceIsolationTests/testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal` | PASS：1 test，0 failures |
+| macOS Debug build after #468 | `CARGO_NET_OFFLINE=true make mac-build` | PASS：`** BUILD SUCCEEDED **`；编译包含修复后的 `WorkspaceManagementView.swift` |
+| iOS Debug build after #468 | `CARGO_NET_OFFLINE=true make ios-build` | PASS：`** BUILD SUCCEEDED **` |
+| Real macOS confirmation flow | 真实 Debug App + CUA/AX，隔离 demo defaults | PASS：角色改为访客成功；移除 Lin Zhou 成功；AX 审计 0 issues/0 duplicates；详见 [75-macos-member-confirmation-fixed.txt](commands/75-macos-member-confirmation-fixed.txt) |
+| iOS Project Tabs UI regression | `xcodebuild ... -only-testing:Kshift-iOS-PlannerUITests/KshiftProjectTabsUITests` | PASS（f7f23603 基线）：5 tests，0 failures；cdc476c7 未触及项目 Tab |
+| Windows library tests | `cargo test --locked -p kshift-windows` | PASS：52 passed，0 failures |
+| Windows gpui tests | `cargo test --bin kshift-windows-gpui`（standalone gpui workspace） | PASS：47 passed，0 failures |
+| Windows lint/format/cross-check | `cargo fmt -p kshift-windows --check`、`cargo clippy -p kshift-windows --all-targets -- -D warnings`、gpui 对应命令、`cargo check --target x86_64-pc-windows-msvc`、`cargo xwin check --target x86_64-pc-windows-msvc --all-targets` | PASS（exit 0） |
+| Delivery evidence integrity | 对 #458–#461 `SHA256SUMS` 运行 `shasum -a 256 -c` | PASS（#468 后重新校验）：所有条目 OK |
+| Issue relations | `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 456 ... --pr 468` | PASS：12 subjects，0 errors，0 warnings |
+| Worktree audit | `python3 scripts/audit_worktrees.py --repo . --expected-task-worktrees 17 --strict` | PASS（exit 0）：main clean；17 task worktrees；#462 active；#458–#461 仍登记，按 owner 清理流程处理 |
+| PR capability evidence | `python3 scripts/check_pr_capability_evidence.py --body-file /tmp/issue-462-pr-body-final.md` | PASS：`PR capability evidence check passed.`（见 [commands/91-pr-capability-evidence-after-468.txt](commands/91-pr-capability-evidence-after-468.txt)） |
 
-> 诊断说明：`commands/62-macos-color-update.txt` 和 `commands/63-macos-color-update-retry.txt` 保留的是直接 `AXUIElementSetAttributeValue` 设置 SwiftUI 颜色输入框失败的过程日志（该 AX 元素的 value 被报告为 non-settable），不是最终验收结果。最终真实交互见 `commands/64-macos-name-color-final.txt`：使用原生 CUA 键盘输入将颜色改为 `#123456`，保存成功并重新读取到持久值，AX 审计通过。
+## 真实 App 与 Before/After 证据
+
+### macOS Debug App
+
+- 视觉与默认行为（f7f23603 采集，修复未改变视觉布局）：首次启动为 `个人空间`（个人 · 所有者），Switcher 置顶，菜单位于个人空间之上，外部 AX 审计 `audit_passed=true`、`issue_count=0`、无重复 identifier。
+- 团队切换隔离：切换到 `Launch Team` 后 ProjectSwitcher 只显示 `Roadmap`、`Website Refresh`、`Archive`，不显示 `Launch Room` 等项目。
+- 创建/命名/颜色：真实 CUA 完成 `Launch Team` → `Launch Team QA` / `#123456` 的保存；真实创建 `Release Ops QA`（`#00AABB`）并切换到空团队 Workspace。
+- 只读/个人限制：`Client Review` Member 管理面显示 `只读`、`仅所有者/管理员可查看成员`、只读权限矩阵，成员写控件数 0；个人空间显示 `个人工作区不支持添加成员`，成员写控件数 0。
+- **修复后真实确认流程（cdc476c7）**：
+  - 添加 `Lin Zhou` → 成员列表出现 `Lin Zhou 成员`；
+  - 角色改为访客并确认 → `Lin Zhou 访客`，成功文案 `Lin Zhou 的角色已更新为访客。`；AX 审计 `issue_count=0`，无重复 identifier；
+  - 移除 `Lin Zhou` 并确认 → 成员列表无 Lin Zhou，候选列表重新出现 Lin Zhou，成功文案 `已将 Lin Zhou 移出工作区。`；AX 审计 `issue_count=0`，无重复 identifier。
+- 修复后新鲜证据：[75-macos-member-confirmation-fixed.txt](commands/75-macos-member-confirmation-fixed.txt)、[ax-member-role-fixed.json](accessibility/ax-member-role-fixed.json)、[ax-member-confirmation-fixed.json](accessibility/ax-member-confirmation-fixed.json)、[ax-member-role-fixed-audit.json](accessibility/ax-member-role-fixed-audit.json)、[ax-member-confirmation-fixed-audit.json](accessibility/ax-member-confirmation-fixed-audit.json)、[screenshots/macos-member-role-fixed.png](screenshots/macos-member-role-fixed.png)、[screenshots/macos-member-confirmation-fixed.png](screenshots/macos-member-confirmation-fixed.png)。
+
+| Before（交付 #460 基线） | After（本验收真实 App） | 结果 |
+| --- | --- | --- |
+| [before-macos-light.png](../issue-460-workspace-swiftui/before-macos-light.png) | [macos-light.png](screenshots/macos-light.png) | 个人 Workspace Switcher 置顶、可读 |
+| [before-macos-dark.png](../issue-460-workspace-swiftui/before-macos-dark.png) | [macos-dark.png](screenshots/macos-dark.png) | Dark Mode 语义可读 |
+| [before-macos-accessibility3.png](../issue-460-workspace-swiftui/before-macos-accessibility3.png) | [macos-accessibility3.png](screenshots/macos-accessibility3.png) | Accessibility 3 下 Switcher 无裁切 |
+| [prior failure (f7f23603)](screenshots/macos-member-confirmation-noop.png) | [macos-member-role-fixed.png](screenshots/macos-member-role-fixed.png) | #468 修复后真实角色更新为访客 |
+| [prior failure (f7f23603)](screenshots/macos-member-confirmation-noop.png) | [macos-member-confirmation-fixed.png](screenshots/macos-member-confirmation-fixed.png) | #468 修复后真实移除成员并重新出现在候选 |
+| — | [macos-workspace-menu.png](screenshots/macos-workspace-menu.png) | 真实 Workspace 菜单 |
+| — | [macos-team-workspace.png](screenshots/macos-team-workspace.png) | 切换到团队后的主窗口 |
+| — | [macos-team-project-switcher.png](screenshots/macos-team-project-switcher.png) | 团队项目隔离 |
+| — | [macos-team-management-updated.png](screenshots/macos-team-management-updated.png) | 真实命名/颜色更新 |
+| — | [macos-created-empty-workspace.png](screenshots/macos-created-empty-workspace.png) | 创建并切换到空的新团队 |
+| — | [macos-readonly-management.png](screenshots/macos-readonly-management.png) | Member 只读管理面 |
+| — | [macos-personal-management.png](screenshots/macos-personal-management.png) | 个人 Workspace 限制 |
+
+### iOS / iPadOS Simulator
+
+- iPhone 18 Pro（iOS 27.0 Simulator）Light、Dark、Accessibility 3（系统 `content_size=accessibility-extra-large`）截图，以及 iPad Pro 11-inch (M5) regular 截图完成；Sidebar 顺序为 `Workspace Switcher → ProjectSwitcher`。
+- `KshiftProjectTabsUITests` 5/5 通过（项目启动器、创建项目、GitHub 导入、重新授权、过期恢复）；#468 后重新执行 `make ios-build` 成功，证明修复后的共享 `WorkspaceManagementView` 在 iOS 目标可编译。
+- 截图：[ios-light.png](screenshots/ios-light.png)、[ios-dark.png](screenshots/ios-dark.png)、[ios-accessibility3.png](screenshots/ios-accessibility3.png)、[ipados-regular.png](screenshots/ipados-regular.png)。
 
 ## 未运行项与边界
 
-未运行项如实记录，不计为通过：
+未运行项如实记录，不计为通过，也是最终结论使用 PASS WITH EXCEPTIONS 的原因：
 
 | 未运行项 | 原因 | 影响 |
 | --- | --- | --- |
-| 物理 iOS/iPadOS 设备 VoiceOver | 本机只有 iOS Simulator 27.0，无物理设备 | 真机 VoiceOver 语音、手势、硬件布局与性能未验证；已运行 Simulator Light/Dark/Accessibility 3 截图、XCTest 与 macOS 外部 AX 审计 |
+| 物理 iOS/iPadOS 设备 VoiceOver | 本机只有 iOS Simulator 27.0，无物理设备 | 真机 VoiceOver 语音、手势、硬件布局与性能未验证；已运行 Simulator Light/Dark/Accessibility 3 截图、XCTest、iOS 构建与 macOS 外部 AX 审计 |
+| iOS 成员确认路径独立 UI 点击 | 共享 SwiftUI 的相同流程在 macOS 真实 App 已由 #468 修复并通过；iOS 单独确认点击未重复运行 | iOS 构建与共享 Swift 测试通过，但 iOS 端确认交互未作为独立 UI 自动化证据；修复逻辑位于共享视图 |
 | 真实 Windows 桌面 UI（1280×800、150% 缩放）、Windows 截图 | 当前主机为 macOS，不能启动 Windows 桌面客户端 | 原生 Windows 视觉、DPI 缩放、字体/窗口 chrome 未人工验收；Windows CI、xwin check、kshift-windows 与 gpui 测试已通过 |
 | 真实 Windows UIA/Narrator 树 | 锁定的 `gpui 0.2.2` 没有 AccessKit/Windows UIA 桥；应用只提供语义 `id/role/label/value` 清单和交互测试 | 不能声称 Windows 原生 UIA 树或 Narrator 验收通过；该实现限制已由 #461 记录，需要升级 gpui 或增加平台桥后补验 |
 | 生产/真实 GitHub App、OAuth、TLS 服务器的 live soak | 验收环境无生产服务端、GitHub App 安装/用户授权凭据 | 真实 provider 权限交集、token 轮换/撤销、长时稳定性未验证；已运行本地 PostgreSQL 18、TLS/mock、fixture、CI 集成测试 |
-| iOS 成员角色/移除确认的真实 UI 点击路径 | 本验收在 macOS 共享 SwiftUI 实现上完成了真实确认路径并发现阻断失败；iOS 单独确认路径未重复运行 | 共享 `WorkspaceManagementView` 的失败已足以判定 FAIL；修复后应同时补 macOS 与 iOS 真机/模拟器确认路径回归 |
-| 完整运行中的 macOS 管理确认弹窗 NSAlert 自动点击（交付 #460 阶段） | #460 原证据只记录外部 AXPress 返回 `kAXErrorCannotComplete`；本验收用原生 CUA 实际完成了确认点击 | 本验收已验证确认按钮可被用户点击，并观察到无变更结果，因此将其记录为真实产品 FAIL，而非未运行 |
 
 ## 关系与 Worktree 审计
 
-- Issue 关系审计：`#456 → #457 → (#458, #459, #460, #461) → #462`，11 个 subject，0 error / 0 warning。原始输出见 [commands/21-issue-relations-audit.txt](commands/21-issue-relations-audit.txt)。
-- Worktree 基线：`origin/main` = `f7f23603e2b0bc11442276ec86f56cc5bd87893d`，主检出 `/Users/wyz/repo/Kshift` 为 clean `main`。本验收仅运行在 `/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance` / `issue/462-workspace-acceptance`。
-- Worktree 审计按预期记录 17 个 task worktree；#458–#461 的原始分支 HEAD 因 squash merge 不是 `origin/main` 的 Git 祖先，仍被审计标记为 `manual-review`，属于 owner 证据迁移/清理流程，不在本验收中执行删除或清理。
+- Issue 关系审计：`#456 → #457 → (#458, #459, #460, #461) → #462`，包含 PR #463/#464/#465/#466/#468：12 subjects，0 errors，0 warnings；见 [commands/21-issue-relations-audit.txt](commands/21-issue-relations-audit.txt)。
+- Worktree 基线：`origin/main` = `cdc476c729b0ed1431c449db248a73a2dc5dcfa4`，主检出 `/Users/wyz/repo/Kshift` 为 clean `main`。本验收仅运行在 `/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance` / `issue/462-workspace-acceptance`。
+- Worktree 审计按预期记录 17 个 task worktree；#458–#461 等原始分支因 squash merge 不是 `origin/main` 的 Git 祖先，仍被审计标记为 manual-review，属于 owner 证据迁移/清理流程；本验收未执行删除或清理。
 
 ## 证据清单
 
-- [acceptance-matrix.md](acceptance-matrix.md)：逐项矩阵、失败复现和详细结果。
+- [acceptance-matrix.md](acceptance-matrix.md)：逐项矩阵、修复前后结果与未运行边界。
 - [migration-row-counts.json](migration-row-counts.json)、[migration-fail-closed.json](migration-fail-closed.json)：独立填充库迁移结果。
-- [commands/](commands/)：实际命令与退出码日志、CI 结果、Issue/Worktree 审计、失败日志和可复现迁移脚本。
-- [screenshots/](screenshots/)：macOS 真实 Debug App、Workspace 菜单/管理/隔离/空态、iOS/iPadOS 截图与失败状态截图。
-- [accessibility/](accessibility/)：外部 macOS AX 审计 JSON 与元素树转储。
+- [commands/](commands/)：实际命令与退出码日志、CI 结果、Issue/Worktree 审计、历史失败日志、修复后确认日志和可复现迁移脚本。
+- [screenshots/](screenshots/)：macOS 真实 Debug App、Workspace 菜单/管理/隔离/空态/修复后确认、iOS/iPadOS 截图与历史失败状态截图。
+- [accessibility/](accessibility/)：外部 macOS AX 审计 JSON 与元素树转储（含 #468 修复前后）。
 - [metrics/](metrics/)：macOS 截图运行 metrics（`model_loaded=true`、无 screenshot error）。
 - [SHA256SUMS](SHA256SUMS)：本证据目录所有文件的 SHA-256 清单。
 
@@ -166,7 +171,7 @@ description: Issue #462 独立验收的最终结论、验收矩阵、实际命�
 - Issue：[#462](https://github.com/Nea541/Kshift/issues/462)
 - Parent Feature：[#457](https://github.com/Nea541/Kshift/issues/457)
 - Decision：[#456](https://github.com/Nea541/Kshift/issues/456)
-- Base：`origin/main` `f7f23603e2b0bc11442276ec86f56cc5bd87893d`
+- Base：`origin/main` `cdc476c729b0ed1431c449db248a73a2dc5dcfa4`
 - Branch：`issue/462-workspace-acceptance`
 - Worktree：`/Users/wyz/repo/_worktrees/Kshift/issue-462-workspace-acceptance`
-- 结论：**FAIL**
+- 结论：**PASS WITH EXCEPTIONS**

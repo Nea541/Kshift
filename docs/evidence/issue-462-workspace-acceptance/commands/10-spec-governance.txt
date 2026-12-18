@@ -1,5 +1,5 @@
 COMMAND: python3 scripts/check_spec_governance.py
-STARTED_UTC: 2026-12-18T07:32:29Z
+STARTED_UTC: 2026-12-18T08:25:30Z
 Spec-first governance: OK
 Active specs: 8
 Unique rule IDs: 646
