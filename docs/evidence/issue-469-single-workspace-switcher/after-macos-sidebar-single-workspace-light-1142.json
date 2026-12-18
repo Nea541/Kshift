@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 751,
+    "width" : 1142
+  },
+  "ocr_text" : "● Launch Room\n曲今天\n+\n2026\/12\/18\n个人空间个人・所有者\n固定导航\n00S人员排期\n工作列表\n80\n看板\n日历\n田\n表格\n当前团队\nMia Chen\nNoah Li\nQ 搜索任务\ne筛选⋯•\n① R8 1\/3\n+新建任务\n2\n待处理\n） Ship brief\nPP1\n• Dec 18\n8000 Mia Chen\n2\n① 进行中\n• Schedule launch window\nD PO\n围 Dec 18-Dec 21\n200 Mia Chen\n① 受阻\n• VoiceOver\nPP2 • Dec 18 2% Noah Li\nTomorrow\nPP2 国 Dec 19\n• Review window\nD P1\n團 Dec 15-Dec 17 逾期\n200 Noah Li\n收藏\n目 计划深度\n①\n项目审计\n。。交付链路样例\nMia Chen\n※",
+  "output" : "docs\/evidence\/issue-469-single-workspace-switcher\/after-macos-sidebar-single-workspace-light-1142.png",
+  "pid" : 94517,
+  "png_height" : 1726,
+  "png_width" : 2508,
+  "requested" : {
+    "height" : 845,
+    "width" : 1142
+  },
+  "sha256" : "16a1fb943e9a960bfedf2b440c90b8bc36ea74dec7b354002c22a7db53a9c8eb",
+  "window_number" : 42229
+}

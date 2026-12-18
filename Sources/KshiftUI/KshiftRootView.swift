@@ -566,7 +566,6 @@ struct ProjectWorkspaceContentView: View {
             MacWorkspaceShell(
                 model: model,
                 workspace: workspace,
-                project: model.selectedProject,
                 workflowEntryTitle: workflowEntryTitle,
                 onOpenWorkflow: workflowEntryTitle == nil ? nil : { isShowingWorkflowCockpit = true },
                 onOpenPlanDepth: { isShowingPlanDepth = true },

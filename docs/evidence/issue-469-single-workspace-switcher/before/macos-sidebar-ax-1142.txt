@@ -1,0 +1,96 @@
+Window: "Kshift Dev", App: Kshift Dev.
+0 standard window Kshift Dev, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI._ConditionalContent<KshiftUI.DeliveryPipelineHostView, KshiftUI.KshiftSourceReaderDesktopHost<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftRootView, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Opt
+	1 container
+		2 container mac-sidebar-column
+			3 button Description: 收起侧边栏, Value: 已展开, ID: mac-sidebar-toggle
+			4 container mac-full-height-sidebar
+				5 button Description: 切换工作区，当前 个人空间，个人，个人 · 所有者, Help: 打开工作区菜单, Value: 已激活, ID: workspace-switcher
+				6 button Description: 切换项目，当前 Launch Room, Help: FOCUS · 本地项目, ID: project-switcher
+				7 scroll area
+					8 heading 固定导航
+					9 button Description: 人员排期, ID: sidebar-view-mode-people_schedule
+					10 button Description: 工作列表, ID: sidebar-view-mode-work_list
+					11 button (selected) Description: 看板, ID: sidebar-view-mode-board
+					12 button Description: 日历, ID: sidebar-view-mode-calendar
+					13 button Description: 表格, ID: sidebar-view-mode-table
+					14 heading 当前团队
+					15 unknown Mia Chen，编辑者
+					16 unknown Noah Li，编辑者
+					17 heading 收藏
+					18 button Description: 计划深度, ID: sidebar-plan-depth
+					19 button Description: 项目审计, ID: project-audit
+					20 button Description: 交付链路样例, ID: sidebar-workflow
+				21 text Mia Chen
+				22 button Description: 设置, ID: settings-button
+		23 container mac-workspace-titlebar
+			24 scroll area project-tabs
+				25 button Description: Launch Room，已加载, Value: 已激活, ID: project-tab-project-focus
+				26 button Description: 关闭 Launch Room Tab, ID: xmark
+				27 button Description: 新建项目 Tab, ID: new-project-tab
+			28 button Description: 当前快照, Value: Revision 8，今日完成 1/3, ID: workspace-snapshot-status
+		29 container mac-workspace-toolbar
+			30 container mac-workspace-navigation-group
+				31 button 前一天
+				32 button Description: 今天, Help: 回到项目今天
+				33 button 后一天
+				34 date time area Description: 选择日期, 选择日期, Value: December 18, 2026, ID: planner-date-picker, Secondary Actions: Increment, Decrement
+					35 stepper Value: 0.5, Secondary Actions: Increment, Decrement
+						36 increment arrow button
+						37 decrement arrow button
+			38 container Description: 搜索任务, ID: mac-workspace-search-group
+				39 text field (settable) Description: 搜索任务, ID: workspace-search-field
+			40 container mac-workspace-utility-group
+				41 button Description: 筛选, Help: 筛选任务, Value: 未启用, ID: mac-workspace-filter-button
+				42 menu button 更多操作, Help: 包含刷新共享快照, ID: mac-workspace-overflow
+			43 button Description: 新建任务, Help: 在当前项目中创建任务, Value: 当前项目, ID: toolbar-add-task
+		44 scroll area ID: board-view, Secondary Actions: Scroll Left, Scroll Right
+			45 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+				46 container 待处理，2 项任务
+					47 text 待处理, 2
+					48 scroll area board-column-todo
+						49 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+							50 container Description: Ship brief，待处理，高优先级, Help: 打开任务详情, Details: 负责人 Mia Chen，计划 Dec 18，版本 1，有备注, ID: task-task-launch-brief
+								51 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-task-launch-brief
+								52 button Description: 查看备注, Help: 打开任务备注, ID: task-notes-task-launch-brief
+							53 container Description: Tomorrow，待处理，中优先级, Help: 打开任务详情, Details: 负责人 未分配，计划 Dec 19，版本 1, ID: task-task-tomorrow
+								54 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-task-tomorrow
+				55 container 进行中，2 项任务
+					56 text 进行中, 2
+					57 scroll area board-column-in_progress
+						58 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+							59 container Description: Schedule launch window，进行中，紧急优先级, Help: 打开任务详情, Details: 负责人 Mia Chen，计划 Dec 18–Dec 21，版本 1, ID: task-task-schedule
+								60 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-task-schedule
+							61 container Description: Review window，进行中，高优先级, Help: 打开任务详情, Details: 负责人 Noah Li，计划 Dec 15–Dec 17，版本 1, ID: task-task-review-window
+								62 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-task-review-window
+				63 container 受阻，1 项任务
+					64 text 受阻, 1
+					65 scroll area board-column-blocked
+						66 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+							67 container Description: VoiceOver，受阻，中优先级, Help: 打开任务详情, Details: 负责人 Noah Li，计划 Dec 18，版本 1, ID: task-task-voiceover
+								68 button Description: 标记为已完成, Help: 更新共享任务状态, ID: toggle-task-task-voiceover
+				69 container 已完成，1 项任务
+					70 text (selected) 已完成, 1
+					71 scroll area board-column-done
+						72 list Secondary Actions: AXScrollToTop, AXScrollToBottom
+							73 container Description: Done item，已完成，中优先级, Help: 打开任务详情, Details: 负责人 Mia Chen，计划 Dec 18，版本 1, ID: task-task-done
+								74 button (selected) Description: 标记为待处理, Help: 更新共享任务状态, ID: toggle-task-task-done
+			75 scroll bar (settable, float) 0
+				76 value indicator (settable, float) 0
+				77 increment arrow button
+				78 decrement arrow button
+				79 increment page button
+				80 decrement page button
+	81 close button
+	82 full screen button Help: this button also has an action to zoom the window, Secondary Actions: zoom the window
+	83 minimize button
+84 menu bar
+	85 Kshift-macOS
+	86 File
+	87 Edit
+	88 View
+	89 规划
+	90 原文
+	91 Window
+	92 Help
+
+The focused UI element is 0 standard window Kshift Dev, Secondary Actions: Raise, ID: SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI._ConditionalContent<KshiftUI.DeliveryPipelineHostView, KshiftUI.KshiftSourceReaderDesktopHost<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftRootView, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Opt

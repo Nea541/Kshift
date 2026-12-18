@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 751,
+    "width" : 1142
+  },
+  "ocr_text" : "个人空间个人•所有者\nLaunch Room\n固定导航\n23人员排期\n工作列表\ng00\n看板\n日历\n田\n表格\n当前团队\nMia Chen\nNoah Li\n● Launch Room\n+\n圖今天\n•待处理\nShip brief\nPP1\n圈 Dec 18\n20 Mia Chen\n2026\/12\/18\nQ 搜索任务\ne 缔选\n① R8 1\/3\n新建任务\n） Tomorrow\nP P2\n围 Dec 19\n• 进行中\n• Schedule launch window\nD PO\n• Dec 18-Dec 21\n20 Mia Chen\n• Review window\n口 P1\nDec 15-Dec 17 逾期\n品8\nNoah Li\n① 受阻\n） VoiceOver\nP P2\nDec 18 80\nNoah Lil\n收藏\n目\n计划深度\n① 项目审计\n。。 交付链路样例\nMia Chen",
+  "output" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-469-single-workspace-switcher\/docs\/evidence\/issue-469-single-workspace-switcher\/before\/macos-sidebar-duplicate-switchers-dark-1142.png",
+  "pid" : 98583,
+  "png_height" : 1726,
+  "png_width" : 2508,
+  "requested" : {
+    "height" : 845,
+    "width" : 1142
+  },
+  "sha256" : "9558c9c7ce692c9262e67144bab5978904b54f5f1a4e0fac81d22a1811784463",
+  "window_number" : 42275
+}

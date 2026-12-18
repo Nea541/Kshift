@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 751,
+    "width" : 1142
+  },
+  "ocr_text" : "个人空间个人•所有者\n固定导航\n20人员排期\n工作列表\n000\n板\n日历\n田\n表格\n当前团队\nMia Chen\nNoah Li\n• Launch Room\n圖今天\n•待处理\nShip brief\n口 P1\n• Dec 18\n80\nMia Chen\n2026\/12\/18\nQ 搜索任务\n• 进行中\nSchedule\nlaunch window\n■ PO\n• Dec 18-Dec 21\nMia Chen\nTomorrow\nコ P2\n国 Dec 19\nReview window\n0 P1\n国\nDec 15-Dec 17 逾期\n20\nNoah Lil\n收藏\n目\n①\n计划深度\n项目审计\n。。交付链路样例\nMia Chen\ne 缔选\n① R8 1\/3\n+ 新建任务\n① 受阻\nVoiceOver\n口 P2\nDec 18 品0\nNoah Lil",
+  "output" : "docs\/evidence\/issue-469-single-workspace-switcher\/after-macos-sidebar-single-workspace-accessibility3-1142.png",
+  "pid" : 94616,
+  "png_height" : 1726,
+  "png_width" : 2508,
+  "requested" : {
+    "height" : 845,
+    "width" : 1142
+  },
+  "sha256" : "f9e31dd677221542e6d73749bb8d561bee354403642dd3119c5f66f2073af584",
+  "window_number" : 42238
+}

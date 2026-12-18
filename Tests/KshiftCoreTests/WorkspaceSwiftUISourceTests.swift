@@ -75,14 +75,21 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         )
     }
 
-    func testMacSidebarOrdersWorkspaceSwitcherBeforeProjectSwitcher() throws {
+    func testMacSidebarShowsOnlyWorkspaceSwitcherWhileTitlebarOwnsProjectTabs() throws {
         let source = try read("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
-        let workspaceRange = try XCTUnwrap(source.range(of: "WorkspaceSwitcherButton"))
-        let projectRange = try XCTUnwrap(source.range(of: "ProjectSwitcherButton"))
-        XCTAssertLessThan(workspaceRange.lowerBound, projectRange.lowerBound)
+        XCTAssertEqual(source.components(separatedBy: "WorkspaceSwitcherButton").count - 1, 1)
+        XCTAssertFalse(source.contains("ProjectSwitcherButton"))
+        XCTAssertFalse(source.contains("ProjectSwitcherStyle"))
+
+        let shell = try read("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+        XCTAssertTrue(
+            shell.contains("ProjectTabBar(workspace: workspace, presentation: .windowTitle)"),
+            "The titlebar must own project switching when the sidebar shows only the Workspace Switcher"
+        )
 
         let sidebar = try read("Sources/KshiftUI/SidebarView.swift")
         XCTAssertNotNil(sidebar.range(of: "WorkspaceSwitcherButton"))
+        XCTAssertNotNil(sidebar.range(of: "ProjectSwitcherButton"))
     }
 
     func testCompactAndCompactRegularContextDisplayCurrentWorkspace() throws {
