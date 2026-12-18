@@ -4,7 +4,6 @@ import SwiftUI
 struct MacFullHeightSidebarView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var workspace: WorkspaceModel
-    let project: ProjectSummary?
     var workflowEntryTitle: String?
     var onOpenWorkflow: (() -> Void)?
     var onOpenPlanDepth: (() -> Void)?
@@ -13,12 +12,9 @@ struct MacFullHeightSidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 2) {
-                WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)
-                ProjectSwitcherButton(workspace: workspace, project: project, style: .macSidebar)
-            }
-            .padding(.horizontal, 8)
-            .padding(.top, 4)
+            WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)
+                .padding(.horizontal, 8)
+                .padding(.top, 4)
 
             Divider()
                 .opacity(0.55)

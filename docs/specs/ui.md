@@ -117,7 +117,7 @@ flowchart TB
 
 ### 4.1 Workspace 上下文与成员管理
 
-- `UI-WS-012`：Workspace Switcher 必须在 macOS Full-Height Sidebar 顶部（titlebar/sidebar-toggle 行下方）以上下顺序 `WorkspaceSwitcher → ProjectSwitcher` 显示；iOS/iPadOS compact 与 regular 在项目入口/标题区域显示当前 Workspace；Windows gpui 在项目导航入口显示等价 Switcher。Switcher 必须是 44pt 单行可访问控件：色点 + Workspace 名称 + 角色/类型语义（personal/team，不用颜色单独表达）+ chevron；菜单中个人 Workspace 固定置顶，其后按名称稳定列出团队 Workspace，当前项带 checkmark 与 AX `已激活`。菜单底部提供“新建工作区…”与“管理工作区…”入口；identifier 为 `workspace-switcher`，菜单为 `workspace-switcher-menu`。
+- `UI-WS-012`：Workspace Switcher 必须在 macOS Full-Height Sidebar 顶部（titlebar/sidebar-toggle 行下方）作为唯一顶层工作区入口显示，禁止在其下并列或堆叠 `ProjectSwitcher`；iOS/iPadOS compact 与 regular 在项目入口/标题区域显示当前 Workspace；Windows gpui 在项目导航入口显示等价 Switcher。Switcher 必须是 44pt 单行可访问控件：色点 + Workspace 名称 + 角色/类型语义（personal/team，不用颜色单独表达）+ chevron；菜单中个人 Workspace 固定置顶，其后按名称稳定列出团队 Workspace，当前项带 checkmark 与 AX `已激活`。菜单底部提供“新建工作区…”与“管理工作区…”入口；identifier 为 `workspace-switcher`，菜单为 `workspace-switcher-menu`。
 - `UI-WS-013`：客户端启动/重连先调用服务端 Workspace 列表；若没有有效的已保存 Workspace 选择，或保存的 Workspace 不再可访问，则必须选中置顶的个人 Workspace。用户主动选择按已认证 `actorID` 持久化并恢复（本地偏好本身按设备隔离）；加载/切换期间显示当前 Workspace 作用域内的明确 loading 状态，不得短暂展示上一个 Workspace 的项目或任务。
 - `UI-WS-014`：切换 Workspace 必须原子替换可见项目列表、项目 Tab 集、当前项目、ProjectSwitcher、项目启动器搜索结果与筛选上下文；每个 Workspace 维护自己的项目 Tab/selected project/滚动与搜索恢复键（`workspaceID + tabID + projectID`），切换到目标 Workspace 时恢复其上下文而不是混用旧上下文。旧 Workspace 的 watch/subscription 必须取消；加载目标 Workspace 前旧任务/项目不得继续可见。存在未保存草稿时必须保留在原 Workspace 的 Tab 分区或显式确认，禁止静默丢失。
 - `UI-WS-015`：Workspace 管理界面必须使用 HIG 原生 grouped `List` / `Form` / `Section`，不得使用大圆角悬浮卡片、彩底毛玻璃或双层套壳。至少包含：General（命名 `workspace-name-field`、色点/颜色配置 `workspace-color-picker`、只读类型与当前角色）、Members（搜索已有 `app_user` 候选、添加/角色/移除，`workspace-members-list`、`workspace-member-add`、`workspace-member-role-*`、`workspace-member-remove-*`）、Permissions（只读角色能力矩阵与项目角色摘要，`workspace-permissions-matrix`）。不提供 Workspace 删除、所有权转移或跨 Workspace 项目移动控件。
@@ -132,14 +132,14 @@ flowchart TB
 - `UI-WS-001`：`KshiftRootView` 必须渲染项目级 Top Tabs；每个 Tab 固定绑定一个项目，不能把一个 Tab 当作跨项目页面导航。
 - `UI-WS-002`：同一项目默认最多存在一个项目 Tab。再次打开已打开项目必须激活已有 Tab，不得创建重复追踪上下文。
 - `UI-WS-003`：每个项目 Tab 必须以 versioned local preferences、按 `workspaceID + tabID + projectID` 独立保存当前视图、搜索、筛选、排序、选中事项、Peek、按布局的稳定滚动锚点和未提交编辑草稿。切换 Tab 或应用重启后必须恢复有效状态，并把真实 SwiftUI 滚动容器定位到保存锚点；仅保存模型字段不算恢复。状态不得写入另一个项目。
-- `UI-WS-004`：Sidebar 顶部和 compact 项目标题必须提供 ProjectSwitcher。ProjectSwitcher、Top Tabs 和新建 Tab 必须复用同一项目启动器，并显示已有项目、创建自定义项目、从 GitHub 导入三个入口。Regular macOS Full-Height Sidebar 的项目入口必须使用 `UI-WS-010` 的紧凑单行样式。
+- `UI-WS-004`：iOS/iPadOS regular Sidebar 与 compact 项目标题必须提供 ProjectSwitcher；Regular macOS Full-Height Sidebar 顶部不得再渲染 ProjectSwitcher，项目切换由右侧 workspace titlebar 的 ProjectTabBar、已有项目 Tab 与新建 Tab 启动器承担。ProjectSwitcher、Top Tabs 和新建 Tab 必须复用同一项目启动器，并显示已有项目、创建自定义项目、从 GitHub 导入三个入口。
 - `UI-WS-005`：项目启动器必须明确 GitHub 是当前唯一外部导入源。GitHub 授权、稳定 binding 或回填未接通时只能显示 pending/unauthorized/error，不得创建伪造项目、伪造 binding 或显示成功。
 - `UI-WS-006`：关闭 Tab 只关闭 UI 会话，不得删除项目；关闭 Tab 或确认项目已删除时必须清理对应的 Work List restoration。应用重启后必须恢复已持久化的有效 Tab 和 active Tab；项目已删除或无权访问时保留 Tab 并显示不可访问、重试和关闭入口。
 - `UI-WS-007`：创建自定义项目必须调用服务端 typed command，并在成功后由当前 Tab 或新 Tab 打开；当前 Tab 存在未保存草稿时不得静默替换项目。
 - `UI-WS-008`：项目 Tab 必须用文字、图标或无障碍值表达 launcher、loading、ready、unavailable 和 failed 状态，不得只用颜色区分。
-- `UI-WS-009`：Regular macOS 窗口必须使用全高导航侧边栏。窗口 traffic lights 与唯一 sidebar toggle 必须位于侧边栏顶部同一水平基准线；展开态 sidebar toggle 必须贴齐侧边栏右侧，并与内容区 8pt inset 对齐；折叠态恢复按钮保留在 workspace titlebar 左侧；侧边栏从窗口顶边贯穿到底边，项目 Tabs 只能从右侧工作区边界开始。顶部先显示 WorkspaceSwitcher，再显示 ProjectSwitcher；中部按“固定导航 → 收藏”分组，当前团队作为固定导航的二级信息；personal profile row 固定底部。当前快照是项目级状态，必须放在右侧 workspace titlebar 的 trailing edge，以紧凑 `workspace-snapshot-status` 入口显示 Revision 与今日完成，并通过 popover 展示完整进度；禁止把快照卡片放入 Sidebar 导航内容。Snapshot 入口不得覆盖项目 Tabs、新建 Tab 或窗口控制；宽度不足时必须收为 icon-only，同时保留完整 accessibility label/value。同一层级导航条目必须共用图标列、标签起点、左内边距和水平中心线。选中态必须是全圆角、无描边、半透明浅灰胶囊，并使用强调色图标和标签；未选中态不得绘制背景胶囊。折叠后必须保留唯一 toggle，并让右侧工作区扩展到窗口右边界。
+- `UI-WS-009`：Regular macOS 窗口必须使用全高导航侧边栏。窗口 traffic lights 与唯一 sidebar toggle 必须位于侧边栏顶部同一水平基准线；展开态 sidebar toggle 必须贴齐侧边栏右侧，并与内容区 8pt inset 对齐；折叠态恢复按钮保留在 workspace titlebar 左侧；侧边栏从窗口顶边贯穿到底边，项目 Tabs 只能从右侧工作区边界开始。顶部只显示一个 WorkspaceSwitcher，禁止在其下堆叠 ProjectSwitcher；当前项目由右侧 workspace titlebar 的 ProjectTabBar 表达，中部按“固定导航 → 收藏”分组，当前团队作为固定导航的二级信息；personal profile row 固定底部。当前快照是项目级状态，必须放在右侧 workspace titlebar 的 trailing edge，以紧凑 `workspace-snapshot-status` 入口显示 Revision 与今日完成，并通过 popover 展示完整进度；禁止把快照卡片放入 Sidebar 导航内容。Snapshot 入口不得覆盖项目 Tabs、新建 Tab 或窗口控制；宽度不足时必须收为 icon-only，同时保留完整 accessibility label/value。同一层级导航条目必须共用图标列、标签起点、左内边距和水平中心线。选中态必须是全圆角、无描边、半透明浅灰胶囊，并使用强调色图标和标签；未选中态不得绘制背景胶囊。折叠后必须保留唯一 toggle，并让右侧工作区扩展到窗口右边界。
 
-- `UI-WS-010`：Regular macOS Full-Height Sidebar 顶部 ProjectSwitcher 必须是 44pt 单行入口，只常驻显示项目色点、项目名和切换 chevron；项目 code、Repository 名称、binding/freshness 与授权状态不得长期占据第二行，必须通过原生 help、accessibility value 和项目切换 Popover 提供。项目色点必须占用与导航图标相同的 20pt column，项目名与下方导航标签使用相同的 10pt spacing、左内边距和水平基线；整行 hit target 不得小于 44pt。该紧凑样式不得应用到 iOS/iPad regular Sidebar。
+- `UI-WS-010`：Regular macOS Full-Height Sidebar 不得渲染 ProjectSwitcher，也不得把项目名称、色点或 chevron 作为第二行堆叠在 Workspace Switcher 下方。当前项目必须由右侧 workspace titlebar 的原生 ProjectTabBar（含当前项目 Tab 与新建 Tab `+`）表达；项目 code、Repository、binding/freshness 与授权状态继续通过项目 Tab、项目启动器和 help/AX value 提供，不得长期占据 Sidebar 顶部。iOS/iPad regular Sidebar 与 compact 项目标题继续保留各自 ProjectSwitcher。
 
 ### 4.2.1 看板任务卡
 
@@ -258,7 +258,7 @@ flowchart TB
 - `QA-UI-013`：Regular macOS workspace snapshot 与 People Schedule adaptive toolbar 必须通过结构测试、真实 App Before/After、Snapshot popover 交互、AX audit 和 1142pt 窄窗口截图。必须验证 Sidebar 不再包含快照卡片、Snapshot 入口全局唯一、窄窗口使用双行分组且右侧 utility controls 无裁切。
 - `QA-UI-014`：Toolbar surface 测试必须验证 macOS 多选项工具栏使用单层 Menu 胶囊，Menu 外没有第二层玻璃或 segmented 轨道；iOS 继续验证原生 segmented `Picker` 位于 plain group；纯裸按钮组仍形成连续 glass cluster。Work List layout/scope、People Schedule presentation/period/density 和 compact Planner view picker 必须覆盖 Light、Dark、Accessibility 与 1142pt 截图（平台适用时）。
 
-- `QA-UI-015`：Regular macOS Full-Height Sidebar ProjectSwitcher 必须通过结构测试、真实 App Before/After、Light/Dark/Accessibility 3、1142pt 窗口和 AX audit；必须验证 44pt 行高、项目名与导航标签对齐、无常驻副标题、完整 help/AX value，以及 iOS/iPad regular 原样式不变。
+- `QA-UI-015`：Regular macOS Full-Height Sidebar 必须通过结构测试、真实 App Before/After、Light/Dark/Accessibility 3、1142pt 窗口和 AX audit，验证顶部只有一个 44pt Workspace Switcher（`workspace-switcher` 唯一）、不存在第二行 `project-switcher` 或同形切换器，且右侧 titlebar 的 `project-tabs`、当前项目 Tab 与 `new-project-tab` 保持可达；Workspace 切换与项目 Tab 切换不得回归。iOS/iPad 既有 ProjectSwitcher 入口保持不变。
 
 - `QA-UI-016`：Regular macOS Work List 必须在 1142pt 窗口、标准字号下通过真实 App 截图和结构测试验证单行工具栏；搜索框不超过 360pt，`新建` 位于 trailing edge。还必须验证 Accessibility 3 与内容宽度小于 860pt 时回退两行、控件无 overlap/clipping、全部既有 AX identifier 可达。
 

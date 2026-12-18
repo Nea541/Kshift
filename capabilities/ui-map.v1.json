@@ -563,7 +563,7 @@
       "id": "swiftui.project.list",
       "platform": "shared-swiftui",
       "capability": "project.list",
-      "surface": "Project picker initial load and compact macOS sidebar switcher projection",
+      "surface": "Project picker initial load for Workspace and compatibility snapshots",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.projects()"

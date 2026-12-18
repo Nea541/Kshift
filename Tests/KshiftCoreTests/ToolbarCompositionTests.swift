@@ -439,25 +439,28 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(workList.contains("availableWidth < 1_000"))
   }
 
-  func testMacFullHeightSidebarProjectSwitcherUsesCompactAlignedRow() throws {
+  func testMacFullHeightSidebarUsesSingleWorkspaceSwitcherAndTitlebarProjectTabs() throws {
     let sidebar = try source("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
-    XCTAssertTrue(sidebar.contains("style: .macSidebar"))
-    XCTAssertFalse(sidebar.contains(".padding(.vertical, 8)"))
+    XCTAssertTrue(sidebar.contains("WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)"))
+    XCTAssertFalse(sidebar.contains("ProjectSwitcherButton"))
+    XCTAssertFalse(sidebar.contains("ProjectSwitcherStyle"))
+
+    let shell = try source("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+    XCTAssertTrue(shell.contains("ProjectTabBar(workspace: workspace, presentation: .windowTitle)"))
 
     let switcher = try source("Sources/KshiftUI/Workspace/ProjectSwitcherView.swift")
-    for marker in [
-      "case macSidebar",
-      ".frame(width: 8, height: 8)",
-      ".frame(width: 20, height: 20)",
-      ".padding(.horizontal, 10)",
-      ".frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)",
-      ".accessibilityValue(projectSubtitle)",
-      ".modifier(ProjectSwitcherOptionalHelp(text: style == .macSidebar ? projectSubtitle : nil))",
-      "minHeight: 44",
-    ] {
-      XCTAssertTrue(switcher.contains(marker), "Missing compact macOS project switcher marker: \(marker)")
-    }
+    XCTAssertFalse(switcher.contains("case macSidebar"))
+    XCTAssertFalse(switcher.contains("ProjectSwitcherOptionalHelp"))
     XCTAssertTrue(switcher.contains("Text(projectSubtitle)"), "iPad/regular sidebar must retain its subtitle")
+
+    let tabBar = try source("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+    XCTAssertTrue(tabBar.contains(".accessibilityIdentifier(\"project-tabs\")"))
+    XCTAssertTrue(tabBar.contains(".accessibilityIdentifier(\"new-project-tab\")"))
+
+    let sidebarView = try source("Sources/KshiftUI/SidebarView.swift")
+    XCTAssertTrue(sidebarView.contains("ProjectSwitcherButton(workspace: workspace, project: project)"))
+    let planner = try source("Sources/KshiftUI/PlannerView.swift")
+    XCTAssertTrue(planner.contains("ProjectSwitcherButton("))
   }
 
   func testBareButtonGroupsRetainSharedGlassSurface() throws {
