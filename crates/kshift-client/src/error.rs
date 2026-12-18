@@ -14,6 +14,10 @@ pub struct ConflictDetails {
     pub entity_id: Option<Uuid>,
     /// Current entity version.
     pub current_entity_version: Option<u64>,
+    /// Conflicting Workspace identity.
+    pub workspace_id: Option<Uuid>,
+    /// Current Workspace version.
+    pub current_workspace_version: Option<u64>,
 }
 
 /// Typed client failure.
@@ -111,6 +115,12 @@ pub struct ClientErrorView {
     /// Conflicting entity version when supplied.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub entity_version: Option<u64>,
+    /// Conflicting Workspace identity when supplied.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace_id: Option<Uuid>,
+    /// Current Workspace version when supplied.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub current_workspace_version: Option<u64>,
 }
 
 impl ClientError {
@@ -144,17 +154,20 @@ impl ClientError {
 
     /// Project-safe error representation for a Swift host.
     pub fn view(&self) -> ClientErrorView {
-        let (current_revision, entity_id, entity_version) = match self {
-            Self::Conflict(details) => (
-                details.current_revision,
-                details.entity_id.map(|value| value.to_string()),
-                details.current_entity_version,
-            ),
-            Self::ResetRequired {
-                current_revision, ..
-            } => (Some(*current_revision), None, None),
-            _ => (None, None, None),
-        };
+        let (current_revision, entity_id, entity_version, workspace_id, current_workspace_version) =
+            match self {
+                Self::Conflict(details) => (
+                    details.current_revision,
+                    details.entity_id.map(|value| value.to_string()),
+                    details.current_entity_version,
+                    details.workspace_id,
+                    details.current_workspace_version,
+                ),
+                Self::ResetRequired {
+                    current_revision, ..
+                } => (Some(*current_revision), None, None, None, None),
+                _ => (None, None, None, None, None),
+            };
         ClientErrorView {
             code: self.code().to_owned(),
             message: sanitize_message(&self.to_string()),
@@ -162,6 +175,8 @@ impl ClientError {
             current_revision,
             entity_id,
             entity_version,
+            workspace_id,
+            current_workspace_version,
         }
     }
 
@@ -185,6 +200,11 @@ impl ClientError {
             current_revision: detail.current_project_revision,
             entity_id: non_empty(&detail.entity_id).and_then(|value| Uuid::parse_str(&value).ok()),
             current_entity_version: detail.current_entity_version,
+            workspace_id: detail
+                .workspace_id
+                .as_deref()
+                .and_then(|value| Uuid::parse_str(value).ok()),
+            current_workspace_version: detail.current_workspace_version,
         };
         match code {
             ErrorCode::AuthRequired => Self::Unauthenticated,
@@ -222,6 +242,8 @@ impl ClientError {
                 current_revision: None,
                 entity_id: None,
                 current_entity_version: None,
+                workspace_id: None,
+                current_workspace_version: None,
             }),
             tonic::Code::AlreadyExists => Self::AlreadyExists(message),
             tonic::Code::FailedPrecondition => Self::FailedPrecondition(message),
@@ -276,6 +298,8 @@ mod tests {
             current_project_revision: Some(9),
             current_entity_version: Some(4),
             minimum_retained_revision: None,
+            workspace_id: None,
+            current_workspace_version: None,
         };
         let status = tonic::Status::with_details(
             tonic::Code::Aborted,
@@ -287,6 +311,39 @@ mod tests {
         let view = error.view();
         assert_eq!(view.current_revision, Some(9));
         assert_eq!(view.entity_id, Some(entity_id.to_string()));
+    }
+
+    #[test]
+    fn workspace_conflict_detail_is_preserved() {
+        let workspace_id = Uuid::new_v4();
+        let detail = ErrorDetail {
+            code: ErrorCode::Conflict as i32,
+            message: "workspace version conflict".to_owned(),
+            request_id: "request-1".to_owned(),
+            project_id: String::new(),
+            entity_id: String::new(),
+            current_project_revision: None,
+            current_entity_version: None,
+            minimum_retained_revision: None,
+            workspace_id: Some(workspace_id.to_string()),
+            current_workspace_version: Some(9),
+        };
+        let status = tonic::Status::with_details(
+            tonic::Code::Aborted,
+            "conflict",
+            detail.encode_to_vec().into(),
+        );
+        let error = ClientError::from_status(status);
+        match &error {
+            ClientError::Conflict(details) => {
+                assert_eq!(details.workspace_id, Some(workspace_id));
+                assert_eq!(details.current_workspace_version, Some(9));
+            }
+            other => panic!("expected conflict, got {other:?}"),
+        }
+        let view = error.view();
+        assert_eq!(view.workspace_id, Some(workspace_id));
+        assert_eq!(view.current_workspace_version, Some(9));
     }
 
     #[test]

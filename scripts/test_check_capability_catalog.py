@@ -55,6 +55,41 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
         )
         MODULE.validate_fixtures(copy.deepcopy(self.base), copy.deepcopy(self.fixture_manifest))
 
+    def test_workspace_capabilities_use_honest_auth_and_adapter_exposure(self) -> None:
+        write_ids = [
+            "workspace.create",
+            "workspace.update",
+            "workspace.member.upsert",
+            "workspace.member.remove",
+            "workspace.project.create",
+        ]
+        for cap_id in write_ids:
+            capability = self.capability(self.base, cap_id)
+            self.assertEqual(capability["exposure"]["mcp"], "forbidden", cap_id)
+            self.assertEqual(capability["exposure"]["cli"], "not_applicable", cap_id)
+            self.assertEqual(capability["exposure"]["ui"], "planned", cap_id)
+            self.assertNotEqual(capability["auth"], "project_admin", cap_id)
+
+        for cap_id in ["workspace.list", "workspace.projects.list"]:
+            capability = self.capability(self.base, cap_id)
+            self.assertEqual(capability["exposure"]["mcp"], "active", cap_id)
+            self.assertEqual(capability["exposure"]["cli"], "active", cap_id)
+            self.assertEqual(capability["exposure"]["ui"], "planned", cap_id)
+
+        for cap_id in ["workspace.snapshot", "workspace.member_candidates.search"]:
+            capability = self.capability(self.base, cap_id)
+            self.assertEqual(capability["exposure"]["mcp"], "not_applicable", cap_id)
+            self.assertEqual(capability["exposure"]["cli"], "not_applicable", cap_id)
+
+        self.assertEqual(
+            self.capability(self.base, "project.member.add")["auth"],
+            "project_member_manager",
+        )
+        self.assertEqual(
+            self.capability(self.base, "project.create")["auth"],
+            "authenticated",
+        )
+
     def test_github_source_output_accepts_legacy_and_additive_comment_fields(self) -> None:
         schema = self.capability(self.base, "github.source.get")["output_schema"]
         legacy = {

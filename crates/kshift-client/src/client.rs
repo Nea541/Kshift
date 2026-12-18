@@ -9,7 +9,11 @@ use contract::{
 };
 use domain::{
     ChangeEvent, Command, CommandEnvelope, Maybe, Project, ProjectAuditEntry, ProjectMember,
-    ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch, TaskPriority, TaskStatus,
+    ProjectRole, ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch, TaskPriority,
+    TaskStatus, Workspace, WorkspaceCommandEnvelope, WorkspaceCommandResult, WorkspaceKind,
+    WorkspaceMember, WorkspaceRole, DEFAULT_WORKSPACE_MEMBER_SEARCH_LIMIT,
+    MAX_WORKSPACE_MEMBER_SEARCH_LIMIT, MAX_WORKSPACE_MEMBER_SEARCH_QUERY_CHARS,
+    WORKSPACE_SNAPSHOT_SCHEMA_VERSION,
 };
 use kshift_core::{
     PlanActorRole, PlanDepthSnapshot, ProjectOverviewProjection, TaskHistoryProjection,
@@ -36,12 +40,102 @@ const WATCH_MAX_BACKOFF_EXPONENT: u32 = 5;
 pub struct ProjectSummary {
     /// Project identity.
     pub id: Uuid,
+    /// Workspace that owns the project. Absent data from an old server is kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workspace_id: Option<Uuid>,
     /// Project display name.
     pub name: String,
     /// IANA time zone.
     pub time_zone: String,
     /// Current project revision.
     pub current_revision: u64,
+}
+
+/// Workspace row returned by `ListWorkspaces`, flattened with the caller role.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceSummary {
+    /// Workspace identity.
+    pub id: Uuid,
+    /// Workspace display name.
+    pub name: String,
+    /// Personal or team workspace kind.
+    pub kind: WorkspaceKind,
+    /// Canonical uppercase `#RRGGBB` color.
+    pub color_hex: String,
+    /// Server-authoritative Workspace version.
+    pub version: u64,
+    /// Caller's authoritative Workspace role.
+    pub role: WorkspaceRole,
+    /// Creation timestamp.
+    pub created_at: DateTime<Utc>,
+    /// Last update timestamp.
+    pub updated_at: DateTime<Utc>,
+}
+
+/// FFI/client JSON projection returned by `list_workspaces`.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceList {
+    /// Workspaces ordered with the personal workspace first.
+    pub workspaces: Vec<WorkspaceSummary>,
+}
+
+/// User entry exposed by a Workspace snapshot or candidate search.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceUserSummary {
+    /// User identity.
+    pub id: Uuid,
+    /// User display name.
+    pub display_name: String,
+}
+
+/// Workspace snapshot JSON projection.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceSnapshotView {
+    /// Workspace snapshot schema version (`1`).
+    pub schema_version: String,
+    /// Workspace configuration and version.
+    pub workspace: Workspace,
+    /// Caller's server-authoritative Workspace role.
+    pub actor_role: WorkspaceRole,
+    /// Full member directory for owners/admins; empty otherwise.
+    pub users: Vec<WorkspaceUserSummary>,
+    /// Full member list for owners/admins; empty otherwise.
+    pub members: Vec<WorkspaceMember>,
+    /// Snapshot generation timestamp.
+    pub generated_at: DateTime<Utc>,
+}
+
+/// Candidate-search JSON projection.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceMemberCandidates {
+    /// Active users not yet in the Workspace.
+    pub candidates: Vec<WorkspaceUserSummary>,
+}
+
+/// One project row in the explicit Workspace project-list projection.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceProjectSummary {
+    /// Project identity.
+    pub id: Uuid,
+    /// Project Workspace identity when supplied by the server.
+    pub workspace_id: Option<Uuid>,
+    /// Project display name.
+    pub name: String,
+    /// IANA time zone.
+    pub time_zone: String,
+    /// Current project revision.
+    pub current_revision: u64,
+    /// Caller's ProjectRole, or null for metadata-only Owner/Admin rows.
+    pub role: Option<ProjectRole>,
+}
+
+/// Explicit Workspace project-list JSON projection.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceProjects {
+    /// Requested Workspace identity.
+    pub workspace_id: Uuid,
+    /// Projects visible to the caller in the requested Workspace.
+    pub projects: Vec<WorkspaceProjectSummary>,
 }
 
 /// Successful command outcome.
@@ -198,6 +292,15 @@ impl KshiftClient {
         self.snapshots.clear_project(project_id);
     }
 
+    /// Clear every cached project snapshot belonging to one Workspace.
+    ///
+    /// Call this when switching away from a Workspace or when Workspace
+    /// membership/role state changes. Legacy snapshots without a Workspace ID
+    /// are discarded to prevent cross-Workspace reuse.
+    pub fn clear_workspace(&self, workspace_id: Uuid) {
+        self.snapshots.clear_workspace(workspace_id);
+    }
+
     /// Read a project from the memory snapshot cache.
     pub fn cached_snapshot(&self, project_id: Uuid) -> Option<ProjectSnapshot> {
         self.snapshots.get(project_id)
@@ -224,11 +327,101 @@ impl KshiftClient {
     }
 
     /// List the projects visible to the current identity.
+    ///
+    /// This compatibility entry omits `workspace_id` and therefore returns
+    /// only projects where the caller has an active ProjectMember role.
     pub async fn list_projects(
         &self,
         deadline: Option<Duration>,
         cancel: &CancellationToken,
     ) -> Result<Vec<ProjectSummary>, ClientError> {
+        let response = self.list_projects_response(None, deadline, cancel).await?;
+        response
+            .projects
+            .into_iter()
+            .map(project_summary_from_proto)
+            .collect()
+    }
+
+    /// List projects restricted to one explicit Workspace, including roles.
+    pub async fn list_workspace_projects(
+        &self,
+        workspace_id: Uuid,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<WorkspaceProjects, ClientError> {
+        if workspace_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "workspace_id must not be nil".to_owned(),
+            ));
+        }
+        let response = self
+            .list_projects_response(Some(workspace_id), deadline, cancel)
+            .await?;
+        let access = response.access;
+        if !access.is_empty() && access.len() != response.projects.len() {
+            return Err(ClientError::Protocol(
+                "ListProjects access does not match projects".to_owned(),
+            ));
+        }
+        let mut access_by_project = std::collections::HashMap::with_capacity(access.len());
+        for item in access {
+            let project_id = parse_uuid("project_access.project_id", &item.project_id)?;
+            let role = project_role_from_proto_optional(item.role, "project_access.role")?;
+            if access_by_project.insert(project_id, role).is_some() {
+                return Err(ClientError::Protocol(
+                    "ListProjects contains duplicate project access".to_owned(),
+                ));
+            }
+        }
+
+        let mut projects = Vec::with_capacity(response.projects.len());
+        let use_roles = !access_by_project.is_empty();
+        for project in response.projects {
+            let summary = project_summary_from_proto(project)?;
+            if summary
+                .workspace_id
+                .is_some_and(|project_workspace| project_workspace != workspace_id)
+            {
+                // Never expose a project that the server failed to partition
+                // into the requested Workspace.
+                continue;
+            }
+            let role = if use_roles {
+                access_by_project.remove(&summary.id).ok_or_else(|| {
+                    ClientError::Protocol(
+                        "project is missing its authoritative access row".to_owned(),
+                    )
+                })?
+            } else {
+                None
+            };
+            projects.push(WorkspaceProjectSummary {
+                id: summary.id,
+                workspace_id: summary.workspace_id,
+                name: summary.name,
+                time_zone: summary.time_zone,
+                current_revision: summary.current_revision,
+                role,
+            });
+        }
+        if use_roles && !access_by_project.is_empty() {
+            return Err(ClientError::Protocol(
+                "ListProjects access references an unknown project".to_owned(),
+            ));
+        }
+        Ok(WorkspaceProjects {
+            workspace_id,
+            projects,
+        })
+    }
+
+    async fn list_projects_response(
+        &self,
+        workspace_id: Option<Uuid>,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<v1::ListProjectsResponse, ClientError> {
         let token = self.required_token().await?;
         let effective_deadline = self.config.effective_deadline(deadline);
         let deadline_at = Instant::now()
@@ -242,7 +435,13 @@ impl KshiftClient {
             |remaining| {
                 let mut service = service.clone();
                 let token = token.clone();
-                let request = self.request(v1::ListProjectsRequest {}, remaining, &token);
+                let request = self.request(
+                    v1::ListProjectsRequest {
+                        workspace_id: workspace_id.map(|value| value.to_string()),
+                    },
+                    remaining,
+                    &token,
+                );
                 async move {
                     service
                         .list_projects(request?)
@@ -255,6 +454,51 @@ impl KshiftClient {
         .await
         .map_err(|error| normalize_deadline_error(error, deadline_at));
 
+        match response {
+            Ok(response) => Ok(response),
+            Err(error) => {
+                self.update_cache_for_error(&error, None).await;
+                if matches!(error, ClientError::PermissionDenied) && workspace_id.is_some() {
+                    if let Some(workspace_id) = workspace_id {
+                        self.snapshots.clear_workspace(workspace_id);
+                    }
+                }
+                Err(error)
+            }
+        }
+    }
+
+    /// List every Workspace the authenticated identity can access.
+    pub async fn list_workspaces(
+        &self,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<WorkspaceList, ClientError> {
+        let token = self.required_token().await?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(v1::ListWorkspacesRequest {}, remaining, &token);
+                async move {
+                    service
+                        .list_workspaces(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
         let response = match response {
             Ok(response) => response,
             Err(error) => {
@@ -262,11 +506,320 @@ impl KshiftClient {
                 return Err(error);
             }
         };
-        response
-            .projects
+        if response.workspaces.len() != response.access.len() {
+            return Err(ClientError::Protocol(
+                "ListWorkspaces access does not match workspaces".to_owned(),
+            ));
+        }
+        let mut access_by_workspace =
+            std::collections::HashMap::with_capacity(response.access.len());
+        for item in response.access {
+            let workspace_id = parse_uuid("workspace_access.workspace_id", &item.workspace_id)?;
+            let role = workspace_role_from_proto(item.role, "workspace_access.role")?;
+            if access_by_workspace.insert(workspace_id, role).is_some() {
+                return Err(ClientError::Protocol(
+                    "ListWorkspaces contains duplicate workspace access".to_owned(),
+                ));
+            }
+        }
+        let mut workspaces = Vec::with_capacity(response.workspaces.len());
+        for workspace in response.workspaces {
+            let workspace = contract::workspace_from_proto(workspace).map_err(map_api_error)?;
+            let role = access_by_workspace.remove(&workspace.id).ok_or_else(|| {
+                ClientError::Protocol("workspace is missing its authoritative role".to_owned())
+            })?;
+            workspaces.push(WorkspaceSummary {
+                id: workspace.id,
+                name: workspace.name,
+                kind: workspace.kind,
+                color_hex: workspace.color_hex,
+                version: workspace.version,
+                role,
+                created_at: workspace.created_at,
+                updated_at: workspace.updated_at,
+            });
+        }
+        if !access_by_workspace.is_empty() {
+            return Err(ClientError::Protocol(
+                "ListWorkspaces access references an unknown workspace".to_owned(),
+            ));
+        }
+        workspaces.sort_by(|left, right| {
+            let rank = |kind: WorkspaceKind| match kind {
+                WorkspaceKind::Personal => 0_u8,
+                WorkspaceKind::Team => 1_u8,
+            };
+            rank(left.kind)
+                .cmp(&rank(right.kind))
+                .then_with(|| left.name.cmp(&right.name))
+                .then_with(|| left.id.cmp(&right.id))
+        });
+        let accessible = workspaces
+            .iter()
+            .map(|workspace| workspace.id)
+            .collect::<Vec<_>>();
+        self.snapshots.retain_workspaces(&accessible);
+        Ok(WorkspaceList { workspaces })
+    }
+
+    /// Fetch one Workspace snapshot with its authoritative actor role.
+    pub async fn get_workspace_snapshot(
+        &self,
+        workspace_id: Uuid,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<WorkspaceSnapshotView, ClientError> {
+        if workspace_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "workspace_id must not be nil".to_owned(),
+            ));
+        }
+        let token = self.required_token().await?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(
+                    v1::GetWorkspaceSnapshotRequest {
+                        workspace_id: workspace_id.to_string(),
+                    },
+                    remaining,
+                    &token,
+                );
+                async move {
+                    service
+                        .get_workspace_snapshot(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                if matches!(error, ClientError::PermissionDenied) {
+                    self.snapshots.clear_workspace(workspace_id);
+                }
+                self.update_cache_for_error(&error, None).await;
+                return Err(error);
+            }
+        };
+        if response.schema_version != WORKSPACE_SNAPSHOT_SCHEMA_VERSION.to_string() {
+            return Err(ClientError::Protocol(format!(
+                "unsupported workspace snapshot schema version {}",
+                response.schema_version
+            )));
+        }
+        let workspace = response
+            .workspace
+            .ok_or_else(|| ClientError::Protocol("workspace snapshot is required".to_owned()))
+            .and_then(|workspace| {
+                contract::workspace_from_proto(workspace).map_err(map_api_error)
+            })?;
+        if workspace.id != workspace_id {
+            return Err(ClientError::Protocol(
+                "workspace snapshot identity does not match request".to_owned(),
+            ));
+        }
+        let actor_role = workspace_role_from_proto(response.actor_role, "actor_role")?;
+        let users = response
+            .users
             .into_iter()
-            .map(project_summary_from_proto)
-            .collect()
+            .map(|user| {
+                Ok(WorkspaceUserSummary {
+                    id: parse_uuid("workspace_snapshot.user.id", &user.id)?,
+                    display_name: user.display_name,
+                })
+            })
+            .collect::<Result<Vec<_>, ClientError>>()?;
+        let members = response
+            .members
+            .into_iter()
+            .map(|member| {
+                Ok(WorkspaceMember {
+                    user_id: parse_uuid("workspace_snapshot.member.user_id", &member.user_id)?,
+                    role: workspace_role_from_proto(member.role, "member.role")?,
+                })
+            })
+            .collect::<Result<Vec<_>, ClientError>>()?;
+        Ok(WorkspaceSnapshotView {
+            schema_version: response.schema_version,
+            workspace,
+            actor_role,
+            users,
+            members,
+            generated_at: timestamp_to_datetime(
+                "workspace_snapshot.generated_at",
+                response.generated_at.as_ref(),
+            )?,
+        })
+    }
+
+    /// Search active users that are not yet members of one team Workspace.
+    pub async fn search_workspace_member_candidates(
+        &self,
+        workspace_id: Uuid,
+        query: &str,
+        limit: Option<u32>,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<WorkspaceMemberCandidates, ClientError> {
+        if workspace_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "workspace_id must not be nil".to_owned(),
+            ));
+        }
+        if query.chars().count() > MAX_WORKSPACE_MEMBER_SEARCH_QUERY_CHARS {
+            return Err(ClientError::InvalidArgument(format!(
+                "query must contain at most {MAX_WORKSPACE_MEMBER_SEARCH_QUERY_CHARS} characters"
+            )));
+        }
+        let limit = limit.unwrap_or(DEFAULT_WORKSPACE_MEMBER_SEARCH_LIMIT);
+        if !(1..=MAX_WORKSPACE_MEMBER_SEARCH_LIMIT).contains(&limit) {
+            return Err(ClientError::InvalidArgument(format!(
+                "limit must be between 1 and {MAX_WORKSPACE_MEMBER_SEARCH_LIMIT}"
+            )));
+        }
+        let token = self.required_token().await?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(
+                    v1::SearchWorkspaceMemberCandidatesRequest {
+                        workspace_id: workspace_id.to_string(),
+                        query: query.to_owned(),
+                        limit,
+                    },
+                    remaining,
+                    &token,
+                );
+                async move {
+                    service
+                        .search_workspace_member_candidates(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                self.update_cache_for_error(&error, None).await;
+                return Err(error);
+            }
+        };
+        let candidates = response
+            .candidates
+            .into_iter()
+            .map(|user| {
+                Ok(WorkspaceUserSummary {
+                    id: parse_uuid("candidate.id", &user.id)?,
+                    display_name: user.display_name,
+                })
+            })
+            .collect::<Result<Vec<_>, ClientError>>()?;
+        Ok(WorkspaceMemberCandidates { candidates })
+    }
+
+    /// Execute one typed, idempotent Workspace command.
+    pub async fn execute_workspace_command(
+        &self,
+        command: &WorkspaceCommandEnvelope,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<WorkspaceCommandResult, ClientError> {
+        let command = command.normalized()?;
+        let token = self.required_token().await?;
+        let wire_command = workspace_command_envelope_to_proto(&command);
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let result = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let command = wire_command.clone();
+                let request = self.request(
+                    v1::ExecuteWorkspaceCommandRequest {
+                        command: Some(command),
+                    },
+                    remaining,
+                    &token,
+                );
+                async move {
+                    service
+                        .execute_workspace_command(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+        let response = match result {
+            Ok(response) => response,
+            Err(error) => {
+                if matches!(error, ClientError::PermissionDenied) {
+                    self.snapshots.clear_workspace(command.workspace_id);
+                }
+                self.update_cache_for_error(&error, None).await;
+                return Err(error);
+            }
+        };
+        let result = response.result.ok_or_else(|| {
+            ClientError::Protocol("workspace command result is required".to_owned())
+        })?;
+        let result =
+            contract::workspace_command_result_from_proto(result).map_err(map_api_error)?;
+        if result.command_id != command.command_id {
+            return Err(ClientError::Protocol(
+                "workspace command result command_id does not match request".to_owned(),
+            ));
+        }
+        if result.workspace.id != command.workspace_id
+            || result.workspace_version != result.workspace.version
+        {
+            return Err(ClientError::Protocol(
+                "workspace command result does not match requested workspace".to_owned(),
+            ));
+        }
+        if matches!(
+            command.command,
+            domain::WorkspaceCommand::UpsertWorkspaceMember { .. }
+                | domain::WorkspaceCommand::RemoveWorkspaceMember { .. }
+        ) {
+            self.snapshots.clear_workspace(command.workspace_id);
+        }
+        Ok(result)
     }
 
     /// Fetch a fresh snapshot and update the normalized cache.
@@ -1134,10 +1687,78 @@ fn watch_delay(attempt: u32) -> Duration {
     jittered_retry_delay(policy, attempt.min(WATCH_MAX_BACKOFF_EXPONENT))
 }
 
+fn workspace_command_envelope_to_proto(
+    value: &WorkspaceCommandEnvelope,
+) -> v1::WorkspaceCommandEnvelope {
+    let command = match &value.command {
+        domain::WorkspaceCommand::CreateWorkspace { name, color_hex } => {
+            v1::workspace_command_envelope::Command::CreateWorkspace(v1::CreateWorkspaceCommand {
+                name: name.clone(),
+                color_hex: color_hex.clone(),
+            })
+        }
+        domain::WorkspaceCommand::UpdateWorkspace { name, color_hex } => {
+            v1::workspace_command_envelope::Command::UpdateWorkspace(v1::UpdateWorkspaceCommand {
+                name: name.clone(),
+                color_hex: color_hex.clone(),
+            })
+        }
+        domain::WorkspaceCommand::UpsertWorkspaceMember { user_id, role } => {
+            v1::workspace_command_envelope::Command::UpsertWorkspaceMember(
+                v1::UpsertWorkspaceMemberCommand {
+                    user_id: user_id.to_string(),
+                    role: contract::workspace_role_to_proto(*role) as i32,
+                },
+            )
+        }
+        domain::WorkspaceCommand::RemoveWorkspaceMember { user_id } => {
+            v1::workspace_command_envelope::Command::RemoveWorkspaceMember(
+                v1::RemoveWorkspaceMemberCommand {
+                    user_id: user_id.to_string(),
+                },
+            )
+        }
+    };
+    v1::WorkspaceCommandEnvelope {
+        client_id: value.client_id.to_string(),
+        command_id: value.command_id.to_string(),
+        workspace_id: value.workspace_id.to_string(),
+        expected_workspace_version: value.expected_workspace_version,
+        command: Some(command),
+    }
+}
+
+fn workspace_role_from_proto(value: i32, field: &str) -> Result<WorkspaceRole, ClientError> {
+    match v1::WorkspaceRole::try_from(value) {
+        Ok(v1::WorkspaceRole::Owner) => Ok(WorkspaceRole::Owner),
+        Ok(v1::WorkspaceRole::Admin) => Ok(WorkspaceRole::Admin),
+        Ok(v1::WorkspaceRole::Member) => Ok(WorkspaceRole::Member),
+        Ok(v1::WorkspaceRole::Guest) => Ok(WorkspaceRole::Guest),
+        Ok(v1::WorkspaceRole::Unspecified) => Err(ClientError::Protocol(format!(
+            "{field} must not be unspecified"
+        ))),
+        Err(_) => Err(ClientError::Protocol(format!("{field} is invalid"))),
+    }
+}
+
+fn project_role_from_proto_optional(
+    value: i32,
+    field: &str,
+) -> Result<Option<ProjectRole>, ClientError> {
+    match v1::ProjectRole::try_from(value) {
+        Ok(v1::ProjectRole::Unspecified) => Ok(None),
+        Ok(v1::ProjectRole::Viewer) => Ok(Some(ProjectRole::Viewer)),
+        Ok(v1::ProjectRole::Editor) => Ok(Some(ProjectRole::Editor)),
+        Ok(v1::ProjectRole::Admin) => Ok(Some(ProjectRole::Admin)),
+        Err(_) => Err(ClientError::Protocol(format!("{field} is invalid"))),
+    }
+}
+
 fn project_summary_from_proto(value: v1::Project) -> Result<ProjectSummary, ClientError> {
     let project = project_from_proto(value)?;
     Ok(ProjectSummary {
         id: project.id,
+        workspace_id: project.workspace_id,
         name: project.name,
         time_zone: project.time_zone,
         current_revision: project.current_revision,
@@ -1339,6 +1960,11 @@ fn project_from_proto(value: v1::Project) -> Result<Project, ClientError> {
         current_revision: value.revision,
         created_at: timestamp_to_datetime("project.created_at", value.created_at.as_ref())?,
         updated_at: timestamp_to_datetime("project.updated_at", value.updated_at.as_ref())?,
+        workspace_id: if value.workspace_id.is_empty() {
+            None
+        } else {
+            Some(parse_uuid("project.workspace_id", &value.workspace_id)?)
+        },
     })
 }
 
@@ -1419,12 +2045,15 @@ fn command_outcome_from_proto(
 
 fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvelope, ClientError> {
     let command = match &value.command {
-        Command::CreateProject { name, time_zone } => {
-            v1::command_envelope::Command::CreateProject(v1::CreateProjectCommand {
-                name: name.clone(),
-                time_zone: time_zone.clone(),
-            })
-        }
+        Command::CreateProject {
+            name,
+            time_zone,
+            workspace_id,
+        } => v1::command_envelope::Command::CreateProject(v1::CreateProjectCommand {
+            name: name.clone(),
+            time_zone: time_zone.clone(),
+            workspace_id: workspace_id.map(|value| value.to_string()),
+        }),
         Command::AddProjectMember { user_id, role } => {
             v1::command_envelope::Command::AddProjectMember(v1::AddProjectMemberCommand {
                 user_id: user_id.to_string(),
@@ -1768,6 +2397,18 @@ fn map_api_error(error: contract::ApiError) -> ClientError {
             current_revision,
             entity_id,
             current_entity_version,
+            workspace_id: None,
+            current_workspace_version: None,
+        }),
+        contract::ApiError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
+        } => ClientError::Conflict(crate::ConflictDetails {
+            current_revision: None,
+            entity_id: None,
+            current_entity_version: None,
+            workspace_id: Some(workspace_id),
+            current_workspace_version: Some(current_workspace_version),
         }),
         contract::ApiError::ResetRequired {
             current_revision,

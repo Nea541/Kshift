@@ -6,8 +6,8 @@ use async_trait::async_trait;
 use contract::v1;
 use domain::ProjectSnapshot;
 use kshift_client::{
-    AuthToken, ClientConfig, ClientError, KshiftClient, ProjectSummary, DEFAULT_DEADLINE,
-    MAX_RESPONSE_BYTES,
+    AuthToken, ClientConfig, ClientError, KshiftClient, ProjectSummary, WorkspaceList,
+    WorkspaceProjects, DEFAULT_DEADLINE, MAX_RESPONSE_BYTES,
 };
 use kshift_core::{ProjectOverviewProjection, TaskSummaryProjection};
 use thiserror::Error;
@@ -113,6 +113,23 @@ impl From<ClientError> for McpError {
 pub trait McpBackend: Send + Sync {
     /// List projects visible to the authenticated Kshift identity.
     async fn list_projects(&self) -> Result<Vec<ProjectSummary>, McpError>;
+
+    /// List workspaces visible to the authenticated Kshift identity.
+    async fn list_workspaces(&self) -> Result<WorkspaceList, McpError> {
+        Err(McpError::FailedPrecondition(
+            "workspace listing is unavailable for this backend".to_owned(),
+        ))
+    }
+
+    /// List projects strictly within one explicit Workspace.
+    async fn list_workspace_projects(
+        &self,
+        _workspace_id: Uuid,
+    ) -> Result<WorkspaceProjects, McpError> {
+        Err(McpError::FailedPrecondition(
+            "workspace project listing is unavailable for this backend".to_owned(),
+        ))
+    }
 
     /// Read one authorized project snapshot.
     async fn get_snapshot(&self, project_id: Uuid) -> Result<ProjectSnapshot, McpError>;
@@ -250,6 +267,23 @@ impl McpBackend for KshiftBackend {
     async fn list_projects(&self) -> Result<Vec<ProjectSummary>, McpError> {
         self.client
             .list_projects(None, &self.cancellation)
+            .await
+            .map_err(McpError::from)
+    }
+
+    async fn list_workspaces(&self) -> Result<WorkspaceList, McpError> {
+        self.client
+            .list_workspaces(None, &self.cancellation)
+            .await
+            .map_err(McpError::from)
+    }
+
+    async fn list_workspace_projects(
+        &self,
+        workspace_id: Uuid,
+    ) -> Result<WorkspaceProjects, McpError> {
+        self.client
+            .list_workspace_projects(workspace_id, None, &self.cancellation)
             .await
             .map_err(McpError::from)
     }

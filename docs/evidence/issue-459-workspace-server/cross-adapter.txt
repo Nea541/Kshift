@@ -1,0 +1,158 @@
+    Blocking waiting for file lock on build directory
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-contract)
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-client)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-mcp)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-cli)
+   Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-459-workspace-server/crates/kshift-ffi)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.56s
+     Running unittests src/lib.rs (target/debug/deps/kshift_cli-7284ed51d6e50bbf)
+
+running 22 tests
+test args::tests::parses_explicit_write_confirmation ... ok
+test args::tests::rejects_out_of_range_deadline ... ok
+test args::tests::rejects_mutually_exclusive_input_sources ... ok
+test args::tests::parses_global_read_only_and_compact_capabilities ... ok
+test args::tests::parses_call_input_and_deadline ... ok
+test dispatch::tests::search_rejects_explicit_null_limit ... ok
+test output::tests::success_envelope_is_machine_readable ... ok
+test dispatch::tests::required_and_uuid_constraints_are_checked_during_prepare ... ok
+test dispatch::tests::workspace_read_inputs_and_legacy_project_filter_are_strict ... ok
+test output::tests::error_envelope_keeps_stdout_empty ... ok
+test dispatch::tests::search_rejects_null_query_and_out_of_range_values ... ok
+test dispatch::tests::mind_map_rejects_explicit_null_and_out_of_range_node_limit ... ok
+test error::tests::invalid_config_is_not_reported_as_argument_failure ... ok
+test runtime::tests::cancellation_maps_to_shell_convention ... ok
+test error::tests::deadline_and_cancellation_have_stable_exit_codes ... ok
+test dispatch::tests::project_task_write_capabilities_prepare_before_network ... ok
+test runtime::tests::invalid_input_is_rejected_before_network_configuration ... ok
+test runtime::tests::read_only_write_and_unknown_capability_fail_closed_without_config ... ok
+test runtime::tests::oversized_input_file_is_rejected_before_configuration ... ok
+test runtime::tests::invalid_write_input_is_rejected_before_network_configuration ... ok
+test runtime::tests::read_only_capabilities_contain_only_read_effects ... ok
+test runtime::tests::compact_capabilities_match_canonical_catalog ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/main.rs (target/debug/deps/kshift_cli-99dacd0c90e3eda2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/kshift_client-aabc73b5373fa519)
+
+running 14 tests
+test cache::tests::cached_snapshot_json_benchmark ... ignored, cached snapshot JSON benchmark; run explicitly in release mode
+test cache::tests::budget_counts_normalized_snapshot_and_canonical_json ... ok
+test cache::tests::evicts_least_recent_project ... ok
+test error::tests::conflict_detail_is_preserved ... ok
+test cache::tests::workspace_cache_clears_only_matching_and_legacy_partitions ... ok
+test cache::tests::upserts_member_on_event ... ok
+test cache::tests::workspace_cache_retains_only_accessible_workspaces ... ok
+test cache::tests::cached_json_matches_snapshot_and_tracks_mutations ... ok
+test client::watch_tests::watch_does_not_retry_remote_or_protocol_errors ... ok
+test cache::tests::applies_consecutive_event_and_rejects_gap ... ok
+test error::tests::error_view_is_bounded_and_control_free ... ok
+test error::tests::workspace_conflict_detail_is_preserved ... ok
+test retry::tests::backoff_is_bounded_and_jittered ... ok
+test client::watch_tests::watch_retries_local_h2_io_error ... ok
+
+test result: ok. 13 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tls_client.rs (target/debug/deps/tls_client-0d97c35081f5533e)
+
+running 5 tests
+test revision_gap_resets_and_refetches_snapshot ... ok
+test workspace_protocol_projections_and_cache_partitions_work ... ok
+test plan_depth_snapshot_command_and_report_use_typed_grpc ... ok
+test cancellation_and_deadline_are_typed ... ok
+test tls_snapshot_and_retry_work ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running unittests src/lib.rs (target/debug/deps/kshift_ffi-b60fe9694b7aafc6)
+
+running 18 tests
+test github::tests::source_projection_preserves_identity_freshness_and_order_fields ... ok
+test command::tests::update_patch_distinguishes_omitted_and_explicit_null ... ok
+test command::tests::parses_r3_status_command ... ok
+test command::tests::parses_r3_reschedule_command ... ok
+test command::tests::checked_in_task_update_fixture_parses ... ok
+test github::tests::import_support_projection_keeps_authorization_binding_and_progress_fields ... ok
+test command::tests::parses_atomic_batch_update ... ok
+test command::tests::workspace_candidate_search_is_strict_and_bounded ... ok
+test command::tests::parses_and_normalizes_workspace_commands_strictly ... ok
+test tests::plan_report_json_flattens_the_work_report ... ok
+test command::tests::update_task_distinguishes_equivalent_planned_dates_from_empty_null_and_unset ... ok
+test tests::github_work_item_projection_serializes_stable_list_fields ... ok
+test tests::panic_is_contained_at_the_boundary ... ok
+test tests::attachment_cache_round_trips_bounded_bytes ... ok
+test host::tests::command_input_boundary_is_bounded_json ... ok
+test tests::create_call_destroy_and_stale_handle_are_explicit ... ok
+test tests::invalid_utf8_oversize_json_and_buffer_lifecycle_are_explicit ... ok
+test host::tests::typed_command_validation_precedes_transport ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/kshift_mcp-a7a9014114d6b77a)
+
+running 7 tests
+test protocol::tests::warm_path_benchmark ... ignored, warm-path MCP microbenchmark; run explicitly in release mode
+test protocol::tests::unknown_resource_is_rejected ... ok
+test protocol::tests::limit_is_bounded ... ok
+test protocol::tests::task_summary_uses_stable_names ... ok
+test protocol::tests::project_summaries_serialize_for_tools ... ok
+test protocol::tests::tool_ok_mirror_is_the_same_json_as_structured_content ... ok
+test protocol::tests::large_tool_results_do_not_duplicate_text_and_structured_content ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running unittests src/main.rs (target/debug/deps/kshift_mcp-cf0057735d1948a7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/protocol.rs (target/debug/deps/protocol-f948ec088091bc69)
+
+running 7 tests
+test fixture_is_project_scoped ... ok
+test write_tools_and_unauthorized_projects_are_rejected ... ok
+test resources_read_returns_compact_snapshot_and_mind_map ... ok
+test workspace_read_tools_return_scoped_lists ... ok
+test read_tools_and_mind_map_are_bounded ... ok
+test initialize_and_tools_list_are_read_only ... ok
+test tools_list_cache_is_stable_and_does_not_mutate_catalog ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/workflow_tls.rs (target/debug/deps/workflow_tls-e55c220a891843e8)
+
+running 1 test
+test stdio_workflow_reads_and_preview_use_typed_tls_without_any_writes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+   Doc-tests kshift_cli
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kshift_client
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kshift_ffi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kshift_mcp
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-02",
+  "updated": "2026-12-18",
   "owner": "@wyz541",
   "command_aliases": {
     "plan.create_task": "task.create",
@@ -14,6 +14,10 @@
     "plan.rollback": "plan.rollback"
   },
   "mcp_forbidden_tools": {
-    "create_project": "project.create"
+    "create_project": "project.create",
+    "create_workspace": "workspace.create",
+    "update_workspace": "workspace.update",
+    "upsert_workspace_member": "workspace.member.upsert",
+    "remove_workspace_member": "workspace.member.remove"
   }
 }

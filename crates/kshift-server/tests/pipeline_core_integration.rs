@@ -122,8 +122,8 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
     db.seed_user(viewer, "Pipeline Viewer", false).await;
     db.seed_user(outsider, "Pipeline Outsider", false).await;
     let project = fixed(10);
-    sqlx::query("INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'Pipeline','UTC',1,$2,to_timestamp(1767225600),to_timestamp(1767225600))")
-        .bind(project).bind(owner).execute(&db.pool).await.unwrap();
+    sqlx::query("INSERT INTO kshift.project(id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,$2,'Pipeline','UTC',1,$3,to_timestamp(1767225600),to_timestamp(1767225600))")
+        .bind(project).bind(common::test_workspace_id()).bind(owner).execute(&db.pool).await.unwrap();
     for (actor, role) in [(owner, "admin"), (viewer, "viewer")] {
         sqlx::query("INSERT INTO kshift.project_member(project_id,user_id,role,created_at,updated_at) VALUES($1,$2,$3,to_timestamp(1767225600),to_timestamp(1767225600))")
             .bind(project).bind(actor).bind(role).execute(&db.pool).await.unwrap();
@@ -262,8 +262,8 @@ async fn pipeline_runtime_is_same_over_grpc_client_ffi_and_mcp_on_postgres_tls()
             .bind(id).bind(binding).bind(format!("bulk-{index}")).execute(&db.pool).await.unwrap();
     }
 
-    sqlx::query("INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'Foreign project','UTC',0,$2,to_timestamp(1767225600),to_timestamp(1767225600))")
-        .bind(second_project).bind(owner).execute(&db.pool).await.unwrap();
+    sqlx::query("INSERT INTO kshift.project(id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,$2,'Foreign project','UTC',0,$3,to_timestamp(1767225600),to_timestamp(1767225600))")
+        .bind(second_project).bind(common::test_workspace_id()).bind(owner).execute(&db.pool).await.unwrap();
     sqlx::query("INSERT INTO kshift.github_repository(id,connection_id,repository_id,full_name,visibility,default_branch,archived,allowlisted,source_url,last_synced_at,created_at,updated_at) VALUES($1,$2,43,'wyz541/Foreign-Secret','private','main',false,true,'https://github.com/wyz541/Foreign-Secret',to_timestamp(1767225600),to_timestamp(1767225600),to_timestamp(1767225600))")
         .bind(second_repository).bind(connection).execute(&db.pool).await.unwrap();
     sqlx::query("INSERT INTO kshift.github_project_binding(id,project_id,connection_id,repository_uuid,role,is_primary,state,freshness,projection_revision,last_success_at,version,created_by,created_at,updated_at) VALUES($1,$2,$3,$4,'read',true,'enabled','fresh',2,to_timestamp(1767225600),1,$5,to_timestamp(1767225600),to_timestamp(1767225600))")

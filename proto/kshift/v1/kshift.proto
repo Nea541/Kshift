@@ -22,6 +22,22 @@ enum ProjectRole {
   PROJECT_ROLE_ADMIN = 3;
 }
 
+// WorkspaceKind identifies a personal default workspace or a team workspace.
+enum WorkspaceKind {
+  WORKSPACE_KIND_UNSPECIFIED = 0;
+  WORKSPACE_KIND_PERSONAL = 1;
+  WORKSPACE_KIND_TEAM = 2;
+}
+
+// WorkspaceRole is the server-authoritative workspace membership role.
+enum WorkspaceRole {
+  WORKSPACE_ROLE_UNSPECIFIED = 0;
+  WORKSPACE_ROLE_OWNER = 1;
+  WORKSPACE_ROLE_ADMIN = 2;
+  WORKSPACE_ROLE_MEMBER = 3;
+  WORKSPACE_ROLE_GUEST = 4;
+}
+
 // TaskStatus is the workflow state of a task.
 enum TaskStatus {
   TASK_STATUS_UNSPECIFIED = 0;
@@ -72,9 +88,11 @@ message ErrorDetail {
   optional uint64 current_project_revision = 6;
   optional uint64 current_entity_version = 7;
   optional uint64 minimum_retained_revision = 8;
+  optional string workspace_id = 9;
+  optional uint64 current_workspace_version = 10;
 }
 
-// Project is the top-level isolation boundary.
+// Project is a project isolation boundary inside one workspace.
 message Project {
   string id = 1;
   string name = 2;
@@ -83,13 +101,44 @@ message Project {
   uint64 revision = 4;
   google.protobuf.Timestamp created_at = 5;
   google.protobuf.Timestamp updated_at = 6;
+  // Workspace that owns this project. Old servers may return an empty string.
+  string workspace_id = 7;
 }
 
-// User is a project member identity. The authentication source is resolved later.
+// User is a Kshift identity that can be a workspace or project member.
 message User {
   string id = 1;
   string display_name = 2;
   optional string email = 3;
+}
+
+// Workspace is the top-level tenant isolation boundary.
+message Workspace {
+  string id = 1;
+  string name = 2;
+  WorkspaceKind kind = 3;
+  string color_hex = 4;
+  uint64 version = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+// WorkspaceMember binds a user to one role in one workspace.
+message WorkspaceMember {
+  string user_id = 1;
+  WorkspaceRole role = 2;
+}
+
+// WorkspaceAccess pairs a workspace with the caller's authoritative role.
+message WorkspaceAccess {
+  string workspace_id = 1;
+  WorkspaceRole role = 2;
+}
+
+// ProjectAccess pairs a project with the caller's authoritative project role.
+message ProjectAccess {
+  string project_id = 1;
+  ProjectRole role = 2;
 }
 
 // ProjectMember binds a user to one role in one project.
@@ -157,6 +206,8 @@ message TaskPatch {
 message CreateProjectCommand {
   string name = 1;
   string time_zone = 2;
+  // Omitted keeps the legacy personal-workspace compatibility behavior.
+  optional string workspace_id = 3;
 }
 
 // AddProjectMemberCommand adds or changes one project member.
@@ -335,12 +386,94 @@ message CommandResult {
   ProjectChangeEvent event = 3;
 }
 
-// ListProjectsRequest has no filters in v1.
-message ListProjectsRequest {}
+// ListProjectsRequest optionally restricts the read to one workspace.
+message ListProjectsRequest {
+  optional string workspace_id = 1;
+}
 
 // ListProjectsResponse returns projects visible to the authenticated user.
 message ListProjectsResponse {
   repeated Project projects = 1;
+  repeated ProjectAccess access = 2;
+}
+
+message ListWorkspacesRequest {}
+
+message ListWorkspacesResponse {
+  repeated Workspace workspaces = 1;
+  repeated WorkspaceAccess access = 2;
+}
+
+message GetWorkspaceSnapshotRequest {
+  string workspace_id = 1;
+}
+
+message GetWorkspaceSnapshotResponse {
+  string schema_version = 1;
+  Workspace workspace = 2;
+  WorkspaceRole actor_role = 3;
+  repeated User users = 4;
+  repeated WorkspaceMember members = 5;
+  google.protobuf.Timestamp generated_at = 6;
+}
+
+message SearchWorkspaceMemberCandidatesRequest {
+  string workspace_id = 1;
+  string query = 2;
+  uint32 limit = 3;
+}
+
+message SearchWorkspaceMemberCandidatesResponse {
+  repeated User candidates = 1;
+}
+
+message WorkspaceCommandEnvelope {
+  string client_id = 1;
+  string command_id = 2;
+  string workspace_id = 3;
+  optional uint64 expected_workspace_version = 4;
+
+  oneof command {
+    CreateWorkspaceCommand create_workspace = 10;
+    UpdateWorkspaceCommand update_workspace = 11;
+    UpsertWorkspaceMemberCommand upsert_workspace_member = 12;
+    RemoveWorkspaceMemberCommand remove_workspace_member = 13;
+  }
+}
+
+message CreateWorkspaceCommand {
+  string name = 1;
+  string color_hex = 2;
+}
+
+message UpdateWorkspaceCommand {
+  optional string name = 1;
+  optional string color_hex = 2;
+}
+
+message UpsertWorkspaceMemberCommand {
+  string user_id = 1;
+  WorkspaceRole role = 2;
+}
+
+message RemoveWorkspaceMemberCommand {
+  string user_id = 1;
+}
+
+message ExecuteWorkspaceCommandRequest {
+  WorkspaceCommandEnvelope command = 1;
+}
+
+message WorkspaceCommandResult {
+  string command_id = 1;
+  uint64 workspace_version = 2;
+  Workspace workspace = 3;
+  optional WorkspaceMember member = 4;
+  optional string removed_user_id = 5;
+}
+
+message ExecuteWorkspaceCommandResponse {
+  WorkspaceCommandResult result = 1;
 }
 
 // GetProjectSnapshotRequest starts or refreshes a project view.
@@ -737,4 +870,10 @@ service KshiftService {
   rpc ExecuteLinkedReschedule(ExecuteLinkedRescheduleRequest) returns (ExecuteLinkedRescheduleResponse);
   rpc GetPlanPredictions(GetPlanPredictionsRequest) returns (GetPlanPredictionsResponse);
   rpc GetPlanDepthReport(GetPlanDepthReportRequest) returns (GetPlanDepthReportResponse);
+  rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse);
+  rpc GetWorkspaceSnapshot(GetWorkspaceSnapshotRequest) returns (GetWorkspaceSnapshotResponse);
+  rpc SearchWorkspaceMemberCandidates(SearchWorkspaceMemberCandidatesRequest)
+      returns (SearchWorkspaceMemberCandidatesResponse);
+  rpc ExecuteWorkspaceCommand(ExecuteWorkspaceCommandRequest)
+      returns (ExecuteWorkspaceCommandResponse);
 }

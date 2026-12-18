@@ -1,0 +1,24 @@
+{
+  "workspaces": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "个人空间",
+      "kind": "personal",
+      "color_hex": "#0A84FF",
+      "version": 1,
+      "role": "owner",
+      "created_at": "2026-12-18T00:00:00Z",
+      "updated_at": "2026-12-18T00:00:00Z"
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "Launch Team",
+      "kind": "team",
+      "color_hex": "#5E5CE6",
+      "version": 2,
+      "role": "admin",
+      "created_at": "2026-12-18T00:00:00Z",
+      "updated_at": "2026-12-18T00:00:00Z"
+    }
+  ]
+}

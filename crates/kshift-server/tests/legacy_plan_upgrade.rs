@@ -131,6 +131,7 @@ impl LegacyFixture {
             name: "Legacy Plan".into(),
             time_zone: "UTC".into(),
             current_revision: 2,
+            workspace_id: None,
             created_at: now,
             updated_at: now,
         };
@@ -752,6 +753,17 @@ async fn upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_project
     };
     let before = read().await;
     migration::run(&db.pool).await.unwrap();
+    let after = read().await;
+    assert!(after
+        .get("workspace_id")
+        .and_then(serde_json::Value::as_str)
+        .is_some());
+    let mut after_without_workspace = after;
+    after_without_workspace
+        .as_object_mut()
+        .expect("project json is an object")
+        .remove("workspace_id");
+    assert_eq!(after_without_workspace, before);
     assert!(version().await >= 11);
     assert!(sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT 1 FROM _sqlx_migrations WHERE version=10 AND success)"
@@ -759,7 +771,17 @@ async fn upgrade_from_0009_installs_inactive_s3_without_rewriting_legacy_project
     .fetch_one(&db.pool)
     .await
     .unwrap());
-    assert_eq!(read().await, before);
+    let after = read().await;
+    assert!(after
+        .get("workspace_id")
+        .and_then(serde_json::Value::as_str)
+        .is_some());
+    let mut after_without_workspace = after;
+    after_without_workspace
+        .as_object_mut()
+        .expect("project json is an object")
+        .remove("workspace_id");
+    assert_eq!(after_without_workspace, before);
     let counts: (i64,i64,i64,i64) = sqlx::query_as("SELECT (SELECT count(*) FROM kshift.workflow_s3_policy),(SELECT count(*) FROM kshift.workflow_s3_credential),(SELECT count(*) FROM kshift.workflow_s3_challenge),(SELECT count(*) FROM kshift.workflow_s3_ticket_key WHERE octet_length(key_bytes)=32)")
         .fetch_one(&db.pool).await.unwrap();
     assert_eq!(counts, (0, 0, 0, 1));

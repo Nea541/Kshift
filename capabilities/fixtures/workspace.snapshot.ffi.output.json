@@ -1,0 +1,26 @@
+{
+  "schema_version": "1",
+  "workspace": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Launch Team",
+    "kind": "team",
+    "color_hex": "#5E5CE6",
+    "version": 2,
+    "created_at": "2026-12-18T00:00:00Z",
+    "updated_at": "2026-12-18T00:00:00Z"
+  },
+  "actor_role": "admin",
+  "users": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "display_name": "Mia Chen"
+    }
+  ],
+  "members": [
+    {
+      "user_id": "33333333-3333-4333-8333-333333333333",
+      "role": "admin"
+    }
+  ],
+  "generated_at": "2026-12-18T00:00:00Z"
+}

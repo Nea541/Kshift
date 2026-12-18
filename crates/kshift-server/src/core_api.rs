@@ -9,7 +9,11 @@ use std::future::Future;
 use async_trait::async_trait;
 use chrono::NaiveDate;
 use domain::schedule::{LinkedChange, Prediction};
-use domain::{ChangeEvent, CommandEnvelope, Project, ProjectSnapshot, ResetReason};
+use domain::{
+    ChangeEvent, CommandEnvelope, Project, ProjectAccess, ProjectSnapshot, ResetReason, Workspace,
+    WorkspaceAccess, WorkspaceCommandEnvelope, WorkspaceCommandResult, WorkspaceSnapshot,
+    WorkspaceUser,
+};
 use kshift_core::{
     PlanActorRole, PlanDepthSnapshot, ReportRange, TaskHistoryProjection, TaskStatus,
     TaskSummaryProjection, WorkReport,
@@ -96,6 +100,33 @@ pub struct CoreCommandRequest {
     pub request_digest: Vec<u8>,
 }
 
+/// A typed Workspace command plus its canonical normalized request digest.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct CoreWorkspaceCommandRequest {
+    /// Domain Workspace command envelope.
+    pub envelope: WorkspaceCommandEnvelope,
+    /// Canonical normalized digest used for idempotent replay validation.
+    pub request_digest: Vec<u8>,
+}
+
+/// Workspace list plus one-to-one server-authoritative access rows.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkspaceListOutcome {
+    /// Workspaces visible to the actor.
+    pub workspaces: Vec<Workspace>,
+    /// Roles corresponding to `workspaces` in the same order.
+    pub access: Vec<WorkspaceAccess>,
+}
+
+/// Workspace project metadata list plus one-to-one access rows.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct WorkspaceProjectsOutcome {
+    /// Projects visible in the requested Workspace.
+    pub projects: Vec<Project>,
+    /// Project roles corresponding to `projects` in the same order.
+    pub access: Vec<ProjectAccess>,
+}
+
 /// Domain-level outcome of one committed command.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CommandOutcome {
@@ -131,6 +162,14 @@ pub enum CoreError {
         entity_id: Option<Uuid>,
         /// Current entity version, when known.
         current_entity_version: Option<u64>,
+    },
+    /// Workspace optimistic concurrency precondition failed.
+    #[error("workspace version conflict")]
+    WorkspaceConflict {
+        /// Conflicting Workspace ID.
+        workspace_id: Uuid,
+        /// Current Workspace version.
+        current_workspace_version: u64,
     },
     /// The caller must fetch a fresh snapshot.
     #[error("client must fetch a new snapshot")]
@@ -193,6 +232,14 @@ impl From<domain::DomainError> for CoreError {
                 reason,
             },
             domain::DomainError::AlreadyExists(message) => Self::AlreadyExists(message),
+            domain::DomainError::FailedPrecondition(message) => Self::FailedPrecondition(message),
+            domain::DomainError::WorkspaceConflict {
+                workspace_id,
+                current_workspace_version,
+            } => Self::WorkspaceConflict {
+                workspace_id,
+                current_workspace_version,
+            },
             domain::DomainError::Unsupported(message) => Self::Unsupported(message),
         }
     }
@@ -389,6 +436,42 @@ pub struct PlanCommandOutcome {
 pub trait CoreApi: Send + Sync {
     /// List projects visible to the authenticated actor.
     async fn list_projects(&self, context: &ExecutionContext) -> Result<Vec<Project>, CoreError>;
+
+    /// List all Workspaces where the actor is an active member.
+    async fn list_workspaces(
+        &self,
+        context: &ExecutionContext,
+    ) -> Result<WorkspaceListOutcome, CoreError>;
+
+    /// List projects and authoritative roles within one explicit Workspace.
+    async fn list_workspace_projects(
+        &self,
+        context: &ExecutionContext,
+        workspace_id: Uuid,
+    ) -> Result<WorkspaceProjectsOutcome, CoreError>;
+
+    /// Read one Workspace snapshot visible to the authenticated actor.
+    async fn workspace_snapshot(
+        &self,
+        context: &ExecutionContext,
+        workspace_id: Uuid,
+    ) -> Result<WorkspaceSnapshot, CoreError>;
+
+    /// Search active users that are not yet members of one team Workspace.
+    async fn search_workspace_member_candidates(
+        &self,
+        context: &ExecutionContext,
+        workspace_id: Uuid,
+        query: &str,
+        limit: u32,
+    ) -> Result<Vec<WorkspaceUser>, CoreError>;
+
+    /// Execute one typed Workspace command with idempotency and versioning.
+    async fn execute_workspace_command(
+        &self,
+        context: &ExecutionContext,
+        request: CoreWorkspaceCommandRequest,
+    ) -> Result<WorkspaceCommandResult, CoreError>;
 
     /// Read one project snapshot visible to the authenticated actor.
     async fn project_snapshot(

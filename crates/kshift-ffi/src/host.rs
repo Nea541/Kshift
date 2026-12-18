@@ -78,6 +78,85 @@ impl HostClient {
         bounded_json(&projects)
     }
 
+    /// Clear every cached project snapshot in one Workspace partition.
+    pub fn clear_workspace_cache(&self, workspace_id: &str) -> Result<(), String> {
+        let workspace_id = Uuid::parse_str(workspace_id)
+            .map_err(|error| format!("invalid workspace_id: {error}"))?;
+        if workspace_id.is_nil() {
+            return Err("workspace_id must not be nil".to_owned());
+        }
+        self.core.clear_workspace(workspace_id);
+        Ok(())
+    }
+
+    /// List Workspaces visible to the current identity as JSON.
+    pub fn list_workspaces_json(&self) -> Result<String, String> {
+        let cancel = CancellationToken::new();
+        let workspaces = self
+            .runtime
+            .block_on(self.core.list_workspaces(None, &cancel))
+            .map_err(|error| error.to_string())?;
+        bounded_json(&workspaces)
+    }
+
+    /// List projects restricted to one explicit Workspace as JSON.
+    pub fn list_workspace_projects_json(&self, workspace_id: &str) -> Result<String, String> {
+        let workspace_id = Uuid::parse_str(workspace_id)
+            .map_err(|error| format!("invalid workspace_id: {error}"))?;
+        let cancel = CancellationToken::new();
+        let projects = self
+            .runtime
+            .block_on(
+                self.core
+                    .list_workspace_projects(workspace_id, None, &cancel),
+            )
+            .map_err(|error| error.to_string())?;
+        bounded_json(&projects)
+    }
+
+    /// Fetch one Workspace snapshot as JSON.
+    pub fn workspace_snapshot_json(&self, workspace_id: &str) -> Result<String, String> {
+        let workspace_id = Uuid::parse_str(workspace_id)
+            .map_err(|error| format!("invalid workspace_id: {error}"))?;
+        let cancel = CancellationToken::new();
+        let snapshot = self
+            .runtime
+            .block_on(
+                self.core
+                    .get_workspace_snapshot(workspace_id, None, &cancel),
+            )
+            .map_err(|error| error.to_string())?;
+        bounded_json(&snapshot)
+    }
+
+    /// Search active candidates for one team Workspace as JSON.
+    pub fn search_workspace_member_candidates_json(
+        &self,
+        request_json: &str,
+    ) -> Result<String, String> {
+        if request_json.len() > MAX_HOST_COMMAND_BYTES {
+            return Err(host_error_json(FfiError::MessageTooLarge {
+                field: "request_json",
+                actual: request_json.len(),
+                limit: MAX_HOST_COMMAND_BYTES,
+            }));
+        }
+        let input = command::workspace_member_search_from_json(request_json.as_bytes())
+            .map_err(host_error_json)?;
+        let cancel = CancellationToken::new();
+        let candidates = self
+            .runtime
+            .block_on(self.core.search_workspace_member_candidates(
+                input.workspace_id,
+                &input.query,
+                input.limit,
+                None,
+                &cancel,
+            ))
+            .map_err(|error| host_error_json(FfiError::Client(error)))?;
+        bounded_json(&candidates)
+    }
+
     /// Fetch one project snapshot and update the memory cache as JSON.
     pub fn snapshot_json(&self, project_id: &str) -> Result<String, String> {
         let project_id =
@@ -99,6 +178,25 @@ impl HostClient {
             .cached_snapshot_json(project_id)
             .ok_or_else(|| "snapshot is not cached".to_owned())?;
         bounded_json_bytes(&snapshot_json)
+    }
+
+    /// Execute one typed Workspace command and return result JSON.
+    pub fn execute_workspace_command_json(&self, command_json: &str) -> Result<String, String> {
+        if command_json.len() > MAX_HOST_COMMAND_BYTES {
+            return Err(host_error_json(FfiError::MessageTooLarge {
+                field: "command_json",
+                actual: command_json.len(),
+                limit: MAX_HOST_COMMAND_BYTES,
+            }));
+        }
+        let command = command::workspace_command_from_json(command_json.as_bytes())
+            .map_err(host_error_json)?;
+        let cancel = CancellationToken::new();
+        let result = self
+            .runtime
+            .block_on(self.core.execute_workspace_command(&command, None, &cancel))
+            .map_err(|error| host_error_json(FfiError::Client(error)))?;
+        bounded_json(&result)
     }
 
     /// Execute one typed command and return the bounded command outcome JSON.

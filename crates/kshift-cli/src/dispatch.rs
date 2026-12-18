@@ -20,6 +20,19 @@ struct EmptyInput {}
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ProjectListInput {
+    #[serde(default, deserialize_with = "deserialize_non_null_option")]
+    workspace_id: Option<Uuid>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WorkspaceProjectsListInput {
+    workspace_id: Uuid,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ProjectOverviewInput {
     project_id: Uuid,
 }
@@ -64,7 +77,13 @@ struct TaskHistoryInput {
 
 #[derive(Debug)]
 pub(crate) enum CallRequest {
-    ProjectList,
+    ProjectList {
+        workspace_id: Option<Uuid>,
+    },
+    WorkspaceList,
+    WorkspaceProjectsList {
+        workspace_id: Uuid,
+    },
     ProjectOverview {
         project_id: Uuid,
     },
@@ -103,8 +122,20 @@ pub(crate) fn prepare(
 ) -> Result<CallRequest, CliError> {
     match cli_dispatch {
         "project.list" => {
+            let input = parse_input::<ProjectListInput>(input)?;
+            Ok(CallRequest::ProjectList {
+                workspace_id: input.workspace_id.map(validate_workspace_id).transpose()?,
+            })
+        }
+        "workspace.list" => {
             parse_input::<EmptyInput>(input)?;
-            Ok(CallRequest::ProjectList)
+            Ok(CallRequest::WorkspaceList)
+        }
+        "workspace.projects.list" => {
+            let input = parse_input::<WorkspaceProjectsListInput>(input)?;
+            Ok(CallRequest::WorkspaceProjectsList {
+                workspace_id: validate_workspace_id(input.workspace_id)?,
+            })
         }
         "project.overview" => {
             let input = parse_input::<ProjectOverviewInput>(input)?;
@@ -180,8 +211,39 @@ pub(crate) async fn call(
     cancellation: &CancellationToken,
 ) -> Result<Value, CliError> {
     match request {
-        CallRequest::ProjectList => {
-            let projects = client.list_projects(Some(deadline), cancellation).await?;
+        CallRequest::ProjectList { workspace_id } => {
+            if let Some(workspace_id) = workspace_id {
+                let projects = client
+                    .list_workspace_projects(workspace_id, Some(deadline), cancellation)
+                    .await?;
+                Ok(Value::Array(
+                    projects
+                        .projects
+                        .into_iter()
+                        .map(|project| {
+                            serde_json::json!({
+                                "id": project.id,
+                                "workspace_id": project.workspace_id,
+                                "name": project.name,
+                                "time_zone": project.time_zone,
+                                "current_revision": project.current_revision,
+                            })
+                        })
+                        .collect(),
+                ))
+            } else {
+                let projects = client.list_projects(Some(deadline), cancellation).await?;
+                to_json(projects)
+            }
+        }
+        CallRequest::WorkspaceList => {
+            let workspaces = client.list_workspaces(Some(deadline), cancellation).await?;
+            to_json(workspaces)
+        }
+        CallRequest::WorkspaceProjectsList { workspace_id } => {
+            let projects = client
+                .list_workspace_projects(workspace_id, Some(deadline), cancellation)
+                .await?;
             to_json(projects)
         }
         CallRequest::ProjectOverview { project_id } => {
@@ -293,6 +355,13 @@ where
         .map_err(|error| D::Error::custom(format!("explicit null is not allowed: {error}")))
 }
 
+fn validate_workspace_id(workspace_id: Uuid) -> Result<Uuid, CliError> {
+    if workspace_id.is_nil() {
+        return Err(CliError::usage("workspace_id must not be nil"));
+    }
+    Ok(workspace_id)
+}
+
 fn validate_project_id(project_id: Uuid) -> Result<Uuid, CliError> {
     if project_id.is_nil() {
         return Err(CliError::usage("project_id must not be nil"));
@@ -321,6 +390,56 @@ mod tests {
 
     const PROJECT_ID: &str = "11111111-2222-4333-8444-555555555555";
     const TASK_ID: &str = "aaaaaaaa-0000-4000-8000-000000000001";
+
+    #[test]
+    fn workspace_read_inputs_and_legacy_project_filter_are_strict() {
+        const WORKSPACE_ID: &str = "44444444-4444-4444-8444-444444444444";
+        assert!(matches!(
+            prepare("workspace.list", "workspace.list", &json!({})).expect("workspace.list input"),
+            CallRequest::WorkspaceList
+        ));
+        assert!(matches!(
+            prepare(
+                "workspace.projects.list",
+                "workspace.projects.list",
+                &json!({"workspace_id": WORKSPACE_ID})
+            )
+            .expect("workspace projects input"),
+            CallRequest::WorkspaceProjectsList { .. }
+        ));
+        assert!(matches!(
+            prepare(
+                "project.list",
+                "project.list",
+                &json!({"workspace_id": WORKSPACE_ID})
+            )
+            .expect("legacy project list filter"),
+            CallRequest::ProjectList {
+                workspace_id: Some(_)
+            }
+        ));
+        assert!(prepare("project.list", "project.list", &json!({})).is_ok());
+        assert_eq!(
+            prepare(
+                "project.list",
+                "project.list",
+                &json!({"workspace_id": null})
+            )
+            .unwrap_err()
+            .code,
+            "invalid_argument"
+        );
+        assert_eq!(
+            prepare(
+                "workspace.projects.list",
+                "workspace.projects.list",
+                &json!({"workspace_id": "00000000-0000-0000-0000-000000000000"})
+            )
+            .unwrap_err()
+            .code,
+            "invalid_argument"
+        );
+    }
 
     #[test]
     fn search_rejects_explicit_null_limit() {

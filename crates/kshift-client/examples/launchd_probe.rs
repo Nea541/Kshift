@@ -62,6 +62,7 @@ async fn prepare(
                 project_id,
                 None,
                 Command::CreateProject {
+                    workspace_id: None,
                     name: "Launchd Restart".to_owned(),
                     time_zone: "UTC".to_owned(),
                 },

@@ -11,6 +11,7 @@ READY_FILE="$TMP_DIR/server-ready.txt"
 SERVER_LOG="$TMP_DIR/mock-server.log"
 PROJECT_ID="11111111-2222-4333-8444-555555555555"
 TASK_ID="aaaaaaaa-0000-4000-8000-000000000001"
+WORKSPACE_ID="44444444-4444-4444-8444-444444444444"
 
 cd "$ROOT"
 "$ROOT/scripts/rust-toolchain.sh" run cargo build --locked -p kshift-client --example mock_server
@@ -58,6 +59,7 @@ export KSHIFT_TEST_MCP_BIN="$MCP_BIN"
 export KSHIFT_TEST_ROOT="$ROOT"
 export KSHIFT_TEST_PROJECT_ID="$PROJECT_ID"
 export KSHIFT_TEST_TASK_ID="$TASK_ID"
+export KSHIFT_TEST_WORKSPACE_ID="$WORKSPACE_ID"
 
 python3 - <<'PY'
 import importlib.util
@@ -75,6 +77,7 @@ CLI = os.environ["KSHIFT_TEST_CLI_BIN"]
 MCP = os.environ["KSHIFT_TEST_MCP_BIN"]
 PROJECT_ID = os.environ["KSHIFT_TEST_PROJECT_ID"]
 TASK_ID = os.environ["KSHIFT_TEST_TASK_ID"]
+WORKSPACE_ID = os.environ["KSHIFT_TEST_WORKSPACE_ID"]
 
 CATALOG_PATH = os.path.join(ROOT, "capabilities", "catalog.v1.json")
 with open(CATALOG_PATH, encoding="utf-8") as handle:
@@ -176,6 +179,13 @@ assert all(item["effect"] == "read" for item in read_only_catalog["capabilities"
 
 cli_results = {}
 cli_results["project.list"] = run_cli("call", "project.list")["result"]
+cli_results["workspace.list"] = run_cli("call", "workspace.list")["result"]
+cli_results["workspace.projects.list"] = run_cli(
+    "call",
+    "workspace.projects.list",
+    "--input",
+    json.dumps({"workspace_id": WORKSPACE_ID}),
+)["result"]
 cli_results["project.overview"] = run_cli(
     "call", "project.overview", "--input", json.dumps({"project_id": PROJECT_ID})
 )["result"]
@@ -213,6 +223,19 @@ cli_results["task.history"] = run_cli(
 for capability_id, result in cli_results.items():
     assert_result_schema(capability_id, result)
 
+workspace_filtered_projects = run_cli(
+    "call",
+    "project.list",
+    "--input",
+    json.dumps({"workspace_id": WORKSPACE_ID}),
+)["result"]
+assert_result_schema("project.list", workspace_filtered_projects)
+workspace_project_rows_without_role = [
+    {key: value for key, value in project.items() if key != "role"}
+    for project in cli_results["workspace.projects.list"]["projects"]
+]
+assert workspace_filtered_projects == workspace_project_rows_without_role
+
 mcp_overview = mcp_call("get_project_overview", {"project_id": PROJECT_ID})
 assert mcp_overview["structuredContent"] == cli_results["project.overview"]
 
@@ -231,6 +254,21 @@ assert mcp_mind_map["structuredContent"] == cli_results["mindmap.get"]
 
 mcp_projects = mcp_call("list_projects", {})
 assert mcp_projects["structuredContent"]["projects"] == cli_results["project.list"]
+
+mcp_workspace_projects = mcp_call("list_projects", {"workspace_id": WORKSPACE_ID})
+assert mcp_workspace_projects["structuredContent"]["projects"] == workspace_filtered_projects
+
+mcp_workspaces = mcp_call("list_workspaces", {})
+assert mcp_workspaces["structuredContent"] == cli_results["workspace.list"]
+
+mcp_workspace_scope_projects = mcp_call(
+    "list_workspace_projects", {"workspace_id": WORKSPACE_ID}
+)
+assert mcp_workspace_scope_projects["structuredContent"] == cli_results["workspace.projects.list"]
+
+mcp_workspace_write = mcp_call("create_workspace", {})
+assert mcp_workspace_write["isError"] is True
+assert mcp_workspace_write["structuredContent"]["error"]["code"] == "read_only"
 
 unknown = run_cli(
     "call", "project.missing", "--input", "{}", expect=2, env=clean_env()

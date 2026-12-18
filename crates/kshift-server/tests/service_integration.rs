@@ -43,7 +43,10 @@ async fn project_isolation_and_member_access_are_enforced() {
 
     let member_projects = api
         .api
-        .list_projects(request(v1::ListProjectsRequest {}, api.token(member_id)))
+        .list_projects(request(
+            v1::ListProjectsRequest { workspace_id: None },
+            api.token(member_id),
+        ))
         .await
         .expect("project list should succeed")
         .into_inner();
@@ -106,7 +109,10 @@ async fn project_isolation_and_member_access_are_enforced() {
 
     let member_projects = api
         .api
-        .list_projects(request(v1::ListProjectsRequest {}, api.token(member_id)))
+        .list_projects(request(
+            v1::ListProjectsRequest { workspace_id: None },
+            api.token(member_id),
+        ))
         .await
         .expect("project list should succeed")
         .into_inner();
@@ -246,8 +252,8 @@ async fn compact_project_overview_matches_snapshot_and_preserves_authorization()
             api.token(admin_id),
         ))
         .await
-        .expect_err("admin must receive not_found for a missing project");
-    assert_eq!(missing.code(), Code::NotFound);
+        .expect_err("missing project must not reveal existence");
+    assert_eq!(missing.code(), Code::PermissionDenied);
 
     db.cleanup().await;
 }
@@ -585,8 +591,21 @@ async fn snapshot_audit_preserves_bounded_order_revision_and_label_fallback() {
     sqlx::query(
         r#"
         INSERT INTO kshift.project(
-            id,name,time_zone,current_revision,created_by,created_at,updated_at
-        ) VALUES($1,'Audit Bounds','UTC',105,$2,$3,$3)
+            id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at
+        ) VALUES($1,$2,'Audit Bounds','UTC',105,$3,$4,$4)
+        "#,
+    )
+    .bind(project_id)
+    .bind(test_workspace_id())
+    .bind(admin_id)
+    .bind(base)
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"
+        INSERT INTO kshift.project_member(project_id,user_id,role,created_at,updated_at)
+        VALUES($1,$2,'admin',$3,$3)
         "#,
     )
     .bind(project_id)

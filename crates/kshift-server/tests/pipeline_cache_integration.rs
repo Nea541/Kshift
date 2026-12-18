@@ -78,9 +78,10 @@ async fn seed_fixture(
     db.seed_user(approver, "Pipeline Cache Approver", false)
         .await;
     sqlx::query(
-        "INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'Pipeline Cache','UTC',1,$2,now(),now())",
+        "INSERT INTO kshift.project(id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,$2,'Pipeline Cache','UTC',1,$3,now(),now())",
     )
     .bind(project)
+    .bind(common::test_workspace_id())
     .bind(actor)
     .execute(&db.pool)
     .await

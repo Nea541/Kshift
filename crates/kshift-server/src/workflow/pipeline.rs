@@ -4710,8 +4710,8 @@ where
                p.updated_at AS project_updated_at,
                sm.schema_version,
                sm.migration_digest AS schema_migration_digest,
-               COALESCE(u.is_active,false) AS member_active,
-               CASE WHEN u.is_active THEN m.role ELSE NULL END AS role,
+               COALESCE(wm.user_id IS NOT NULL AND u.is_active,false) AS member_active,
+               CASE WHEN wm.user_id IS NOT NULL AND u.is_active THEN m.role ELSE NULL END AS role,
                m.updated_at AS member_updated_at,
                b.id AS binding_id,
                b.projection_revision,
@@ -4728,6 +4728,8 @@ where
                COALESCE(pcr.revision,0) AS workflow_cache_revision
         FROM kshift.project p
         JOIN kshift.schema_metadata sm ON sm.id=1
+        LEFT JOIN kshift.workspace_member wm
+          ON wm.workspace_id=p.workspace_id AND wm.user_id=$2
         LEFT JOIN kshift.project_member m
           ON m.project_id=p.id AND m.user_id=$2
         LEFT JOIN kshift.app_user u
@@ -5737,9 +5739,10 @@ fn core_error_status(error: CoreError) -> Status {
         CoreError::Unsupported(message) => Status::failed_precondition(message),
         CoreError::ResourceExhausted(message) => Status::resource_exhausted(message),
         CoreError::AlreadyExists(message) => Status::already_exists(message),
-        CoreError::Conflict { .. } | CoreError::ResetRequired { .. } | CoreError::Internal => {
-            Status::internal("internal server error")
-        }
+        CoreError::Conflict { .. }
+        | CoreError::WorkspaceConflict { .. }
+        | CoreError::ResetRequired { .. }
+        | CoreError::Internal => Status::internal("internal server error"),
     }
 }
 

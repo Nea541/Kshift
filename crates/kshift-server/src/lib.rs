@@ -1,3 +1,4 @@
+mod access;
 pub mod auth;
 pub mod config;
 pub mod core_api;

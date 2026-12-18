@@ -167,6 +167,10 @@ async fn bootstrap_user() -> anyhow::Result<()> {
     let config = DatabaseConfig::from_env()?;
     let pool = db::connect(&config).await?;
     migration::verify(&pool).await?;
+    let mut tx = pool
+        .begin()
+        .await
+        .context("failed to begin bootstrap-user transaction")?;
     sqlx::query(
         r#"
         INSERT INTO kshift.app_user (id, display_name, is_admin, is_active)
@@ -176,9 +180,15 @@ async fn bootstrap_user() -> anyhow::Result<()> {
     .bind(user.id)
     .bind(display_name)
     .bind(user.is_admin)
-    .execute(&pool)
+    .execute(&mut *tx)
     .await
     .context("failed to insert user; the UUID may already exist")?;
+    kshift_server::service::ensure_personal_workspace(&mut tx, user.id, chrono::Utc::now())
+        .await
+        .context("failed to create the user's personal workspace")?;
+    tx.commit()
+        .await
+        .context("failed to commit bootstrap-user transaction")?;
     println!(
         "{}",
         serde_json::to_string_pretty(&json!({

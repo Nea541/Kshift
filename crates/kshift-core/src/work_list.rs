@@ -213,6 +213,7 @@ mod tests {
                 name: "Work".to_owned(),
                 time_zone: "UTC".to_owned(),
                 current_revision: 2,
+                workspace_id: None,
                 created_at: Utc::now(),
                 updated_at: Utc::now(),
             },

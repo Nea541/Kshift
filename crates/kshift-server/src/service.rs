@@ -1,4 +1,7 @@
 mod schedule;
+mod workspace;
+
+pub use workspace::ensure_personal_workspace;
 
 use std::{
     collections::{BTreeMap, HashMap},
@@ -10,14 +13,16 @@ use std::{
 use chrono::{DateTime, NaiveDate, Utc};
 use contract::{
     change_event_to_proto, collapse_change_event, parse_execute_command,
-    parse_execute_plan_depth_command, plan_actor_role_to_proto, plan_command_response_to_proto,
-    plan_depth_snapshot_to_proto, plan_error_to_api, plan_report_to_proto,
-    project_snapshot_to_proto, project_to_proto, reset_reason_to_string, v1, ApiError,
-    ParsedCommand, MAX_EVENT_BYTES,
+    parse_execute_plan_depth_command, parse_execute_workspace_command, plan_actor_role_to_proto,
+    plan_command_response_to_proto, plan_depth_snapshot_to_proto, plan_error_to_api,
+    plan_report_to_proto, project_snapshot_to_proto, project_to_proto, reset_reason_to_string, v1,
+    workspace_command_result_to_proto, workspace_role_to_proto, workspace_snapshot_to_proto,
+    workspace_to_proto, ApiError, ParsedCommand, MAX_EVENT_BYTES,
 };
 use domain::{
-    Change, ChangeEvent, Command, ProjectAuditEntry, ProjectMember, ProjectRole, ProjectSnapshot,
-    ResetReason, Task, TaskPatch, TaskPriority, TaskStatus, SCHEMA_VERSION,
+    Change, ChangeEvent, Command, ProjectAccess, ProjectAuditEntry, ProjectMember, ProjectRole,
+    ProjectSnapshot, ResetReason, Task, TaskPatch, TaskPriority, TaskStatus, WorkspaceAccess,
+    WorkspaceRole, SCHEMA_VERSION,
 };
 use futures_util::{Stream, StreamExt};
 use kshift_core::{
@@ -36,14 +41,16 @@ use tracing::Instrument;
 use uuid::Uuid;
 
 use crate::{
+    access,
     auth::{load_user, AuthenticatedUser, TokenAuthenticator},
     config::{ApiLimits, ApiTimeouts},
     core_api::{
-        run_with_context, CommandOutcome, CoreApi, CoreCommandRequest, CoreError, ExecutionContext,
-        PlanCommandOutcome, PlanLinkedExecuteOutcome, PlanLinkedExecuteRequest, PlanLinkedPreview,
+        run_with_context, CommandOutcome, CoreApi, CoreCommandRequest, CoreError,
+        CoreWorkspaceCommandRequest, ExecutionContext, PlanCommandOutcome,
+        PlanLinkedExecuteOutcome, PlanLinkedExecuteRequest, PlanLinkedPreview,
         PlanLinkedPreviewRequest, PlanPredictionsOutcome, PlanPredictionsRequest,
         PlanReportRequest, PlanRollbackRequest, PlanSnapshotOutcome, PlanTaskRescheduleRequest,
-        PlanTaskStatusRequest, TaskSummaryRead,
+        PlanTaskStatusRequest, TaskSummaryRead, WorkspaceListOutcome, WorkspaceProjectsOutcome,
     },
     core_watch_api::{
         CoreWatchApi, CoreWatchEvent, CoreWatchRequest, CoreWatchReset, CoreWatchStream,
@@ -397,81 +404,47 @@ impl KshiftApi {
     ) -> Result<ProjectOverviewProjection, ApiError> {
         // One read-only statement gives authorization, project metadata, and counts
         // the same PostgreSQL snapshot without transaction-control round trips.
-        let row = if actor.is_admin {
-            sqlx::query_as::<_, ProjectOverviewDbRow>(
-                r#"
-                SELECT p.id, p.name, p.time_zone, p.current_revision, p.created_at, p.updated_at,
-                       NULL::text AS role,
-                       c.member_count, c.task_count, c.todo_count, c.in_progress_count,
-                       c.blocked_count, c.done_count, c.none_priority_count,
-                       c.low_priority_count, c.medium_priority_count, c.high_priority_count,
-                       c.urgent_priority_count
-                FROM kshift.project p
-                CROSS JOIN LATERAL (
-                    SELECT
-                        (SELECT COUNT(*) FROM kshift.project_member WHERE project_id = p.id) AS member_count,
-                        COUNT(*) AS task_count,
-                        COUNT(*) FILTER (WHERE status = 'todo') AS todo_count,
-                        COUNT(*) FILTER (WHERE status = 'in_progress') AS in_progress_count,
-                        COUNT(*) FILTER (WHERE status = 'blocked') AS blocked_count,
-                        COUNT(*) FILTER (WHERE status = 'done') AS done_count,
-                        COUNT(*) FILTER (WHERE priority = 1) AS none_priority_count,
-                        COUNT(*) FILTER (WHERE priority = 2) AS low_priority_count,
-                        COUNT(*) FILTER (WHERE priority = 3) AS medium_priority_count,
-                        COUNT(*) FILTER (WHERE priority = 4) AS high_priority_count,
-                        COUNT(*) FILTER (WHERE priority = 5) AS urgent_priority_count
-                    FROM kshift.task
-                    WHERE project_id = p.id AND deleted_at IS NULL
-                ) c
-                WHERE p.id = $1
-                "#,
-            )
-            .bind(project_id)
-            .fetch_optional(&self.inner.pool)
-            .await
-            .map_err(|error| database_error(error, "load project overview"))?
-            .ok_or_else(|| ApiError::NotFound("project not found".to_owned()))?
-        } else {
-            sqlx::query_as::<_, ProjectOverviewDbRow>(
-                r#"
-                SELECT p.id, p.name, p.time_zone, p.current_revision, p.created_at, p.updated_at,
-                       pm.role,
-                       c.member_count, c.task_count, c.todo_count, c.in_progress_count,
-                       c.blocked_count, c.done_count, c.none_priority_count,
-                       c.low_priority_count, c.medium_priority_count, c.high_priority_count,
-                       c.urgent_priority_count
-                FROM kshift.project p
-                JOIN kshift.project_member pm ON pm.project_id = p.id
-                CROSS JOIN LATERAL (
-                    SELECT
-                        (SELECT COUNT(*) FROM kshift.project_member WHERE project_id = p.id) AS member_count,
-                        COUNT(*) AS task_count,
-                        COUNT(*) FILTER (WHERE status = 'todo') AS todo_count,
-                        COUNT(*) FILTER (WHERE status = 'in_progress') AS in_progress_count,
-                        COUNT(*) FILTER (WHERE status = 'blocked') AS blocked_count,
-                        COUNT(*) FILTER (WHERE status = 'done') AS done_count,
-                        COUNT(*) FILTER (WHERE priority = 1) AS none_priority_count,
-                        COUNT(*) FILTER (WHERE priority = 2) AS low_priority_count,
-                        COUNT(*) FILTER (WHERE priority = 3) AS medium_priority_count,
-                        COUNT(*) FILTER (WHERE priority = 4) AS high_priority_count,
-                        COUNT(*) FILTER (WHERE priority = 5) AS urgent_priority_count
-                    FROM kshift.task
-                    WHERE project_id = p.id AND deleted_at IS NULL
-                ) c
-                WHERE p.id = $1 AND pm.user_id = $2
-                "#,
-            )
-            .bind(project_id)
-            .bind(actor.id)
-            .fetch_optional(&self.inner.pool)
-            .await
-            .map_err(|error| database_error(error, "load project overview"))?
-            .ok_or(ApiError::PermissionDenied)?
-        };
+        let row = sqlx::query_as::<_, ProjectOverviewDbRow>(
+            r#"
+            SELECT p.id, p.workspace_id, p.name, p.time_zone, p.current_revision,
+                   p.created_at, p.updated_at, pm.role,
+                   c.member_count, c.task_count, c.todo_count, c.in_progress_count,
+                   c.blocked_count, c.done_count, c.none_priority_count,
+                   c.low_priority_count, c.medium_priority_count, c.high_priority_count,
+                   c.urgent_priority_count
+            FROM kshift.project p
+            JOIN kshift.project_member pm ON pm.project_id = p.id
+            JOIN kshift.workspace_member wm
+              ON wm.workspace_id = p.workspace_id
+             AND wm.user_id = pm.user_id
+            JOIN kshift.app_user u ON u.id = pm.user_id AND u.is_active = true
+            CROSS JOIN LATERAL (
+                SELECT
+                    (SELECT COUNT(*) FROM kshift.project_member WHERE project_id = p.id) AS member_count,
+                    COUNT(*) AS task_count,
+                    COUNT(*) FILTER (WHERE status = 'todo') AS todo_count,
+                    COUNT(*) FILTER (WHERE status = 'in_progress') AS in_progress_count,
+                    COUNT(*) FILTER (WHERE status = 'blocked') AS blocked_count,
+                    COUNT(*) FILTER (WHERE status = 'done') AS done_count,
+                    COUNT(*) FILTER (WHERE priority = 1) AS none_priority_count,
+                    COUNT(*) FILTER (WHERE priority = 2) AS low_priority_count,
+                    COUNT(*) FILTER (WHERE priority = 3) AS medium_priority_count,
+                    COUNT(*) FILTER (WHERE priority = 4) AS high_priority_count,
+                    COUNT(*) FILTER (WHERE priority = 5) AS urgent_priority_count
+                FROM kshift.task
+                WHERE project_id = p.id AND deleted_at IS NULL
+            ) c
+            WHERE p.id = $1 AND pm.user_id = $2
+            "#,
+        )
+        .bind(project_id)
+        .bind(actor.id)
+        .fetch_optional(&self.inner.pool)
+        .await
+        .map_err(|error| database_error(error, "load project overview"))?
+        .ok_or(ApiError::PermissionDenied)?;
 
-        if !actor.is_admin {
-            role_from_db(row.role.as_deref().ok_or(ApiError::Internal)?)?;
-        }
+        role_from_db(row.role.as_deref().ok_or(ApiError::Internal)?)?;
         row.into_projection(Utc::now())
     }
 
@@ -480,31 +453,24 @@ impl KshiftApi {
         actor: &AuthenticatedUser,
         project_id: Uuid,
     ) -> Result<u64, ApiError> {
-        let current_revision = if actor.is_admin {
-            sqlx::query_scalar::<_, i64>(
-                "SELECT current_revision FROM kshift.project WHERE id = $1",
-            )
-            .bind(project_id)
-            .fetch_optional(&self.inner.pool)
-            .await
-            .map_err(|error| database_error(error, "load project read revision"))?
-            .ok_or_else(|| ApiError::NotFound("project not found".to_owned()))?
-        } else {
-            sqlx::query_scalar::<_, i64>(
-                r#"
-                SELECT p.current_revision
-                FROM kshift.project p
-                JOIN kshift.project_member pm ON pm.project_id = p.id
-                WHERE p.id = $1 AND pm.user_id = $2
-                "#,
-            )
-            .bind(project_id)
-            .bind(actor.id)
-            .fetch_optional(&self.inner.pool)
-            .await
-            .map_err(|error| database_error(error, "load project read revision"))?
-            .ok_or(ApiError::PermissionDenied)?
-        };
+        let current_revision = sqlx::query_scalar::<_, i64>(
+            r#"
+            SELECT p.current_revision
+            FROM kshift.project p
+            JOIN kshift.project_member pm ON pm.project_id = p.id
+            JOIN kshift.workspace_member wm
+              ON wm.workspace_id = p.workspace_id
+             AND wm.user_id = pm.user_id
+            JOIN kshift.app_user u ON u.id = pm.user_id AND u.is_active = true
+            WHERE p.id = $1 AND pm.user_id = $2
+            "#,
+        )
+        .bind(project_id)
+        .bind(actor.id)
+        .fetch_optional(&self.inner.pool)
+        .await
+        .map_err(|error| database_error(error, "load project read revision"))?
+        .ok_or(ApiError::PermissionDenied)?;
         u64::try_from(current_revision).map_err(|_| ApiError::Internal)
     }
 
@@ -576,33 +542,6 @@ impl KshiftApi {
             return Ok(TaskSummaryRead { revision, task });
         }
 
-        let admin_query = r#"
-            SELECT p.current_revision,
-                   t.id, t.title, t.status, t.priority,
-                   COALESCE(a.assignee_ids, ARRAY[]::uuid[]) AS assignee_ids,
-                   t.planned_on, t.starts_on, t.due_on, t.parent_task_id,
-                   COALESCE(d.dependency_task_ids, ARRAY[]::uuid[]) AS dependency_task_ids,
-                   t.version
-            FROM kshift.project p
-            LEFT JOIN LATERAL (
-                SELECT id, title, status, priority, planned_on, starts_on, due_on,
-                       parent_task_id, version
-                FROM kshift.task
-                WHERE project_id = p.id AND id = $2 AND deleted_at IS NULL
-            ) t ON TRUE
-            LEFT JOIN LATERAL (
-                SELECT ARRAY_AGG(user_id ORDER BY user_id) AS assignee_ids
-                FROM kshift.task_assignee
-                WHERE task_id = t.id
-            ) a ON TRUE
-            LEFT JOIN LATERAL (
-                SELECT ARRAY_AGG(depends_on_task_id ORDER BY depends_on_task_id)
-                           AS dependency_task_ids
-                FROM kshift.task_dependency
-                WHERE task_id = t.id
-            ) d ON TRUE
-            WHERE p.id = $1
-        "#;
         let member_query = r#"
             SELECT p.current_revision,
                    t.id, t.title, t.status, t.priority,
@@ -612,6 +551,10 @@ impl KshiftApi {
                    t.version
             FROM kshift.project p
             JOIN kshift.project_member pm ON pm.project_id = p.id
+            JOIN kshift.workspace_member wm
+              ON wm.workspace_id = p.workspace_id
+             AND wm.user_id = pm.user_id
+            JOIN kshift.app_user u ON u.id = pm.user_id AND u.is_active = true
             LEFT JOIN LATERAL (
                 SELECT id, title, status, priority, planned_on, starts_on, due_on,
                        parent_task_id, version
@@ -631,24 +574,14 @@ impl KshiftApi {
             ) d ON TRUE
             WHERE p.id = $1 AND pm.user_id = $3
         "#;
-        let row = if actor.is_admin {
-            sqlx::query_as::<_, TaskSummaryDbRow>(admin_query)
-                .bind(project_id)
-                .bind(task_id)
-                .fetch_optional(&self.inner.pool)
-                .await
-                .map_err(|error| database_error(error, "load compact task summary"))?
-                .ok_or_else(|| ApiError::NotFound("project not found".to_owned()))?
-        } else {
-            sqlx::query_as::<_, TaskSummaryDbRow>(member_query)
-                .bind(project_id)
-                .bind(task_id)
-                .bind(actor.id)
-                .fetch_optional(&self.inner.pool)
-                .await
-                .map_err(|error| database_error(error, "load compact task summary"))?
-                .ok_or(ApiError::PermissionDenied)?
-        };
+        let row = sqlx::query_as::<_, TaskSummaryDbRow>(member_query)
+            .bind(project_id)
+            .bind(task_id)
+            .bind(actor.id)
+            .fetch_optional(&self.inner.pool)
+            .await
+            .map_err(|error| database_error(error, "load compact task summary"))?
+            .ok_or(ApiError::PermissionDenied)?;
         let read = row.into_read(task_id)?;
         self.cache_task_summary(project_id, task_id, read.revision, &read.task);
         Ok(read)
@@ -705,13 +638,15 @@ impl KshiftApi {
                 FROM kshift.project p
                 WHERE p.id = $1
                   AND (
-                      $4::boolean
-                      OR EXISTS (
+                      EXISTS (
                           SELECT 1
                           FROM kshift.project_member pm
+                          JOIN kshift.workspace_member wm
+                            ON wm.workspace_id = p.workspace_id
+                           AND wm.user_id = pm.user_id
                           JOIN kshift.app_user u ON u.id = pm.user_id
                           WHERE pm.project_id = p.id
-                            AND pm.user_id = $5
+                            AND pm.user_id = $4
                             AND u.is_active = true
                       )
                   )
@@ -747,17 +682,12 @@ impl KshiftApi {
         .bind(project_id)
         .bind(task_id)
         .bind(MAX_AUDIT_ENTRIES)
-        .bind(actor.is_admin)
         .bind(actor.id)
         .fetch_all(&self.inner.pool)
         .await
         .map_err(|error| database_error(error, "load task history snapshot"))?;
         if rows.is_empty() {
-            return Err(if actor.is_admin {
-                ApiError::NotFound("project not found".to_owned())
-            } else {
-                ApiError::PermissionDenied
-            });
+            return Err(ApiError::PermissionDenied);
         }
         let revision = u64::try_from(rows[0].current_revision).map_err(|_| ApiError::Internal)?;
         let task_exists = rows[0].task_exists;
@@ -821,8 +751,21 @@ impl KshiftApi {
 
         let retention_days = self.inner.settings.retention_days;
         let event = match &parsed.envelope.command {
-            Command::CreateProject { name, time_zone } => {
-                create_project(&mut tx, actor, parsed, name, time_zone, retention_days).await?
+            Command::CreateProject {
+                name,
+                time_zone,
+                workspace_id,
+            } => {
+                create_project(
+                    &mut tx,
+                    actor,
+                    parsed,
+                    name,
+                    time_zone,
+                    *workspace_id,
+                    retention_days,
+                )
+                .await?
             }
             Command::AddProjectMember { user_id, role } => {
                 add_project_member(
@@ -1068,9 +1011,89 @@ impl CoreApi for KshiftApi {
     ) -> Result<Vec<domain::Project>, CoreError> {
         let actor = actor_from_context(context);
         run_with_context(context, async {
-            load_visible_projects(&self.inner.pool, &actor)
+            self.list_legacy_projects_internal(&actor)
+                .await
+                .map(|(projects, _)| projects)
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn list_workspaces(
+        &self,
+        context: &ExecutionContext,
+    ) -> Result<WorkspaceListOutcome, CoreError> {
+        let actor = actor_from_context(context);
+        run_with_context(context, async {
+            let (workspaces, access) = self
+                .list_workspaces_internal(&actor)
+                .await
+                .map_err(api_error_to_core)?;
+            Ok(WorkspaceListOutcome { workspaces, access })
+        })
+        .await
+    }
+
+    async fn list_workspace_projects(
+        &self,
+        context: &ExecutionContext,
+        workspace_id: Uuid,
+    ) -> Result<WorkspaceProjectsOutcome, CoreError> {
+        let actor = actor_from_context(context);
+        run_with_context(context, async {
+            let (projects, access) = self
+                .list_workspace_projects_internal(&actor, workspace_id)
+                .await
+                .map_err(api_error_to_core)?;
+            Ok(WorkspaceProjectsOutcome { projects, access })
+        })
+        .await
+    }
+
+    async fn workspace_snapshot(
+        &self,
+        context: &ExecutionContext,
+        workspace_id: Uuid,
+    ) -> Result<domain::WorkspaceSnapshot, CoreError> {
+        let actor = actor_from_context(context);
+        run_with_context(context, async {
+            self.workspace_snapshot_internal(&actor, workspace_id)
                 .await
                 .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn search_workspace_member_candidates(
+        &self,
+        context: &ExecutionContext,
+        workspace_id: Uuid,
+        query: &str,
+        limit: u32,
+    ) -> Result<Vec<domain::WorkspaceUser>, CoreError> {
+        let actor = actor_from_context(context);
+        run_with_context(context, async {
+            self.search_workspace_member_candidates_internal(&actor, workspace_id, query, limit)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+    }
+
+    async fn execute_workspace_command(
+        &self,
+        context: &ExecutionContext,
+        request: CoreWorkspaceCommandRequest,
+    ) -> Result<domain::WorkspaceCommandResult, CoreError> {
+        let actor = actor_from_context(context);
+        run_with_context(context, async {
+            self.execute_workspace_command_internal(
+                &actor,
+                &request.envelope,
+                &request.request_digest,
+            )
+            .await
+            .map_err(api_error_to_core)
         })
         .await
     }
@@ -1337,6 +1360,13 @@ fn api_error_to_core(error: ApiError) -> CoreError {
             entity_id,
             current_entity_version,
         },
+        ApiError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
+        } => CoreError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
+        },
         ApiError::ResetRequired {
             current_revision,
             minimum_retained_revision,
@@ -1372,6 +1402,13 @@ fn core_error_to_api(error: CoreError) -> ApiError {
             entity_id,
             current_entity_version,
         },
+        CoreError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
+        } => ApiError::WorkspaceConflict {
+            workspace_id,
+            current_workspace_version,
+        },
         CoreError::ResetRequired {
             current_revision,
             minimum_retained_revision,
@@ -1401,6 +1438,64 @@ impl contract::KshiftService for KshiftApi {
         let request_id = Uuid::new_v4();
         let span = tracing::info_span!("grpc.list_projects", request_id = %request_id);
         self.list_projects_inner(request, request_id)
+            .instrument(span)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
+    async fn list_workspaces(
+        &self,
+        request: Request<v1::ListWorkspacesRequest>,
+    ) -> Result<Response<v1::ListWorkspacesResponse>, Status> {
+        let request_id = Uuid::new_v4();
+        let span = tracing::info_span!("grpc.list_workspaces", request_id = %request_id);
+        self.list_workspaces_inner(request, request_id)
+            .instrument(span)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
+    async fn get_workspace_snapshot(
+        &self,
+        request: Request<v1::GetWorkspaceSnapshotRequest>,
+    ) -> Result<Response<v1::GetWorkspaceSnapshotResponse>, Status> {
+        let request_id = Uuid::new_v4();
+        let span = tracing::info_span!("grpc.get_workspace_snapshot", request_id = %request_id);
+        self.get_workspace_snapshot_inner(request, request_id)
+            .instrument(span)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
+    async fn search_workspace_member_candidates(
+        &self,
+        request: Request<v1::SearchWorkspaceMemberCandidatesRequest>,
+    ) -> Result<Response<v1::SearchWorkspaceMemberCandidatesResponse>, Status> {
+        let request_id = Uuid::new_v4();
+        let span = tracing::info_span!(
+            "grpc.search_workspace_member_candidates",
+            request_id = %request_id
+        );
+        self.search_workspace_member_candidates_inner(request, request_id)
+            .instrument(span)
+            .await
+            .map(Response::new)
+            .map_err(|error| error.to_status())
+    }
+
+    async fn execute_workspace_command(
+        &self,
+        request: Request<v1::ExecuteWorkspaceCommandRequest>,
+    ) -> Result<Response<v1::ExecuteWorkspaceCommandResponse>, Status> {
+        let request_id = Uuid::new_v4();
+        let span = tracing::info_span!(
+            "grpc.execute_workspace_command",
+            request_id = %request_id
+        );
+        self.execute_workspace_command_inner(request, request_id)
             .instrument(span)
             .await
             .map(Response::new)
@@ -1571,20 +1666,174 @@ impl KshiftApi {
     ) -> Result<v1::ListProjectsResponse, ApiError> {
         let _rpc_permit = self.acquire_rpc_slot().await?;
         let actor = self.authenticate(&request).await?;
+        let request = request.into_inner();
         let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
             tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
         );
-        let projects = <Self as CoreApi>::list_projects(self, &context)
-            .await
-            .map_err(core_error_to_api)?;
+        let (projects, access) = run_with_context(&context, async {
+            if let Some(workspace_id) = request.workspace_id.clone() {
+                let workspace_id =
+                    parse_uuid(&workspace_id, "workspace_id").map_err(api_error_to_core)?;
+                self.list_workspace_projects_internal(&actor, workspace_id)
+                    .await
+                    .map_err(api_error_to_core)
+            } else {
+                self.list_legacy_projects_internal(&actor)
+                    .await
+                    .map_err(api_error_to_core)
+            }
+        })
+        .await
+        .map_err(core_error_to_api)?;
         tracing::info!(
             request_id = %request_id,
             user_id = %actor.id,
             project_count = projects.len(),
+            workspace_id = %request.workspace_id.as_deref().unwrap_or(""),
             "project list completed"
         );
         Ok(v1::ListProjectsResponse {
             projects: projects.iter().map(project_to_proto).collect(),
+            access: access.iter().map(project_access_to_proto).collect(),
+        })
+    }
+
+    async fn list_workspaces_inner(
+        &self,
+        request: Request<v1::ListWorkspacesRequest>,
+        request_id: Uuid,
+    ) -> Result<v1::ListWorkspacesResponse, ApiError> {
+        let _rpc_permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let (workspaces, access) = run_with_context(&context, async {
+            self.list_workspaces_internal(&actor)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+        .map_err(core_error_to_api)?;
+        tracing::info!(
+            request_id = %request_id,
+            user_id = %actor.id,
+            workspace_count = workspaces.len(),
+            "workspace list completed"
+        );
+        Ok(v1::ListWorkspacesResponse {
+            workspaces: workspaces.iter().map(workspace_to_proto).collect(),
+            access: access.iter().map(workspace_access_to_proto).collect(),
+        })
+    }
+
+    async fn get_workspace_snapshot_inner(
+        &self,
+        request: Request<v1::GetWorkspaceSnapshotRequest>,
+        request_id: Uuid,
+    ) -> Result<v1::GetWorkspaceSnapshotResponse, ApiError> {
+        let _rpc_permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        let workspace_id = parse_uuid(&request.into_inner().workspace_id, "workspace_id")?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let snapshot = run_with_context(&context, async {
+            self.workspace_snapshot_internal(&actor, workspace_id)
+                .await
+                .map_err(api_error_to_core)
+        })
+        .await
+        .map_err(core_error_to_api)?;
+        tracing::info!(
+            request_id = %request_id,
+            user_id = %actor.id,
+            workspace_id = %workspace_id,
+            "workspace snapshot completed"
+        );
+        Ok(workspace_snapshot_to_proto(&snapshot))
+    }
+
+    async fn search_workspace_member_candidates_inner(
+        &self,
+        request: Request<v1::SearchWorkspaceMemberCandidatesRequest>,
+        request_id: Uuid,
+    ) -> Result<v1::SearchWorkspaceMemberCandidatesResponse, ApiError> {
+        let _rpc_permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        let request = request.into_inner();
+        let workspace_id = parse_uuid(&request.workspace_id, "workspace_id")?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.unary_request,
+        );
+        let candidates = run_with_context(&context, async {
+            self.search_workspace_member_candidates_internal(
+                &actor,
+                workspace_id,
+                &request.query,
+                request.limit,
+            )
+            .await
+            .map_err(api_error_to_core)
+        })
+        .await
+        .map_err(core_error_to_api)?;
+        Ok(v1::SearchWorkspaceMemberCandidatesResponse {
+            candidates: candidates
+                .into_iter()
+                .map(|user| v1::User {
+                    id: user.id.to_string(),
+                    display_name: user.display_name,
+                    email: None,
+                })
+                .collect(),
+        })
+    }
+
+    async fn execute_workspace_command_inner(
+        &self,
+        request: Request<v1::ExecuteWorkspaceCommandRequest>,
+        request_id: Uuid,
+    ) -> Result<v1::ExecuteWorkspaceCommandResponse, ApiError> {
+        let _rpc_permit = self.acquire_rpc_slot().await?;
+        let actor = self.authenticate(&request).await?;
+        let parsed = parse_execute_workspace_command(request.get_ref())?;
+        let workspace_id = parsed.envelope.workspace_id;
+        let command_id = parsed.envelope.command_id;
+        let command_name = parsed.envelope.command.name();
+        let _write_permit = self
+            .inner
+            .write_slots
+            .clone()
+            .try_acquire_owned()
+            .map_err(|_| {
+                ApiError::ResourceExhausted("write transaction limit reached".to_owned())
+            })?;
+        let context = ExecutionContext::new(actor.id, actor.is_admin, request_id).with_deadline(
+            tokio::time::Instant::now() + self.inner.settings.timeouts.write_transaction,
+        );
+        let result = run_with_context(&context, async {
+            self.execute_workspace_command_internal(
+                &actor,
+                &parsed.envelope,
+                &parsed.request_digest,
+            )
+            .await
+            .map_err(api_error_to_core)
+        })
+        .await
+        .map_err(core_error_to_api)?;
+        tracing::info!(
+            request_id = %request_id,
+            user_id = %actor.id,
+            workspace_id = %workspace_id,
+            command_id = %command_id,
+            command = command_name,
+            workspace_version = result.workspace_version,
+            "workspace command completed"
+        );
+        Ok(v1::ExecuteWorkspaceCommandResponse {
+            result: Some(workspace_command_result_to_proto(&result)),
         })
     }
 
@@ -1840,6 +2089,7 @@ async fn create_project(
     parsed: &ParsedCommand,
     name: &str,
     time_zone: &str,
+    workspace_id: Option<Uuid>,
     retention_days: i32,
 ) -> Result<ChangeEvent, ApiError> {
     let event = create_project_with_event(
@@ -1849,6 +2099,7 @@ async fn create_project(
         parsed.envelope.command_id,
         name,
         time_zone,
+        workspace_id,
         retention_days,
     )
     .await?;
@@ -1870,6 +2121,7 @@ async fn create_project(
 
 /// Create a project and its initial outbox event for trusted server-side
 /// import workflows that share the normal project transaction.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn create_project_with_event(
     tx: &mut Transaction<'_, Postgres>,
     actor: &AuthenticatedUser,
@@ -1877,23 +2129,34 @@ pub(crate) async fn create_project_with_event(
     command_id: Uuid,
     name: &str,
     time_zone: &str,
+    workspace_id: Option<Uuid>,
     retention_days: i32,
 ) -> Result<ChangeEvent, ApiError> {
-    if !actor.is_admin {
-        return Err(ApiError::PermissionDenied);
-    }
     let now = durable_timestamp(Utc::now());
+    let target_workspace_id = match workspace_id {
+        Some(workspace_id) => {
+            let role = access::active_workspace_role_locked(&mut **tx, actor.id, workspace_id)
+                .await?
+                .ok_or(ApiError::PermissionDenied)?;
+            if !role.can_manage_workspace() {
+                return Err(ApiError::PermissionDenied);
+            }
+            workspace_id
+        }
+        None => ensure_personal_workspace(tx, actor.id, now).await?,
+    };
     sqlx::query(
         r#"
         INSERT INTO kshift.project (
-            id, name, time_zone, current_revision, created_by, created_at, updated_at
+            id, name, time_zone, current_revision, workspace_id, created_by, created_at, updated_at
         )
-        VALUES ($1, $2, $3, 1, $4, $5, $5)
+        VALUES ($1, $2, $3, 1, $4, $5, $6, $6)
         "#,
     )
     .bind(project_id)
     .bind(name)
     .bind(time_zone)
+    .bind(target_workspace_id)
     .bind(actor.id)
     .bind(now)
     .execute(&mut **tx)
@@ -1920,6 +2183,7 @@ pub(crate) async fn create_project_with_event(
         current_revision: 1,
         created_at: now,
         updated_at: now,
+        workspace_id: Some(target_workspace_id),
     };
     let event = ChangeEvent {
         project_id,
@@ -1945,24 +2209,45 @@ async fn add_project_member(
     retention_days: i32,
 ) -> Result<ChangeEvent, ApiError> {
     let project_id = parsed.envelope.project_id;
-    let project =
-        lock_project_for_write(tx, actor, project_id, parsed.envelope.expected_revision).await?;
-    let current_revision = project.current_revision_u64()?;
-    let actor_role = project_role_for_actor(tx, actor, project_id).await?;
-    if !actor_role.can_manage_members() {
+    let access = load_project_management_access(tx, actor.id, project_id, true).await?;
+    if !access.workspace_role.can_manage_workspace()
+        && !(access.project_role == Some(ProjectRole::Admin)
+            && access.workspace_role != WorkspaceRole::Guest)
+    {
         return Err(ApiError::PermissionDenied);
     }
-    let target = sqlx::query_as::<_, UserNameRow>(
-        "SELECT display_name FROM kshift.app_user WHERE id = $1 AND is_active = true",
+    let current_revision = access.project.current_revision_u64()?;
+    if let Some(expected_revision) = parsed.envelope.expected_revision {
+        check_expected_revision(current_revision, expected_revision)?;
+    }
+
+    let target = sqlx::query_as::<_, (String, String)>(
+        r#"
+        SELECT u.display_name, wm.role
+        FROM kshift.app_user u
+        JOIN kshift.workspace_member wm
+          ON wm.user_id = u.id
+         AND wm.workspace_id = $2
+        WHERE u.id = $1 AND u.is_active = true
+        "#,
     )
     .bind(user_id)
+    .bind(access.project.workspace_id)
     .fetch_optional(&mut **tx)
     .await
-    .map_err(|error| database_error(error, "load member user"))?
-    .ok_or_else(|| ApiError::InvalidArgument("member user is inactive or not found".to_owned()))?;
+    .map_err(|error| database_error(error, "load workspace member target"))?
+    .ok_or_else(|| {
+        ApiError::FailedPrecondition(
+            "target user is not an active member of the project workspace".to_owned(),
+        )
+    })?;
+    let target_workspace_role = workspace_role_from_db(&target.1)?;
+    if target_workspace_role == WorkspaceRole::Guest && role == ProjectRole::Admin {
+        return Err(ApiError::PermissionDenied);
+    }
 
     let previous_role = sqlx::query_scalar::<_, String>(
-        "SELECT role FROM kshift.project_member WHERE project_id = $1 AND user_id = $2",
+        "SELECT role FROM kshift.project_member WHERE project_id = $1 AND user_id = $2 FOR UPDATE",
     )
     .bind(project_id)
     .bind(user_id)
@@ -1990,7 +2275,7 @@ async fn add_project_member(
     let revision = bump_revision(tx, project_id, current_revision, now).await?;
     let member = ProjectMember {
         user_id,
-        display_name: target.display_name,
+        display_name: target.0,
         role,
     };
     let event = ChangeEvent {
@@ -2015,6 +2300,8 @@ async fn add_project_member(
         now,
     )
     .await?;
+    workspace::invalidate_workspace_github_permissions(tx, access.project.workspace_id, user_id)
+        .await?;
     tracing::info!(
         request_id = %request_id,
         project_id = %project_id,
@@ -2230,7 +2517,15 @@ async fn apply_update_task(
         &updated.dependency_task_ids,
     )
     .await?;
-    validate_assignees(tx, project_id, &updated.assignee_ids).await?;
+    // Completed tasks may retain a historical assignee after Workspace
+    // member removal. Only validate the replacement set when the caller
+    // changes assignees, or when a completed task becomes active again and
+    // therefore needs current active project members as assignees.
+    let assignees_must_be_active = matches!(patch.assignee_ids, domain::Maybe::Value(_))
+        || (existing.status == TaskStatus::Done && updated.status != TaskStatus::Done);
+    if assignees_must_be_active {
+        validate_assignees(tx, project_id, &updated.assignee_ids).await?;
+    }
 
     sqlx::query(
         r#"
@@ -2598,8 +2893,23 @@ async fn authorize_for_replay(
     command: &Command,
 ) -> Result<(), ApiError> {
     match command {
-        Command::CreateProject { .. } => {
-            if actor.is_admin {
+        Command::CreateProject { workspace_id, .. } => {
+            if let Some(workspace_id) = workspace_id {
+                let role = access::active_workspace_role(&mut **tx, actor.id, *workspace_id)
+                    .await?
+                    .ok_or(ApiError::PermissionDenied)?;
+                if !role.can_manage_workspace() {
+                    return Err(ApiError::PermissionDenied);
+                }
+            }
+            Ok(())
+        }
+        Command::AddProjectMember { .. } => {
+            let access = load_project_management_access(tx, actor.id, project_id, false).await?;
+            if access.workspace_role.can_manage_workspace()
+                || (access.project_role == Some(ProjectRole::Admin)
+                    && access.workspace_role != WorkspaceRole::Guest)
+            {
                 Ok(())
             } else {
                 Err(ApiError::PermissionDenied)
@@ -2937,8 +3247,12 @@ async fn validate_assignees(
         SELECT u.id
         FROM kshift.app_user u
         JOIN kshift.project_member pm ON pm.user_id = u.id
+        JOIN kshift.project p ON p.id = pm.project_id
+        JOIN kshift.workspace_member wm
+          ON wm.workspace_id = p.workspace_id
+         AND wm.user_id = u.id
         WHERE pm.project_id = $1 AND u.id = ANY($2) AND u.is_active = true
-        FOR SHARE OF u, pm
+        FOR SHARE OF u, pm, wm
         "#,
     )
     .bind(project_id)
@@ -3008,42 +3322,15 @@ async fn validate_task_links(
     Ok(())
 }
 
-async fn load_visible_projects(
-    pool: &PgPool,
-    actor: &AuthenticatedUser,
-) -> Result<Vec<domain::Project>, ApiError> {
-    let rows = if actor.is_admin {
-        sqlx::query_as::<_, ProjectRow>(
-            r#"
-            SELECT id, name, time_zone, current_revision, created_at, updated_at
-            FROM kshift.project
-            ORDER BY name, id
-            "#,
-        )
-        .fetch_all(pool)
-        .await
-    } else {
-        sqlx::query_as::<_, ProjectRow>(
-            r#"
-            SELECT p.id, p.name, p.time_zone, p.current_revision, p.created_at, p.updated_at
-            FROM kshift.project p
-            JOIN kshift.project_member pm ON pm.project_id = p.id
-            WHERE pm.user_id = $1
-            ORDER BY p.name, p.id
-            "#,
-        )
-        .bind(actor.id)
-        .fetch_all(pool)
-        .await
-    }
-    .map_err(|error| database_error(error, "list projects"))?;
-
-    rows.into_iter().map(ProjectRow::try_into_domain).collect()
-}
-
 struct ProjectAccessRow {
     project: ProjectRow,
     role: ProjectRole,
+}
+
+struct ProjectManagementAccess {
+    project: ProjectRow,
+    workspace_role: WorkspaceRole,
+    project_role: Option<ProjectRole>,
 }
 
 async fn load_authorized_project(
@@ -3052,46 +3339,29 @@ async fn load_authorized_project(
     project_id: Uuid,
     for_update: bool,
 ) -> Result<ProjectAccessRow, ApiError> {
-    if actor.is_admin {
-        let sql = if for_update {
-            r#"
-            SELECT id, name, time_zone, current_revision, created_at, updated_at
-            FROM kshift.project
-            WHERE id = $1
-            FOR UPDATE
-            "#
-        } else {
-            r#"
-            SELECT id, name, time_zone, current_revision, created_at, updated_at
-            FROM kshift.project
-            WHERE id = $1
-            "#
-        };
-        let row = sqlx::query_as::<_, ProjectRow>(sql)
-            .bind(project_id)
-            .fetch_optional(&mut **tx)
-            .await
-            .map_err(|error| database_error(error, "load project"))?
-            .ok_or_else(|| ApiError::NotFound("project not found".to_owned()))?;
-        return Ok(ProjectAccessRow {
-            project: row,
-            role: ProjectRole::Admin,
-        });
-    }
-
     let sql = if for_update {
         r#"
-        SELECT p.id, p.name, p.time_zone, p.current_revision, p.created_at, p.updated_at, pm.role
+        SELECT p.id, p.workspace_id, p.name, p.time_zone, p.current_revision,
+               p.created_at, p.updated_at, pm.role
         FROM kshift.project p
         JOIN kshift.project_member pm ON pm.project_id = p.id
+        JOIN kshift.workspace_member wm
+          ON wm.workspace_id = p.workspace_id
+         AND wm.user_id = pm.user_id
+        JOIN kshift.app_user u ON u.id = pm.user_id AND u.is_active = true
         WHERE p.id = $1 AND pm.user_id = $2
-        FOR UPDATE OF p
+        FOR UPDATE OF p FOR SHARE OF wm
         "#
     } else {
         r#"
-        SELECT p.id, p.name, p.time_zone, p.current_revision, p.created_at, p.updated_at, pm.role
+        SELECT p.id, p.workspace_id, p.name, p.time_zone, p.current_revision,
+               p.created_at, p.updated_at, pm.role
         FROM kshift.project p
         JOIN kshift.project_member pm ON pm.project_id = p.id
+        JOIN kshift.workspace_member wm
+          ON wm.workspace_id = p.workspace_id
+         AND wm.user_id = pm.user_id
+        JOIN kshift.app_user u ON u.id = pm.user_id AND u.is_active = true
         WHERE p.id = $1 AND pm.user_id = $2
         "#
     };
@@ -3105,6 +3375,64 @@ async fn load_authorized_project(
     Ok(ProjectAccessRow {
         project: row.project,
         role: role_from_db(&row.role)?,
+    })
+}
+
+async fn load_project_management_access(
+    tx: &mut Transaction<'_, Postgres>,
+    actor_id: Uuid,
+    project_id: Uuid,
+    for_update: bool,
+) -> Result<ProjectManagementAccess, ApiError> {
+    #[derive(sqlx::FromRow)]
+    struct ManagementDbRow {
+        #[sqlx(flatten)]
+        project: ProjectRow,
+        workspace_role: String,
+        project_role: Option<String>,
+    }
+
+    let sql = if for_update {
+        r#"
+        SELECT p.id, p.workspace_id, p.name, p.time_zone, p.current_revision,
+               p.created_at, p.updated_at, wm.role AS workspace_role, pm.role AS project_role
+        FROM kshift.project p
+        JOIN kshift.workspace_member wm
+          ON wm.workspace_id = p.workspace_id
+         AND wm.user_id = $2
+        JOIN kshift.app_user u ON u.id = wm.user_id AND u.is_active = true
+        LEFT JOIN kshift.project_member pm
+          ON pm.project_id = p.id
+         AND pm.user_id = $2
+        WHERE p.id = $1
+        FOR UPDATE OF p FOR SHARE OF wm
+        "#
+    } else {
+        r#"
+        SELECT p.id, p.workspace_id, p.name, p.time_zone, p.current_revision,
+               p.created_at, p.updated_at, wm.role AS workspace_role, pm.role AS project_role
+        FROM kshift.project p
+        JOIN kshift.workspace_member wm
+          ON wm.workspace_id = p.workspace_id
+         AND wm.user_id = $2
+        JOIN kshift.app_user u ON u.id = wm.user_id AND u.is_active = true
+        LEFT JOIN kshift.project_member pm
+          ON pm.project_id = p.id
+         AND pm.user_id = $2
+        WHERE p.id = $1
+        "#
+    };
+    let row = sqlx::query_as::<_, ManagementDbRow>(sql)
+        .bind(project_id)
+        .bind(actor_id)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(|error| database_error(error, "load project management access"))?
+        .ok_or(ApiError::PermissionDenied)?;
+    Ok(ProjectManagementAccess {
+        project: row.project,
+        workspace_role: workspace_role_from_db(&row.workspace_role)?,
+        project_role: row.project_role.as_deref().map(role_from_db).transpose()?,
     })
 }
 
@@ -3527,6 +3855,16 @@ fn role_from_db(value: &str) -> Result<ProjectRole, ApiError> {
     }
 }
 
+fn workspace_role_from_db(value: &str) -> Result<WorkspaceRole, ApiError> {
+    match value {
+        "owner" => Ok(WorkspaceRole::Owner),
+        "admin" => Ok(WorkspaceRole::Admin),
+        "member" => Ok(WorkspaceRole::Member),
+        "guest" => Ok(WorkspaceRole::Guest),
+        _ => Err(ApiError::Internal),
+    }
+}
+
 fn status_to_db(status: TaskStatus) -> &'static str {
     match status {
         TaskStatus::Todo => "todo",
@@ -3637,14 +3975,10 @@ struct CommandResultRow {
     response_payload: Vec<u8>,
 }
 
-#[derive(sqlx::FromRow)]
-struct UserNameRow {
-    display_name: String,
-}
-
 #[derive(Clone, sqlx::FromRow)]
 struct ProjectRow {
     id: Uuid,
+    workspace_id: Uuid,
     name: String,
     time_zone: String,
     current_revision: i64,
@@ -3741,6 +4075,23 @@ fn count_to_usize(value: i64, field: &str) -> Result<usize, ApiError> {
         tracing::error!(field, value, "database count does not fit in usize");
         ApiError::Internal
     })
+}
+
+fn workspace_access_to_proto(value: &WorkspaceAccess) -> v1::WorkspaceAccess {
+    v1::WorkspaceAccess {
+        workspace_id: value.workspace_id.to_string(),
+        role: workspace_role_to_proto(value.role) as i32,
+    }
+}
+
+fn project_access_to_proto(value: &ProjectAccess) -> v1::ProjectAccess {
+    v1::ProjectAccess {
+        project_id: value.project_id.to_string(),
+        role: value
+            .role
+            .map(|role| contract::project_role_to_proto(role) as i32)
+            .unwrap_or(v1::ProjectRole::Unspecified as i32),
+    }
 }
 
 fn project_overview_to_proto(
@@ -3992,6 +4343,7 @@ impl ProjectRow {
                 .map_err(|_| ApiError::Internal)?,
             created_at: self.created_at,
             updated_at: self.updated_at,
+            workspace_id: Some(self.workspace_id),
         })
     }
 }

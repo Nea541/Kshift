@@ -100,6 +100,7 @@ async fn fixture() -> Option<Fixture> {
     let database = FixtureDatabase::create().await?;
     let project = Uuid::from_u128(0x39400000000040008000000000000001);
     let owner = Uuid::from_u128(0x39400000000040008000000000000002);
+    let workspace = Uuid::from_u128(0x39400000000040008000000000000007);
     let connection = Uuid::from_u128(0x39400000000040008000000000000003);
     let repository = Uuid::from_u128(0x39400000000040008000000000000004);
     let binding = Uuid::from_u128(0x39400000000040008000000000000005);
@@ -114,9 +115,26 @@ async fn fixture() -> Option<Fixture> {
     .await
     .unwrap();
     sqlx::query(
-        "INSERT INTO kshift.project(id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,'W64','UTC',1,$2,now(),now())",
+        "INSERT INTO kshift.workspace(id,name,kind,color_hex,version,personal_owner_id,created_by,created_at,updated_at) VALUES($1,'W64 Test','team','#5E5CE6',1,NULL,$2,now(),now())",
+    )
+    .bind(workspace)
+    .bind(owner)
+    .execute(&database.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.workspace_member(workspace_id,user_id,role,created_at,updated_at) VALUES($1,$2,'owner',now(),now())",
+    )
+    .bind(workspace)
+    .bind(owner)
+    .execute(&database.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO kshift.project(id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES($1,$2,'W64','UTC',1,$3,now(),now())",
     )
     .bind(project)
+    .bind(workspace)
     .bind(owner)
     .execute(&database.pool)
     .await

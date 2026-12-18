@@ -17,6 +17,10 @@ use sqlx::{
 use tonic::Request;
 use uuid::Uuid;
 
+pub fn test_workspace_id() -> Uuid {
+    Uuid::from_u128(0x77777777_7777_4777_8777_777777777777)
+}
+
 pub struct TestDatabase {
     pub pool: PgPool,
     admin_url: String,
@@ -78,6 +82,11 @@ impl TestDatabase {
     }
 
     pub async fn seed_user(&self, user_id: Uuid, display_name: &str, is_admin: bool) {
+        let mut tx = self
+            .pool
+            .begin()
+            .await
+            .expect("test user transaction should begin");
         sqlx::query(
             r#"
             INSERT INTO kshift.app_user (id, display_name, is_admin, is_active)
@@ -87,9 +96,51 @@ impl TestDatabase {
         .bind(user_id)
         .bind(display_name)
         .bind(is_admin)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .expect("test user should be inserted");
+        let has_workspace_schema =
+            sqlx::query_scalar::<_, bool>("SELECT to_regclass('kshift.workspace') IS NOT NULL")
+                .fetch_one(&mut *tx)
+                .await
+                .expect("workspace schema presence should be readable");
+        if has_workspace_schema {
+            sqlx::query(
+                r#"
+            INSERT INTO kshift.workspace (
+                id, name, kind, color_hex, version, personal_owner_id, created_by,
+                created_at, updated_at
+            )
+            VALUES ($1, 'Test Workspace', 'team', '#5E5CE6', 1, NULL, $2, now(), now())
+            ON CONFLICT (id) DO NOTHING
+            "#,
+            )
+            .bind(test_workspace_id())
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await
+            .expect("shared test workspace should be inserted");
+            sqlx::query(
+                r#"
+            INSERT INTO kshift.workspace_member (
+                workspace_id, user_id, role, created_at, updated_at
+            )
+            VALUES ($1, $2, 'owner', now(), now())
+            ON CONFLICT (workspace_id, user_id) DO NOTHING
+            "#,
+            )
+            .bind(test_workspace_id())
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await
+            .expect("test user should join shared test workspace");
+            kshift_server::service::ensure_personal_workspace(&mut tx, user_id, chrono::Utc::now())
+                .await
+                .expect("test user should get a personal workspace");
+        }
+        tx.commit()
+            .await
+            .expect("test user transaction should commit");
     }
 
     pub async fn cleanup(self) {
@@ -198,6 +249,7 @@ pub fn create_project(project_id: Uuid, command_id: Uuid, name: &str) -> v1::Exe
         ProtoCommand::CreateProject(v1::CreateProjectCommand {
             name: name.to_owned(),
             time_zone: "UTC".to_owned(),
+            workspace_id: Some(test_workspace_id().to_string()),
         }),
     )
 }
@@ -303,6 +355,40 @@ pub fn update_task_title(
                 status: None,
                 priority: None,
                 assignee_ids: None,
+                planned_on: None,
+                starts_on: None,
+                due_on: None,
+                tags: None,
+                parent_task_id: None,
+                dependency_task_ids: None,
+            }),
+        }),
+    )
+}
+
+pub fn update_task_assignees(
+    project_id: Uuid,
+    command_id: Uuid,
+    task_id: Uuid,
+    assignee_ids: Vec<Uuid>,
+    expected_revision: u64,
+    expected_entity_version: u64,
+) -> v1::ExecuteCommandRequest {
+    execute_envelope(
+        project_id,
+        command_id,
+        expected_revision,
+        ProtoCommand::UpdateTask(v1::UpdateTaskCommand {
+            task_id: task_id.to_string(),
+            expected_entity_version,
+            patch: Some(v1::TaskPatch {
+                title: None,
+                description_markdown: None,
+                status: None,
+                priority: None,
+                assignee_ids: Some(v1::StringList {
+                    values: assignee_ids.into_iter().map(|id| id.to_string()).collect(),
+                }),
                 planned_on: None,
                 starts_on: None,
                 due_on: None,

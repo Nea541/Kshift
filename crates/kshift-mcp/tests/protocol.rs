@@ -5,8 +5,11 @@ use chrono::{TimeZone, Utc};
 use contract::{capability_catalog, mcp_resource_bindings, v1};
 use domain::{
     Project, ProjectMember, ProjectRole, ProjectSnapshot, Task, TaskPriority, TaskStatus,
+    WorkspaceKind, WorkspaceRole,
 };
-use kshift_client::ProjectSummary;
+use kshift_client::{
+    ProjectSummary, WorkspaceList, WorkspaceProjectSummary, WorkspaceProjects, WorkspaceSummary,
+};
 use kshift_core::{project_overview, ProjectOverviewProjection};
 use kshift_mcp::{McpBackend, McpError, McpServer};
 use serde_json::{json, Value};
@@ -23,6 +26,42 @@ struct FakeBackend {
 impl McpBackend for FakeBackend {
     async fn list_projects(&self) -> Result<Vec<ProjectSummary>, McpError> {
         Ok(vec![self.summary.clone()])
+    }
+
+    async fn list_workspaces(&self) -> Result<WorkspaceList, McpError> {
+        let now = Utc.with_ymd_and_hms(2026, 11, 26, 0, 0, 0).unwrap();
+        Ok(WorkspaceList {
+            workspaces: vec![WorkspaceSummary {
+                id: workspace_id(),
+                name: "MCP Workspace".to_owned(),
+                kind: WorkspaceKind::Team,
+                color_hex: "#5E5CE6".to_owned(),
+                version: 1,
+                role: WorkspaceRole::Admin,
+                created_at: now,
+                updated_at: now,
+            }],
+        })
+    }
+
+    async fn list_workspace_projects(
+        &self,
+        requested_workspace_id: Uuid,
+    ) -> Result<WorkspaceProjects, McpError> {
+        if requested_workspace_id != workspace_id() {
+            return Err(McpError::PermissionDenied);
+        }
+        Ok(WorkspaceProjects {
+            workspace_id: requested_workspace_id,
+            projects: vec![WorkspaceProjectSummary {
+                id: self.summary.id,
+                workspace_id: self.summary.workspace_id,
+                name: self.summary.name.clone(),
+                time_zone: self.summary.time_zone.clone(),
+                current_revision: self.summary.current_revision,
+                role: Some(ProjectRole::Admin),
+            }],
+        })
     }
 
     async fn get_snapshot(&self, project_id: Uuid) -> Result<ProjectSnapshot, McpError> {
@@ -98,6 +137,10 @@ fn task(
     }
 }
 
+fn workspace_id() -> Uuid {
+    Uuid::from_u128(0x44444444_4444_4444_8444_444444444444)
+}
+
 fn fixture() -> FakeBackend {
     let project_id = Uuid::new_v4();
     let parent_id = Uuid::new_v4();
@@ -109,6 +152,7 @@ fn fixture() -> FakeBackend {
             name: "MCP Project".to_owned(),
             time_zone: "UTC".to_owned(),
             current_revision: 4,
+            workspace_id: Some(workspace_id()),
             created_at: now,
             updated_at: now,
         },
@@ -128,6 +172,7 @@ fn fixture() -> FakeBackend {
         project_id,
         summary: ProjectSummary {
             id: project_id,
+            workspace_id: Some(workspace_id()),
             name: "MCP Project".to_owned(),
             time_zone: "UTC".to_owned(),
             current_revision: 4,
@@ -224,7 +269,7 @@ async fn tools_list_cache_is_stable_and_does_not_mutate_catalog() {
     let second = call(&second_server, 22, "tools/list", json!({})).await;
 
     assert_eq!(first["result"], second["result"]);
-    assert_eq!(first["result"]["tools"].as_array().unwrap().len(), 11);
+    assert_eq!(first["result"]["tools"].as_array().unwrap().len(), 13);
     assert_eq!(
         serde_json::to_value(capability_catalog()).unwrap(),
         catalog_before
@@ -303,6 +348,74 @@ async fn read_tools_and_mind_map_are_bounded() {
     assert_eq!(
         mind_map["result"]["structuredContent"]["truncated"],
         Value::Bool(true)
+    );
+}
+
+#[tokio::test]
+async fn workspace_read_tools_return_scoped_lists() {
+    let backend = fixture();
+    let project_id = backend.project_id;
+    let server = McpServer::new(backend);
+
+    let workspaces = call(
+        &server,
+        31,
+        "tools/call",
+        json!({"name": "list_workspaces", "arguments": {}}),
+    )
+    .await;
+    assert_eq!(
+        workspaces["result"]["structuredContent"]["workspaces"][0]["id"],
+        workspace_id().to_string()
+    );
+
+    let projects = call(
+        &server,
+        32,
+        "tools/call",
+        json!({
+            "name": "list_workspace_projects",
+            "arguments": {"workspace_id": workspace_id()}
+        }),
+    )
+    .await;
+    assert_eq!(
+        projects["result"]["structuredContent"]["projects"][0]["id"],
+        project_id.to_string()
+    );
+    assert_eq!(
+        projects["result"]["structuredContent"]["projects"][0]["role"],
+        "admin"
+    );
+
+    let legacy_scope = call(
+        &server,
+        33,
+        "tools/call",
+        json!({
+            "name": "list_projects",
+            "arguments": {"workspace_id": workspace_id()}
+        }),
+    )
+    .await;
+    assert_eq!(
+        legacy_scope["result"]["structuredContent"]["projects"][0]["id"],
+        project_id.to_string()
+    );
+
+    let denied = call(
+        &server,
+        34,
+        "tools/call",
+        json!({
+            "name": "list_workspace_projects",
+            "arguments": {"workspace_id": Uuid::new_v4()}
+        }),
+    )
+    .await;
+    assert_eq!(
+        denied["result"]["structuredContent"]["error"]["code"],
+        "permission_denied"
     );
 }
 

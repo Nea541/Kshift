@@ -99,7 +99,10 @@ async fn token_lifecycle_over_tls_with_process_restart() {
         .unwrap()
         .connect_lazy();
     let plaintext_result = KshiftServiceClient::new(plaintext)
-        .list_projects(request(v1::ListProjectsRequest {}, &admin_token))
+        .list_projects(request(
+            v1::ListProjectsRequest { workspace_id: None },
+            &admin_token,
+        ))
         .await;
     assert!(
         plaintext_result.is_err(),

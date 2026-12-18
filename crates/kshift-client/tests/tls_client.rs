@@ -27,6 +27,21 @@ fn user_id() -> Uuid {
     Uuid::from_u128(0xaaaaaaaa_bbbb_4ccc_8ddd_eeeeeeeeeeee)
 }
 
+fn workspace_id() -> Uuid {
+    Uuid::from_u128(0x44444444_4444_4444_8444_444444444444)
+}
+
+fn personal_workspace_id() -> Uuid {
+    Uuid::from_u128(0x44444444_4444_4444_8444_444444444441)
+}
+
+fn workspace_timestamp() -> prost_types::Timestamp {
+    prost_types::Timestamp {
+        seconds: 1_767_225_600,
+        nanos: 0,
+    }
+}
+
 fn now() -> chrono::DateTime<Utc> {
     Utc.with_ymd_and_hms(2026, 11, 13, 0, 0, 0)
         .single()
@@ -63,6 +78,7 @@ fn snapshot(revision: u64) -> ProjectSnapshot {
             name: "Kshift".to_owned(),
             time_zone: "Asia/Shanghai".to_owned(),
             current_revision: revision,
+            workspace_id: Some(workspace_id()),
             created_at: now(),
             updated_at: now(),
         },
@@ -174,10 +190,150 @@ impl contract::KshiftService for MockService {
         request: Request<v1::ListProjectsRequest>,
     ) -> Result<Response<v1::ListProjectsResponse>, Status> {
         authorize(&request)?;
+        let request = request.into_inner();
+        let project = contract::project_to_proto(&snapshot(self.state.snapshot_revision).project);
+        if request.workspace_id.is_some() {
+            let mut second = project.clone();
+            second.id = Uuid::from_u128(0x22222222_2222_4222_8222_222222222222).to_string();
+            second.name = "Metadata Only".to_owned();
+            return Ok(Response::new(v1::ListProjectsResponse {
+                projects: vec![project.clone(), second.clone()],
+                access: vec![
+                    v1::ProjectAccess {
+                        project_id: project.id,
+                        role: v1::ProjectRole::Admin as i32,
+                    },
+                    v1::ProjectAccess {
+                        project_id: second.id,
+                        role: v1::ProjectRole::Unspecified as i32,
+                    },
+                ],
+            }));
+        }
         Ok(Response::new(v1::ListProjectsResponse {
-            projects: vec![contract::project_to_proto(
-                &snapshot(self.state.snapshot_revision).project,
-            )],
+            projects: vec![project.clone()],
+            access: vec![v1::ProjectAccess {
+                project_id: project.id,
+                role: v1::ProjectRole::Admin as i32,
+            }],
+        }))
+    }
+
+    async fn list_workspaces(
+        &self,
+        request: Request<v1::ListWorkspacesRequest>,
+    ) -> Result<Response<v1::ListWorkspacesResponse>, Status> {
+        authorize(&request)?;
+        let workspace =
+            |id: Uuid, name: &str, kind: v1::WorkspaceKind, color: &str, version| v1::Workspace {
+                id: id.to_string(),
+                name: name.to_owned(),
+                kind: kind as i32,
+                color_hex: color.to_owned(),
+                version,
+                created_at: Some(workspace_timestamp()),
+                updated_at: Some(workspace_timestamp()),
+            };
+        Ok(Response::new(v1::ListWorkspacesResponse {
+            workspaces: vec![
+                workspace(
+                    personal_workspace_id(),
+                    "个人空间",
+                    v1::WorkspaceKind::Personal,
+                    "#0A84FF",
+                    1,
+                ),
+                workspace(
+                    workspace_id(),
+                    "Team",
+                    v1::WorkspaceKind::Team,
+                    "#5E5CE6",
+                    3,
+                ),
+            ],
+            access: vec![
+                v1::WorkspaceAccess {
+                    workspace_id: personal_workspace_id().to_string(),
+                    role: v1::WorkspaceRole::Owner as i32,
+                },
+                v1::WorkspaceAccess {
+                    workspace_id: workspace_id().to_string(),
+                    role: v1::WorkspaceRole::Admin as i32,
+                },
+            ],
+        }))
+    }
+
+    async fn get_workspace_snapshot(
+        &self,
+        request: Request<v1::GetWorkspaceSnapshotRequest>,
+    ) -> Result<Response<v1::GetWorkspaceSnapshotResponse>, Status> {
+        authorize(&request)?;
+        let requested = request.into_inner().workspace_id;
+        Ok(Response::new(v1::GetWorkspaceSnapshotResponse {
+            schema_version: domain::WORKSPACE_SNAPSHOT_SCHEMA_VERSION.to_string(),
+            workspace: Some(v1::Workspace {
+                id: requested,
+                name: "Team".to_owned(),
+                kind: v1::WorkspaceKind::Team as i32,
+                color_hex: "#5E5CE6".to_owned(),
+                version: 3,
+                created_at: Some(workspace_timestamp()),
+                updated_at: Some(workspace_timestamp()),
+            }),
+            actor_role: v1::WorkspaceRole::Admin as i32,
+            users: vec![v1::User {
+                id: user_id().to_string(),
+                display_name: "Test User".to_owned(),
+                email: None,
+            }],
+            members: vec![v1::WorkspaceMember {
+                user_id: user_id().to_string(),
+                role: v1::WorkspaceRole::Admin as i32,
+            }],
+            generated_at: Some(workspace_timestamp()),
+        }))
+    }
+
+    async fn search_workspace_member_candidates(
+        &self,
+        request: Request<v1::SearchWorkspaceMemberCandidatesRequest>,
+    ) -> Result<Response<v1::SearchWorkspaceMemberCandidatesResponse>, Status> {
+        authorize(&request)?;
+        Ok(Response::new(v1::SearchWorkspaceMemberCandidatesResponse {
+            candidates: vec![v1::User {
+                id: Uuid::from_u128(0xbbbbbbbb_bbbb_4bbb_8bbb_bbbbbbbbbbbb).to_string(),
+                display_name: "Candidate".to_owned(),
+                email: None,
+            }],
+        }))
+    }
+
+    async fn execute_workspace_command(
+        &self,
+        request: Request<v1::ExecuteWorkspaceCommandRequest>,
+    ) -> Result<Response<v1::ExecuteWorkspaceCommandResponse>, Status> {
+        authorize(&request)?;
+        let command = request
+            .into_inner()
+            .command
+            .ok_or_else(|| Status::invalid_argument("command is required"))?;
+        Ok(Response::new(v1::ExecuteWorkspaceCommandResponse {
+            result: Some(v1::WorkspaceCommandResult {
+                command_id: command.command_id,
+                workspace_version: 2,
+                workspace: Some(v1::Workspace {
+                    id: command.workspace_id,
+                    name: "Updated Team".to_owned(),
+                    kind: v1::WorkspaceKind::Team as i32,
+                    color_hex: "#00AAFF".to_owned(),
+                    version: 2,
+                    created_at: Some(workspace_timestamp()),
+                    updated_at: Some(workspace_timestamp()),
+                }),
+                member: None,
+                removed_user_id: None,
+            }),
         }))
     }
 
@@ -702,6 +858,83 @@ async fn tls_snapshot_and_retry_work() {
         .changes
         .iter()
         .any(|change| matches!(change, Change::TaskUpdated { .. })));
+
+    let _ = shutdown.send(());
+    server.await.expect("server shutdown");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn workspace_protocol_projections_and_cache_partitions_work() {
+    let state = Arc::new(MockState::default());
+    let (endpoint, shutdown, server) = start_server(state).await;
+    let client = client(&endpoint);
+    client.set_token(AuthToken::new(TOKEN).unwrap()).await;
+    let cancel = tokio_util::sync::CancellationToken::new();
+
+    let workspaces = client
+        .list_workspaces(None, &cancel)
+        .await
+        .expect("workspace list");
+    assert_eq!(workspaces.workspaces.len(), 2);
+    assert_eq!(
+        workspaces.workspaces[0].kind,
+        domain::WorkspaceKind::Personal
+    );
+    assert_eq!(workspaces.workspaces[0].role, domain::WorkspaceRole::Owner);
+    assert_eq!(workspaces.workspaces[1].id, workspace_id());
+    assert_eq!(workspaces.workspaces[1].role, domain::WorkspaceRole::Admin);
+
+    let projects = client
+        .list_workspace_projects(workspace_id(), None, &cancel)
+        .await
+        .expect("workspace project list");
+    assert_eq!(projects.workspace_id, workspace_id());
+    assert_eq!(projects.projects.len(), 2);
+    assert_eq!(projects.projects[0].role, Some(domain::ProjectRole::Admin));
+    assert_eq!(projects.projects[1].role, None);
+
+    let snapshot = client
+        .get_workspace_snapshot(workspace_id(), None, &cancel)
+        .await
+        .expect("workspace snapshot");
+    assert_eq!(snapshot.schema_version, "1");
+    assert_eq!(snapshot.actor_role, domain::WorkspaceRole::Admin);
+    assert_eq!(snapshot.users.len(), 1);
+    assert_eq!(snapshot.members.len(), 1);
+
+    let candidates = client
+        .search_workspace_member_candidates(workspace_id(), "Can", Some(10), None, &cancel)
+        .await
+        .expect("member candidates");
+    assert_eq!(candidates.candidates.len(), 1);
+    assert_eq!(candidates.candidates[0].display_name, "Candidate");
+
+    let command = domain::WorkspaceCommandEnvelope {
+        client_id: Uuid::new_v4(),
+        command_id: Uuid::new_v4(),
+        workspace_id: workspace_id(),
+        expected_workspace_version: Some(1),
+        command: domain::WorkspaceCommand::UpdateWorkspace {
+            name: Some("Updated Team".to_owned()),
+            color_hex: Some("#00AAFF".to_owned()),
+        },
+    };
+    let result = client
+        .execute_workspace_command(&command, None, &cancel)
+        .await
+        .expect("workspace update result");
+    assert_eq!(result.workspace_version, 2);
+    assert_eq!(result.workspace.name, "Updated Team");
+
+    let project = client
+        .get_snapshot(project_id(), None, &cancel)
+        .await
+        .expect("project snapshot");
+    assert_eq!(project.project.workspace_id, Some(workspace_id()));
+    client.clear_workspace(Uuid::new_v4());
+    assert!(client.cached_snapshot(project_id()).is_some());
+    client.clear_workspace(workspace_id());
+    assert!(client.cached_snapshot(project_id()).is_none());
 
     let _ = shutdown.send(());
     server.await.expect("server shutdown");

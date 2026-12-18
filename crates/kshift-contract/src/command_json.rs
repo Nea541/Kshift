@@ -3,7 +3,7 @@
 use chrono::NaiveDate;
 use domain::{
     Change, ChangeEvent, Command, CommandEnvelope, Maybe, ProjectRole, TaskMutation, TaskPatch,
-    TaskPriority, TaskStatus,
+    TaskPriority, TaskStatus, WorkspaceCommand, WorkspaceCommandEnvelope, WorkspaceRole,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -56,6 +56,8 @@ enum TaskMutationDto {
 struct CreateProjectDto {
     name: String,
     time_zone: String,
+    #[serde(default, deserialize_with = "deserialize_non_null_option")]
+    workspace_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -144,6 +146,57 @@ struct ProjectCreateInputDto {
     expected_project_revision: Option<u64>,
     name: String,
     time_zone: String,
+    #[serde(default, deserialize_with = "deserialize_non_null_option")]
+    workspace_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WorkspaceCommandInputDto {
+    client_id: String,
+    command_id: String,
+    workspace_id: String,
+    #[serde(default, deserialize_with = "deserialize_non_null_option")]
+    expected_workspace_version: Option<u64>,
+    command: WorkspaceCommandDto,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", content = "value", rename_all = "snake_case")]
+enum WorkspaceCommandDto {
+    CreateWorkspace(CreateWorkspaceDto),
+    UpdateWorkspace(UpdateWorkspaceDto),
+    UpsertWorkspaceMember(UpsertWorkspaceMemberDto),
+    RemoveWorkspaceMember(RemoveWorkspaceMemberDto),
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CreateWorkspaceDto {
+    name: String,
+    color_hex: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UpdateWorkspaceDto {
+    #[serde(default, deserialize_with = "deserialize_non_null_option")]
+    name: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_non_null_option")]
+    color_hex: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UpsertWorkspaceMemberDto {
+    user_id: String,
+    role: WorkspaceRoleDto,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RemoveWorkspaceMemberDto {
+    user_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -199,6 +252,15 @@ enum ProjectRoleDto {
 
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(rename_all = "snake_case")]
+enum WorkspaceRoleDto {
+    Owner,
+    Admin,
+    Member,
+    Guest,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
 enum TaskStatusDto {
     Todo,
     InProgress,
@@ -243,6 +305,11 @@ pub fn parse_command_json(bytes: &[u8]) -> Result<CommandEnvelope, ApiError> {
         CommandDto::CreateProject(value) => Command::CreateProject {
             name: value.name,
             time_zone: value.time_zone,
+            workspace_id: value
+                .workspace_id
+                .as_deref()
+                .map(|value| parse_uuid("workspace_id", value))
+                .transpose()?,
         },
         CommandDto::AddProjectMember(value) => Command::AddProjectMember {
             user_id: parse_uuid("user_id", &value.user_id)?,
@@ -317,6 +384,41 @@ impl ParsedCapabilityCommand {
     }
 }
 
+/// Parse the strict snake_case Workspace command JSON used by FFI/CLI hosts.
+pub fn parse_workspace_command_json(bytes: &[u8]) -> Result<WorkspaceCommandEnvelope, ApiError> {
+    let dto: WorkspaceCommandInputDto = serde_json::from_slice(bytes).map_err(invalid_json)?;
+    let command = match dto.command {
+        WorkspaceCommandDto::CreateWorkspace(value) => WorkspaceCommand::CreateWorkspace {
+            name: value.name,
+            color_hex: value.color_hex,
+        },
+        WorkspaceCommandDto::UpdateWorkspace(value) => WorkspaceCommand::UpdateWorkspace {
+            name: value.name,
+            color_hex: value.color_hex,
+        },
+        WorkspaceCommandDto::UpsertWorkspaceMember(value) => {
+            WorkspaceCommand::UpsertWorkspaceMember {
+                user_id: parse_uuid("user_id", &value.user_id)?,
+                role: workspace_role(value.role),
+            }
+        }
+        WorkspaceCommandDto::RemoveWorkspaceMember(value) => {
+            WorkspaceCommand::RemoveWorkspaceMember {
+                user_id: parse_uuid("user_id", &value.user_id)?,
+            }
+        }
+    };
+    WorkspaceCommandEnvelope {
+        client_id: parse_uuid("client_id", &dto.client_id)?,
+        command_id: parse_uuid("command_id", &dto.command_id)?,
+        workspace_id: parse_uuid("workspace_id", &dto.workspace_id)?,
+        expected_workspace_version: dto.expected_workspace_version,
+        command,
+    }
+    .normalized()
+    .map_err(ApiError::from)
+}
+
 /// Parse one flat CLI command for a write capability.
 pub fn parse_capability_command_json(
     capability: &str,
@@ -333,6 +435,11 @@ pub fn parse_capability_command_json(
                 command: Command::CreateProject {
                     name: dto.name,
                     time_zone: dto.time_zone,
+                    workspace_id: dto
+                        .workspace_id
+                        .as_deref()
+                        .map(|value| parse_uuid("workspace_id", value))
+                        .transpose()?,
                 },
             };
             envelope.validate().map_err(ApiError::from)?;
@@ -827,6 +934,19 @@ fn parse_date(field: &'static str, value: &str) -> Result<NaiveDate, ApiError> {
         .map_err(|_| ApiError::InvalidArgument(format!("{field} must use YYYY-MM-DD")))
 }
 
+fn deserialize_non_null_option<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned,
+{
+    match Option::<serde_json::Value>::deserialize(deserializer)? {
+        None => Err(serde::de::Error::custom("explicit null is not allowed")),
+        Some(value) => serde_json::from_value(value)
+            .map(Some)
+            .map_err(serde::de::Error::custom),
+    }
+}
+
 fn invalid_json(error: serde_json::Error) -> ApiError {
     ApiError::InvalidArgument(format!("invalid command JSON: {error}"))
 }
@@ -836,6 +956,15 @@ fn project_role(value: ProjectRoleDto) -> ProjectRole {
         ProjectRoleDto::Viewer => ProjectRole::Viewer,
         ProjectRoleDto::Editor => ProjectRole::Editor,
         ProjectRoleDto::Admin => ProjectRole::Admin,
+    }
+}
+
+fn workspace_role(value: WorkspaceRoleDto) -> WorkspaceRole {
+    match value {
+        WorkspaceRoleDto::Owner => WorkspaceRole::Owner,
+        WorkspaceRoleDto::Admin => WorkspaceRole::Admin,
+        WorkspaceRoleDto::Member => WorkspaceRole::Member,
+        WorkspaceRoleDto::Guest => WorkspaceRole::Guest,
     }
 }
 

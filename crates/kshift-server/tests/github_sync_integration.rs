@@ -658,9 +658,10 @@ async fn setup_binding(
     let project_id = uuid::Uuid::new_v4();
     let now = Utc::now();
     sqlx::query(
-        "INSERT INTO kshift.project (id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,'GitHub',$2,1,$3,$4,$4)",
+        "INSERT INTO kshift.project (id,workspace_id,name,time_zone,current_revision,created_by,created_at,updated_at) VALUES ($1,$2,'GitHub',$3,1,$4,$5,$5)",
     )
     .bind(project_id)
+    .bind(test_workspace_id())
     .bind("Asia/Shanghai")
     .bind(admin_id)
     .bind(now)

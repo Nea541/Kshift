@@ -295,7 +295,7 @@ impl WorkflowAutomationApi {
             ApiError::Unauthenticated => "unauthenticated",
             ApiError::PermissionDenied => "permission_denied",
             ApiError::NotFound(_) => "not_found",
-            ApiError::Conflict { .. } => "conflict",
+            ApiError::Conflict { .. } | ApiError::WorkspaceConflict { .. } => "conflict",
             ApiError::ResetRequired { .. } => "reset_required",
             ApiError::AlreadyExists(message) => message.as_str(),
             ApiError::ResourceExhausted(_) => "resource_exhausted",

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "catalog_version": 1,
-  "updated": "2026-12-08",
+  "updated": "2026-12-18",
   "capabilities": [
     {
       "id": "attachment.add",
@@ -5815,10 +5815,10 @@
     {
       "id": "project.create",
       "since": 1,
-      "summary": "Create one project for the authenticated administrator",
+      "summary": "Create one project in the caller personal Workspace (optional workspace_id requires Workspace owner/admin)",
       "status": "active",
       "effect": "write",
-      "auth": "project_admin",
+      "auth": "authenticated",
       "input_schema": {
         "type": "object",
         "required": [
@@ -5850,6 +5850,10 @@
           },
           "time_zone": {
             "type": "string"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -5901,7 +5905,7 @@
       "recovery": {
         "already_exists": "refresh_projects",
         "unauthenticated": "reauthenticate",
-        "permission_denied": "require_admin",
+        "permission_denied": "require_workspace_owner_or_admin",
         "unavailable": "retry"
       },
       "exposure": {
@@ -5930,19 +5934,116 @@
         },
         "mcp_tool": null,
         "cli_dispatch": "project.create"
+      },
+      "adapter_schemas": {
+        "ffi": {
+          "input_schema": {
+            "type": "object",
+            "required": [
+              "client_id",
+              "command_id",
+              "project_id",
+              "command"
+            ],
+            "properties": {
+              "client_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "project_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "expected_project_revision": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "command": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "value"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "create_project"
+                  },
+                  "value": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "time_zone"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "time_zone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "workspace_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "output_schema": {
+            "type": "object",
+            "required": [
+              "command_id",
+              "revision",
+              "event"
+            ],
+            "properties": {
+              "command_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "event": {
+                "type": "object"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
       }
     },
     {
       "id": "project.list",
       "since": 1,
-      "summary": "List projects visible to the authenticated identity",
+      "summary": "List projects visible to the authenticated identity (legacy omitted workspace_id remains ProjectMember-scoped)",
       "status": "active",
       "effect": "read",
       "auth": "authenticated",
       "input_schema": {
         "type": "object",
-        "properties": {},
-        "additionalProperties": false
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false,
+        "required": []
       },
       "output_schema": {
         "type": "array",
@@ -5968,6 +6069,10 @@
             "current_revision": {
               "type": "integer",
               "minimum": 1
+            },
+            "workspace_id": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           "additionalProperties": false
@@ -5991,7 +6096,8 @@
       "recovery": {
         "unauthenticated": "reauthenticate",
         "unavailable": "retry",
-        "deadline_exceeded": "retry_with_larger_deadline"
+        "deadline_exceeded": "retry_with_larger_deadline",
+        "permission_denied": "request_workspace_access"
       },
       "exposure": {
         "grpc": "active",
@@ -6020,6 +6126,46 @@
         "cli_dispatch": "project.list"
       },
       "adapter_schemas": {
+        "ffi": {
+          "input_schema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "output_schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "time_zone",
+                "current_revision"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "time_zone": {
+                  "type": "string"
+                },
+                "current_revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "workspace_id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "mcp": {
           "output_schema": {
             "type": "object",
@@ -6053,6 +6199,10 @@
                     "current_revision": {
                       "type": "integer",
                       "minimum": 1
+                    },
+                    "workspace_id": {
+                      "type": "string",
+                      "format": "uuid"
                     }
                   },
                   "additionalProperties": false
@@ -6074,10 +6224,10 @@
     {
       "id": "project.member.add",
       "since": 1,
-      "summary": "Add or update one project member",
+      "summary": "Add or update one project member; target must be an active Workspace member and Guests cannot be Project Admin",
       "status": "active",
       "effect": "write",
-      "auth": "project_admin",
+      "auth": "project_member_manager",
       "input_schema": {
         "type": "object",
         "required": [
@@ -6167,9 +6317,10 @@
       },
       "recovery": {
         "unauthenticated": "reauthenticate",
-        "permission_denied": "require_admin",
+        "permission_denied": "require_workspace_or_project_manager",
         "conflict": "refresh_snapshot",
-        "unavailable": "retry"
+        "unavailable": "retry",
+        "failed_precondition": "add_target_to_workspace_first"
       },
       "exposure": {
         "grpc": "active",
@@ -6337,7 +6488,7 @@
     {
       "id": "project.snapshot",
       "since": 1,
-      "summary": "Read one revisioned project snapshot visible to the authenticated identity",
+      "summary": "Read one revisioned project snapshot requiring active Workspace membership and ProjectMember access",
       "status": "active",
       "effect": "read",
       "auth": "project_viewer",
@@ -6399,7 +6550,7 @@
       },
       "recovery": {
         "unauthenticated": "reauthenticate",
-        "permission_denied": "request_access",
+        "permission_denied": "request_workspace_project_access",
         "reset_required": "refetch_snapshot",
         "unavailable": "retry"
       },
@@ -12715,6 +12866,1565 @@
         },
         "mcp_tool": null,
         "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workspace.create",
+      "since": 1,
+      "summary": "Create one team Workspace owned by the authenticated user",
+      "status": "active",
+      "effect": "write",
+      "auth": "authenticated",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "workspace_id",
+          "command"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_workspace_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 0
+          },
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "create_workspace"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "color_hex"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "color_hex": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "workspace_version",
+          "workspace"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "workspace": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "color_hex",
+              "version",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "personal",
+                  "team"
+                ]
+              },
+              "color_hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "member": {
+            "type": "object",
+            "required": [
+              "user_id",
+              "role"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member",
+                  "guest"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "removed_user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "already_exists",
+        "failed_precondition",
+        "conflict",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "already_exists": "refresh_workspaces",
+        "conflict": "refresh_workspace",
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_workspace_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteWorkspaceCommand"
+        },
+        "command_variant": "create_workspace",
+        "core_api": {
+          "method": "execute_workspace_command",
+          "command": "create_workspace"
+        },
+        "client": {
+          "method": "execute_workspace_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_workspace_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "(client_id, command_id)",
+        "replay_guard": "normalized_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    },
+    {
+      "id": "workspace.list",
+      "since": 1,
+      "summary": "List Workspaces visible to the authenticated identity with authoritative roles",
+      "status": "active",
+      "effect": "read",
+      "auth": "workspace_member",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "workspaces"
+        ],
+        "properties": {
+          "workspaces": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "kind",
+                "color_hex",
+                "version",
+                "created_at",
+                "updated_at",
+                "role"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "personal",
+                    "team"
+                  ]
+                },
+                "color_hex": {
+                  "type": "string",
+                  "pattern": "^#[0-9A-F]{6}$"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "member",
+                    "guest"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_workspace_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "active",
+        "mcp": "active",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ListWorkspaces"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "list_workspaces"
+        },
+        "client": {
+          "method": "list_workspaces"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_list_workspaces"
+        },
+        "mcp_tool": "list_workspaces",
+        "cli_dispatch": "workspace.list"
+      }
+    },
+    {
+      "id": "workspace.member.remove",
+      "since": 1,
+      "summary": "Remove one team Workspace member after active-task and last-owner protection",
+      "status": "active",
+      "effect": "write",
+      "auth": "workspace_owner_or_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "workspace_id",
+          "expected_workspace_version",
+          "command"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "remove_workspace_member"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "user_id"
+                ],
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "workspace_version",
+          "workspace"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "workspace": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "color_hex",
+              "version",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "personal",
+                  "team"
+                ]
+              },
+              "color_hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "member": {
+            "type": "object",
+            "required": [
+              "user_id",
+              "role"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member",
+                  "guest"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "removed_user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "already_exists",
+        "failed_precondition",
+        "conflict",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "conflict": "refresh_workspace",
+        "failed_precondition": "reassign_active_tasks_or_preserve_owner",
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_workspace_admin",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteWorkspaceCommand"
+        },
+        "command_variant": "remove_workspace_member",
+        "core_api": {
+          "method": "execute_workspace_command",
+          "command": "remove_workspace_member"
+        },
+        "client": {
+          "method": "execute_workspace_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_workspace_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "(client_id, command_id)",
+        "replay_guard": "normalized_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    },
+    {
+      "id": "workspace.member.upsert",
+      "since": 1,
+      "summary": "Add or update one team Workspace member role",
+      "status": "active",
+      "effect": "write",
+      "auth": "workspace_owner_or_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "workspace_id",
+          "expected_workspace_version",
+          "command"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "upsert_workspace_member"
+              },
+              "value": {
+                "type": "object",
+                "required": [
+                  "user_id",
+                  "role"
+                ],
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "admin",
+                      "member",
+                      "guest"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "workspace_version",
+          "workspace"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "workspace": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "color_hex",
+              "version",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "personal",
+                  "team"
+                ]
+              },
+              "color_hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "member": {
+            "type": "object",
+            "required": [
+              "user_id",
+              "role"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member",
+                  "guest"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "removed_user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "already_exists",
+        "failed_precondition",
+        "conflict",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "conflict": "refresh_workspace",
+        "failed_precondition": "review_owner_and_guest_constraints",
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_workspace_admin",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteWorkspaceCommand"
+        },
+        "command_variant": "upsert_workspace_member",
+        "core_api": {
+          "method": "execute_workspace_command",
+          "command": "upsert_workspace_member"
+        },
+        "client": {
+          "method": "execute_workspace_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_workspace_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "(client_id, command_id)",
+        "replay_guard": "normalized_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    },
+    {
+      "id": "workspace.member_candidates.search",
+      "since": 1,
+      "summary": "Search active users eligible to join one team Workspace",
+      "status": "active",
+      "effect": "read",
+      "auth": "workspace_owner_or_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "workspace_id"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "candidates"
+        ],
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "display_name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal",
+        "failed_precondition"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "failed_precondition": "personal_workspace_has_no_member_candidates",
+        "permission_denied": "request_workspace_admin",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SearchWorkspaceMemberCandidates"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "search_workspace_member_candidates"
+        },
+        "client": {
+          "method": "search_workspace_member_candidates"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_search_workspace_member_candidates"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workspace.project.create",
+      "since": 1,
+      "summary": "Create a project inside an explicit Workspace for Workspace owner/admin",
+      "status": "active",
+      "effect": "write",
+      "auth": "workspace_owner_or_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "project_id",
+          "workspace_id",
+          "name",
+          "time_zone"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_project_revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "time_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "revision",
+          "event"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "event": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "already_exists",
+        "failed_precondition",
+        "conflict",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "output",
+        "entity": "none"
+      },
+      "recovery": {
+        "already_exists": "refresh_projects",
+        "conflict": "refresh_workspace",
+        "permission_denied": "require_workspace_owner_or_admin",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteCommand"
+        },
+        "command_variant": "create_project",
+        "core_api": {
+          "method": "execute_command",
+          "command": "create_project"
+        },
+        "client": {
+          "method": "execute_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "command_id",
+        "replay_guard": "canonical_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    },
+    {
+      "id": "workspace.projects.list",
+      "since": 1,
+      "summary": "List projects and authoritative roles strictly within one explicit Workspace",
+      "status": "active",
+      "effect": "read",
+      "auth": "workspace_member",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "workspace_id"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "workspace_id",
+          "projects"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "workspace_id",
+                "name",
+                "time_zone",
+                "current_revision",
+                "role"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "workspace_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "time_zone": {
+                  "type": "string"
+                },
+                "current_revision": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "viewer",
+                    "editor",
+                    "admin",
+                    null
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "permission_denied": "request_workspace_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "active",
+        "mcp": "active",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ListProjects"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "list_workspace_projects"
+        },
+        "client": {
+          "method": "list_workspace_projects"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_list_workspace_projects"
+        },
+        "mcp_tool": "list_workspace_projects",
+        "cli_dispatch": "workspace.projects.list"
+      }
+    },
+    {
+      "id": "workspace.snapshot",
+      "since": 1,
+      "summary": "Read one Workspace snapshot with server-authoritative actor role and directory visibility",
+      "status": "active",
+      "effect": "read",
+      "auth": "workspace_member",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "workspace_id"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "schema_version",
+          "workspace",
+          "actor_role",
+          "users",
+          "members",
+          "generated_at"
+        ],
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1"
+          },
+          "workspace": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "color_hex",
+              "version",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "personal",
+                  "team"
+                ]
+              },
+              "color_hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "actor_role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "member",
+              "guest"
+            ]
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "display_name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "display_name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "user_id",
+                "role"
+              ],
+              "properties": {
+                "user_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "member",
+                    "guest"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "permission_denied": "request_workspace_access",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "not_applicable",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "GetWorkspaceSnapshot"
+        },
+        "command_variant": null,
+        "core_api": {
+          "method": "workspace_snapshot"
+        },
+        "client": {
+          "method": "get_workspace_snapshot"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_get_workspace_snapshot"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    },
+    {
+      "id": "workspace.update",
+      "since": 1,
+      "summary": "Rename or recolor one Workspace with optimistic versioning",
+      "status": "active",
+      "effect": "write",
+      "auth": "workspace_owner_or_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "workspace_id",
+          "expected_workspace_version",
+          "command"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "command": {
+            "type": "object",
+            "required": [
+              "type",
+              "value"
+            ],
+            "properties": {
+              "type": {
+                "const": "update_workspace"
+              },
+              "value": {
+                "type": "object",
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "color_hex": {
+                    "type": "string",
+                    "pattern": "^#[0-9A-Fa-f]{6}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "command_id",
+          "workspace_version",
+          "workspace"
+        ],
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "workspace": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "color_hex",
+              "version",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "personal",
+                  "team"
+                ]
+              },
+              "color_hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "member": {
+            "type": "object",
+            "required": [
+              "user_id",
+              "role"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member",
+                  "guest"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "removed_user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "already_exists",
+        "failed_precondition",
+        "conflict",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "conflict": "refresh_workspace",
+        "unauthenticated": "reauthenticate",
+        "permission_denied": "request_workspace_admin",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "active",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ExecuteWorkspaceCommand"
+        },
+        "command_variant": "update_workspace",
+        "core_api": {
+          "method": "execute_workspace_command",
+          "command": "update_workspace"
+        },
+        "client": {
+          "method": "execute_workspace_command"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_execute_workspace_command"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "(client_id, command_id)",
+        "replay_guard": "normalized_request_digest"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
       }
     }
   ]

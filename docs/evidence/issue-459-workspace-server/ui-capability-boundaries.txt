@@ -1,0 +1,2 @@
+$ python3 scripts/check_ui_capability_boundaries.py
+UI capability boundary check passed: 2 platforms, 62 mappings, 15 exceptions.

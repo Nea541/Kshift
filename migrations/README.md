@@ -97,3 +97,25 @@ configuration, a GUI session credential, or part of an audit response.
 - `0016_audit_performance_indexes.sql` indexes legacy audit revision recovery by `change_event(project_id, command_id)` and extends the bounded audit ordering index with its deterministic `id` tiebreaker. It does not change stored audit data or the 100-entry snapshot window.
 - `0017_project_overview_covering_index.sql` adds an active-task `(project_id, status, priority)` index so compact overview counts can use one index-only scan without changing task data or read semantics.
 - `0018_pipeline_cache_revision.sql` adds a project-scoped invalidation token maintained by statement-level transition-table triggers for project, source and workflow tables. Each changed SQL statement advances the project token once, covering direct source writes without per-row write amplification. The cache remains bounded by provider freshness and contains no second fact store.
+
+## Workspace boundary (#459)
+
+`0020_workspace_boundary.sql` is the next explicit migration after `0019`; it creates
+`kshift.workspace`, `workspace_member`, `workspace_audit_log`,
+`workspace_command_result`, and the non-null `project.workspace_id` foreign key.
+SQLx applies the migration in one transaction. It fails closed if existing projects
+have no active user to own the migration team workspace and rolls back all schema
+and backfill work.
+
+The migration creates one personal workspace for every active `app_user`, creates
+one team workspace named `默认工作区` (`#5E5CE6`) when projects exist, backfills every
+project, maps active administrators to `owner`, editor/admin project members to
+`member`, viewer-only project members to `guest`, promotes the earliest active user
+when no owner exists, and preserves a workspace member row for every legacy
+`project_member` (including inactive users). Existing project IDs, revisions, tasks,
+audit rows, attachments, workflow instances, and GitHub bindings are not rewritten.
+
+Workspace is an additive `kshift.v1` extension: `domain::SCHEMA_VERSION` remains `3`
+so existing strict snapshot/event clients continue to parse version 3 and ignore
+the added `Project.workspace_id` field. `GetWorkspaceSnapshot` has its own
+`Workspace` snapshot schema version (`1`).

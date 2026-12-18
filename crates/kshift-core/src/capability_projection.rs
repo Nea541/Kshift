@@ -298,6 +298,7 @@ mod tests {
                 name: "Project".to_owned(),
                 time_zone: "UTC".to_owned(),
                 current_revision: 7,
+                workspace_id: None,
                 created_at: now,
                 updated_at: now,
             },
