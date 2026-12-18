@@ -112,6 +112,10 @@ After 图像来自改动后的真实 Debug App（DemoKshiftClient，隔离偏好
 
 未完成 UI 自动化的项目已记录在 `interaction-results.json`：外部 AXPress 对 NSAlert 确认按钮返回 `kAXErrorCannotComplete`，因此未用脚本完成成员移除/角色变更确认对话框的点击；最后 Owner、活跃任务、权限不足与版本冲突的中文错误路径由 `WorkspaceDemoClientTests` / `WorkspaceIsolationTests` 覆盖。
 
+## Acceptance 回归修复
+
+Issue #462 独立验收在真实 macOS Debug App 中发现：确认对话框关闭时 SwiftUI 通过 binding 将 `pendingRoleChange` / `memberPendingRemoval` 清空，异步确认方法随后读到 nil，导致成员角色变更与移除静默无操作。修复为从 `confirmationDialog(presenting:)` 捕获实际目标并传入 `confirmRoleChange(_:)` / `confirmRemoval(_:)`，并新增 `testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal` 回归测试（模拟对话框先清空状态，再执行异步确认）。修复后 `CARGO_NET_OFFLINE=true make swift-test` 全部通过，日志见 [confirmation-fix-swift-test.txt](confirmation-fix-swift-test.txt)。
+
 ## 未运行项与边界
 
 - Windows gpui 构建/测试/UI 证据：本 PR 未运行；由已合并的 #461 / PR #465 交付并在本分支完整保留其 mappings。

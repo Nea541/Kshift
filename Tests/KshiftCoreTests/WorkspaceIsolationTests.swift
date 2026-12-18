@@ -285,6 +285,41 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertTrue(WorkspaceManagementModel.userFacingMessage(for: denied).contains("权限不足"))
     }
 
+    func testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let selected = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(selected)
+        let management = WorkspaceManagementModel(workspace: workspace)
+        await management.load()
+
+        let noah = try XCTUnwrap(
+            management.snapshot?.memberSummaries.first(where: { $0.userID == "user-noah" })
+        )
+        management.requestRoleChange(noah, to: .guest)
+        let change = try XCTUnwrap(management.pendingRoleChange)
+        // SwiftUI clears the presentation state when the confirmation dialog dismisses.
+        management.pendingRoleChange = nil
+        await management.confirmRoleChange(change)
+        XCTAssertEqual(
+            management.snapshot?.members.first(where: { $0.userID == "user-noah" })?.role,
+            .guest
+        )
+
+        let updated = try XCTUnwrap(
+            management.snapshot?.memberSummaries.first(where: { $0.userID == "user-noah" })
+        )
+        management.requestRemoval(updated)
+        let target = try XCTUnwrap(management.memberPendingRemoval)
+        management.memberPendingRemoval = nil
+        await management.confirmRemoval(target)
+        XCTAssertFalse(
+            management.snapshot?.members.contains(where: { $0.userID == "user-noah" }) ?? true
+        )
+    }
+
     private func makeContext() -> WorkspaceIsolationContext {
         let suiteName = "WorkspaceIsolationTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

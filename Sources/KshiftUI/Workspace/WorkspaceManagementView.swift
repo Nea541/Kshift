@@ -224,11 +224,11 @@ final class WorkspaceManagementModel: ObservableObject {
         pendingRoleChange = MemberRoleChange(member: member, role: role)
     }
 
-    func confirmRoleChange() async {
+    func confirmRoleChange(_ presentedChange: MemberRoleChange? = nil) async {
         guard let snapshot,
               canManageMembers,
               !isMutatingMembers,
-              let change = pendingRoleChange
+              let change = presentedChange ?? pendingRoleChange
         else { return }
         pendingRoleChange = nil
         isMutatingMembers = true
@@ -253,11 +253,11 @@ final class WorkspaceManagementModel: ObservableObject {
         memberPendingRemoval = member
     }
 
-    func confirmRemoval() async {
+    func confirmRemoval(_ presentedMember: WorkspaceMemberSummary? = nil) async {
         guard let snapshot,
               canManageMembers,
               !isMutatingMembers,
-              let member = memberPendingRemoval
+              let member = presentedMember ?? memberPendingRemoval
         else { return }
         memberPendingRemoval = nil
         isMutatingMembers = true
@@ -475,7 +475,7 @@ struct WorkspaceManagementView: View {
                 presenting: model.memberPendingRemoval
             ) { member in
                 Button("移除 \(member.displayName)", role: .destructive) {
-                    Swift.Task { await model.confirmRemoval() }
+                    Swift.Task { await model.confirmRemoval(member) }
                 }
                 Button("取消", role: .cancel) {
                     model.memberPendingRemoval = nil
@@ -492,7 +492,7 @@ struct WorkspaceManagementView: View {
                 presenting: model.pendingRoleChange
             ) { change in
                 Button("改为\(change.role.title)") {
-                    Swift.Task { await model.confirmRoleChange() }
+                    Swift.Task { await model.confirmRoleChange(change) }
                 }
                 Button("取消", role: .cancel) {
                     model.pendingRoleChange = nil
