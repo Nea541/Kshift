@@ -1,0 +1,5 @@
+Spec-first governance: OK
+Active specs: 8
+Unique rule IDs: 646
+Unique rule texts: 646
+Historical ADRs: 10 superseded

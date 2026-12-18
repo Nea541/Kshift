@@ -3,18 +3,18 @@ slug: /contracts
 title: Kshift 合同基线
 type: reference
 status: active
-updated: "2026-12-04"
+updated: "2026-12-18"
 keywords:
   - 合同
   - protobuf
   - JSON Schema
   - Release
-description: 列出 Kshift v0.1 的协议、FFI 和 Release 合同入口。
+description: 列出 Kshift v0.1 的协议、Workspace 隔离、FFI 和 Release 合同入口。
 ---
 
 # Kshift 合同基线
 
-> 结论：`kshift.v1` 是 Rust client 和 server 的协议基线。GitHub Integration Contract 定义外部身份、同步和写入兼容边界。Release JSON Schema 是 manifest 和 fragment 的结构基线。
+> 结论：`kshift.v1` 是 Rust client 和 server 的协议基线。Workspace Contract 定义 Project 之上的服务端隔离、默认空间和成员权限兼容边界。GitHub Integration Contract 定义外部身份、同步和写入兼容边界。Release JSON Schema 是 manifest 和 fragment 的结构基线。
 
 ## 1. 文件
 
@@ -45,6 +45,7 @@ description: 列出 Kshift v0.1 的协议、FFI 和 Release 合同入口。
 | 文档 | 内容 |
 | --- | --- |
 | [Protocol Contract](protocol-v0.1.md) | 传输、错误、幂等、快照、事件和 FFI 边界 |
+| [Workspace Contract](workspace-v1.md) | Workspace 隔离、默认个人空间、团队角色、迁移、命令幂等和 v1 兼容扩展 |
 | [GitHub Integration Contract](github-integration-v1.md) | 外部身份、仓库映射、权限、同步、写入和迁移边界 |
 | [Workflow Contract](workflow-v1.md) | 模板、状态边、门禁、平台、Baseline 与写回身份 |
 | [Unified Delivery Pipeline Contract](pipeline-v1.md) | 15 节点流水线、criteria-v1、结构化缺口、UI/MCP 同源读取和只读边界 |

@@ -1,0 +1,21 @@
+# Issue #458 rule trace
+
+## Domain
+FR-WS-001 through FR-WS-014 (new)
+FR-TSK-008 (updated)
+
+## Architecture
+ARC-027 through ARC-035 (new)
+CACHE-013 (new)
+
+## Integration
+INT-PERM-001 (updated)
+INT-PERM-010 (new)
+
+## UI
+UI-WS-012 through UI-WS-020 (new)
+UI-WS-003, UI-WS-006, UI-WS-009 (updated)
+QA-UI-025 (new)
+
+## Contract
+docs/contracts/workspace-v1.md (new)

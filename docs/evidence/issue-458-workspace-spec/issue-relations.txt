@@ -1,0 +1,31 @@
+PASS #456 [Research] 决定 Workspace 隔离边界、默认空间与成员权限模型
+  INFO  type=Research
+  URL   https://github.com/Nea541/Kshift/issues/456
+PASS #457 [Feature] Workspace 隔离、默认空间与成员权限
+  INFO  type=Feature
+  INFO  sub-issues=#458, #459, #460, #461, #462
+  URL   https://github.com/Nea541/Kshift/issues/457
+PASS #458 [Task] Workspace 领域模型、Active Spec 与 v1 合同
+  INFO  type=Task
+  INFO  blocking=#459, #460, #461, #462
+  URL   https://github.com/Nea541/Kshift/issues/458
+PASS #459 [Task] 实现 Workspace 数据模型、迁移、服务端鉴权与跨适配器能力
+  INFO  type=Task
+  INFO  blocked_by=#458
+  INFO  blocking=#460, #461, #462
+  URL   https://github.com/Nea541/Kshift/issues/459
+PASS #460 [Task] 实现 macOS/iOS Workspace Switcher、管理与状态隔离
+  INFO  type=Task
+  INFO  blocked_by=#458, #459
+  INFO  blocking=#462
+  URL   https://github.com/Nea541/Kshift/issues/460
+PASS #461 [Task] 实现 Windows Workspace 列表、切换与项目隔离
+  INFO  type=Task
+  INFO  blocked_by=#458, #459
+  INFO  blocking=#462
+  URL   https://github.com/Nea541/Kshift/issues/461
+PASS #462 [Acceptance] 验收 Workspace 默认空间、隔离与成员权限
+  INFO  type=Acceptance
+  INFO  blocked_by=#458, #459, #460, #461
+  URL   https://github.com/Nea541/Kshift/issues/462
+SUMMARY: 7 subject(s), 0 error(s), 0 warning(s)

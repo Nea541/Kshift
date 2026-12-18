@@ -1,0 +1,24 @@
+# Changed files
+
+## issue/458-workspace-spec...origin/main
+ M docs/contracts/README.md
+ M docs/specs/architecture.md
+ M docs/specs/domain.md
+ M docs/specs/integration.md
+ M docs/specs/ui.md
+?? docs/contracts/workspace-v1.md
+?? docs/evidence/issue-458-workspace-spec/
+
+# Diff stat (tracked)
+ docs/contracts/README.md   |  7 ++++---
+ docs/specs/architecture.md | 17 ++++++++++++++++-
+ docs/specs/domain.md       | 24 +++++++++++++++++++++---
+ docs/specs/integration.md  |  3 ++-
+ docs/specs/ui.md           | 30 +++++++++++++++++++++++-------
+ 5 files changed, 66 insertions(+), 15 deletions(-)
+
+# New contract / evidence files
+     358 docs/contracts/workspace-v1.md
+      75 docs/evidence/issue-458-workspace-spec/README.md
+      21 docs/evidence/issue-458-workspace-spec/rule-trace.txt
+     454 total
