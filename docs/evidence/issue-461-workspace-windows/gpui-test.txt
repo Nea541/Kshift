@@ -1,0 +1,66 @@
+    Updating `rsproxy` index
+     Locking 764 packages to highest compatible versions
+      Adding cocoa v0.26.0 (available: v0.26.1)
+      Adding cocoa-foundation v0.2.0 (available: v0.2.1)
+      Adding core-foundation v0.10.0 (available: v0.10.1)
+      Adding generic-array v0.14.7 (available: v0.14.9)
+      Adding gpui v0.2.2 (available: v0.3.0)
+      Adding matchit v0.8.4 (available: v0.8.6)
+      Adding taffy v0.9.0 (available: v0.9.2)
+      Adding windows v0.61.3 (available: v0.101.0)
+   Compiling kshift-windows-gpui v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-461-workspace-windows/crates/kshift-windows-gpui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.69s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6, proc-macro-error2 v2.0.1
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src/main.rs (target/debug/deps/kshift_windows_gpui-9efa25e642ce46d7)
+
+running 47 tests
+test interaction_tests::dual_native_result_then_new_mark_and_end_only_cancel_uncommitted_text ... ok
+test interaction_tests::calendar_today_refreshes_in_project_zone_without_moving_selection ... ok
+test interaction_tests::changing_search_focus_retires_the_native_composition_not_the_new_editor ... ok
+test interaction_tests::empty_ime_preedit_unmarks_and_restores_keyboard_editing ... ok
+test interaction_tests::ime_composition_commit_and_keyboard_selection_keep_filter_across_tabs ... ok
+test interaction_tests::board_drop_replaces_then_clears_assignees_without_overwriting_remote_fields ... ok
+test interaction_tests::nls_weekday_uses_monday_zero_and_sunday_six ... ok
+test interaction_tests::ordinary_win32_search_accepts_a_direct_result_with_or_without_end ... ok
+test interaction_tests::editor_reveals_focused_fields_during_unknown_version_conflict ... ok
+test interaction_tests::printable_fallback_and_unrelated_explicit_ranges_cannot_commit_preedit ... ok
+test interaction_tests::queued_win32_result_after_end_replaces_the_mark_for_the_same_editor ... ok
+test interaction_tests::equal_assignees_and_dates_converge_and_retry_only_sends_the_title ... ok
+test interaction_tests::result_sources_do_not_double_commit_and_end_without_queue_is_final ... ok
+test interaction_tests::long_editor_copy_wraps_above_actions_at_default_and_narrow_window_widths ... ok
+test interaction_tests::repeated_native_search_cancel_does_not_delete_the_restored_selection ... ok
+test interaction_tests::schedule_member_text_stays_above_its_divider_and_next_row ... ok
+test interaction_tests::description_retry_keeps_server_title_across_two_refreshes ... ok
+test interaction_tests::divergent_title_and_description_keep_drafts_and_block_click_and_keyboard_retry ... ok
+test interaction_tests::native_key_ownership_survives_result_or_cancel_before_key_dispatch ... ok
+test interaction_tests::editor_ime_commits_candidates_and_cancels_without_losing_the_draft ... ok
+test interaction_tests::restoring_the_same_assignees_in_another_order_keeps_save_disabled ... ok
+test interaction_tests::clicks_board_calendar_and_table_then_refreshes_and_saves_the_exact_draft ... ok
+test interaction_tests::search_keeps_composing_keys_and_preserves_selection_on_cancel ... ok
+test interaction_tests::schedule_switch_retires_the_search_before_any_visible_mark ... ok
+test interaction_tests::schedule_week_controls_preserve_selected_weekday ... ok
+test interaction_tests::table_focus_follows_task_identity_and_arrows_use_the_current_projection ... ok
+test interaction_tests::editor_reveals_focused_fields_after_a_long_remote_refresh ... ok
+test interaction_tests::table_arrows_move_focus_without_wrapping_and_enter_opens_the_same_row_as_click ... ok
+test interaction_tests::table_navigation_does_not_capture_search_ime_or_editor_keys ... ok
+test interaction_tests::short_editor_scrolls_fields_and_actions_in_one_viewport ... ok
+test workspace_interaction_tests::empty_workspace_shows_empty_state_without_stale_tasks ... ok
+test interaction_tests::table_snapshot_reorder_reveals_the_same_focused_task ... ok
+test workspace_interaction_tests::metadata_only_project_shows_unjoined_state_without_task_read ... ok
+test interaction_tests::tabs_persist_per_project_across_new_planner_sessions ... ok
+test workspace_interaction_tests::create_workspace_waits_for_server_and_switches_to_new_workspace ... ok
+test workspace_interaction_tests::workspace_palette_meets_text_and_signal_contrast ... ok
+test workspace_interaction_tests::member_role_hides_directory_and_management_is_read_only ... ok
+test workspace_interaction_tests::workspace_switch_clears_old_context_atomically_and_persists_actor_choice ... ok
+test interaction_tests::table_keyboard_reveal_preserves_manual_scroll_when_focus_has_not_moved ... ok
+test workspace_interaction_tests::owner_adds_candidate_and_changes_member_role ... ok
+test workspace_interaction_tests::owner_removal_requires_confirmation_and_surfaces_active_assignment_error ... ok
+test interaction_tests::stale_save_keeps_a_visible_date_focused_without_undoing_manual_scroll ... ok
+test workspace_interaction_tests::workspace_update_conflict_keeps_draft_and_refreshes_version ... ok
+test interaction_tests::table_up_at_first_row_reveals_it_after_wheel_scroll ... ok
+test interaction_tests::table_arrows_scroll_the_focused_row_into_the_viewport ... ok
+test interaction_tests::table_down_at_last_row_reveals_it_after_wheel_scroll ... ok
+test interaction_tests::table_tab_and_shift_tab_reveal_offscreen_rows ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.39s

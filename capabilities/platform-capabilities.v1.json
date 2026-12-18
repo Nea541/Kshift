@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-18",
   "items": [
     {
       "id": "platform.shared.app-update",
@@ -387,7 +387,7 @@
       "id": "platform.windows.project-management",
       "platform": "windows-gpui",
       "classification": "not_applicable",
-      "summary": "Windows currently has no project list, project switch or project creation surface.",
+      "summary": "Windows has Workspace-scoped project navigation and switching; project creation remains a product gap.",
       "surfaces": [
         {
           "source": "crates/kshift-windows-gpui/src/main.rs",
@@ -397,8 +397,8 @@
       ],
       "target": "#244",
       "owner": "@wyz541",
-      "reason": "This is a real Windows product gap, not a UI-only exception. It must be delivered by the Project/Task migration rather than falsified as a mapping.",
-      "verification": "Static absence review and Windows build; no product mapping is claimed.",
+      "reason": "Workspace-scoped project list and switching are real mapped UI surfaces; project creation is not implemented and remains tracked rather than represented by a fake mapping.",
+      "verification": "cargo test --bin kshift-windows-gpui workspace_; Windows build smoke; project creation remains unmapped.",
       "review_by": "2027-03-01"
     },
     {

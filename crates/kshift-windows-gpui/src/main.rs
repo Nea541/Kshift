@@ -11,12 +11,17 @@ use std::{path::PathBuf, sync::Arc};
 
 use chrono::{DateTime, Datelike, NaiveDate, Utc, Weekday};
 
+mod accessibility;
 mod editor_input;
 mod ime;
 #[cfg(test)]
 mod interaction_tests;
 mod planner_view;
 mod search_input;
+mod workspace_actions;
+#[cfg(test)]
+mod workspace_interaction_tests;
+mod workspace_ui;
 use editor_input::EditorPreedit;
 use gpui::prelude::*;
 use gpui::{
@@ -28,11 +33,14 @@ use kshift_ffi::host::HostClient;
 use kshift_windows::editing::{
     self, CommandFailure, CommandIds, CommandOutcome, DataSource, DraftField, TaskDraft, TextField,
 };
-use kshift_windows::model::{self, Member, Priority, Snapshot, Status};
+use kshift_windows::model::{self, Member, Priority, Project, Snapshot, Status};
 use kshift_windows::planner::{self, Mode, Planner};
 use kshift_windows::schedule::{self, PersonRow};
 use kshift_windows::view_preferences::ViewPreferences;
+use kshift_windows::workspace::{WorkspaceFailure, WorkspaceState};
+use kshift_windows::workspace_preferences::WorkspacePreferences;
 use search_input::SearchInput;
+use workspace_ui::WorkspaceUiState;
 
 const NAME_WIDTH: f32 = 196.0;
 const DAY_WIDTH: f32 = 116.0;
@@ -65,7 +73,35 @@ struct ServerSession {
 
 trait PlannerClient: Send + Sync {
     fn snapshot_json(&self, project_id: &str) -> Result<String, String>;
+
     fn execute_command_json(&self, command_json: &str) -> Result<String, String>;
+
+    fn list_workspaces_json(&self) -> Result<String, String> {
+        Err("workspace API is not available in this test double".to_owned())
+    }
+
+    fn list_workspace_projects_json(&self, _workspace_id: &str) -> Result<String, String> {
+        Err("workspace API is not available in this test double".to_owned())
+    }
+
+    fn workspace_snapshot_json(&self, _workspace_id: &str) -> Result<String, String> {
+        Err("workspace API is not available in this test double".to_owned())
+    }
+
+    fn search_workspace_member_candidates_json(
+        &self,
+        _request_json: &str,
+    ) -> Result<String, String> {
+        Err("workspace API is not available in this test double".to_owned())
+    }
+
+    fn execute_workspace_command_json(&self, _command_json: &str) -> Result<String, String> {
+        Err("workspace API is not available in this test double".to_owned())
+    }
+
+    fn clear_workspace_cache(&self, _workspace_id: &str) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 impl PlannerClient for HostClient {
@@ -76,11 +112,47 @@ impl PlannerClient for HostClient {
     fn execute_command_json(&self, command_json: &str) -> Result<String, String> {
         HostClient::execute_command_json(self, command_json)
     }
+
+    fn list_workspaces_json(&self) -> Result<String, String> {
+        HostClient::list_workspaces_json(self)
+    }
+
+    fn list_workspace_projects_json(&self, workspace_id: &str) -> Result<String, String> {
+        HostClient::list_workspace_projects_json(self, workspace_id)
+    }
+
+    fn workspace_snapshot_json(&self, workspace_id: &str) -> Result<String, String> {
+        HostClient::workspace_snapshot_json(self, workspace_id)
+    }
+
+    fn search_workspace_member_candidates_json(
+        &self,
+        request_json: &str,
+    ) -> Result<String, String> {
+        HostClient::search_workspace_member_candidates_json(self, request_json)
+    }
+
+    fn execute_workspace_command_json(&self, command_json: &str) -> Result<String, String> {
+        HostClient::execute_workspace_command_json(self, command_json)
+    }
+
+    fn clear_workspace_cache(&self, workspace_id: &str) -> Result<(), String> {
+        HostClient::clear_workspace_cache(self, workspace_id)
+    }
 }
 
 struct LoadedSnapshot {
     snapshot: Snapshot,
     server: Option<ServerSession>,
+    workspace: Option<WorkspaceBootstrap>,
+}
+
+struct WorkspaceBootstrap {
+    state: WorkspaceState,
+    actor_id: Option<String>,
+    preferences: Option<WorkspacePreferences>,
+    error: Option<WorkspaceFailure>,
+    notice: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -400,6 +472,8 @@ struct PlannerView {
     table_viewport: planner_view::TableViewport,
     project_id: String,
     preferences: Option<ViewPreferences>,
+    fixed_view: Option<Mode>,
+    workspace: WorkspaceUiState,
     clock: ProjectClock,
     today: NaiveDate,
     show_filters: bool,
@@ -472,7 +546,7 @@ fn weekday_from_nls(value: u16) -> Option<Weekday> {
     Weekday::try_from(u8::try_from(value.checked_sub(u16::from(b'0'))?).ok()?).ok()
 }
 
-fn preferences_directory() -> Option<PathBuf> {
+fn app_data_directory() -> Option<PathBuf> {
     let base = if cfg!(windows) {
         std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
     } else if cfg!(target_os = "macos") {
@@ -482,7 +556,15 @@ fn preferences_directory() -> Option<PathBuf> {
             .map(PathBuf::from)
             .or_else(|| std::env::home_dir().map(|dir| dir.join(".config")))
     };
-    base.map(|dir| dir.join("Kshift").join("planner-views"))
+    base.map(|dir| dir.join("Kshift"))
+}
+
+fn preferences_directory() -> Option<PathBuf> {
+    app_data_directory().map(|dir| dir.join("planner-views"))
+}
+
+fn workspace_preferences_directory() -> Option<PathBuf> {
+    app_data_directory().map(|dir| dir.join("workspace-preferences"))
 }
 
 impl PlannerView {
@@ -494,37 +576,71 @@ impl PlannerView {
         preferences: Option<ViewPreferences>,
         cx: &mut Context<Self>,
     ) -> Self {
+        let LoadedSnapshot {
+            snapshot: loaded_snapshot,
+            server,
+            workspace: bootstrap,
+        } = loaded;
+        let workspace = match bootstrap {
+            Some(bootstrap) => WorkspaceUiState::from_bootstrap(
+                bootstrap.state,
+                bootstrap.actor_id,
+                bootstrap.preferences,
+                bootstrap.error,
+                bootstrap.notice,
+            ),
+            None => WorkspaceUiState::fixture(&loaded_snapshot),
+        };
+        let snapshot = workspace
+            .state
+            .project_snapshot()
+            .cloned()
+            .unwrap_or(loaded_snapshot);
+        let active_workspace_id = workspace
+            .state
+            .active_workspace_id()
+            .unwrap_or_default()
+            .to_owned();
         let clock = ProjectClock {
             fixed: fixed_today,
-            time_zone: loaded.snapshot.project.time_zone.clone(),
+            time_zone: snapshot.project.time_zone.clone(),
             now: Utc::now,
         };
         let anchor = clock.today();
-        let project_id = loaded.snapshot.project.id.clone();
+        let project_id = snapshot.project.id.clone();
         let mut planner = Planner::new(anchor);
         planner.mode = preferences.as_ref().map_or_else(
             || fixed_view.unwrap_or_default(),
-            |prefs| prefs.initial_mode(&project_id, fixed_view),
+            |prefs| prefs.initial_mode_for_workspace(&active_workspace_id, &project_id, fixed_view),
         );
         let window_start = schedule::week_start(anchor, first_weekday);
         let days = schedule::week_days(window_start);
-        let rows = schedule::build_rows(
-            &loaded.snapshot.members,
-            &loaded.snapshot.tasks,
-            window_start,
-            DAY_COUNT,
-        );
-        let source = if loaded.server.is_some() {
+        let rows =
+            schedule::build_rows(&snapshot.members, &snapshot.tasks, window_start, DAY_COUNT);
+        let source = if server.is_some() {
             DataSource::Server
         } else {
             DataSource::Fixture
         };
-        let subtitle: SharedString = format!(
-            "Revision {} · {}",
-            loaded.snapshot.project.current_revision,
-            source.label()
-        )
-        .into();
+        let workspace_title = workspace
+            .state
+            .active_workspace()
+            .map(|item| item.name.clone());
+        let title = if !project_id.is_empty() {
+            snapshot.project.name.clone()
+        } else {
+            workspace_title.unwrap_or_else(|| "Kshift".to_owned())
+        };
+        let subtitle: SharedString = if project_id.is_empty() {
+            "请选择工作区项目".into()
+        } else {
+            format!(
+                "Revision {} · {}",
+                snapshot.project.current_revision,
+                source.label()
+            )
+            .into()
+        };
         let search = cx.new(SearchInput::new);
         cx.observe(&search, |this, search, cx| {
             let query = search.read(cx).committed();
@@ -546,17 +662,17 @@ impl PlannerView {
             .detach();
         }
         Self {
-            title: loaded.snapshot.project.name.clone().into(),
+            title: title.into(),
             subtitle,
             schedule_selected_date: anchor,
             schedule_first_weekday: first_weekday,
             days,
             rows,
-            tasks: loaded.snapshot.tasks.clone(),
-            members: loaded.snapshot.members.clone(),
-            current_revision: loaded.snapshot.project.current_revision,
+            tasks: snapshot.tasks.clone(),
+            members: snapshot.members.clone(),
+            current_revision: snapshot.project.current_revision,
             source,
-            server: loaded.server,
+            server,
             client_id: CommandIds::client_id(),
             notice: None,
             error: None,
@@ -570,6 +686,8 @@ impl PlannerView {
             table_viewport: planner_view::TableViewport::default(),
             project_id,
             preferences,
+            fixed_view,
+            workspace,
             clock,
             today: anchor,
             show_filters: false,
@@ -605,6 +723,8 @@ impl PlannerView {
             table_viewport: planner_view::TableViewport::default(),
             project_id: String::new(),
             preferences: None,
+            fixed_view: None,
+            workspace: WorkspaceUiState::default(),
             clock: ProjectClock {
                 fixed: None,
                 time_zone: "UTC".into(),
@@ -626,7 +746,12 @@ impl PlannerView {
         }
         self.planner.mode = mode;
         if let Some(prefs) = &self.preferences {
-            if let Err(error) = prefs.save(&self.project_id, mode) {
+            let workspace_id = self
+                .workspace
+                .state
+                .active_workspace_id()
+                .unwrap_or_default();
+            if let Err(error) = prefs.save_for_workspace(workspace_id, &self.project_id, mode) {
                 self.notice = Some(format!("无法保存视图偏好：{error}"));
             }
         }
@@ -672,6 +797,8 @@ impl PlannerView {
                 && self.focus_handle.is_focused(_window)
             {
                 Some(Owner::Editor)
+            } else if self.workspace.has_focused_input(_window, _cx) {
+                Some(Owner::Workspace)
             } else if self.editor.is_none()
                 && self.planner.mode != Mode::Schedule
                 && self.search.read(_cx).focus_handle(_cx).is_focused(_window)
@@ -1045,6 +1172,24 @@ impl PlannerView {
     fn on_key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let key = event.keystroke.key.as_str();
         let Some(editor) = self.editor.as_mut() else {
+            if key == "escape" {
+                if self.workspace.create.is_some() {
+                    self.close_create_workspace(cx);
+                    cx.stop_propagation();
+                    return;
+                }
+                if self.workspace.management.is_some() {
+                    self.close_management(cx);
+                    cx.stop_propagation();
+                    return;
+                }
+                if self.workspace.menu_open {
+                    self.workspace.menu_open = false;
+                    cx.notify();
+                    cx.stop_propagation();
+                    return;
+                }
+            }
             let search = self.search.read(cx);
             let search_focused = search.focus_handle(cx).is_focused(window);
             if search_focused && search.is_composing() {
@@ -1865,6 +2010,7 @@ impl PlannerView {
 
 impl Render for PlannerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        accessibility::begin_frame();
         self.sync_ime_owner(window, cx);
         let mut root = div()
             .relative()
@@ -1876,7 +2022,8 @@ impl Render for PlannerView {
             .gap_4()
             .track_focus(&self.focus_handle)
             .on_key_down(cx.listener(Self::on_key_down))
-            .child(self.render_header());
+            .child(self.render_header())
+            .child(self.render_workspace_navigation(cx));
         if let Some(message) = &self.error {
             root = root.child(
                 div()
@@ -1902,15 +2049,19 @@ impl Render for PlannerView {
                     .child(SharedString::from(notice.clone())),
             );
         }
-        let planner = div()
-            .flex()
-            .flex_col()
-            .flex_1()
-            .min_h_0()
-            .gap_2()
-            .child(self.render_planner_toolbar(cx))
-            .child(self.render_planner_content(window, cx));
-        root = root.child(planner);
+        if self.workspace.state.project_snapshot().is_some() {
+            let planner = div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .gap_2()
+                .child(self.render_planner_toolbar(cx))
+                .child(self.render_planner_content(window, cx));
+            root = root.child(planner);
+        } else {
+            root = root.child(self.render_workspace_empty_state(cx));
+        }
         if self.schedule_trace_pending && self.planner.mode == Mode::Schedule {
             eprintln!(
                 "kshift-schedule render first={} selected={} start={} end={} columns={}",
@@ -1928,6 +2079,9 @@ impl Render for PlannerView {
                 self.planner.mode
             );
             self.smoke_frame_pending = false;
+        }
+        if self.workspace.management.is_some() || self.workspace.create.is_some() {
+            root = root.child(self.render_workspace_panels(cx));
         }
         if self.editor.is_some() {
             // Prevent a click on a card behind the editor from replacing an unsaved draft.
@@ -2017,12 +2171,14 @@ fn load_snapshot(args: &CliArgs) -> Result<LoadedSnapshot, String> {
         return model::load(path).map(|snapshot| LoadedSnapshot {
             snapshot,
             server: None,
+            workspace: None,
         });
     }
     if let Ok(path) = std::env::var("KSHIFT_SNAPSHOT") {
         return model::load(path).map(|snapshot| LoadedSnapshot {
             snapshot,
             server: None,
+            workspace: None,
         });
     }
     if std::env::var("KSHIFT_ENDPOINT").is_ok() {
@@ -2031,24 +2187,251 @@ fn load_snapshot(args: &CliArgs) -> Result<LoadedSnapshot, String> {
     Err("缺少数据源。使用 --snapshot <path>，或设置 KSHIFT_SNAPSHOT。".to_owned())
 }
 
+fn parse_workspace_response<T>(
+    result: Result<String, String>,
+    parse: impl FnOnce(&str) -> Result<T, serde_json::Error>,
+    label: &str,
+) -> Result<T, WorkspaceFailure> {
+    let text = result.map_err(|error| WorkspaceFailure::parse(&error))?;
+    parse(&text).map_err(|error| {
+        WorkspaceFailure::local("protocol_error", format!("解析{label}失败：{error}"), false)
+    })
+}
+
+fn placeholder_snapshot(workspace_id: Option<&str>, name: Option<String>) -> Snapshot {
+    Snapshot {
+        project: Project {
+            id: String::new(),
+            workspace_id: workspace_id.map(str::to_owned),
+            name: name.unwrap_or_default(),
+            time_zone: "UTC".to_owned(),
+            current_revision: 0,
+        },
+        members: Vec::new(),
+        tasks: Vec::new(),
+    }
+}
+
+fn locate_hinted_project(
+    client: &dyn PlannerClient,
+    workspaces: &[kshift_windows::model::WorkspaceSummary],
+    project_id: &str,
+) -> Option<(String, String)> {
+    for workspace in workspaces {
+        let Ok(json) = client.list_workspace_projects_json(&workspace.id) else {
+            continue;
+        };
+        let Ok(projects) = model::parse_workspace_projects(&json) else {
+            continue;
+        };
+        if let Some(project) = projects
+            .projects
+            .iter()
+            .find(|project| project.id.eq_ignore_ascii_case(project_id))
+        {
+            return Some((workspace.id.clone(), project.id.clone()));
+        }
+    }
+    None
+}
+
+fn load_workspace_into_state(
+    client: &dyn PlannerClient,
+    state: &mut WorkspaceState,
+    workspace_id: &str,
+    preferred_project: Option<&str>,
+    error: &mut Option<WorkspaceFailure>,
+    notice: &mut Option<String>,
+) {
+    match parse_workspace_response(
+        client.workspace_snapshot_json(workspace_id),
+        model::parse_workspace_snapshot,
+        "工作区快照",
+    ) {
+        Ok(snapshot) => {
+            state.install_workspace_snapshot(workspace_id, snapshot);
+        }
+        Err(failure) => {
+            if failure.is_permission_denied() && !state.active_is_personal() {
+                if let Some(personal) = state.fallback_to_personal() {
+                    if personal != workspace_id {
+                        *notice = Some("当前工作区已不可访问，已返回个人空间。".to_owned());
+                        load_workspace_into_state(client, state, &personal, None, error, notice);
+                        return;
+                    }
+                }
+            }
+            *error = Some(failure);
+        }
+    }
+
+    let list = match parse_workspace_response(
+        client.list_workspace_projects_json(workspace_id),
+        model::parse_workspace_projects,
+        "项目列表",
+    ) {
+        Ok(list) => list,
+        Err(failure) => {
+            *error = Some(failure);
+            return;
+        }
+    };
+    let selected_project = match state.install_projects(workspace_id, list, preferred_project) {
+        Ok(selected) => selected,
+        Err(state_error) => {
+            *error = Some(WorkspaceFailure::local(
+                "protocol_error",
+                state_error.to_string(),
+                false,
+            ));
+            return;
+        }
+    };
+    let Some(project_id) = selected_project else {
+        return;
+    };
+
+    let Some(project) = state.selected_project() else {
+        return;
+    };
+    // Workspace Owner/Admin can see metadata for projects they have not
+    // joined. Do not request task content in that case.
+    if project.role.is_none() {
+        state.clear_project_snapshot();
+        return;
+    }
+    match parse_workspace_response(client.snapshot_json(&project_id), model::parse, "项目快照")
+    {
+        Ok(snapshot) => {
+            if let Err(state_error) = state.install_project_snapshot(workspace_id, snapshot) {
+                *error = Some(WorkspaceFailure::local(
+                    "protocol_error",
+                    state_error.to_string(),
+                    false,
+                ));
+            }
+        }
+        Err(failure) => {
+            state.clear_project_snapshot();
+            *error = Some(failure);
+        }
+    }
+}
+
 fn load_from_ffi() -> Result<LoadedSnapshot, String> {
     let endpoint = required_env("KSHIFT_ENDPOINT")?;
     let ca_path = required_env("KSHIFT_CA_PEM")?;
     let token = required_env("KSHIFT_TOKEN")?;
-    let project_id = required_env("KSHIFT_PROJECT_ID")?;
     let ca = std::fs::read(&ca_path).map_err(|error| format!("read {ca_path}: {error}"))?;
-    let client = Arc::new(kshift_ffi::host::HostClient::connect(
+    let host = Arc::new(kshift_ffi::host::HostClient::connect(
         &endpoint,
         ca,
         std::env::var("KSHIFT_TLS_DOMAIN").ok(),
         None,
     )?);
-    client.set_token(&token)?;
-    let json = client.snapshot_json(&project_id)?;
-    let snapshot = model::parse(&json).map_err(|error| format!("parse ffi snapshot: {error}"))?;
+    host.set_token(&token)?;
+    let client: Arc<dyn PlannerClient> = host;
+
+    let workspace_preferences = workspace_preferences_directory().map(WorkspacePreferences::new);
+    let actor_id = std::env::var("KSHIFT_ACTOR_ID")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    let saved_preferences = actor_id
+        .as_deref()
+        .and_then(|actor| {
+            workspace_preferences
+                .as_ref()
+                .map(|store| store.load(actor))
+        })
+        .unwrap_or_default();
+    let mut state = WorkspaceState::default();
+    let mut error = None;
+    let mut notice = None;
+
+    let workspaces = match parse_workspace_response(
+        client.list_workspaces_json(),
+        model::parse_workspace_list,
+        "工作区列表",
+    ) {
+        Ok(list) => list,
+        Err(failure) => {
+            let snapshot = placeholder_snapshot(None, None);
+            return Ok(LoadedSnapshot {
+                snapshot,
+                server: Some(ServerSession {
+                    client,
+                    project_id: String::new(),
+                }),
+                workspace: Some(WorkspaceBootstrap {
+                    state,
+                    actor_id,
+                    preferences: workspace_preferences,
+                    error: Some(failure),
+                    notice,
+                }),
+            });
+        }
+    };
+
+    let project_hint = std::env::var("KSHIFT_PROJECT_ID")
+        .ok()
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    let hinted = project_hint.as_deref().and_then(|project_id| {
+        locate_hinted_project(client.as_ref(), &workspaces.workspaces, project_id)
+    });
+    let selected_override = hinted
+        .as_ref()
+        .map(|(workspace_id, _)| workspace_id.as_str());
+    let selection = state.load_workspaces(
+        workspaces,
+        selected_override.or(saved_preferences.active_workspace_id.as_deref()),
+    );
+    if selection.used_fallback {
+        notice = Some("已保存的工作区不再可访问，已恢复个人空间。".to_owned());
+    }
+    if let Some(workspace_id) = state.active_workspace_id().map(str::to_owned) {
+        let preferred_project = hinted
+            .as_ref()
+            .map(|(_, project_id)| project_id.clone())
+            .or_else(|| {
+                saved_preferences
+                    .selected_projects
+                    .get(&workspace_id)
+                    .cloned()
+            });
+        load_workspace_into_state(
+            client.as_ref(),
+            &mut state,
+            &workspace_id,
+            preferred_project.as_deref(),
+            &mut error,
+            &mut notice,
+        );
+    } else {
+        error = Some(WorkspaceFailure::local(
+            "no_workspace",
+            "没有可访问的默认个人工作区。请确认账号状态后重试。",
+            true,
+        ));
+    }
+
+    let snapshot = state
+        .project_snapshot()
+        .cloned()
+        .unwrap_or_else(|| placeholder_snapshot(state.active_workspace_id(), None));
+    let project_id = state.selected_project_id().unwrap_or_default().to_owned();
     Ok(LoadedSnapshot {
         snapshot,
         server: Some(ServerSession { client, project_id }),
+        workspace: Some(WorkspaceBootstrap {
+            state,
+            actor_id,
+            preferences: workspace_preferences,
+            error,
+            notice,
+        }),
     })
 }
 

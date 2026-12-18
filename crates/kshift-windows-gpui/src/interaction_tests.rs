@@ -23,6 +23,7 @@ fn fixture(snapshot: &str) -> LoadedSnapshot {
     LoadedSnapshot {
         snapshot: model::parse(snapshot).unwrap(),
         server: None,
+        workspace: None,
     }
 }
 

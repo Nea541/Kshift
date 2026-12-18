@@ -13060,7 +13060,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "forbidden",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -13196,7 +13196,7 @@
         "ffi": "active",
         "cli": "active",
         "mcp": "active",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -13402,7 +13402,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "forbidden",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -13627,7 +13627,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "forbidden",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -13742,7 +13742,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "not_applicable",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -14000,7 +14000,7 @@
         "ffi": "active",
         "cli": "active",
         "mcp": "active",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -14190,7 +14190,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "not_applicable",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {
@@ -14398,7 +14398,7 @@
         "ffi": "active",
         "cli": "not_applicable",
         "mcp": "forbidden",
-        "ui": "planned"
+        "ui": "active"
       },
       "bindings": {
         "grpc": {

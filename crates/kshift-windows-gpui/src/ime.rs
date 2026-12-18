@@ -43,6 +43,7 @@ pub(super) mod protocol {
     pub enum Owner {
         Search,
         Editor,
+        Workspace,
     }
 
     #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
