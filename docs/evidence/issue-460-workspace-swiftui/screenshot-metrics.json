@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "issue": 460,
+  "screenshots": [
+    {
+      "file": "before-macos-light.png",
+      "role": "before",
+      "width": 2560,
+      "height": 1600,
+      "sha256": "81ec1f7a6f0fb2209e893f18a90d2c1b49bfb38be952997eb964da44d24f2803",
+      "provenance": "main baseline copy of docs/evidence/macos-full-height-sidebar/after-window-light.png; present at base 08aa98c3 (origin b4a99472)"
+    },
+    {
+      "file": "before-macos-dark.png",
+      "role": "before",
+      "width": 2560,
+      "height": 1600,
+      "sha256": "fa7505b3a7fc666ccd3803f9d6974df3dd32ac62907bbcf01e560181f81b83e3",
+      "provenance": "main baseline copy of docs/evidence/macos-full-height-sidebar/after-window-dark.png; present at base 08aa98c3"
+    },
+    {
+      "file": "before-macos-accessibility3.png",
+      "role": "before",
+      "width": 2560,
+      "height": 1600,
+      "sha256": "d959fe2e6f2da1b3c2cd0e952b3452f7c14629ba512539b3eb7643710e100249",
+      "provenance": "main baseline copy of docs/evidence/macos-full-height-sidebar/after-accessibility3.png; present at base 08aa98c3"
+    },
+    {
+      "file": "before-ios-light.png",
+      "role": "before",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "6d495e7eaebb0e1955fc689dc6c499ad54315d1cc321c0d3f2483bb00a714852",
+      "provenance": "main baseline copy of docs/evidence/project-tabs/ios-ui/ios-project-tabs.png; present at base 08aa98c3"
+    },
+    {
+      "file": "after-macos-light.png",
+      "role": "after-light",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "ee844e0da6975d61353c2f10b92831fbcea1f8b18cbc705c5e80b78062c59292",
+      "provenance": "Real Debug App window capture via KSHIFT_CAPTURE_PNG; isolated demo defaults"
+    },
+    {
+      "file": "after-macos-dark.png",
+      "role": "after-dark",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "a0182307b69ca6540970bdb86f781b39bf3fe08e284dfd9f4c164fde93fbf98b",
+      "provenance": "Real Debug App window capture via KSHIFT_CAPTURE_PNG; KSHIFT_FORCE_COLOR_SCHEME=dark"
+    },
+    {
+      "file": "after-macos-accessibility3.png",
+      "role": "after-accessibility3",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "580a961f3bca9ae91d42414bcd73a471ae8d1386dbd4a316754affea70ce6c70",
+      "provenance": "Real Debug App window capture via KSHIFT_CAPTURE_PNG; KSHIFT_FORCE_DYNAMIC_TYPE=accessibility3"
+    },
+    {
+      "file": "after-macos-workspace-menu.png",
+      "role": "after-interaction",
+      "width": 2384,
+      "height": 1690,
+      "sha256": "a476a80a00a0036ba384131150a47a8c1aade4dfd9bac1fae25a0539d30b29a1",
+      "provenance": "Composite of real main window and actual on-screen popover pixels; popover alpha shape from CGWindowListCreateImage"
+    },
+    {
+      "file": "after-macos-personal-management.png",
+      "role": "after-management",
+      "width": 1120,
+      "height": 1330,
+      "sha256": "5402d5adaf82a194f74edf4a5d266abc78423eb150043de62cc227808a9f0051",
+      "provenance": "Real Debug App sheet window capture of personal workspace management"
+    },
+    {
+      "file": "after-macos-team-workspace.png",
+      "role": "after-isolation",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "57a0b67eadadc3c3e454c69ae9eaec8c65b62e776054418e3808706fa68c9d91",
+      "provenance": "Real Debug App main window after switching to Launch Team"
+    },
+    {
+      "file": "after-macos-team-management.png",
+      "role": "after-management",
+      "width": 1120,
+      "height": 1330,
+      "sha256": "2101ec2cea53f12d64ea68ad8b980e6dba24eeab885718df0b4b78c3d90b61e7",
+      "provenance": "Real Debug App sheet window capture of Launch Team management"
+    },
+    {
+      "file": "after-macos-create-workspace.png",
+      "role": "after-create",
+      "width": 980,
+      "height": 730,
+      "sha256": "c02a8ec8def9f62c96973fef02a2a6a739fb648df6774ca6723ca54b1ca3b99e",
+      "provenance": "Real Debug App compact New Workspace sheet capture"
+    },
+    {
+      "file": "after-macos-created-empty-workspace.png",
+      "role": "after-create-result",
+      "width": 2284,
+      "height": 1690,
+      "sha256": "9081469127b97d264672f5e3af30c764abd3be5d44ce738de6c39dc65e41d3ac",
+      "provenance": "Real Debug App main window after creating and selecting Release Ops; switcher remains accessible"
+    },
+    {
+      "file": "after-macos-readonly-management.png",
+      "role": "after-readonly",
+      "width": 1120,
+      "height": 1330,
+      "sha256": "aa22112c09fd44857d14b11189855c611657e4c5f654a464d5cedc21528a611e",
+      "provenance": "Real Debug App sheet window capture of Client Review member-role read-only management"
+    },
+    {
+      "file": "after-ios-light.png",
+      "role": "after-ios-light",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "f6e6b1a5ba6b29d2f626c60317f74b7ec7cde3a62fc13dd1e2017cefd47c6156",
+      "provenance": "iPhone 18 Pro iOS 27.0 simulator, demo data, Light appearance"
+    },
+    {
+      "file": "after-ios-dark.png",
+      "role": "after-ios-dark",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "efa569612b05359049499b62cc5028f82284be35065546cd7e385bfe588f8a58",
+      "provenance": "iPhone 18 Pro iOS 27.0 simulator, demo data, Dark appearance"
+    },
+    {
+      "file": "after-ios-accessibility3.png",
+      "role": "after-ios-accessibility3",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "51a1ee8311f730dd5dff459f54eaf52db429a39e7d05a629cf63305dd39157a3",
+      "provenance": "iPhone 18 Pro iOS 27.0 simulator, content size accessibility-extra-extra-extra-large"
+    },
+    {
+      "file": "after-ipados-regular.png",
+      "role": "after-ipados-regular",
+      "width": 1668,
+      "height": 2420,
+      "sha256": "1f5b2fea86e5e7d48d92c4aa9db682d2cdd98ab4a132745d65c49a68a961cce6",
+      "provenance": "iPad Pro 11-inch (M5) iPadOS 27.0 simulator, regular layout"
+    }
+  ]
+}

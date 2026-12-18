@@ -68,6 +68,7 @@ final class WorkListSession: ObservableObject {
 
     private let model: AppModel
     private let tabID: UUID
+    private let workspaceID: String?
     private let preferencesStore: WorkListPreferencesStore
     private let initialLayout: WorkListLayout?
     private let initialSelectedObjectID: String?
@@ -104,12 +105,14 @@ final class WorkListSession: ObservableObject {
     init(
         model: AppModel,
         tabID: UUID = UUID(),
+        workspaceID: String? = nil,
         preferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         initialLayout: WorkListLayout? = nil,
         initialSelectedObjectID: String? = nil
     ) {
         self.model = model
         self.tabID = tabID
+        self.workspaceID = workspaceID
         self.preferencesStore = preferencesStore
         self.initialLayout = initialLayout
         self.initialSelectedObjectID = initialSelectedObjectID
@@ -317,7 +320,8 @@ final class WorkListSession: ObservableObject {
         preferencesStore.save(
             makePreferences(),
             tabID: tabID,
-            projectID: loadedProjectID
+            projectID: loadedProjectID,
+            workspaceID: workspaceID
         )
     }
 
@@ -505,7 +509,11 @@ final class WorkListSession: ObservableObject {
         isPeekPresented = false
         checkedItemIDs = []
         restorationNotice = nil
-        if let preferences = preferencesStore.load(tabID: tabID, projectID: projectID) {
+        if let preferences = preferencesStore.load(
+            tabID: tabID,
+            projectID: projectID,
+            workspaceID: workspaceID
+        ) {
             query = preferences.query
             savedViews = preferences.savedViews
             activeSavedViewID = preferences.activeSavedViewID

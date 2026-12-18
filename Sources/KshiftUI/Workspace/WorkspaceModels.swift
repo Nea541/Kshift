@@ -7,6 +7,7 @@ public enum ProjectTabState: Equatable, Sendable {
     case idle
     case loading
     case ready
+    case restricted(String)
     case unavailable(String)
     case failed(String)
 
@@ -16,6 +17,7 @@ public enum ProjectTabState: Equatable, Sendable {
         case .idle: "等待打开"
         case .loading: "正在加载"
         case .ready: "已加载"
+        case .restricted: "未加入项目"
         case .unavailable: "不可访问"
         case .failed: "加载失败"
         }
@@ -28,7 +30,7 @@ public enum ProjectTabState: Equatable, Sendable {
 
     public var errorMessage: String? {
         switch self {
-        case let .unavailable(message), let .failed(message): message
+        case let .restricted(message), let .unavailable(message), let .failed(message): message
         case .launcher, .idle, .loading, .ready: nil
         }
     }
@@ -37,6 +39,7 @@ public enum ProjectTabState: Equatable, Sendable {
 @MainActor
 public final class ProjectTabSession: ObservableObject, Identifiable {
     public let id: UUID
+    public let workspaceID: String?
     @Published public private(set) var projectID: String?
     @Published public private(set) var projectName: String
     @Published public private(set) var state: ProjectTabState
@@ -47,10 +50,12 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
 
     public init(
         id: UUID = UUID(),
+        workspaceID: String? = nil,
         project: ProjectSummary? = nil,
         state: ProjectTabState? = nil
     ) {
         self.id = id
+        self.workspaceID = workspaceID ?? project?.workspaceID
         projectID = project?.id
         projectName = project?.name ?? "新项目"
         self.state = state ?? (project == nil ? .launcher : .idle)
@@ -132,14 +137,23 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         workListSession = WorkListSession(
             model: model,
             tabID: id,
+            workspaceID: workspaceID,
             preferencesStore: workListPreferencesStore
         )
         state = .ready
     }
 
+    func markRestricted(_ message: String) {
+        model = nil
+        workListSession = nil
+        githubSync = nil
+        state = .restricted(message)
+    }
+
     func markUnavailable(_ message: String) {
         model = nil
         workListSession = nil
+        githubSync = nil
         state = .unavailable(message)
     }
 
@@ -196,5 +210,63 @@ public final class WorkspacePreferencesStore {
 
     public func remove() {
         defaults.removeObject(forKey: key)
+    }
+
+    /// Workspace-scoped tab preferences keep each Workspace's Tab set and
+    /// active selection independent while retaining the legacy unscoped API.
+    public func load(workspaceID: String) -> WorkspacePreferences? {
+        guard let data = defaults.data(forKey: workspaceKey(workspaceID)) else { return nil }
+        return try? JSONDecoder().decode(WorkspacePreferences.self, from: data)
+    }
+
+    public func save(_ preferences: WorkspacePreferences, workspaceID: String) {
+        guard let data = try? JSONEncoder().encode(preferences) else { return }
+        defaults.set(data, forKey: workspaceKey(workspaceID))
+    }
+
+    public func remove(workspaceID: String) {
+        defaults.removeObject(forKey: workspaceKey(workspaceID))
+    }
+
+    private func workspaceKey(_ workspaceID: String) -> String {
+        "\(key).\(workspaceID)"
+    }
+}
+
+/// Persists the user's explicit Workspace choice per authenticated actor.
+public final class WorkspaceSelectionStore {
+    private let defaults: UserDefaults
+    private let key: String
+
+    public init(
+        defaults: UserDefaults = .standard,
+        key: String = "kshift.workspace-selection.v1"
+    ) {
+        self.defaults = defaults
+        self.key = key
+    }
+
+    public func selectedWorkspaceID(actorID: String) -> String? {
+        guard let data = defaults.data(forKey: key),
+              let map = try? JSONDecoder().decode([String: String].self, from: data)
+        else {
+            return nil
+        }
+        return map[actorID]
+    }
+
+    public func save(workspaceID: String?, actorID: String) {
+        var map: [String: String] = [:]
+        if let data = defaults.data(forKey: key),
+           let stored = try? JSONDecoder().decode([String: String].self, from: data) {
+            map = stored
+        }
+        if let workspaceID, !workspaceID.isEmpty {
+            map[actorID] = workspaceID
+        } else {
+            map.removeValue(forKey: actorID)
+        }
+        guard let data = try? JSONEncoder().encode(map) else { return }
+        defaults.set(data, forKey: key)
     }
 }

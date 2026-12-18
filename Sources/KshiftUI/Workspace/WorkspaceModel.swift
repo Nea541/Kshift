@@ -11,39 +11,77 @@ public enum ProjectOpenBehavior: Sendable {
 @MainActor
 public final class WorkspaceModel: ObservableObject {
     public typealias TabModelFactory = @MainActor (String) -> AppModel
+    public typealias ScopedTabModelFactory = @MainActor (String, UUID, String) -> AppModel
 
     @Published public private(set) var projects: [ProjectSummary] = []
     @Published public private(set) var tabs: [ProjectTabSession] = []
     @Published public private(set) var activeTabID: UUID?
+    @Published public private(set) var workspaces: [Workspace] = []
+    @Published public private(set) var currentWorkspaceID: String?
     @Published public private(set) var isBootstrapping = false
+    @Published public private(set) var isSwitchingWorkspace = false
     @Published public private(set) var isCreatingProject = false
+    @Published public private(set) var isCreatingWorkspace = false
     @Published public private(set) var isRefreshingGitHub = false
     @Published public private(set) var errorMessage: String?
+    @Published public private(set) var pendingWorkspaceSwitchID: String?
+    @Published public private(set) var pendingWorkspaceSwitchMessage: String?
 
     public let client: any KshiftClientProtocol
     public let platform: any KshiftPlatformCapabilities
     public let gitHubImportFlow: GitHubImportFlowModel
 
-    private let tabModelFactory: TabModelFactory
+    private struct StoredWorkspaceContext {
+        var tabs: [WorkspaceTabRecord]
+        var activeTabID: UUID?
+    }
+
+    private let tabModelFactory: ScopedTabModelFactory
     private let preferencesStore: WorkspacePreferencesStore
+    private let selectionStore: WorkspaceSelectionStore
     private let workListPreferencesStore: WorkListPreferencesStore
     private let gitHubImportBoundary: any GitHubImportBoundary
     private var hasBootstrapped = false
     private var gitHubMonitorTask: Task<Void, Never>?
+    private var workspaceGeneration: UInt64 = 0
+    private var contexts: [String: StoredWorkspaceContext] = [:]
+    private var preservedDrafts: [String: [UUID: TaskDraft]] = [:]
 
-    public init(
+    public convenience init(
         client: any KshiftClientProtocol,
         platform: any KshiftPlatformCapabilities,
         tabModelFactory: @escaping TabModelFactory,
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
+        selectionStore: WorkspaceSelectionStore = WorkspaceSelectionStore(),
+        workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
+        gitHubImportBoundary: (any GitHubImportBoundary)? = nil
+    ) {
+        self.init(
+            client: client,
+            platform: platform,
+            scopedTabModelFactory: { _, _, projectID in tabModelFactory(projectID) },
+            preferencesStore: preferencesStore,
+            selectionStore: selectionStore,
+            workListPreferencesStore: workListPreferencesStore,
+            gitHubImportBoundary: gitHubImportBoundary
+        )
+    }
+
+    public init(
+        client: any KshiftClientProtocol,
+        platform: any KshiftPlatformCapabilities,
+        scopedTabModelFactory: @escaping ScopedTabModelFactory,
+        preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
+        selectionStore: WorkspaceSelectionStore = WorkspaceSelectionStore(),
         workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         gitHubImportBoundary: (any GitHubImportBoundary)? = nil
     ) {
         let boundary = gitHubImportBoundary ?? DemoGitHubImportBoundary()
         self.client = client
         self.platform = platform
-        self.tabModelFactory = tabModelFactory
+        self.tabModelFactory = scopedTabModelFactory
         self.preferencesStore = preferencesStore
+        self.selectionStore = selectionStore
         self.workListPreferencesStore = workListPreferencesStore
         self.gitHubImportBoundary = boundary
         self.gitHubImportFlow = GitHubImportFlowModel(boundary: boundary)
@@ -51,6 +89,11 @@ public final class WorkspaceModel: ObservableObject {
             guard let self else { return }
             await self.handleGitHubImport(outcome)
         }
+    }
+
+    public var currentWorkspace: Workspace? {
+        guard let currentWorkspaceID else { return nil }
+        return workspaces.first(where: { $0.id == currentWorkspaceID })
     }
 
     public var activeTab: ProjectTabSession? {
@@ -62,9 +105,54 @@ public final class WorkspaceModel: ObservableObject {
         activeTab?.model
     }
 
+    public var canCreateProject: Bool {
+        guard let workspace = currentWorkspace else { return false }
+        if workspace.isLegacyCompatibility { return true }
+        guard let role = workspace.role else { return false }
+        switch workspace.kind {
+        case .personal:
+            return role == .owner
+        case .team:
+            return role == .owner || role == .admin
+        }
+    }
+
+    public var canEditCurrentWorkspace: Bool {
+        guard let workspace = currentWorkspace, !workspace.isLegacyCompatibility else {
+            return false
+        }
+        return workspace.role == .owner || workspace.role == .admin
+    }
+
+    public var canManageWorkspaceMembers: Bool {
+        guard let workspace = currentWorkspace,
+              workspace.kind == .team,
+              !workspace.isLegacyCompatibility
+        else {
+            return false
+        }
+        return workspace.role == .owner || workspace.role == .admin
+    }
+
+    public var hasNoAccessibleWorkspaces: Bool {
+        workspaces.isEmpty && currentWorkspace == nil
+    }
+
+    public func isProjectRestricted(_ project: ProjectSummary) -> Bool {
+        guard let workspace = currentWorkspace, !workspace.isLegacyCompatibility else {
+            return false
+        }
+        return project.role == nil
+    }
+
     public func project(withID id: String?) -> ProjectSummary? {
         guard let id else { return nil }
         return projects.first(where: { $0.id == id })
+    }
+
+    public func workspace(withID id: String?) -> Workspace? {
+        guard let id else { return nil }
+        return workspaces.first(where: { $0.id == id })
     }
 
     public func bootstrap() async {
@@ -72,45 +160,143 @@ public final class WorkspaceModel: ObservableObject {
         hasBootstrapped = true
         isBootstrapping = true
         defer { isBootstrapping = false }
+        let generation = nextGeneration()
 
         do {
-            projects = try await client.projects()
-            restoreTabs()
-            if let activeTabID {
-                await activateTab(activeTabID)
+            let loaded = try await loadWorkspaceList()
+            guard generation == workspaceGeneration else { return }
+            workspaces = loaded
+            guard !loaded.isEmpty else {
+                projects = []
+                tabs = []
+                activeTabID = nil
+                currentWorkspaceID = nil
+                errorMessage = "当前账户没有可访问的工作区。"
+                return
             }
-            await refreshGitHubBindings()
-            startGitHubMonitor()
+            let target = chooseInitialWorkspace(from: loaded)
+            if target.id != selectionStore.selectedWorkspaceID(actorID: client.actorID) {
+                selectionStore.save(workspaceID: target.id, actorID: client.actorID)
+            }
+            await transition(to: target.id, generation: generation, isInitial: true)
         } catch {
-            tabs = [ProjectTabSession(state: .failed(error.localizedDescription))]
-            activeTabID = tabs.first?.id
-            errorMessage = error.localizedDescription
-            persistWorkspace()
+            handleWorkspaceLoadFailure(error)
+            projects = []
+            tabs = []
+            activeTabID = nil
         }
     }
 
-    public func refreshProjects() async {
+    public func refreshForReconnect() async {
+        guard hasBootstrapped, !isBootstrapping, !isSwitchingWorkspace else { return }
+        await refreshWorkspaces()
+    }
+
+    public func refreshWorkspaces() async {
         do {
-            let existing = Dictionary(uniqueKeysWithValues: projects.map { ($0.id, $0) })
-            var loaded = try await client.projects()
-            for index in loaded.indices {
-                loaded[index].githubBinding = existing[loaded[index].id]?.githubBinding
+            let loaded = try await loadWorkspaceList()
+            workspaces = loaded
+            guard !loaded.isEmpty else {
+                clearVisibleWorkspaceState()
+                currentWorkspaceID = nil
+                errorMessage = "当前账户没有可访问的工作区。"
+                return
             }
-            projects = loaded
+            if let currentWorkspaceID, loaded.contains(where: { $0.id == currentWorkspaceID }) {
+                await refreshProjects()
+            } else {
+                if let oldWorkspaceID = currentWorkspaceID {
+                    contexts.removeValue(forKey: oldWorkspaceID)
+                    preservedDrafts.removeValue(forKey: oldWorkspaceID)
+                }
+                let target = chooseInitialWorkspace(from: loaded)
+                selectionStore.save(workspaceID: target.id, actorID: client.actorID)
+                errorMessage = "原工作区已不可访问，已返回个人工作区。"
+                await switchToAccessibleWorkspace(target, message: nil)
+            }
+        } catch {
+            handleWorkspaceLoadFailure(error)
+        }
+    }
+
+    public func selectWorkspace(_ id: String) async -> Bool {
+        guard let target = workspaces.first(where: { $0.id == id }) else {
+            errorMessage = "该工作区已不可访问。"
+            return false
+        }
+        guard id != currentWorkspaceID else { return true }
+        if hasUnsavedDrafts {
+            pendingWorkspaceSwitchID = target.id
+            pendingWorkspaceSwitchMessage = "“\(currentWorkspace?.name ?? "当前工作区")”中有未保存草稿。切换后会保留在原工作区的 Tab 中，返回时可继续编辑。"
+            return false
+        }
+        let generation = nextGeneration()
+        await transition(to: target.id, generation: generation, isInitial: false)
+        return currentWorkspaceID == target.id && !isSwitchingWorkspace
+    }
+
+    public func confirmPendingWorkspaceSwitch() async {
+        guard let id = pendingWorkspaceSwitchID else { return }
+        pendingWorkspaceSwitchID = nil
+        pendingWorkspaceSwitchMessage = nil
+        guard workspaces.contains(where: { $0.id == id }) else { return }
+        let generation = nextGeneration()
+        await transition(to: id, generation: generation, isInitial: false)
+    }
+
+    public func cancelPendingWorkspaceSwitch() {
+        pendingWorkspaceSwitchID = nil
+        pendingWorkspaceSwitchMessage = nil
+    }
+
+    public func refreshProjects(refreshGitHub: Bool = true) async {
+        guard let workspace = currentWorkspace else { return }
+        let generation = workspaceGeneration
+        do {
+            let loaded = try await loadProjects(for: workspace)
+            guard generation == workspaceGeneration,
+                  currentWorkspaceID == workspace.id
+            else { return }
+
+            let existing = Dictionary(uniqueKeysWithValues: projects.map { ($0.id, $0) })
+            var merged = loaded
+            for index in merged.indices {
+                if let binding = existing[merged[index].id]?.githubBinding,
+                   merged[index].role != nil || workspace.isLegacyCompatibility {
+                    merged[index].githubBinding = binding
+                }
+            }
+            projects = merged
             for tab in tabs {
                 if let projectID = tab.projectID,
-                   let project = loaded.first(where: { $0.id == projectID }) {
+                   let project = merged.first(where: { $0.id == projectID }) {
                     tab.updateProjectMetadata(project)
+                    if isProjectRestricted(project),
+                       tab.state.isReady || tab.state == .idle || tab.state == .loading {
+                        tab.markRestricted(
+                            "未加入项目。当前账户不是该项目的 ProjectMember，任务和 GitHub 内容已隐藏。"
+                        )
+                    }
                 } else if let projectID = tab.projectID,
                           tab.state.isReady || tab.state == .idle || tab.state == .loading {
-                    workListPreferencesStore.remove(tabID: tab.id, projectID: projectID)
+                    workListPreferencesStore.remove(
+                        tabID: tab.id,
+                        projectID: projectID,
+                        workspaceID: workspace.id
+                    )
                     tab.markUnavailable("项目不存在或当前用户无权访问：\(projectID)")
                 }
             }
             persistWorkspace()
-            await refreshGitHubBindings()
+            if refreshGitHub {
+                await refreshGitHubBindings()
+            }
         } catch {
-            errorMessage = error.localizedDescription
+            if isWorkspacePermissionFailure(error) {
+                await handleWorkspacePermissionRevocation(error)
+            } else {
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -125,11 +311,16 @@ public final class WorkspaceModel: ObservableObject {
         _ project: ProjectSummary,
         behavior: ProjectOpenBehavior = .currentTab
     ) async {
+        if let workspace = currentWorkspace,
+           let projectWorkspaceID = project.workspaceID,
+           projectWorkspaceID != workspace.id {
+            errorMessage = "该项目不属于当前工作区。"
+            return
+        }
         if let existing = tabs.first(where: { $0.projectID == project.id }) {
             await activateTab(existing.id)
             return
         }
-
         if !projects.contains(where: { $0.id == project.id }) {
             projects.append(project)
         }
@@ -137,7 +328,10 @@ public final class WorkspaceModel: ObservableObject {
         let target: ProjectTabSession
         switch behavior {
         case .newTab:
-            target = ProjectTabSession(project: project)
+            target = ProjectTabSession(
+                workspaceID: currentWorkspaceID,
+                project: project
+            )
             tabs.append(target)
         case .currentTab:
             if let activeTab {
@@ -148,7 +342,10 @@ public final class WorkspaceModel: ObservableObject {
                 activeTab.bind(project)
                 target = activeTab
             } else {
-                target = ProjectTabSession(project: project)
+                target = ProjectTabSession(
+                    workspaceID: currentWorkspaceID,
+                    project: project
+                )
                 tabs.append(target)
             }
         }
@@ -170,7 +367,7 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public func openLauncherInNewTab() {
-        let tab = ProjectTabSession(state: .launcher)
+        let tab = ProjectTabSession(workspaceID: currentWorkspaceID, state: .launcher)
         tabs.append(tab)
         activeTabID = tab.id
         persistWorkspace()
@@ -191,14 +388,25 @@ public final class WorkspaceModel: ObservableObject {
 
     public func closeTab(_ id: UUID) async {
         guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
-        if let projectID = tabs[index].projectID {
-            workListPreferencesStore.remove(tabID: id, projectID: projectID)
+        let tab = tabs[index]
+        if let projectID = tab.projectID {
+            workListPreferencesStore.remove(
+                tabID: id,
+                projectID: projectID,
+                workspaceID: tab.workspaceID ?? currentWorkspaceID
+            )
+            if currentWorkspace?.isLegacyCompatibility == true {
+                workListPreferencesStore.remove(tabID: id, projectID: projectID)
+            }
         }
-        workListPreferencesStore.removeAll(tabID: id)
+        workListPreferencesStore.removeAll(
+            tabID: id,
+            workspaceID: tab.workspaceID ?? currentWorkspaceID
+        )
         tabs.remove(at: index)
 
         if tabs.isEmpty {
-            let launcher = ProjectTabSession(state: .launcher)
+            let launcher = ProjectTabSession(workspaceID: currentWorkspaceID, state: .launcher)
             tabs = [launcher]
             activeTabID = launcher.id
         } else if activeTabID == id {
@@ -242,16 +450,36 @@ public final class WorkspaceModel: ObservableObject {
             errorMessage = "项目时区无效。"
             return nil
         }
+        guard let workspace = currentWorkspace else {
+            errorMessage = "请先选择工作区。"
+            return nil
+        }
 
         isCreatingProject = true
         defer { isCreatingProject = false }
         do {
-            let project = try await client.createProject(name: trimmedName, timeZone: timeZone)
-            if !projects.contains(where: { $0.id == project.id }) {
-                projects.append(project)
+            let project: ProjectSummary
+            if workspace.isLegacyCompatibility {
+                project = try await client.createProject(
+                    name: trimmedName,
+                    timeZone: timeZone
+                )
+            } else {
+                project = try await client.createProject(
+                    name: trimmedName,
+                    timeZone: timeZone,
+                    workspaceID: workspace.id
+                )
             }
-            await openProject(project, behavior: behavior)
-            return project
+            var mapped = project
+            if mapped.workspaceID == nil {
+                mapped.workspaceID = workspace.id
+            }
+            if !projects.contains(where: { $0.id == mapped.id }) {
+                projects.append(mapped)
+            }
+            await openProject(mapped, behavior: behavior)
+            return mapped
         } catch {
             errorMessage = error.localizedDescription
             return nil
@@ -260,12 +488,21 @@ public final class WorkspaceModel: ObservableObject {
 
     public func refreshGitHubBindings() async {
         guard !isRefreshingGitHub else { return }
+        let workspaceID = currentWorkspaceID
+        let generation = workspaceGeneration
+        let workspace = currentWorkspace
         isRefreshingGitHub = true
         defer { isRefreshingGitHub = false }
 
         for project in projects {
+            if !(workspace?.isLegacyCompatibility ?? false), project.role == nil {
+                continue
+            }
             do {
                 let result = try await gitHubImportBoundary.bindings(projectID: project.id)
+                guard currentWorkspaceID == workspaceID,
+                      generation == workspaceGeneration
+                else { return }
                 guard let binding = result.bindings.first else { continue }
                 let effective = binding.withPermission(
                     allowed: result.permissionAllowed,
@@ -278,6 +515,9 @@ public final class WorkspaceModel: ObservableObject {
                         bindingID: binding.bindingID
                     )
                 }
+                guard currentWorkspaceID == workspaceID,
+                      generation == workspaceGeneration
+                else { return }
                 applyGitHubSync(
                     projectID: project.id,
                     binding: snapshot?.binding ?? effective,
@@ -293,6 +533,7 @@ public final class WorkspaceModel: ObservableObject {
     /// release-evidence harness and does not affect normal Workspace startup.
     public func prepareGitHubImportEvidence(mode: String) async {
         openLauncherInNewTab()
+        configureGitHubImportFlow()
         await gitHubImportFlow.start(projects: projects)
         guard mode == "backfill" || mode == "stale" || mode == "fresh" else { return }
         guard let repository = gitHubImportFlow.repositories.first else { return }
@@ -305,7 +546,8 @@ public final class WorkspaceModel: ObservableObject {
 
     public func reconcileGitHub(_ tab: ProjectTabSession) async {
         guard let projectID = tab.projectID,
-              let binding = tab.githubBinding
+              let binding = tab.githubBinding,
+              tab.workspaceID == nil || tab.workspaceID == currentWorkspaceID
         else { return }
         do {
             _ = try await gitHubImportBoundary.reconcile(
@@ -318,21 +560,513 @@ public final class WorkspaceModel: ObservableObject {
         }
     }
 
-    private func handleGitHubImport(_ outcome: GitHubRepositoryImportOutcome) async {
-        if let index = projects.firstIndex(where: { $0.id == outcome.project.id }) {
-            projects[index].githubBinding = outcome.binding
+    public func loadWorkspaceSnapshot(workspaceID: String? = nil) async throws -> WorkspaceSnapshot {
+        guard let id = workspaceID ?? currentWorkspaceID else {
+            throw KshiftClientError.invalidResponse("尚未选择工作区。")
+        }
+        return try await client.getWorkspaceSnapshot(workspaceID: id)
+    }
+
+    @discardableResult
+    public func createTeamWorkspace(
+        name: String,
+        colorHex: String
+    ) async throws -> Workspace {
+        guard let normalizedName = WorkspaceInputValidation.normalizedName(name),
+              let normalizedColor = WorkspaceInputValidation.normalizedColorHex(colorHex)
+        else {
+            throw KshiftClientError.remote(
+                KshiftRemoteError(
+                    code: "invalid_argument",
+                    message: "工作区名称必须为 1–120 个字符，颜色必须是 #RRGGBB。"
+                )
+            )
+        }
+        isCreatingWorkspace = true
+        defer { isCreatingWorkspace = false }
+        let newID = UUID().uuidString.lowercased()
+        let result = try await client.executeWorkspaceCommand(
+            WorkspaceCommandRequest(
+                workspaceID: newID,
+                expectedWorkspaceVersion: nil,
+                command: .createWorkspace(
+                    name: normalizedName,
+                    colorHex: normalizedColor
+                )
+            )
+        )
+        await refreshWorkspaceListAfterMutation(result: result)
+        guard let created = workspaces.first(where: { $0.id == newID }) else {
+            throw KshiftClientError.invalidResponse("工作区创建成功，但列表中未返回新工作区。")
+        }
+        let generation = nextGeneration()
+        await transition(to: created.id, generation: generation, isInitial: false)
+        return created
+    }
+
+    @discardableResult
+    public func updateWorkspace(
+        workspaceID: String,
+        expectedVersion: UInt64,
+        name: String? = nil,
+        colorHex: String? = nil
+    ) async throws -> Workspace {
+        let normalizedName = name.flatMap(WorkspaceInputValidation.normalizedName)
+        if name != nil, normalizedName == nil {
+            throw KshiftClientError.remote(
+                KshiftRemoteError(code: "invalid_argument", message: "工作区名称必须为 1–120 个字符。")
+            )
+        }
+        let normalizedColor = colorHex.flatMap(WorkspaceInputValidation.normalizedColorHex)
+        if colorHex != nil, normalizedColor == nil {
+            throw KshiftClientError.remote(
+                KshiftRemoteError(code: "invalid_argument", message: "工作区颜色必须是 #RRGGBB。")
+            )
+        }
+        let result = try await client.executeWorkspaceCommand(
+            WorkspaceCommandRequest(
+                workspaceID: workspaceID,
+                expectedWorkspaceVersion: expectedVersion,
+                command: .updateWorkspace(
+                    name: normalizedName,
+                    colorHex: normalizedColor
+                )
+            )
+        )
+        return try await applyWorkspaceCommandResult(
+            result,
+            workspaceID: workspaceID,
+            preserveExistingRole: true
+        )
+    }
+
+    public func searchWorkspaceMemberCandidates(
+        workspaceID: String,
+        query: String,
+        limit: UInt32 = 20
+    ) async throws -> [WorkspaceMemberCandidate] {
+        try await client.searchWorkspaceMemberCandidates(
+            workspaceID: workspaceID,
+            query: query,
+            limit: limit
+        )
+    }
+
+    @discardableResult
+    public func upsertWorkspaceMember(
+        workspaceID: String,
+        expectedVersion: UInt64,
+        userID: String,
+        role: WorkspaceRole
+    ) async throws -> Workspace {
+        let result = try await client.executeWorkspaceCommand(
+            WorkspaceCommandRequest(
+                workspaceID: workspaceID,
+                expectedWorkspaceVersion: expectedVersion,
+                command: .upsertWorkspaceMember(userID: userID, role: role)
+            )
+        )
+        return try await applyWorkspaceCommandResult(
+            result,
+            workspaceID: workspaceID,
+            preserveExistingRole: true
+        )
+    }
+
+    @discardableResult
+    public func removeWorkspaceMember(
+        workspaceID: String,
+        expectedVersion: UInt64,
+        userID: String
+    ) async throws -> Workspace {
+        let result = try await client.executeWorkspaceCommand(
+            WorkspaceCommandRequest(
+                workspaceID: workspaceID,
+                expectedWorkspaceVersion: expectedVersion,
+                command: .removeWorkspaceMember(userID: userID)
+            )
+        )
+        return try await applyWorkspaceCommandResult(
+            result,
+            workspaceID: workspaceID,
+            preserveExistingRole: true
+        )
+    }
+
+    public func clearError() {
+        errorMessage = nil
+    }
+
+    // MARK: - Workspace lifecycle
+
+    private func nextGeneration() -> UInt64 {
+        workspaceGeneration &+= 1
+        return workspaceGeneration
+    }
+
+    private func loadWorkspaceList() async throws -> [Workspace] {
+        let loaded = try await client.listWorkspaces()
+        return loaded
+            .map { value in
+                var workspace = value
+                if workspace.colorHex.isEmpty {
+                    workspace.colorHex = "#8E8E93"
+                }
+                workspace.role = value.role
+                return workspace
+            }
+            .sorted { lhs, rhs in
+                if lhs.kind != rhs.kind { return lhs.kind == .personal }
+                if lhs.name != rhs.name { return lhs.name < rhs.name }
+                return lhs.id < rhs.id
+            }
+    }
+
+    private func chooseInitialWorkspace(from values: [Workspace]) -> Workspace {
+        if let saved = selectionStore.selectedWorkspaceID(actorID: client.actorID),
+           let match = values.first(where: { $0.id == saved }) {
+            return match
+        }
+        if let personal = values.first(where: { $0.kind == .personal }) {
+            selectionStore.save(workspaceID: personal.id, actorID: client.actorID)
+            return personal
+        }
+        return values[0]
+    }
+
+    private func transition(
+        to workspaceID: String,
+        generation: UInt64,
+        isInitial: Bool
+    ) async {
+        guard let workspace = workspaces.first(where: { $0.id == workspaceID }) else {
+            return
+        }
+        isSwitchingWorkspace = true
+        if !isInitial {
+            archiveCurrentContext()
+            clearVisibleWorkspaceState()
+        }
+        currentWorkspaceID = workspaceID
+        selectionStore.save(workspaceID: workspaceID, actorID: client.actorID)
+
+        do {
+            let loaded = try await loadProjects(for: workspace)
+            guard generation == workspaceGeneration,
+                  currentWorkspaceID == workspaceID
+            else { return }
+            projects = loaded
+            restoreTabs(for: workspace, projects: loaded, isInitial: isInitial)
+            configureGitHubImportFlow()
+            persistWorkspace()
+            if let activeTabID {
+                await ensureModel(for: tabs.first(where: { $0.id == activeTabID }), generation: generation)
+            }
+            guard generation == workspaceGeneration, currentWorkspaceID == workspaceID else { return }
+            await refreshGitHubBindings()
+            guard generation == workspaceGeneration else { return }
+            startGitHubMonitor()
+        } catch {
+            guard generation == workspaceGeneration else { return }
+            if isWorkspacePermissionFailure(error) {
+                await handleWorkspacePermissionRevocation(error)
+            } else {
+                errorMessage = error.localizedDescription
+            }
+        }
+        if generation == workspaceGeneration {
+            isSwitchingWorkspace = false
+        }
+    }
+
+    private func switchToAccessibleWorkspace(
+        _ workspace: Workspace,
+        message: String?
+    ) async {
+        let generation = nextGeneration()
+        await transition(to: workspace.id, generation: generation, isInitial: false)
+        if let message, generation == workspaceGeneration {
+            errorMessage = message
+        }
+    }
+
+    private func archiveCurrentContext() {
+        guard let workspaceID = currentWorkspaceID else { return }
+        let records = tabs.map {
+            WorkspaceTabRecord(
+                id: $0.id,
+                projectID: $0.projectID,
+                projectName: $0.projectName
+            )
+        }
+        contexts[workspaceID] = StoredWorkspaceContext(
+            tabs: records,
+            activeTabID: activeTabID
+        )
+        preferencesStore.save(
+            WorkspacePreferences(tabs: records, activeTabID: activeTabID),
+            workspaceID: workspaceID
+        )
+
+        var drafts: [UUID: TaskDraft] = [:]
+        for tab in tabs {
+            if let draft = tab.model?.editorDraft {
+                drafts[tab.id] = draft
+            }
+        }
+        preservedDrafts[workspaceID] = drafts.isEmpty ? nil : drafts
+    }
+
+    private func clearVisibleWorkspaceState() {
+        gitHubMonitorTask?.cancel()
+        gitHubMonitorTask = nil
+        projects = []
+        tabs = []
+        activeTabID = nil
+        isRefreshingGitHub = false
+        gitHubImportFlow.configure(workspaceID: nil, projects: [])
+    }
+
+    private func restoreTabs(
+        for workspace: Workspace,
+        projects loaded: [ProjectSummary],
+        isInitial: Bool
+    ) {
+        let loadedByID = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
+        let stored: WorkspacePreferences?
+        if let context = contexts[workspace.id] {
+            stored = WorkspacePreferences(
+                tabs: context.tabs,
+                activeTabID: context.activeTabID
+            )
+        } else if let saved = preferencesStore.load(workspaceID: workspace.id) {
+            stored = saved
+        } else if let legacy = preferencesStore.load(),
+                  workspace.isLegacyCompatibility || legacy.tabs.contains(where: { record in
+                      guard let projectID = record.projectID else { return false }
+                      return loadedByID[projectID] != nil
+                  }) {
+            stored = legacy
         } else {
-            var project = outcome.project
-            project.githubBinding = outcome.binding
-            projects.append(project)
+            stored = nil
+        }
+
+        var seenProjectIDs = Set<String>()
+        var restored: [ProjectTabSession] = []
+
+        for record in stored?.tabs ?? [] {
+            if let projectID = record.projectID {
+                guard !seenProjectIDs.contains(projectID) else { continue }
+                seenProjectIDs.insert(projectID)
+                if let project = loadedByID[projectID] {
+                    restored.append(
+                        ProjectTabSession(
+                            id: record.id,
+                            workspaceID: workspace.id,
+                            project: project
+                        )
+                    )
+                } else {
+                    workListPreferencesStore.remove(
+                        tabID: record.id,
+                        projectID: projectID,
+                        workspaceID: workspace.id
+                    )
+                    if workspace.isLegacyCompatibility {
+                        workListPreferencesStore.remove(
+                            tabID: record.id,
+                            projectID: projectID
+                        )
+                    }
+                    restored.append(
+                        ProjectTabSession(
+                            id: record.id,
+                            workspaceID: workspace.id,
+                            project: ProjectSummary(
+                                id: projectID,
+                                name: record.projectName,
+                                code: "UNAVAILABLE",
+                                colorHex: "#8E8E93",
+                                timeZone: "UTC",
+                                memberIDs: [],
+                                revision: 0,
+                                workspaceID: workspace.id
+                            ),
+                            state: .unavailable("项目不存在或当前用户无权访问。")
+                        )
+                    )
+                }
+            } else {
+                restored.append(
+                    ProjectTabSession(
+                        id: record.id,
+                        workspaceID: workspace.id,
+                        state: .launcher
+                    )
+                )
+            }
+        }
+
+        if restored.isEmpty {
+            if let first = preferredProject(in: loaded, workspace: workspace) {
+                restored = [
+                    ProjectTabSession(workspaceID: workspace.id, project: first),
+                ]
+            } else {
+                restored = [
+                    ProjectTabSession(workspaceID: workspace.id, state: .launcher),
+                ]
+            }
+        }
+
+        tabs = restored
+        let candidateActive = stored?.activeTabID
+        if let candidateActive, restored.contains(where: { $0.id == candidateActive }) {
+            activeTabID = candidateActive
+        } else {
+            activeTabID = restored.first?.id
+        }
+        _ = isInitial
+    }
+
+    private func preferredProject(
+        in projects: [ProjectSummary],
+        workspace: Workspace
+    ) -> ProjectSummary? {
+        if workspace.isLegacyCompatibility {
+            return projects.first
+        }
+        return projects.first(where: { $0.role != nil }) ?? nil
+    }
+
+    private func loadProjects(for workspace: Workspace) async throws -> [ProjectSummary] {
+        var loaded: [ProjectSummary]
+        if workspace.isLegacyCompatibility {
+            loaded = try await client.projects()
+        } else {
+            do {
+                loaded = try await client.listWorkspaceProjects(workspaceID: workspace.id)
+            } catch let error as KshiftClientError where error.isWorkspaceAPIUnavailable {
+                loaded = try await client.projects()
+            }
+        }
+        loaded = loaded.map { project in
+            var mapped = project
+            if mapped.workspaceID == nil {
+                mapped.workspaceID = workspace.id
+            }
+            return mapped
+        }
+        return loaded
+    }
+
+    private func configureGitHubImportFlow() {
+        let workspaceID = currentWorkspaceID
+        let shouldProvisionWorkspaceProject = currentWorkspace?.isLegacyCompatibility != true
+        let provisioner: (@MainActor (String, String, String) async throws -> ProjectSummary)?
+        if shouldProvisionWorkspaceProject {
+            provisioner = { [weak self] name, timeZone, targetWorkspaceID in
+                guard let self else {
+                    throw KshiftClientError.ffiUnavailable("工作区状态已释放。")
+                }
+                return try await self.client.createProject(
+                    name: name,
+                    timeZone: timeZone,
+                    workspaceID: targetWorkspaceID
+                )
+            }
+        } else {
+            provisioner = nil
+        }
+        gitHubImportFlow.configure(
+            workspaceID: workspaceID,
+            projects: projects,
+            provisionProject: provisioner
+        )
+    }
+
+    // MARK: - Project models
+
+    private func ensureModel(
+        for tab: ProjectTabSession?,
+        generation: UInt64? = nil
+    ) async {
+        guard let tab,
+              let projectID = tab.projectID,
+              tab.workspaceID == nil || tab.workspaceID == currentWorkspaceID,
+              tab.model == nil,
+              tab.state != .loading
+        else { return }
+        guard let project = project(withID: projectID) else {
+            tab.markUnavailable("项目不存在或当前用户无权访问：\(projectID)")
+            return
+        }
+        tab.markLoading()
+        tab.updateProjectMetadata(project)
+
+        let model = tabModelFactory(currentWorkspaceID ?? "", tab.id, projectID)
+        await model.bootstrap(preferredProjectID: projectID)
+        if let generation, generation != workspaceGeneration { return }
+        guard currentWorkspaceID == tab.workspaceID || tab.workspaceID == nil,
+              tabs.contains(where: { $0 === tab }),
+              tab.projectID == projectID
+        else { return }
+
+        if model.snapshot?.project.id == projectID {
+            tab.attach(
+                model: model,
+                workListPreferencesStore: workListPreferencesStore
+            )
+            if let draft = preservedDrafts[tab.workspaceID ?? currentWorkspaceID ?? ""]?[tab.id] {
+                model.editorDraft = draft
+            }
+        } else if currentWorkspace?.isLegacyCompatibility != true,
+                  project.role == nil,
+                  let remote = model.lastLoadError?.remoteError,
+                  remote.isPermissionDenied {
+            tab.markRestricted(
+                "未加入项目。服务端响应：\(remote.errorDescription ?? remote.message)"
+            )
+        } else if let remote = model.lastLoadError?.remoteError,
+                  remote.isPermissionDenied {
+            tab.markUnavailable("服务端拒绝访问该项目：\(remote.errorDescription ?? remote.message)")
+        } else {
+            tab.markUnavailable(model.errorMessage ?? "项目加载失败。")
+        }
+        persistWorkspace()
+    }
+
+    private func handleGitHubImport(_ outcome: GitHubRepositoryImportOutcome) async {
+        var imported = outcome.project
+        if imported.workspaceID == nil {
+            imported.workspaceID = currentWorkspaceID
+        }
+        guard currentWorkspaceID == nil || imported.workspaceID == currentWorkspaceID else {
+            errorMessage = "GitHub 导入完成，但项目不属于当前工作区。"
+            return
+        }
+        if let existing = projects.first(where: { $0.id == imported.id }) {
+            imported.role = imported.role ?? existing.role
+            if !projects.contains(where: { $0.id == imported.id }) {
+                projects.append(imported)
+            }
+        } else {
+            projects.append(imported)
+        }
+        if let index = projects.firstIndex(where: { $0.id == imported.id }) {
+            projects[index].githubBinding = outcome.binding
         }
         applyGitHubSync(
-            projectID: outcome.project.id,
+            projectID: imported.id,
             binding: outcome.binding,
             snapshot: nil
         )
-        await openProject(projectID: outcome.project.id, behavior: .currentTab)
+        await openProject(imported, behavior: .currentTab)
         await refreshGitHubBindings()
+        // Refresh authoritative project roles without triggering another sync
+        // poll, so the imported tab can still surface its initial backfill
+        // state instead of being collapsed to a fresh state too early.
+        await refreshProjects(refreshGitHub: false)
     }
 
     private func applyGitHubSync(
@@ -350,105 +1084,127 @@ public final class WorkspaceModel: ObservableObject {
 
     private func startGitHubMonitor() {
         guard gitHubMonitorTask == nil else { return }
+        let generation = workspaceGeneration
         gitHubMonitorTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(8))
                 guard let self else { return }
+                let isCurrent = await MainActor.run {
+                    self.workspaceGeneration == generation
+                }
+                guard isCurrent else { return }
                 await self.refreshGitHubBindings()
             }
         }
     }
 
-    public func clearError() {
-        errorMessage = nil
-    }
-
-    private func restoreTabs() {
-        let saved = preferencesStore.load()
-        let loadedByID = Dictionary(uniqueKeysWithValues: projects.map { ($0.id, $0) })
-        var seenProjectIDs = Set<String>()
-        var restored: [ProjectTabSession] = []
-
-        for record in saved?.tabs ?? [] {
-            if let projectID = record.projectID {
-                guard !seenProjectIDs.contains(projectID) else { continue }
-                seenProjectIDs.insert(projectID)
-                if let project = loadedByID[projectID] {
-                    restored.append(ProjectTabSession(id: record.id, project: project))
-                } else {
-                    workListPreferencesStore.remove(tabID: record.id, projectID: projectID)
-                    restored.append(
-                        ProjectTabSession(
-                            id: record.id,
-                            project: ProjectSummary(
-                                id: projectID,
-                                name: record.projectName,
-                                code: "UNAVAILABLE",
-                                colorHex: "#8E8E93",
-                                timeZone: "UTC",
-                                memberIDs: [],
-                                revision: 0
-                            ),
-                            state: .unavailable("项目不存在或当前用户无权访问。")
-                        )
-                    )
-                }
-            } else {
-                restored.append(ProjectTabSession(id: record.id, state: .launcher))
-            }
-        }
-
-        if restored.isEmpty, let first = projects.first {
-            restored = [ProjectTabSession(project: first)]
-        } else if restored.isEmpty {
-            restored = [ProjectTabSession(state: .launcher)]
-        }
-
-        tabs = restored
-        if let savedActiveTabID = saved?.activeTabID,
-           restored.contains(where: { $0.id == savedActiveTabID }) {
-            activeTabID = savedActiveTabID
-        } else {
-            activeTabID = restored.first?.id
-        }
-        persistWorkspace()
-    }
-
-    private func ensureModel(for tab: ProjectTabSession) async {
-        guard let projectID = tab.projectID, tab.model == nil else { return }
-        guard tab.state != .loading else { return }
-
-        guard let project = project(withID: projectID) else {
-            tab.markUnavailable("项目不存在或当前用户无权访问：\(projectID)")
-            return
-        }
-        tab.updateProjectMetadata(project)
-        tab.markLoading()
-
-        let model = tabModelFactory(projectID)
-        await model.bootstrap(preferredProjectID: projectID)
-
-        guard tabs.contains(where: { $0 === tab }), tab.projectID == projectID else { return }
-        if model.snapshot?.project.id == projectID {
-            tab.attach(model: model, workListPreferencesStore: workListPreferencesStore)
-        } else {
-            tab.markUnavailable(model.errorMessage ?? "项目加载失败。")
-        }
-        persistWorkspace()
-    }
-
     private func persistWorkspace() {
-        preferencesStore.save(
-            WorkspacePreferences(
-                tabs: tabs.map {
-                    WorkspaceTabRecord(
-                        id: $0.id,
-                        projectID: $0.projectID,
-                        projectName: $0.projectName
-                    )
-                },
-                activeTabID: activeTabID
-            )
+        guard let workspaceID = currentWorkspaceID else { return }
+        let preferences = WorkspacePreferences(
+            tabs: tabs.map {
+                WorkspaceTabRecord(
+                    id: $0.id,
+                    projectID: $0.projectID,
+                    projectName: $0.projectName
+                )
+            },
+            activeTabID: activeTabID
         )
+        preferencesStore.save(preferences, workspaceID: workspaceID)
+        if currentWorkspace?.isLegacyCompatibility == true {
+            preferencesStore.save(preferences)
+        }
+    }
+
+    private var hasUnsavedDrafts: Bool {
+        tabs.contains(where: { $0.model?.editorDraft != nil })
+    }
+
+    // MARK: - Workspace command application
+
+    private func applyWorkspaceCommandResult(
+        _ result: WorkspaceCommandResult,
+        workspaceID: String,
+        preserveExistingRole: Bool
+    ) async throws -> Workspace {
+        let existing = workspaces.first(where: { $0.id == workspaceID })
+        var updated = result.workspace
+        updated.role = preserveExistingRole ? existing?.role : nil
+        if let index = workspaces.firstIndex(where: { $0.id == workspaceID }) {
+            workspaces[index] = updated
+        } else {
+            workspaces.append(updated)
+        }
+        workspaces = workspaces.sorted { lhs, rhs in
+            if lhs.kind != rhs.kind { return lhs.kind == .personal }
+            if lhs.name != rhs.name { return lhs.name < rhs.name }
+            return lhs.id < rhs.id
+        }
+        await refreshWorkspaceListAfterMutation(result: result)
+        return workspaces.first(where: { $0.id == workspaceID }) ?? updated
+    }
+
+    private func refreshWorkspaceListAfterMutation(result: WorkspaceCommandResult) async {
+        if let loaded = try? await loadWorkspaceList(), !loaded.isEmpty {
+            workspaces = loaded
+            if let currentWorkspaceID,
+               !loaded.contains(where: { $0.id == currentWorkspaceID }),
+               let personal = loaded.first(where: { $0.kind == .personal }) {
+                await switchToAccessibleWorkspace(personal, message: "当前工作区已不可访问，已返回个人工作区。")
+            }
+        } else if let index = workspaces.firstIndex(where: { $0.id == result.workspace.id }) {
+            workspaces[index].version = result.workspaceVersion
+            workspaces[index].name = result.workspace.name
+            workspaces[index].colorHex = result.workspace.colorHex
+        }
+    }
+
+    private func isWorkspacePermissionFailure(_ error: Error) -> Bool {
+        guard let clientError = error as? KshiftClientError,
+              let remote = clientError.remoteError
+        else { return false }
+        return remote.isPermissionDenied || remote.isUnauthenticated
+    }
+
+    private func handleWorkspaceLoadFailure(_ error: Error) {
+        if isWorkspacePermissionFailure(error) {
+            clearVisibleWorkspaceState()
+            currentWorkspaceID = nil
+            errorMessage = "服务端拒绝了工作区访问：\(error.localizedDescription)。请重新加载工作区或重新认证。"
+        } else {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func handleWorkspacePermissionRevocation(_ error: Error) async {
+        let oldWorkspaceID = currentWorkspaceID
+        let message = "服务端已撤销或拒绝当前工作区访问：\(error.localizedDescription)。已返回仍可访问的个人工作区。"
+        clearVisibleWorkspaceState()
+        currentWorkspaceID = nil
+        if let oldWorkspaceID {
+            contexts.removeValue(forKey: oldWorkspaceID)
+            preservedDrafts.removeValue(forKey: oldWorkspaceID)
+        }
+        do {
+            let loaded = try await loadWorkspaceList()
+            workspaces = loaded
+            guard !loaded.isEmpty else {
+                currentWorkspaceID = nil
+                isSwitchingWorkspace = false
+                errorMessage = "服务端已撤销工作区访问，当前账户没有可访问的工作区。"
+                return
+            }
+            let target = chooseInitialWorkspace(from: loaded)
+            selectionStore.save(workspaceID: target.id, actorID: client.actorID)
+            let generation = nextGeneration()
+            await transition(to: target.id, generation: generation, isInitial: false)
+            if generation == workspaceGeneration {
+                errorMessage = message
+            }
+        } catch {
+            currentWorkspaceID = nil
+            isSwitchingWorkspace = false
+            errorMessage = "服务端已撤销工作区访问，重新加载工作区失败：\(error.localizedDescription)"
+        }
     }
 }

@@ -141,6 +141,7 @@ public enum KshiftRuntimeEnvironment {
 
         let preferencesStore = PlannerViewPreferencesStore(defaults: defaults)
         let workspacePreferencesStore = WorkspacePreferencesStore(defaults: defaults)
+        let workspaceSelectionStore = WorkspaceSelectionStore(defaults: defaults)
         let workListPreferencesStore = WorkListPreferencesStore(defaults: defaults)
         let updateService = KshiftUpdateService(
             configuration: KshiftUpdateConfiguration.from(platform: platform.platform, environment: environment),
@@ -164,10 +165,12 @@ public enum KshiftRuntimeEnvironment {
         return WorkspaceModel(
             client: client,
             platform: platform,
-            tabModelFactory: { projectID in
+            scopedTabModelFactory: { workspaceID, tabID, projectID in
                 AppModel(
                     client: client,
                     platform: platform,
+                    workspaceID: workspaceID,
+                    tabID: tabID,
                     userTimeZone: userTimeZone,
                     fallbackUserTimeZoneToProject: fallbackToProject,
                     now: fixedNow.map { value in { value } } ?? Date.init,
@@ -177,6 +180,7 @@ public enum KshiftRuntimeEnvironment {
                 )
             },
             preferencesStore: workspacePreferencesStore,
+            selectionStore: workspaceSelectionStore,
             workListPreferencesStore: workListPreferencesStore,
             gitHubImportBoundary: gitHubImportBoundary
         )

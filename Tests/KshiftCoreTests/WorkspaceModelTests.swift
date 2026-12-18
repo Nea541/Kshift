@@ -412,6 +412,7 @@ private struct WorkspaceTestContext {
     let client: FakeKshiftClient
     let gitHubImportBoundary: FakeGitHubImportBoundary
     let workspaceStore: WorkspacePreferencesStore
+    let selectionStore: WorkspaceSelectionStore
     let workListStore: WorkListPreferencesStore
 
     init(
@@ -425,6 +426,7 @@ private struct WorkspaceTestContext {
         self.client = client
         self.gitHubImportBoundary = gitHubImportBoundary
         workspaceStore = WorkspacePreferencesStore(defaults: defaults)
+        selectionStore = WorkspaceSelectionStore(defaults: defaults)
         workListStore = WorkListPreferencesStore(defaults: defaults)
     }
 
@@ -441,6 +443,7 @@ private struct WorkspaceTestContext {
                 )
             },
             preferencesStore: workspaceStore,
+            selectionStore: selectionStore,
             workListPreferencesStore: workListStore,
             gitHubImportBoundary: gitHubImportBoundary
         )

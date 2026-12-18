@@ -121,23 +121,48 @@ public final class PlannerViewPreferencesStore {
         self.keyPrefix = keyPrefix
     }
 
-    public func load(projectID: String) -> PlannerViewPreferences? {
-        guard let data = defaults.data(forKey: key(projectID: projectID)) else {
+    public func load(
+        projectID: String,
+        workspaceID: String? = nil,
+        tabID: UUID? = nil
+    ) -> PlannerViewPreferences? {
+        guard let data = defaults.data(forKey: key(
+            projectID: projectID,
+            workspaceID: workspaceID,
+            tabID: tabID
+        )) else {
             return nil
         }
         return try? decoder.decode(PlannerViewPreferences.self, from: data)
     }
 
-    public func save(_ preferences: PlannerViewPreferences, projectID: String) {
+    public func save(
+        _ preferences: PlannerViewPreferences,
+        projectID: String,
+        workspaceID: String? = nil,
+        tabID: UUID? = nil
+    ) {
         guard let data = try? encoder.encode(preferences) else { return }
-        defaults.set(data, forKey: key(projectID: projectID))
+        defaults.set(
+            data,
+            forKey: key(projectID: projectID, workspaceID: workspaceID, tabID: tabID)
+        )
     }
 
-    public func remove(projectID: String) {
-        defaults.removeObject(forKey: key(projectID: projectID))
+    public func remove(
+        projectID: String,
+        workspaceID: String? = nil,
+        tabID: UUID? = nil
+    ) {
+        defaults.removeObject(
+            forKey: key(projectID: projectID, workspaceID: workspaceID, tabID: tabID)
+        )
     }
 
-    private func key(projectID: String) -> String {
-        "\(keyPrefix).\(projectID)"
+    private func key(projectID: String, workspaceID: String?, tabID: UUID?) -> String {
+        if let workspaceID, let tabID {
+            return "\(keyPrefix).v2.\(workspaceID).\(tabID.uuidString).\(projectID)"
+        }
+        return "\(keyPrefix).\(projectID)"
     }
 }

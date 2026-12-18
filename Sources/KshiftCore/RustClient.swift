@@ -78,7 +78,166 @@ public final class RustClient:
         }.value
     }
 
+    public func listWorkspaces() async throws -> [Workspace] {
+        let client = try requireClient()
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.listWorkspaces(deadlineMilliseconds: deadlineMilliseconds)
+            }.value
+            return try Self.decodeWorkspaces(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                return [Workspace.legacyPersonal(actorID: actorID)]
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    public func listWorkspaceProjects(workspaceID: String) async throws -> [ProjectSummary] {
+        let client = try requireClient()
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.listWorkspaceProjects(
+                    workspaceID: workspaceID,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try Self.decodeWorkspaceProjects(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                return try await legacyWorkspaceProjects(workspaceID: workspaceID)
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    public func getWorkspaceSnapshot(workspaceID: String) async throws -> WorkspaceSnapshot {
+        let client = try requireClient()
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.getWorkspaceSnapshot(
+                    workspaceID: workspaceID,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try Self.decodeWorkspaceSnapshot(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                throw KshiftClientError.ffiUnavailable("当前服务端不支持工作区详情。")
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    public func searchWorkspaceMemberCandidates(
+        workspaceID: String,
+        query: String,
+        limit: UInt32? = nil
+    ) async throws -> [WorkspaceMemberCandidate] {
+        let client = try requireClient()
+        let input: Data
+        do {
+            input = try JSONEncoder().encode(
+                FFIWorkspaceMemberSearchRequest(
+                    workspaceID: workspaceID,
+                    query: query,
+                    limit: limit
+                )
+            )
+        } catch {
+            throw KshiftClientError.invalidResponse(error.localizedDescription)
+        }
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.searchWorkspaceMemberCandidates(
+                    input,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try Self.decodeWorkspaceCandidates(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                throw KshiftClientError.ffiUnavailable("当前服务端不支持搜索工作区成员。")
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    public func executeWorkspaceCommand(
+        _ request: WorkspaceCommandRequest
+    ) async throws -> WorkspaceCommandResult {
+        let client = try requireClient()
+        let payload: Data
+        do {
+            payload = try Self.encodeWorkspaceCommand(
+                clientID: clientID,
+                commandID: UUID().uuidString.lowercased(),
+                request: request
+            )
+        } catch {
+            throw KshiftClientError.invalidResponse(error.localizedDescription)
+        }
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.executeWorkspaceCommand(
+                    payload,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try Self.decodeWorkspaceCommandResult(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                throw KshiftClientError.ffiUnavailable("当前服务端不支持工作区管理操作。")
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
     public func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
+        try await createProject(
+            name: name,
+            timeZone: timeZone,
+            workspaceID: nil
+        )
+    }
+
+    public func createProject(
+        name: String,
+        timeZone: String,
+        workspaceID: String
+    ) async throws -> ProjectSummary {
+        try await createProject(
+            name: name,
+            timeZone: timeZone,
+            workspaceID: Optional(workspaceID)
+        )
+    }
+
+    private func createProject(
+        name: String,
+        timeZone: String,
+        workspaceID: String?
+    ) async throws -> ProjectSummary {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {
             throw KshiftClientError.invalidResponse("项目名称不能为空。")
@@ -98,7 +257,11 @@ public final class RustClient:
                     projectID: projectID,
                     expectedProjectRevision: 0,
                     command: .createProject(
-                        FFICreateProject(name: trimmedName, timeZone: timeZone)
+                        FFICreateProject(
+                            name: trimmedName,
+                            timeZone: timeZone,
+                            workspaceID: workspaceID
+                        )
                     )
                 )
             )
@@ -111,27 +274,47 @@ public final class RustClient:
                 try client.executeCommand(request, deadlineMilliseconds: deadlineMilliseconds)
             }.value
         } catch let error as KshiftCFFIError {
-            throw KshiftClientError.transport(error.message)
+            throw Self.workspaceError(error)
         } catch {
             throw KshiftClientError.transport(error.localizedDescription)
         }
 
-        let loadedProjects = try await projects()
-        guard let project = loadedProjects.first(where: { $0.id == projectID }) else {
+        let loadedProjects: [ProjectSummary]
+        if let workspaceID {
+            do {
+                loadedProjects = try await listWorkspaceProjects(workspaceID: workspaceID)
+            } catch {
+                loadedProjects = try await projects()
+            }
+        } else {
+            loadedProjects = try await projects()
+        }
+        guard var project = loadedProjects.first(where: { $0.id == projectID }) else {
             throw KshiftClientError.invalidResponse("项目创建成功，但项目列表未返回新项目。")
+        }
+        if project.workspaceID == nil, let workspaceID {
+            project.workspaceID = workspaceID
         }
         return project
     }
 
     public func snapshot(projectID: String) async throws -> ProjectSnapshot {
         let client = try requireClient()
-        return try await Task.detached {
-            let data = try client.snapshot(
-                projectID: projectID,
-                deadlineMilliseconds: self.deadlineMilliseconds
-            )
-            return try Self.decodeSnapshot(data)
-        }.value
+        do {
+            return try await Task.detached {
+                let data = try client.snapshot(
+                    projectID: projectID,
+                    deadlineMilliseconds: self.deadlineMilliseconds
+                )
+                return try Self.decodeSnapshot(data)
+            }.value
+        } catch let error as KshiftCFFIError {
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
     }
 
     public func loadSourceDocument(
@@ -521,6 +704,27 @@ public final class RustClient:
         }
     }
 
+    private static func ffiWorkspaceCommand(_ command: WorkspaceCommand) -> FFIWorkspaceCommand {
+        switch command {
+        case let .createWorkspace(name, colorHex):
+            return .createWorkspace(
+                FFIWorkspaceCreateCommand(name: name, colorHex: colorHex)
+            )
+        case let .updateWorkspace(name, colorHex):
+            return .updateWorkspace(
+                FFIWorkspaceUpdateCommand(name: name, colorHex: colorHex)
+            )
+        case let .upsertWorkspaceMember(userID, role):
+            return .upsertWorkspaceMember(
+                FFIWorkspaceUpsertMemberCommand(userID: userID, role: role.rawValue)
+            )
+        case let .removeWorkspaceMember(userID):
+            return .removeWorkspaceMember(
+                FFIWorkspaceRemoveMemberCommand(userID: userID)
+            )
+        }
+    }
+
     static func encodeCommand(
         projectID: String,
         envelope: CommandEnvelope,
@@ -640,15 +844,179 @@ public final class RustClient:
         return try JSONEncoder().encode(body)
     }
 
-    fileprivate static func mapProjectSummary(_ value: OfficialProjectSummary) -> ProjectSummary {
-        ProjectSummary(
+    static func decodeWorkspaces(_ data: Data) throws -> [Workspace] {
+        let decoded = try JSONDecoder().decode(OfficialWorkspaceList.self, from: data)
+        return sortedWorkspaces(decoded.workspaces.map(mapWorkspace))
+    }
+
+    static func decodeWorkspaceProjects(_ data: Data) throws -> [ProjectSummary] {
+        let decoded = try JSONDecoder().decode(OfficialWorkspaceProjects.self, from: data)
+        return decoded.projects.map { project in
+            mapWorkspaceProjectSummary(
+                project,
+                fallbackWorkspaceID: decoded.workspaceID
+            )
+        }
+    }
+
+    static func decodeWorkspaceSnapshot(_ data: Data) throws -> WorkspaceSnapshot {
+        try JSONDecoder().decode(WorkspaceSnapshot.self, from: data)
+    }
+
+    static func decodeWorkspaceCandidates(_ data: Data) throws -> [WorkspaceMemberCandidate] {
+        let decoded = try JSONDecoder().decode(OfficialWorkspaceCandidates.self, from: data)
+        return decoded.candidates
+    }
+
+    static func decodeWorkspaceCommandResult(_ data: Data) throws -> WorkspaceCommandResult {
+        try JSONDecoder().decode(WorkspaceCommandResult.self, from: data)
+    }
+
+    static func encodeWorkspaceCommand(
+        clientID: String,
+        commandID: String,
+        request: WorkspaceCommandRequest
+    ) throws -> Data {
+        try JSONEncoder().encode(
+            FFIWorkspaceCommandEnvelope(
+                clientID: clientID,
+                commandID: commandID,
+                workspaceID: request.workspaceID,
+                expectedWorkspaceVersion: request.expectedWorkspaceVersion,
+                command: ffiWorkspaceCommand(request.command)
+            )
+        )
+    }
+
+    private static func mapWorkspace(_ value: Workspace) -> Workspace {
+        var mapped = value
+        mapped.colorHex = value.colorHex.isEmpty ? "#8E8E93" : value.colorHex.uppercased()
+        mapped.isLegacyCompatibility = false
+        return mapped
+    }
+
+    private static func sortedWorkspaces(_ values: [Workspace]) -> [Workspace] {
+        let personal = values.filter { $0.kind == .personal }.sorted(by: workspaceOrder)
+        let team = values.filter { $0.kind == .team }.sorted(by: workspaceOrder)
+        return personal + team
+    }
+
+    private static func workspaceOrder(_ lhs: Workspace, _ rhs: Workspace) -> Bool {
+        if lhs.name != rhs.name { return lhs.name < rhs.name }
+        return lhs.id < rhs.id
+    }
+
+    private static func mapWorkspaceProjectSummary(
+        _ value: OfficialWorkspaceProjectSummary,
+        fallbackWorkspaceID: String?
+    ) -> ProjectSummary {
+        let rawWorkspaceID = value.workspaceID ?? fallbackWorkspaceID
+        let workspaceID = rawWorkspaceID.flatMap { $0.isEmpty ? nil : $0 }
+        let role = value.role.flatMap { rawRole -> ProjectRole? in
+            guard !rawRole.isEmpty else { return nil }
+            return ProjectRole(rawValue: rawRole.lowercased())
+        }
+        return ProjectSummary(
             id: value.id,
             name: value.name,
             code: projectCode(from: value.name),
             colorHex: projectColor(from: value.id),
             timeZone: value.timeZone ?? "UTC",
             memberIDs: [],
-            revision: value.currentRevision
+            revision: value.currentRevision,
+            workspaceID: workspaceID,
+            role: role
+        )
+    }
+
+    private func legacyWorkspaceProjects(workspaceID: String) async throws -> [ProjectSummary] {
+        let loaded = try await projects()
+        return loaded.compactMap { project in
+            if let projectWorkspaceID = project.workspaceID,
+               !projectWorkspaceID.isEmpty,
+               projectWorkspaceID != workspaceID {
+                return nil
+            }
+            var mapped = project
+            if mapped.workspaceID == nil {
+                mapped.workspaceID = workspaceID
+            }
+            return mapped
+        }
+    }
+
+    private static func isWorkspaceAPIMissing(_ error: KshiftCFFIError) -> Bool {
+        let message = error.message.lowercased()
+        if message.contains("unimplemented")
+            || message.contains("unknown method")
+            || message.contains("not supported")
+            || message.contains("does not support") {
+            return true
+        }
+        return error.status == KshiftFFIStatus.protocolError
+            && (error.code == "unimplemented" || error.code == "not_supported")
+    }
+
+    private static func workspaceError(_ error: KshiftCFFIError) -> KshiftClientError {
+        let code: String
+        switch error.status {
+        case KshiftFFIStatus.invalidArgument:
+            code = "invalid_argument"
+        case KshiftFFIStatus.invalidState:
+            code = "failed_precondition"
+        case KshiftFFIStatus.unauthenticated:
+            code = "unauthenticated"
+        case KshiftFFIStatus.permissionDenied:
+            code = "permission_denied"
+        case KshiftFFIStatus.notFound:
+            code = "not_found"
+        case KshiftFFIStatus.conflict:
+            code = error.workspaceID != nil || error.currentWorkspaceVersion != nil
+                ? "workspace_conflict"
+                : "conflict"
+        case KshiftFFIStatus.deadlineExceeded:
+            code = "deadline_exceeded"
+        case KshiftFFIStatus.cancelled:
+            code = "cancelled"
+        case KshiftFFIStatus.resourceExhausted:
+            code = "resource_exhausted"
+        case KshiftFFIStatus.unavailable:
+            code = "unavailable"
+        case KshiftFFIStatus.protocolError:
+            code = error.code.isEmpty ? "protocol_error" : error.code
+        default:
+            code = error.code.isEmpty ? "internal" : error.code
+        }
+        return .remote(
+            KshiftRemoteError(
+                code: code,
+                message: error.message,
+                retryable: error.retryable,
+                currentRevision: error.currentRevision,
+                entityID: error.entityID,
+                entityVersion: error.entityVersion,
+                workspaceID: error.workspaceID,
+                currentWorkspaceVersion: error.currentWorkspaceVersion
+            )
+        )
+    }
+
+    fileprivate static func mapProjectSummary(_ value: OfficialProjectSummary) -> ProjectSummary {
+        let workspaceID = value.workspaceID.flatMap { $0.isEmpty ? nil : $0 }
+        let role = value.role.flatMap { rawRole -> ProjectRole? in
+            guard !rawRole.isEmpty else { return nil }
+            return ProjectRole(rawValue: rawRole.lowercased())
+        }
+        return ProjectSummary(
+            id: value.id,
+            name: value.name,
+            code: projectCode(from: value.name),
+            colorHex: projectColor(from: value.id),
+            timeZone: value.timeZone ?? "UTC",
+            memberIDs: [],
+            revision: value.currentRevision,
+            workspaceID: workspaceID,
+            role: role
         )
     }
 
@@ -674,7 +1042,8 @@ public final class RustClient:
             colorHex: projectColor(from: value.project.id),
             timeZone: value.project.timeZone ?? "UTC",
             memberIDs: members.map(\.id),
-            revision: value.project.currentRevision
+            revision: value.project.currentRevision,
+            workspaceID: value.project.workspaceID.flatMap { $0.isEmpty ? nil : $0 }
         )
         let audit = (value.audit ?? []).map { entry in
             ProjectAuditEntry(
@@ -813,13 +1182,53 @@ private struct OfficialProjectSummary: Decodable {
     let name: String
     let timeZone: String?
     let currentRevision: UInt64
+    let workspaceID: String?
+    let role: String?
 
     enum CodingKeys: String, CodingKey {
         case id
         case name
         case timeZone = "time_zone"
         case currentRevision = "current_revision"
+        case workspaceID = "workspace_id"
+        case role
     }
+}
+
+private struct OfficialWorkspaceList: Decodable {
+    let workspaces: [Workspace]
+}
+
+private struct OfficialWorkspaceProjects: Decodable {
+    let workspaceID: String?
+    let projects: [OfficialWorkspaceProjectSummary]
+
+    enum CodingKeys: String, CodingKey {
+        case workspaceID = "workspace_id"
+        case projects
+    }
+}
+
+private struct OfficialWorkspaceProjectSummary: Decodable {
+    let id: String
+    let workspaceID: String?
+    let name: String
+    let timeZone: String?
+    let currentRevision: UInt64
+    let role: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case workspaceID = "workspace_id"
+        case name
+        case timeZone = "time_zone"
+        case currentRevision = "current_revision"
+        case role
+    }
+}
+
+private struct OfficialWorkspaceCandidates: Decodable {
+    let candidates: [WorkspaceMemberCandidate]
 }
 
 private struct OfficialProjectSnapshot: Decodable {
@@ -854,12 +1263,14 @@ private struct OfficialProject: Decodable {
     let name: String
     let timeZone: String?
     let currentRevision: UInt64
+    let workspaceID: String?
 
     enum CodingKeys: String, CodingKey {
         case id
         case name
         case timeZone = "time_zone"
         case currentRevision = "current_revision"
+        case workspaceID = "workspace_id"
     }
 }
 
@@ -1020,10 +1431,108 @@ private enum FFICommand: Encodable {
 private struct FFICreateProject: Encodable {
     let name: String
     let timeZone: String
+    let workspaceID: String?
 
     enum CodingKeys: String, CodingKey {
         case name
         case timeZone = "time_zone"
+        case workspaceID = "workspace_id"
+    }
+}
+
+private struct FFIWorkspaceMemberSearchRequest: Encodable {
+    let workspaceID: String
+    let query: String
+    let limit: UInt32?
+
+    enum CodingKeys: String, CodingKey {
+        case workspaceID = "workspace_id"
+        case query
+        case limit
+    }
+}
+
+private struct FFIWorkspaceCommandEnvelope: Encodable {
+    let clientID: String
+    let commandID: String
+    let workspaceID: String
+    let expectedWorkspaceVersion: UInt64?
+    let command: FFIWorkspaceCommand
+
+    enum CodingKeys: String, CodingKey {
+        case clientID = "client_id"
+        case commandID = "command_id"
+        case workspaceID = "workspace_id"
+        case expectedWorkspaceVersion = "expected_workspace_version"
+        case command
+    }
+}
+
+private enum FFIWorkspaceCommand: Encodable {
+    case createWorkspace(FFIWorkspaceCreateCommand)
+    case updateWorkspace(FFIWorkspaceUpdateCommand)
+    case upsertWorkspaceMember(FFIWorkspaceUpsertMemberCommand)
+    case removeWorkspaceMember(FFIWorkspaceRemoveMemberCommand)
+
+    enum CodingKeys: String, CodingKey {
+        case type
+        case value
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case let .createWorkspace(value):
+            try container.encode("create_workspace", forKey: .type)
+            try container.encode(value, forKey: .value)
+        case let .updateWorkspace(value):
+            try container.encode("update_workspace", forKey: .type)
+            try container.encode(value, forKey: .value)
+        case let .upsertWorkspaceMember(value):
+            try container.encode("upsert_workspace_member", forKey: .type)
+            try container.encode(value, forKey: .value)
+        case let .removeWorkspaceMember(value):
+            try container.encode("remove_workspace_member", forKey: .type)
+            try container.encode(value, forKey: .value)
+        }
+    }
+}
+
+private struct FFIWorkspaceCreateCommand: Encodable {
+    let name: String
+    let colorHex: String
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case colorHex = "color_hex"
+    }
+}
+
+private struct FFIWorkspaceUpdateCommand: Encodable {
+    let name: String?
+    let colorHex: String?
+
+    enum CodingKeys: String, CodingKey {
+        case name
+        case colorHex = "color_hex"
+    }
+}
+
+private struct FFIWorkspaceUpsertMemberCommand: Encodable {
+    let userID: String
+    let role: String
+
+    enum CodingKeys: String, CodingKey {
+        case userID = "user_id"
+        case role
+    }
+}
+
+private struct FFIWorkspaceRemoveMemberCommand: Encodable {
+    let userID: String
+
+    enum CodingKeys: String, CodingKey {
+        case userID = "user_id"
     }
 }
 

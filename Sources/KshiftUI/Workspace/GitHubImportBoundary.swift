@@ -196,9 +196,7 @@ final class DemoGitHubImportBoundary: GitHubImportBoundary {
         if mode == .reauth || mode == .unauthorized {
             throw GitHubImportClientError.authorizationRequired("需要重新授权 GitHub。")
         }
-        let projectID = mode == .error
-            ? "project-github-sync-error"
-            : "project-github-\(request.repository.repositoryID)"
+        let projectID = request.projectID
         importedProjectID = projectID
         let binding = GitHubBindingSummary(
             bindingID: "binding-\(request.repository.repositoryID)",
@@ -223,6 +221,8 @@ final class DemoGitHubImportBoundary: GitHubImportBoundary {
             timeZone: request.timeZone,
             memberIDs: ["person-mia"],
             revision: 1,
+            workspaceID: request.workspaceID,
+            role: .admin,
             githubBinding: binding
         )
         await demoClient?.registerGitHubImportedProject(project)

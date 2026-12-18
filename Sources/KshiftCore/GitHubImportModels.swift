@@ -397,19 +397,24 @@ public struct GitHubRepositoryImportRequest: Equatable, Sendable {
     public let projectID: String
     public let projectName: String
     public let timeZone: String
+    /// Current Workspace context used by the UI to provision a new project
+    /// before binding the repository. Legacy servers ignore this field.
+    public let workspaceID: String?
 
     public init(
         connectionID: String,
         repository: GitHubRepositorySummary,
         projectID: String,
         projectName: String,
-        timeZone: String
+        timeZone: String,
+        workspaceID: String? = nil
     ) {
         self.connectionID = connectionID
         self.repository = repository
         self.projectID = projectID
         self.projectName = projectName
         self.timeZone = timeZone
+        self.workspaceID = workspaceID
     }
 }
 

@@ -117,6 +117,7 @@ extension RustClient: GitHubImportClientProtocol {
                     timeZone: envelope.project.timeZone ?? "UTC",
                     memberIDs: [],
                     revision: envelope.project.currentRevision,
+                    workspaceID: envelope.project.workspaceID,
                     githubBinding: envelope.binding
                 )
                 return GitHubRepositoryImportOutcome(
@@ -248,11 +249,13 @@ private struct GitHubImportProjectDTO: Decodable {
     let name: String
     let timeZone: String?
     let currentRevision: UInt64
+    let workspaceID: String?
 
     enum CodingKeys: String, CodingKey {
         case id
         case name
         case timeZone = "time_zone"
         case currentRevision = "current_revision"
+        case workspaceID = "workspace_id"
     }
 }

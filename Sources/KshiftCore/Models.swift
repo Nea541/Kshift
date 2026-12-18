@@ -6,8 +6,15 @@ public struct ProjectSummary: Codable, Identifiable, Hashable, Sendable {
     public let code: String
     public let colorHex: String
     public let timeZone: String
-    public let memberIDs: [String]
+    public var memberIDs: [String]
     public let revision: UInt64
+    /// Server-authoritative Workspace ownership. Missing or empty values are
+    /// normalized to nil so legacy server rows remain decodable.
+    public var workspaceID: String?
+    /// Server-authoritative ProjectRole for the current actor. nil means the
+    /// project is metadata-only for this actor (for example a Workspace
+    /// owner/admin who has not joined the project).
+    public var role: ProjectRole?
     public var githubBinding: GitHubBindingSummary?
 
     public init(
@@ -18,6 +25,8 @@ public struct ProjectSummary: Codable, Identifiable, Hashable, Sendable {
         timeZone: String,
         memberIDs: [String],
         revision: UInt64,
+        workspaceID: String? = nil,
+        role: ProjectRole? = nil,
         githubBinding: GitHubBindingSummary? = nil
     ) {
         self.id = id
@@ -27,6 +36,8 @@ public struct ProjectSummary: Codable, Identifiable, Hashable, Sendable {
         self.timeZone = timeZone
         self.memberIDs = memberIDs
         self.revision = revision
+        self.workspaceID = workspaceID.flatMap { $0.isEmpty ? nil : $0 }
+        self.role = role
         self.githubBinding = githubBinding
     }
 
@@ -38,7 +49,27 @@ public struct ProjectSummary: Codable, Identifiable, Hashable, Sendable {
         case timeZone = "time_zone"
         case memberIDs = "member_ids"
         case revision
+        case workspaceID = "workspace_id"
+        case role
         case githubBinding = "github_binding"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        code = try container.decodeIfPresent(String.self, forKey: .code) ?? ""
+        colorHex = try container.decodeIfPresent(String.self, forKey: .colorHex) ?? "#8E8E93"
+        timeZone = try container.decodeIfPresent(String.self, forKey: .timeZone) ?? "UTC"
+        memberIDs = try container.decodeIfPresent([String].self, forKey: .memberIDs) ?? []
+        revision = try container.decodeIfPresent(UInt64.self, forKey: .revision) ?? 0
+        let decodedWorkspaceID = try container.decodeIfPresent(String.self, forKey: .workspaceID)
+        workspaceID = decodedWorkspaceID.flatMap { $0.isEmpty ? nil : $0 }
+        let decodedRole = try container.decodeIfPresent(String.self, forKey: .role)
+        role = decodedRole.flatMap { value in
+            value.isEmpty ? nil : ProjectRole(rawValue: value.lowercased())
+        }
+        githubBinding = try container.decodeIfPresent(GitHubBindingSummary.self, forKey: .githubBinding)
     }
 }
 

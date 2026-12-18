@@ -92,6 +92,7 @@ struct ProjectSwitcherButton: View {
                     .font(.headline)
                     .foregroundStyle(.secondary)
             }
+            .frame(minHeight: 44, alignment: .leading)
         }
     }
 
@@ -101,6 +102,12 @@ struct ProjectSwitcherButton: View {
 
     private var projectSubtitle: String {
         guard let project else { return "选择或创建项目" }
+        if workspace.isProjectRestricted(project) {
+            return "未加入项目 · 仅可查看元数据"
+        }
+        if project.role == nil, workspace.currentWorkspace?.isLegacyCompatibility != true {
+            return "未加入项目 · 仅可查看元数据"
+        }
         guard let binding = project.githubBinding else {
             return "\(project.code) · 本地项目"
         }

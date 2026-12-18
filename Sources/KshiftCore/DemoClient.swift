@@ -22,14 +22,33 @@ public struct DemoGitHubOperationScenario: Sendable {
     }
 }
 
+private struct DemoWorkspaceState {
+    let legacyProjects: [ProjectSummary]
+    let allProjects: [ProjectSummary]
+    let snapshots: [String: ProjectSnapshot]
+    let workspaces: [Workspace]
+    let members: [String: [WorkspaceMember]]
+    let projectIDs: [String: [String]]
+    let users: [WorkspaceUserSummary]
+}
+
 public actor DemoKshiftClient:
     KshiftClientProtocol,
     KshiftGitHubWriteBoundary
 {
     public nonisolated let actorID: String
 
-    private var projects: [ProjectSummary]
+    static let personalWorkspaceID = "11111111-1111-4111-8111-111111111111"
+    static let teamWorkspaceID = "22222222-2222-4222-8222-222222222222"
+    static let memberWorkspaceID = "33333333-3333-4333-8333-333333333333"
+
+    private var legacyProjects: [ProjectSummary]
+    private var allProjects: [ProjectSummary]
     private var snapshots: [String: ProjectSnapshot]
+    private var workspaces: [Workspace]
+    private var workspaceMembers: [String: [WorkspaceMember]]
+    private var workspaceProjectIDs: [String: [String]]
+    private var appUsers: [WorkspaceUserSummary]
     private var githubOperations: [String: GitHubWriteOperation] = [:]
     private var githubOperationFollowUps: [String: [GitHubWriteOperationState]] = [:]
     private let githubOperationScenarios: [DemoGitHubOperationScenario]
@@ -41,22 +60,195 @@ public actor DemoKshiftClient:
     ) {
         self.actorID = actorID
         self.githubOperationScenarios = githubOperationScenarios
-        let state = Self.makeState()
-        self.projects = state.projects
+        let state = Self.makeState(actorID: actorID)
+        self.legacyProjects = state.legacyProjects
+        self.allProjects = state.allProjects
         self.snapshots = state.snapshots
+        self.workspaces = state.workspaces
+        self.workspaceMembers = state.members
+        self.workspaceProjectIDs = state.projectIDs
+        self.appUsers = state.users
     }
 
     public func projects() async throws -> [ProjectSummary] {
-        projects
+        legacyProjects
+    }
+
+    public func listWorkspaces() async throws -> [Workspace] {
+        let visible = workspaces.compactMap { workspace -> Workspace? in
+            guard let role = memberRole(actorID, workspaceID: workspace.id) else { return nil }
+            var value = workspace
+            value.role = role
+            return value
+        }
+        return Self.sortedWorkspaces(visible)
+    }
+
+    public func listWorkspaceProjects(workspaceID: String) async throws -> [ProjectSummary] {
+        guard workspace(id: workspaceID) != nil,
+              let actorRole = memberRole(actorID, workspaceID: workspaceID)
+        else {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "当前账户无权访问该工作区。",
+                workspaceID: workspaceID
+            )
+        }
+        let projectIDs = workspaceProjectIDs[workspaceID] ?? []
+        let visible = projectIDs.compactMap { id -> ProjectSummary? in
+            guard let project = allProjects.first(where: { $0.id == id }) else { return nil }
+            let role: ProjectRole?
+            if actorRole == .owner || actorRole == .admin {
+                role = project.memberIDs.contains(actorID) ? (project.role ?? .viewer) : nil
+            } else {
+                guard project.memberIDs.contains(actorID) else { return nil }
+                role = project.role
+            }
+            var value = project
+            value.workspaceID = workspaceID
+            value.role = role
+            value.githubBinding = role == nil ? nil : project.githubBinding
+            return value
+        }
+        return visible
+    }
+
+    public func getWorkspaceSnapshot(workspaceID: String) async throws -> WorkspaceSnapshot {
+        guard let workspace = workspace(id: workspaceID),
+              let actorRole = memberRole(actorID, workspaceID: workspaceID)
+        else {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "当前账户无权访问该工作区。",
+                workspaceID: workspaceID
+            )
+        }
+        var nested = workspace
+        nested.role = nil
+        let canSeeMembers = actorRole == .owner || actorRole == .admin
+        let members = canSeeMembers ? (workspaceMembers[workspaceID] ?? []) : []
+        let users = canSeeMembers ? appUsers : []
+        return WorkspaceSnapshot(
+            schemaVersion: "1",
+            workspace: nested,
+            actorRole: actorRole,
+            users: users,
+            members: members,
+            generatedAt: Self.timestamp
+        )
+    }
+
+    public func searchWorkspaceMemberCandidates(
+        workspaceID: String,
+        query: String,
+        limit: UInt32? = nil
+    ) async throws -> [WorkspaceMemberCandidate] {
+        guard let workspace = workspace(id: workspaceID) else {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "当前账户无权访问该工作区。",
+                workspaceID: workspaceID
+            )
+        }
+        guard workspace.kind == .team else {
+            throw workspaceFailure(
+                code: "failed_precondition",
+                message: "个人工作区不支持添加成员。",
+                workspaceID: workspaceID
+            )
+        }
+        guard let actorRole = memberRole(actorID, workspaceID: workspaceID),
+              actorRole == .owner || actorRole == .admin
+        else {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "只有工作区所有者或管理员可以搜索成员。",
+                workspaceID: workspaceID
+            )
+        }
+        let resolvedLimit = limit ?? 20
+        guard (1...50).contains(resolvedLimit) else {
+            throw workspaceFailure(
+                code: "invalid_argument",
+                message: "成员搜索 limit 必须在 1 到 50 之间。",
+                workspaceID: workspaceID
+            )
+        }
+        let existing = Set((workspaceMembers[workspaceID] ?? []).map(\.userID))
+        let normalizedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return appUsers
+            .filter { !existing.contains($0.id) }
+            .filter { candidate in
+                normalizedQuery.isEmpty
+                    || candidate.displayName.lowercased().contains(normalizedQuery)
+                    || candidate.id.lowercased().contains(normalizedQuery)
+            }
+            .sorted {
+                let order = $0.displayName.localizedCaseInsensitiveCompare($1.displayName)
+                if order != .orderedSame { return order == .orderedAscending }
+                return $0.id < $1.id
+            }
+            .prefix(Int(resolvedLimit))
+            .map { $0 }
+    }
+
+    public func executeWorkspaceCommand(
+        _ request: WorkspaceCommandRequest
+    ) async throws -> WorkspaceCommandResult {
+        switch request.command {
+        case let .createWorkspace(name, colorHex):
+            return try createWorkspace(
+                request: request,
+                name: name,
+                colorHex: colorHex
+            )
+        case let .updateWorkspace(name, colorHex):
+            return try updateWorkspace(
+                request: request,
+                name: name,
+                colorHex: colorHex
+            )
+        case let .upsertWorkspaceMember(userID, role):
+            return try upsertWorkspaceMember(
+                request: request,
+                userID: userID,
+                role: role
+            )
+        case let .removeWorkspaceMember(userID):
+            return try removeWorkspaceMember(request: request, userID: userID)
+        }
     }
 
     public func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
+        let workspace = try requireWorkspace(Self.personalWorkspaceID)
+        return try await createProject(
+            name: name,
+            timeZone: timeZone,
+            workspaceID: workspace.id
+        )
+    }
+
+    public func createProject(
+        name: String,
+        timeZone: String,
+        workspaceID: String
+    ) async throws -> ProjectSummary {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {
             throw KshiftClientError.invalidResponse("项目名称不能为空。")
         }
         guard TimeZone(identifier: timeZone) != nil else {
             throw KshiftClientError.invalidResponse("项目时区无效。")
+        }
+        let workspace = try requireWorkspace(workspaceID)
+        guard let actorRole = memberRole(actorID, workspaceID: workspaceID),
+              workspace.kind == .personal || actorRole == .owner || actorRole == .admin
+        else {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "只有工作区所有者或管理员可以创建项目。",
+                workspaceID: workspaceID
+            )
         }
 
         let id = "project-\(UUID().uuidString.lowercased())"
@@ -67,13 +259,19 @@ public actor DemoKshiftClient:
             code: Self.projectCode(from: trimmedName),
             colorHex: "#5E5CE6",
             timeZone: timeZone,
-            memberIDs: people.map(\.id),
-            revision: 1
+            memberIDs: [actorID],
+            revision: 1,
+            workspaceID: workspaceID,
+            role: .admin
         )
-        projects.append(project)
+        allProjects.append(project)
+        if workspaceID == Self.personalWorkspaceID {
+            legacyProjects.append(project)
+        }
+        workspaceProjectIDs[workspaceID, default: []].append(id)
         snapshots[id] = ProjectSnapshot(
             project: project,
-            people: people,
+            people: people.filter { $0.id == actorID },
             tasks: [],
             audit: []
         )
@@ -81,12 +279,34 @@ public actor DemoKshiftClient:
     }
 
     public func registerGitHubImportedProject(_ project: ProjectSummary) async {
-        if !projects.contains(where: { $0.id == project.id }) {
-            projects.append(project)
+        var mapped = project
+        let workspaceID = mapped.workspaceID ?? Self.personalWorkspaceID
+        mapped.workspaceID = workspaceID
+        if mapped.role == nil {
+            mapped.role = .admin
         }
-        if snapshots[project.id] == nil {
-            snapshots[project.id] = ProjectSnapshot(
-                project: project,
+        if let index = allProjects.firstIndex(where: { $0.id == mapped.id }) {
+            allProjects[index] = mapped
+        } else {
+            allProjects.append(mapped)
+        }
+        if workspaceID == Self.personalWorkspaceID,
+           !legacyProjects.contains(where: { $0.id == mapped.id }) {
+            legacyProjects.append(mapped)
+        }
+        if !(workspaceProjectIDs[workspaceID] ?? []).contains(mapped.id) {
+            workspaceProjectIDs[workspaceID, default: []].append(mapped.id)
+        }
+        if let existing = snapshots[mapped.id] {
+            snapshots[mapped.id] = ProjectSnapshot(
+                project: mapped,
+                people: existing.people,
+                tasks: existing.tasks,
+                audit: existing.audit
+            )
+        } else {
+            snapshots[mapped.id] = ProjectSnapshot(
+                project: mapped,
                 people: snapshots.values.first?.people ?? [],
                 tasks: [],
                 audit: []
@@ -95,9 +315,28 @@ public actor DemoKshiftClient:
     }
 
     public func snapshot(projectID: String) async throws -> ProjectSnapshot {
-        guard let snapshot = snapshots[projectID] else {
+        guard let project = allProjects.first(where: { $0.id == projectID }) else {
             throw KshiftClientError.invalidResponse("项目不存在：\(projectID)")
         }
+        if let workspaceID = project.workspaceID,
+           let actorRole = memberRole(actorID, workspaceID: workspaceID),
+           actorRole == .owner || actorRole == .admin,
+           !project.memberIDs.contains(actorID) {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "工作区所有者或管理员未加入项目时只能查看项目元数据。",
+                workspaceID: workspaceID
+            )
+        }
+        guard var snapshot = snapshots[projectID] else {
+            throw KshiftClientError.invalidResponse("项目不存在：\(projectID)")
+        }
+        snapshot = ProjectSnapshot(
+            project: project,
+            people: snapshot.people.filter { project.memberIDs.isEmpty || project.memberIDs.contains($0.id) },
+            tasks: snapshot.tasks,
+            audit: snapshot.audit
+        )
         return snapshot
     }
 
@@ -245,8 +484,11 @@ public actor DemoKshiftClient:
         }
 
         snapshots[projectID] = snapshot
-        if let index = projects.firstIndex(where: { $0.id == projectID }) {
-            projects[index] = snapshot.project
+        if let index = legacyProjects.firstIndex(where: { $0.id == projectID }) {
+            legacyProjects[index] = snapshot.project
+        }
+        if let index = allProjects.firstIndex(where: { $0.id == projectID }) {
+            allProjects[index] = snapshot.project
         }
         return CommandResponse(
             ok: true,
@@ -254,6 +496,323 @@ public actor DemoKshiftClient:
             snapshot: snapshot,
             affectedTaskIDs: affected,
             error: nil
+        )
+    }
+
+    private func workspace(id: String) -> Workspace? {
+        workspaces.first(where: { $0.id == id })
+    }
+
+    private func requireWorkspace(_ id: String) throws -> Workspace {
+        guard let workspace = workspace(id: id) else {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "当前账户无权访问该工作区。",
+                workspaceID: id
+            )
+        }
+        return workspace
+    }
+
+    private func memberRole(_ userID: String, workspaceID: String) -> WorkspaceRole? {
+        workspaceMembers[workspaceID]?.first(where: { $0.userID == userID })?.role
+    }
+
+    private static func sortedWorkspaces(_ values: [Workspace]) -> [Workspace] {
+        let personal = values.filter { $0.kind == .personal }.sorted(by: workspaceOrder)
+        let team = values.filter { $0.kind == .team }.sorted(by: workspaceOrder)
+        return personal + team
+    }
+
+    private static func workspaceOrder(_ lhs: Workspace, _ rhs: Workspace) -> Bool {
+        if lhs.name != rhs.name { return lhs.name < rhs.name }
+        return lhs.id < rhs.id
+    }
+
+    private func workspaceFailure(
+        code: String,
+        message: String,
+        workspaceID: String? = nil,
+        currentWorkspaceVersion: UInt64? = nil
+    ) -> KshiftClientError {
+        .remote(
+            KshiftRemoteError(
+                code: code,
+                message: message,
+                workspaceID: workspaceID,
+                currentWorkspaceVersion: currentWorkspaceVersion
+            )
+        )
+    }
+
+    private func requireExpectedVersion(
+        _ requested: UInt64?,
+        workspace: Workspace
+    ) throws {
+        guard let requested, requested >= 1 else {
+            throw workspaceFailure(
+                code: "invalid_argument",
+                message: "工作区命令必须提供有效的 expected_workspace_version。",
+                workspaceID: workspace.id
+            )
+        }
+        guard requested == workspace.version else {
+            throw workspaceFailure(
+                code: "workspace_conflict",
+                message: "工作区版本已过期，请刷新后重试。",
+                workspaceID: workspace.id,
+                currentWorkspaceVersion: workspace.version
+            )
+        }
+    }
+
+    private func requireManager(
+        _ workspaceID: String,
+        teamOnly: Bool = false
+    ) throws -> (Workspace, WorkspaceRole) {
+        let workspace = try requireWorkspace(workspaceID)
+        if teamOnly, workspace.kind != .team {
+            throw workspaceFailure(
+                code: "failed_precondition",
+                message: "个人工作区不支持成员管理。",
+                workspaceID: workspaceID
+            )
+        }
+        guard let actorRole = memberRole(actorID, workspaceID: workspaceID),
+              actorRole == .owner || actorRole == .admin
+        else {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "只有工作区所有者或管理员可以执行此操作。",
+                workspaceID: workspaceID
+            )
+        }
+        return (workspace, actorRole)
+    }
+
+    private func createWorkspace(
+        request: WorkspaceCommandRequest,
+        name: String,
+        colorHex: String
+    ) throws -> WorkspaceCommandResult {
+        guard request.expectedWorkspaceVersion == nil || request.expectedWorkspaceVersion == 0 else {
+            throw workspaceFailure(
+                code: "invalid_argument",
+                message: "创建工作区时 expected_workspace_version 必须缺省或为 0。",
+                workspaceID: request.workspaceID
+            )
+        }
+        guard let normalizedName = WorkspaceInputValidation.normalizedName(name),
+              let normalizedColor = WorkspaceInputValidation.normalizedColorHex(colorHex)
+        else {
+            throw workspaceFailure(
+                code: "invalid_argument",
+                message: "工作区名称必须为 1–120 个字符，颜色必须是 #RRGGBB。",
+                workspaceID: request.workspaceID
+            )
+        }
+        if workspaces.contains(where: { $0.id == request.workspaceID }) {
+            throw workspaceFailure(
+                code: "already_exists",
+                message: "工作区 ID 已被占用。",
+                workspaceID: request.workspaceID
+            )
+        }
+        var workspace = Workspace(
+            id: request.workspaceID,
+            name: normalizedName,
+            kind: .team,
+            colorHex: normalizedColor,
+            version: 1,
+            role: nil,
+            createdAt: Self.timestamp,
+            updatedAt: Self.timestamp
+        )
+        workspaces.append(workspace)
+        workspaceMembers[workspace.id] = [WorkspaceMember(userID: actorID, role: .owner)]
+        workspaceProjectIDs[workspace.id] = []
+        workspace.role = nil
+        return WorkspaceCommandResult(
+            commandID: UUID().uuidString.lowercased(),
+            workspaceVersion: workspace.version,
+            workspace: workspace
+        )
+    }
+
+    private func updateWorkspace(
+        request: WorkspaceCommandRequest,
+        name: String?,
+        colorHex: String?
+    ) throws -> WorkspaceCommandResult {
+        let (existing, _) = try requireManager(request.workspaceID)
+        try requireExpectedVersion(request.expectedWorkspaceVersion, workspace: existing)
+        guard name != nil || colorHex != nil else {
+            throw workspaceFailure(
+                code: "invalid_argument",
+                message: "更新工作区至少需要名称或颜色中的一项。",
+                workspaceID: request.workspaceID
+            )
+        }
+        var workspace = existing
+        if let name {
+            guard let normalizedName = WorkspaceInputValidation.normalizedName(name) else {
+                throw workspaceFailure(
+                    code: "invalid_argument",
+                    message: "工作区名称必须为 1–120 个字符。",
+                    workspaceID: request.workspaceID
+                )
+            }
+            workspace.name = normalizedName
+        }
+        if let colorHex {
+            guard let normalizedColor = WorkspaceInputValidation.normalizedColorHex(colorHex) else {
+                throw workspaceFailure(
+                    code: "invalid_argument",
+                    message: "工作区颜色必须是 #RRGGBB。",
+                    workspaceID: request.workspaceID
+                )
+            }
+            workspace.colorHex = normalizedColor
+        }
+        workspace.version += 1
+        workspace.updatedAt = Self.timestamp
+        if let index = workspaces.firstIndex(where: { $0.id == workspace.id }) {
+            workspaces[index] = workspace
+        }
+        var nested = workspace
+        nested.role = nil
+        return WorkspaceCommandResult(
+            commandID: UUID().uuidString.lowercased(),
+            workspaceVersion: workspace.version,
+            workspace: nested
+        )
+    }
+
+    private func upsertWorkspaceMember(
+        request: WorkspaceCommandRequest,
+        userID: String,
+        role: WorkspaceRole
+    ) throws -> WorkspaceCommandResult {
+        let (workspace, actorRole) = try requireManager(request.workspaceID, teamOnly: true)
+        try requireExpectedVersion(request.expectedWorkspaceVersion, workspace: workspace)
+        guard let user = appUsers.first(where: { $0.id == userID }) else {
+            throw workspaceFailure(
+                code: "failed_precondition",
+                message: "目标用户不是可用的 active app_user。",
+                workspaceID: request.workspaceID
+            )
+        }
+        var members = workspaceMembers[request.workspaceID] ?? []
+        let existing = members.first(where: { $0.userID == userID })
+        if actorRole == .admin {
+            if existing?.role == .owner || existing?.role == .admin
+                || role == .owner || role == .admin {
+                throw workspaceFailure(
+                    code: "permission_denied",
+                    message: "管理员不能添加或修改所有者/管理员。",
+                    workspaceID: request.workspaceID
+                )
+            }
+        }
+        if existing?.role == .owner, role != .owner {
+            let ownerCount = members.filter { $0.role == .owner }.count
+            guard ownerCount > 1 else {
+                throw workspaceFailure(
+                    code: "failed_precondition",
+                    message: "工作区必须至少保留一名所有者。",
+                    workspaceID: request.workspaceID
+                )
+            }
+        }
+        if let index = members.firstIndex(where: { $0.userID == userID }) {
+            members[index] = WorkspaceMember(userID: userID, role: role)
+        } else {
+            members.append(WorkspaceMember(userID: userID, role: role))
+        }
+        workspaceMembers[request.workspaceID] = members
+        var updated = workspace
+        updated.version += 1
+        updated.updatedAt = Self.timestamp
+        if let index = workspaces.firstIndex(where: { $0.id == updated.id }) {
+            workspaces[index] = updated
+        }
+        var nested = updated
+        nested.role = nil
+        return WorkspaceCommandResult(
+            commandID: UUID().uuidString.lowercased(),
+            workspaceVersion: updated.version,
+            workspace: nested,
+            member: WorkspaceMember(userID: user.id, role: role)
+        )
+    }
+
+    private func removeWorkspaceMember(
+        request: WorkspaceCommandRequest,
+        userID: String
+    ) throws -> WorkspaceCommandResult {
+        let (workspace, actorRole) = try requireManager(request.workspaceID, teamOnly: true)
+        try requireExpectedVersion(request.expectedWorkspaceVersion, workspace: workspace)
+        var members = workspaceMembers[request.workspaceID] ?? []
+        guard let existing = members.first(where: { $0.userID == userID }) else {
+            throw workspaceFailure(
+                code: "failed_precondition",
+                message: "目标用户不在当前工作区。",
+                workspaceID: request.workspaceID
+            )
+        }
+        if actorRole == .admin, existing.role == .owner || existing.role == .admin {
+            throw workspaceFailure(
+                code: "permission_denied",
+                message: "管理员不能移除所有者或其他管理员。",
+                workspaceID: request.workspaceID
+            )
+        }
+        if existing.role == .owner, members.filter({ $0.role == .owner }).count <= 1 {
+            throw workspaceFailure(
+                code: "failed_precondition",
+                message: "工作区必须至少保留一名所有者，最后一名所有者不能移除。",
+                workspaceID: request.workspaceID
+            )
+        }
+        let hasActiveAssignment = (workspaceProjectIDs[request.workspaceID] ?? []).contains { projectID in
+            snapshots[projectID]?.tasks.contains { task in
+                task.status != .done && task.assigneeIDs.contains(userID)
+            } ?? false
+        }
+        if hasActiveAssignment {
+            throw workspaceFailure(
+                code: "failed_precondition",
+                message: "该成员仍有活跃任务指派，不能移除；请先重新分配任务。",
+                workspaceID: request.workspaceID
+            )
+        }
+        members.removeAll { $0.userID == userID }
+        workspaceMembers[request.workspaceID] = members
+        for id in workspaceProjectIDs[request.workspaceID] ?? [] {
+            guard let index = allProjects.firstIndex(where: { $0.id == id }) else { continue }
+            allProjects[index].memberIDs.removeAll { $0 == userID }
+            if let snapshot = snapshots[id] {
+                snapshots[id] = ProjectSnapshot(
+                    project: allProjects[index],
+                    people: snapshot.people,
+                    tasks: snapshot.tasks,
+                    audit: snapshot.audit
+                )
+            }
+        }
+        var updated = workspace
+        updated.version += 1
+        updated.updatedAt = Self.timestamp
+        if let index = workspaces.firstIndex(where: { $0.id == updated.id }) {
+            workspaces[index] = updated
+        }
+        var nested = updated
+        nested.role = nil
+        return WorkspaceCommandResult(
+            commandID: UUID().uuidString.lowercased(),
+            workspaceVersion: updated.version,
+            workspace: nested,
+            removedUserID: userID
         )
     }
 
@@ -269,7 +828,9 @@ public actor DemoKshiftClient:
             colorHex: snapshot.project.colorHex,
             timeZone: snapshot.project.timeZone,
             memberIDs: snapshot.project.memberIDs,
-            revision: revision
+            revision: revision,
+            workspaceID: snapshot.project.workspaceID,
+            role: snapshot.project.role
         )
         return ProjectSnapshot(
             project: project,
@@ -286,7 +847,7 @@ public actor DemoKshiftClient:
         return code.isEmpty ? "PROJECT" : code
     }
 
-    private static func makeState() -> (projects: [ProjectSummary], snapshots: [String: ProjectSnapshot]) {
+    private static func makeState(actorID: String) -> DemoWorkspaceState {
         var projectCalendar = Calendar(identifier: .gregorian)
         projectCalendar.timeZone = TimeZone(identifier: "Asia/Shanghai") ?? .gmt
         let today = KshiftDate.isoString(from: .now, calendar: projectCalendar)
@@ -298,6 +859,15 @@ public actor DemoKshiftClient:
             Person(id: "person-mia", name: "Mia Chen", initials: "MC", colorHex: "#0A84FF", role: .editor),
             Person(id: "person-noah", name: "Noah Li", initials: "NL", colorHex: "#30D158", role: .editor),
         ]
+        let users = [
+            WorkspaceUserSummary(id: "person-mia", displayName: "Mia Chen"),
+            WorkspaceUserSummary(id: "person-noah", displayName: "Noah Li"),
+            WorkspaceUserSummary(id: "person-ada", displayName: "Ada Lin"),
+            WorkspaceUserSummary(id: "person-lin", displayName: "Lin Zhou"),
+        ]
+        let personalID = Self.personalWorkspaceID
+        let teamID = Self.teamWorkspaceID
+        let memberID = Self.memberWorkspaceID
         let focus = ProjectSummary(
             id: "project-focus",
             name: "Launch Room",
@@ -305,7 +875,9 @@ public actor DemoKshiftClient:
             colorHex: "#0A84FF",
             timeZone: "Asia/Shanghai",
             memberIDs: people.map(\.id),
-            revision: 8
+            revision: 8,
+            workspaceID: personalID,
+            role: .admin
         )
         let customer = ProjectSummary(
             id: "project-customer",
@@ -314,7 +886,53 @@ public actor DemoKshiftClient:
             colorHex: "#FF9F0A",
             timeZone: "Asia/Shanghai",
             memberIDs: people.map(\.id),
-            revision: 3
+            revision: 3,
+            workspaceID: personalID,
+            role: .admin
+        )
+        let roadmap = ProjectSummary(
+            id: "project-team-roadmap",
+            name: "Roadmap",
+            code: "ROADMAP",
+            colorHex: "#BF5AF2",
+            timeZone: "Asia/Shanghai",
+            memberIDs: [actorID, "person-noah"],
+            revision: 2,
+            workspaceID: teamID,
+            role: .admin
+        )
+        let website = ProjectSummary(
+            id: "project-team-website",
+            name: "Website Refresh",
+            code: "WEBSITE",
+            colorHex: "#64D2FF",
+            timeZone: "Asia/Shanghai",
+            memberIDs: [actorID],
+            revision: 1,
+            workspaceID: teamID,
+            role: .admin
+        )
+        let archive = ProjectSummary(
+            id: "project-team-archive",
+            name: "Archive",
+            code: "ARCHIVE",
+            colorHex: "#8E8E93",
+            timeZone: "Asia/Shanghai",
+            memberIDs: [],
+            revision: 1,
+            workspaceID: teamID,
+            role: nil
+        )
+        let review = ProjectSummary(
+            id: "project-client-review",
+            name: "Client Review",
+            code: "REVIEW",
+            colorHex: "#30D158",
+            timeZone: "Asia/Shanghai",
+            memberIDs: [actorID, "person-noah"],
+            revision: 1,
+            workspaceID: memberID,
+            role: .viewer
         )
         let threeDaysLater = KshiftDate.isoString(
             from: KshiftDate.addingDays(3, to: .now, calendar: projectCalendar),
@@ -355,6 +973,16 @@ public actor DemoKshiftClient:
         let customerTasks = [
             task(id: "customer-task", projectID: customer.id, title: "Call customer", date: today),
         ]
+        let roadmapTasks = [
+            task(id: "task-roadmap-plan", projectID: roadmap.id, title: "Plan next release", assigneeIDs: [actorID], date: today),
+            task(id: "task-roadmap-review", projectID: roadmap.id, title: "Review launch plan", status: .inProgress, assigneeIDs: ["person-noah"], date: today),
+        ]
+        let websiteTasks = [
+            task(id: "task-website-refresh", projectID: website.id, title: "Refresh homepage", assigneeIDs: [actorID], date: today),
+        ]
+        let reviewTasks = [
+            task(id: "task-client-review", projectID: review.id, title: "Review launch copy", assigneeIDs: [actorID], date: today),
+        ]
         // Shared by the demo apps so both platforms can verify the same audit snapshot.
         let focusAudit = [
             ProjectAuditEntry(
@@ -368,12 +996,73 @@ public actor DemoKshiftClient:
                 actorID: "person-noah", occurredAt: "2026-01-19T09:30:00Z"
             ),
         ]
-        return (
-            [focus, customer],
-            [
-                focus.id: ProjectSnapshot(project: focus, people: people, tasks: focusTasks, audit: focusAudit),
-                customer.id: ProjectSnapshot(project: customer, people: people, tasks: customerTasks, audit: []),
-            ]
+
+        let workspaces = [
+            Workspace(
+                id: personalID,
+                name: "个人空间",
+                kind: .personal,
+                colorHex: "#0A84FF",
+                version: 1,
+                role: .owner,
+                createdAt: timestamp,
+                updatedAt: timestamp
+            ),
+            Workspace(
+                id: teamID,
+                name: "Launch Team",
+                kind: .team,
+                colorHex: "#5E5CE6",
+                version: 2,
+                role: .owner,
+                createdAt: timestamp,
+                updatedAt: timestamp
+            ),
+            Workspace(
+                id: memberID,
+                name: "Client Review",
+                kind: .team,
+                colorHex: "#30D158",
+                version: 1,
+                role: .member,
+                createdAt: timestamp,
+                updatedAt: timestamp
+            ),
+        ]
+
+        let members: [String: [WorkspaceMember]] = [
+            personalID: [WorkspaceMember(userID: actorID, role: .owner)],
+            teamID: [
+                WorkspaceMember(userID: actorID, role: .owner),
+                WorkspaceMember(userID: "person-noah", role: .admin),
+                WorkspaceMember(userID: "person-ada", role: .member),
+            ],
+            memberID: [
+                WorkspaceMember(userID: actorID, role: .member),
+                WorkspaceMember(userID: "person-noah", role: .owner),
+            ],
+        ]
+        let projectIDs: [String: [String]] = [
+            personalID: [focus.id, customer.id],
+            teamID: [roadmap.id, website.id, archive.id],
+            memberID: [review.id],
+        ]
+        let allProjects = [focus, customer, roadmap, website, archive, review]
+        let snapshots = [
+            focus.id: ProjectSnapshot(project: focus, people: people, tasks: focusTasks, audit: focusAudit),
+            customer.id: ProjectSnapshot(project: customer, people: people, tasks: customerTasks, audit: []),
+            roadmap.id: ProjectSnapshot(project: roadmap, people: people, tasks: roadmapTasks, audit: []),
+            website.id: ProjectSnapshot(project: website, people: people, tasks: websiteTasks, audit: []),
+            review.id: ProjectSnapshot(project: review, people: people, tasks: reviewTasks, audit: []),
+        ]
+        return DemoWorkspaceState(
+            legacyProjects: [focus, customer],
+            allProjects: allProjects,
+            snapshots: snapshots,
+            workspaces: workspaces,
+            members: members,
+            projectIDs: projectIDs,
+            users: users
         )
     }
 
@@ -670,7 +1359,7 @@ extension DemoKshiftClient: WorkItemProjectionProviding {
     }()
 
     public func workItemProjection(projectID: String) async throws -> WorkItemExternalProjection {
-        guard projectID == projects.first?.id else {
+        guard projectID == legacyProjects.first?.id else {
             return WorkItemExternalProjection()
         }
         return Self.githubFixture(projectID: projectID)

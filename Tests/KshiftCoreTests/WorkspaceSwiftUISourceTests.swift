@@ -1,0 +1,134 @@
+import Foundation
+import XCTest
+
+final class WorkspaceSwiftUISourceTests: XCTestCase {
+    private let root = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+
+    func testSwitcherExposesWorkspaceHIGAndStableIdentifiers() throws {
+        let source = try read("Sources/KshiftUI/Workspace/WorkspaceSwitcherView.swift")
+        for marker in [
+            "workspace-switcher-menu",
+            "workspace-switcher\"",
+            "workspace-create-entry",
+            "workspace-manage-entry",
+            "新建工作区…",
+            "管理工作区…",
+            "workspace-create-name",
+            "workspace-create-color",
+            "已激活",
+            "minHeight: 44",
+            "workspaceRoleSemantic(",
+            "WorkspaceSwitcherMenuContent",
+            "workspace-switcher-item-",
+            "checkmark",
+        ] {
+            XCTAssertTrue(source.contains(marker), "Missing switcher marker: \(marker)")
+        }
+        XCTAssertTrue(source.contains("item.kind.title"))
+        XCTAssertTrue(source.contains("item.role?.title"))
+        XCTAssertTrue(source.contains("WorkspaceInputValidation.normalizedColorHex"))
+    }
+
+    func testManagementUsesNativeGroupedSectionsAndRoleAwareCopy() throws {
+        let source = try read("Sources/KshiftUI/Workspace/WorkspaceManagementView.swift")
+        for marker in [
+            "Form {",
+            "Section(\"通用\")",
+            "Section(\"成员\")",
+            "Section(\"权限\")",
+            "workspace-name-field",
+            "workspace-color-picker",
+            "workspace-members-list",
+            "workspace-member-add",
+            "workspace-member-role-",
+            "workspace-member-remove-",
+            "workspace-permissions-matrix",
+            "workspace-readonly-banner",
+            "仅所有者/管理员可查看成员",
+            "个人工作区不支持添加成员",
+            "移除成员？",
+            "工作区版本冲突",
+            "活跃任务",
+            "最后一名所有者",
+            "权限不足",
+        ] {
+            XCTAssertTrue(source.contains(marker), "Missing management marker: \(marker)")
+        }
+        XCTAssertFalse(source.contains("GlassEffectContainer"))
+        XCTAssertFalse(source.contains("ultraThinMaterial"))
+        XCTAssertFalse(source.contains("RoundedRectangle"))
+        XCTAssertFalse(source.contains("background(Color"))
+        XCTAssertEqual(
+            source.components(separatedBy: "Section(\"通用\")").count - 1,
+            1
+        )
+        XCTAssertEqual(
+            source.components(separatedBy: "Section(\"成员\")").count - 1,
+            1
+        )
+        XCTAssertEqual(
+            source.components(separatedBy: "Section(\"权限\")").count - 1,
+            1
+        )
+    }
+
+    func testMacSidebarOrdersWorkspaceSwitcherBeforeProjectSwitcher() throws {
+        let source = try read("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
+        let workspaceRange = try XCTUnwrap(source.range(of: "WorkspaceSwitcherButton"))
+        let projectRange = try XCTUnwrap(source.range(of: "ProjectSwitcherButton"))
+        XCTAssertLessThan(workspaceRange.lowerBound, projectRange.lowerBound)
+
+        let sidebar = try read("Sources/KshiftUI/SidebarView.swift")
+        XCTAssertNotNil(sidebar.range(of: "WorkspaceSwitcherButton"))
+    }
+
+    func testCompactAndCompactRegularContextDisplayCurrentWorkspace() throws {
+        let planner = try read("Sources/KshiftUI/PlannerView.swift")
+        XCTAssertTrue(planner.contains("WorkspaceSwitcherButton(workspace: workspace, style: .compact)"))
+        XCTAssertTrue(planner.contains("current-workspace-context"))
+        XCTAssertTrue(planner.contains("workspaceContextText"))
+    }
+
+    func testWorkspaceModelOwnsScopedSelectionDraftConfirmationAndPermissionFallback() throws {
+        let source = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
+        for marker in [
+            "selectedWorkspaceID(actorID:",
+            "listWorkspaceProjects(workspaceID: workspace.id)",
+            "preservedDrafts",
+            "pendingWorkspaceSwitchID",
+            "isSwitchingWorkspace",
+            "workspaceGeneration",
+            "handleWorkspacePermissionRevocation",
+            "clearVisibleWorkspaceState",
+            "WorkspaceInputValidation.normalizedColorHex",
+            "scopedTabModelFactory",
+        ] {
+            XCTAssertTrue(source.contains(marker), "Missing WorkspaceModel marker: \(marker)")
+        }
+    }
+
+    func testRestrictedProjectAndNoAccessRecoveryAreRendered() throws {
+        let source = try read("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "project-access-restricted",
+            "project-access-retry",
+            "project-access-launcher",
+            "workspace-access-recovery",
+            "workspace-reload",
+            "切换工作区？",
+            "保留草稿并切换",
+        ] {
+            XCTAssertTrue(source.contains(marker), "Missing root recovery marker: \(marker)")
+        }
+    }
+
+    private func read(_ relativePath: String) throws -> String {
+        try String(
+            contentsOf: root.appendingPathComponent(relativePath),
+            encoding: .utf8
+        )
+    }
+}

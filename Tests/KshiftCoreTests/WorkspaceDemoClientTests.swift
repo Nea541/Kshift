@@ -1,0 +1,193 @@
+import XCTest
+@testable import KshiftCore
+
+final class WorkspaceDemoClientTests: XCTestCase {
+    func testDemoClientExposesPersonalFirstAndIsolatesProjectLists() async throws {
+        let client = DemoKshiftClient()
+        let workspaces = try await client.listWorkspaces()
+        XCTAssertEqual(workspaces.first?.kind, .personal)
+        XCTAssertEqual(workspaces.first?.role, .owner)
+        XCTAssertEqual(
+            workspaces.map(\.name),
+            ["个人空间", "Client Review", "Launch Team"]
+        )
+
+        let personalProjects = try await client.listWorkspaceProjects(
+            workspaceID: DemoKshiftClient.personalWorkspaceID
+        )
+        XCTAssertEqual(personalProjects.map(\.id), ["project-focus", "project-customer"])
+        XCTAssertTrue(personalProjects.allSatisfy {
+            $0.workspaceID == DemoKshiftClient.personalWorkspaceID && $0.role == .admin
+        })
+
+        let teamProjects = try await client.listWorkspaceProjects(
+            workspaceID: DemoKshiftClient.teamWorkspaceID
+        )
+        XCTAssertEqual(
+            teamProjects.map(\.id),
+            ["project-team-roadmap", "project-team-website", "project-team-archive"]
+        )
+        XCTAssertEqual(teamProjects.last?.role, nil)
+        XCTAssertEqual(teamProjects.first?.role, .admin)
+
+        let memberProjects = try await client.listWorkspaceProjects(
+            workspaceID: DemoKshiftClient.memberWorkspaceID
+        )
+        XCTAssertEqual(memberProjects.map(\.id), ["project-client-review"])
+        XCTAssertEqual(memberProjects.first?.role, .viewer)
+    }
+
+    func testDemoWorkspaceCommandsEnforceVersionAndMemberPreconditions() async throws {
+        let client = DemoKshiftClient()
+        let workspaces = try await client.listWorkspaces()
+        let team = try XCTUnwrap(
+            workspaces.first(where: { $0.id == DemoKshiftClient.teamWorkspaceID })
+        )
+        XCTAssertEqual(team.version, 2)
+
+        do {
+            _ = try await client.executeWorkspaceCommand(
+                WorkspaceCommandRequest(
+                    workspaceID: team.id,
+                    expectedWorkspaceVersion: 1,
+                    command: .updateWorkspace(name: "Stale", colorHex: nil)
+                )
+            )
+            XCTFail("Stale workspace version must fail")
+        } catch let KshiftClientError.remote(remote) {
+            XCTAssertEqual(remote.code, "workspace_conflict")
+            XCTAssertEqual(remote.workspaceID, team.id)
+            XCTAssertEqual(remote.currentWorkspaceVersion, 2)
+        }
+
+        let updated = try await client.executeWorkspaceCommand(
+            WorkspaceCommandRequest(
+                workspaceID: team.id,
+                expectedWorkspaceVersion: 2,
+                command: .updateWorkspace(name: "Launch Team 2", colorHex: "#abcdef")
+            )
+        )
+        XCTAssertEqual(updated.workspaceVersion, 3)
+        XCTAssertEqual(updated.workspace.name, "Launch Team 2")
+        XCTAssertEqual(updated.workspace.colorHex, "#ABCDEF")
+
+        let createdID = "44444444-4444-4444-8444-444444444444"
+        let created = try await client.executeWorkspaceCommand(
+            WorkspaceCommandRequest(
+                workspaceID: createdID,
+                expectedWorkspaceVersion: nil,
+                command: .createWorkspace(name: "Design Review", colorHex: "#ff9f0a")
+            )
+        )
+        XCTAssertEqual(created.workspace.kind, .team)
+        XCTAssertEqual(created.workspace.colorHex, "#FF9F0A")
+
+        let added = try await client.executeWorkspaceCommand(
+            WorkspaceCommandRequest(
+                workspaceID: team.id,
+                expectedWorkspaceVersion: 3,
+                command: .upsertWorkspaceMember(userID: "person-lin", role: .member)
+            )
+        )
+        XCTAssertEqual(added.member?.role, .member)
+        XCTAssertEqual(added.workspaceVersion, 4)
+
+        do {
+            _ = try await client.executeWorkspaceCommand(
+                WorkspaceCommandRequest(
+                    workspaceID: team.id,
+                    expectedWorkspaceVersion: 4,
+                    command: .removeWorkspaceMember(userID: "person-noah")
+                )
+            )
+            XCTFail("A member with active task assignments must not be removed")
+        } catch let KshiftClientError.remote(remote) {
+            XCTAssertEqual(remote.code, "failed_precondition")
+            XCTAssertTrue(remote.message.contains("活跃任务"))
+        }
+
+        let snapshotAfterRejectedRemoval = try await client.getWorkspaceSnapshot(workspaceID: team.id)
+        XCTAssertTrue(snapshotAfterRejectedRemoval.members.contains(where: { $0.userID == "person-noah" }))
+
+        do {
+            _ = try await client.executeWorkspaceCommand(
+                WorkspaceCommandRequest(
+                    workspaceID: team.id,
+                    expectedWorkspaceVersion: 4,
+                    command: .removeWorkspaceMember(userID: "person-mia")
+                )
+            )
+            XCTFail("The last owner must not be removed")
+        } catch let KshiftClientError.remote(remote) {
+            XCTAssertEqual(remote.code, "failed_precondition")
+            XCTAssertTrue(remote.message.contains("所有者"))
+        }
+
+        do {
+            _ = try await client.executeWorkspaceCommand(
+                WorkspaceCommandRequest(
+                    workspaceID: team.id,
+                    expectedWorkspaceVersion: 4,
+                    command: .upsertWorkspaceMember(userID: "person-mia", role: .admin)
+                )
+            )
+            XCTFail("The last owner must not be downgraded")
+        } catch let KshiftClientError.remote(remote) {
+            XCTAssertEqual(remote.code, "failed_precondition")
+        }
+
+        let removed = try await client.executeWorkspaceCommand(
+            WorkspaceCommandRequest(
+                workspaceID: team.id,
+                expectedWorkspaceVersion: 4,
+                command: .removeWorkspaceMember(userID: "person-ada")
+            )
+        )
+        XCTAssertEqual(removed.removedUserID, "person-ada")
+        let snapshotAfterRemoval = try await client.getWorkspaceSnapshot(workspaceID: team.id)
+        XCTAssertFalse(snapshotAfterRemoval.members.contains(where: { $0.userID == "person-ada" }))
+    }
+
+    func testDemoMemberWorkspaceIsReadOnlyAndWritesAreRejected() async throws {
+        let client = DemoKshiftClient()
+        let snapshot = try await client.getWorkspaceSnapshot(
+            workspaceID: DemoKshiftClient.memberWorkspaceID
+        )
+        XCTAssertEqual(snapshot.actorRole, .member)
+        XCTAssertTrue(snapshot.users.isEmpty)
+        XCTAssertTrue(snapshot.members.isEmpty)
+
+        do {
+            _ = try await client.executeWorkspaceCommand(
+                WorkspaceCommandRequest(
+                    workspaceID: DemoKshiftClient.memberWorkspaceID,
+                    expectedWorkspaceVersion: snapshot.workspace.version,
+                    command: .updateWorkspace(name: "Nope", colorHex: nil)
+                )
+            )
+            XCTFail("Member role must not update the workspace")
+        } catch let KshiftClientError.remote(remote) {
+            XCTAssertEqual(remote.code, "permission_denied")
+        }
+    }
+
+    func testDemoProjectCreationBindsToSelectedWorkspace() async throws {
+        let client = DemoKshiftClient()
+        let project = try await client.createProject(
+            name: "Team-only Project",
+            timeZone: "Asia/Shanghai",
+            workspaceID: DemoKshiftClient.teamWorkspaceID
+        )
+        XCTAssertEqual(project.workspaceID, DemoKshiftClient.teamWorkspaceID)
+        XCTAssertEqual(project.role, .admin)
+
+        let teamProjects = try await client.listWorkspaceProjects(
+            workspaceID: DemoKshiftClient.teamWorkspaceID
+        )
+        XCTAssertTrue(teamProjects.contains(where: { $0.id == project.id }))
+        let personalProjects = try await client.listWorkspaceProjects(
+            workspaceID: DemoKshiftClient.personalWorkspaceID
+        )
+        XCTAssertFalse(personalProjects.contains(where: { $0.id == project.id }))
+    }
+}
