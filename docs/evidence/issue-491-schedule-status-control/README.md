@@ -73,8 +73,8 @@ description: 记录将人员排期任务状态控件从双环白盘徽章重构�
 
 | 检查 | 命令或来源 | 实际结果 |
 | --- | --- | --- |
-| Targeted Swift tests | `KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter 'PeopleScheduleTests\|ToolbarCompositionTests'` | **PASS** — 41 tests, 0 failures（24 PeopleScheduleTests + 17 ToolbarCompositionTests） |
-| Full Swift tests | `KSHIFT_CARGO_OFFLINE=1 make swift-test` | **PASS** — 260 KshiftCore tests, 13 skipped, 0 failures；6 adapter tests；7 Swift Testing tests |
+| Targeted Swift tests | `KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter 'PeopleScheduleTests\|ToolbarCompositionTests'` | **PASS** — 48 tests, 0 failures（30 PeopleScheduleTests + 18 ToolbarCompositionTests） |
+| Full Swift tests | `KSHIFT_CARGO_OFFLINE=1 make swift-test` | **PASS** — 267 KshiftCore tests, 13 skipped, 0 failures；6 adapter tests；7 Swift Testing tests |
 | macOS Debug build | `KSHIFT_CARGO_OFFLINE=1 make mac-build` | **PASS** — `BUILD SUCCEEDED` |
 | iOS Debug build | `KSHIFT_CARGO_OFFLINE=1 make ios-build` | **PASS** — `BUILD SUCCEEDED` |
 | macOS AX audit（默认标识） | `swift scripts/audit-macos-accessibility.swift <pid> ...` | **PASS** — 302 elements / 42 interactive / 0 issues |
