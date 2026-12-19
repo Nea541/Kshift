@@ -3,7 +3,7 @@ slug: /design/interaction-demo
 title: Kshift 全局交互可行性 Demo
 type: design
 status: review
-updated: "2026-12-13"
+updated: "2026-12-19"
 owner: "@wyz541"
 keywords:
   - Interaction
@@ -123,11 +123,11 @@ URL 参数用于把验收现场直接恢复到指定状态。
 | `theme` | `light`、`dark` | 切换亮色或深色 |
 | `project` | `Launch Room`、`Customer Follow-up`、`GitHub 项目中枢` | 选择当前团队项目及对应成员 |
 | `object` | `personal`、`people`、`issues` | 选择左侧业务对象 |
-| `mode` | `personalDay`、`people`、`peopleTimeline`、`workList`、`board`、`calendar`、`table` | 选择当前对象的展示形态 |
+| `mode` | `personalDay`、`people`、`peopleTimeline`、`workList`、`board`、`calendar`、`table`、`quadrant` | 选择当前对象的展示形态 |
 | `view` | 同上 | 兼容旧链接；建议新链接使用 `object` + `mode` |
-| `scenario` | `personalDay` | 直接打开个人时间块验收场景 |
+| `scenario` | `personalDay`、`quadrant` | 直接打开个人时间块或需求工单四象限验收场景 |
 | `space` | `personal`、`team` | 兼容旧链接的内部视图提示；界面不再显示空间分段控件 |
-| `granularity` | `day`、`week`、`month` | 选择个人排期粒度 |
+| `granularity` | `day`、`threeDay`、`week`、`month`、`list` | 选择个人排期粒度 |
 | `page` | `schedule`、`stats`、`detail` | iPhone 个人计划底部导航初始页 |
 | `composer` | `open`、`detail` | 直接打开新建时间块 popover 的简要或详情模式 |
 | `kind` | `event`、`reminder` | 与 `composer` 配合，选择 Sheet 顶部的 Event 或 Reminder 分段 |
@@ -152,9 +152,13 @@ URL 参数用于把验收现场直接恢复到指定状态。
 ?overlay=workflow&theme=dark
 ?overlay=pipeline
 ?overlay=conflict&acceptance=open
+?scenario=personalDay&granularity=threeDay&platform=macos
 ?scenario=personalDay&granularity=week&platform=macos
+?scenario=personalDay&granularity=list&platform=macos
 ?scenario=personalDay&granularity=month&platform=iphone&theme=dark&text=xxxl
 ?scenario=personalDay&matrix=open&platform=macos
+?scenario=quadrant&platform=macos
+?object=issues&mode=quadrant&platform=iphone
 ```
 
 ## 4. 正交导航与折叠兜底
@@ -162,11 +166,11 @@ URL 参数用于把验收现场直接恢复到指定状态。
 Demo 采用两层正交导航：
 
 1. **左侧业务对象层**：个人时间块、人员排期、需求工单，以及 Source Reader、交付驾驶舱、项目审计等上下文工具。
-2. **顶部展示形态层**：人员排期提供“负荷矩阵 / 时间轴”；需求工单提供“列表 / 看板 / 日历 / 表格”。
+2. **顶部展示形态层**：人员排期提供“负荷矩阵 / 时间轴”；需求工单提供“列表 / 看板 / 日历 / 表格 / 四象限”。
 
 侧边栏采用 full-height 结构：窗口控制键与折叠开关在窗口顶栏同一水平线上，侧边栏背景延伸到窗口顶边；右侧项目 Tabs 与工作区左边界对齐。项目下拉列表紧随窗口控制行。
 
-macOS 个人计划只使用一条内容工具栏。矩阵筛选与日 / 周 / 月粒度位于左侧，时间范围导航、刷新、设置和新建位于右侧；所有控件共享同一中心线。原 `personal-toolbar` 第二行已移除，矩阵浮层脱离工具栏定位，因此 iPhone 菜单入口仍可复用同一弹层。
+macOS 个人计划只使用一条内容工具栏。矩阵筛选与日 / 三日 / 周 / 月 / 列表粒度位于左侧，时间范围导航、刷新、设置和新建位于右侧；所有控件共享同一中心线。原 `personal-toolbar` 第二行已移除，矩阵浮层脱离工具栏定位，因此 iPhone 菜单入口仍可复用同一弹层。
 
 导航内容按两级固定分区排列：`固定导航` 包含个人时间块、人员排期、需求工单及当前团队；`收藏` 包含 Source Reader、交付驾驶舱、项目审计和工单流水线。所有顶层条目使用统一的 `20px` 图标列、`10px` 左内边距、单行 18px 标签和 38px 行高。选中项为 `999px` 全圆角半透明浅灰胶囊，图标和标签均为系统强调色；未选中项无背景，图标中性灰、标签保持高对比。侧边栏收起后，顶部自动出现当前业务对象下拉框，窗口控制键和折叠按钮保持原位。
 
@@ -184,18 +188,22 @@ macOS 个人计划只使用一条内容工具栏。矩阵筛选与日 / 周 / �
 
 - 左侧顶部是项目下拉列表；“个人时间块”在业务对象列表中始终置顶，不因团队项目切换而消失或重置。
 - 个人时间块使用独立 fixture，不出现在团队需求工单、人员排期、项目统计或 GitHub 上下文中。
-- 日视图显示单日 06:00–24:00 小时轴；周视图显示 7 天 × 小时网格；月视图显示月历和按周分组的排期列表。
-- 点击小时空白创建时间块，可填写标题、日期、开始时间、时长、活动类型和紧急度。
+- 个人排期提供 `日 / 三日 / 周 / 月 / 列表` 五种粒度：日、三日、周显示 06:00–24:00 小时轴与当前时间标记；月显示月历时间块；列表按自然日期分组显示所有筛选后的时间块，此时时间范围导航禁用。
+- 时间轴中的时间块可拖拽到其他日期或小时；重叠或超出 24:00 的移动会被阻止并提示。
+- 点击小时空白创建时间块，可填写标题、日期、开始时间、时长、活动类型和紧急度；点击时间块或列表行进入详情。
 - 活动类型只决定背景色：专注、沟通、恢复、个人、整理。
-- 紧急度使用独立角标 `!!`、`!`、`·` 和文字标签，不依赖颜色唯一表达。
+- 时间块用独立角标 `!!`、`!` 提示高紧急度；列表和详情使用“紧急 / 重要 / 常规”文字标签，不依赖颜色唯一表达。
 - “类型 × 紧急度”矩阵不常驻占位；页头“矩阵提示”按钮展开浮层，浮层按当前范围计数，点击单元格后时间轴、排期统计和底部摘要同步过滤。
 - 矩阵浮层不改变时间轴画布宽度；有筛选时按钮回显“专注 × 紧急”等当前组合，并提供清除入口。
 - “排期列表”不再作为右侧长列表常驻，而是收敛为统计模块：已规划时长、目标进度、紧急度分布、活动类型分布和日期分布。
-- iPhone 顶部使用 Liquid Glass 浮动岛屿：左侧圆形上一月、中间 `December` 主标题与浅灰 `2026` 副标题、右侧圆形视图/列表入口。
-- 顶部下方增加一周双历信息带：ISO 周数、星期缩写、公历日号与农历日期；点击任一天会更新选中日期和时间轴。
-- iPhone 底部使用单一 dock：左侧动态显示今天的日期圆钮、中间“日历 / 收件箱 / 搜索”胶囊、右侧独立创建圆钮。三个操作岛同高对齐并通过物理间距降低误触。
-- 全局搜索打开 Liquid Glass 面板，可过滤个人时间块并跳转到对应详情；统计入口位于右上菜单。
-- iPhone 隐藏原项目 Tabs、第二行工具栏和整行导航条，让周历、时间轴、统计和详情占满顶部与底部操作岛之间的内容高度。
+- iPhone 顶部采用紧凑三段栏：左侧 44pt 导航圆钮打开项目与业务对象菜单，中间为单行标题与弱化范围副标题，右侧 44pt 视图圆钮打开时间范围与 `日 / 三日 / 周 / 月 / 列表` 视图菜单；不再使用大号月份堆叠头部。
+- iPhone 日期条取消白色卡片外框：日、周视图展示 ISO 周号 + 七日日期，三日视图展示与时间轴列对齐的三日日期，月视图隐藏独立日期条并由月历直接承载；选中日使用系统强调色圆钮，有事件日期显示小圆点，农历保留在无障碍标签中。
+- 日、三日、周时间轴采用 TickTick 式布局：时间刻度留在浅色左侧 gutter，日列放在单一圆角白色内容表面；周视图在窄屏内完整显示 7 列，时间块只保留标题和类型色，低优先级元数据隐藏以避免压缩与截断。
+- 月视图在 iPhone 使用 6 条圆角周带、日期圆钮和活动类型色条；点击日期直接进入该日时间轴。列表视图使用按日期分组的白色卡片，标题居左、时间范围居右并使用强调色。
+- iPhone 底部使用单一浮动五指 Tab Bar：`时间块 / 列表 / 统计 / 四象限 / 搜索`，每项同时提供图标、短标签与至少 44pt 热区；选中态只使用一个系统强调色，并支持 `←` / `→` 切换。独立强调色 FAB 位于 Tab Bar 上方右侧，打开现有 bottom sheet；详情与统计页隐藏 FAB。
+- iPhone 四象限采用 2×2 白底卡片：每格使用带编号的象限色头、计数和紧凑任务行，隐藏重复轴向标签与冗余元数据；顶部仅保留导航/更多按钮与一行摘要，规则可展开；底部保留需求工单视图 Tab Bar 与新建 FAB。
+- iPhone 隐藏原项目 Tabs、第二行工具栏和整行导航条，让日期条、时间轴、月历、列表、四象限和详情占满顶部与底部操作区之间的内容高度。
+- 材质只用于顶部圆形按钮、浮动 Tab Bar 与弹出菜单；核心表单、时间块和四象限卡片保持实色内容表面，避免彩底毛玻璃和层层嵌套的悬浮卡片。
 - 桌面端 `新建时间块`打开锚定按钮的 Popover；iPhone 使用带拖拽手柄、遮罩和下滑关闭的 bottom sheet。iPhone Sheet 不自动弹出键盘，用户点按标题后进入编辑。
 - Bottom sheet 使用新版 iOS 创建 header：`X` 关闭圆钮、`Event / Reminder` 胶囊分段、勾选主操作圆钮；不显示可见大标题。
 - 标题为空时勾选圆钮禁用；输入标题后变为系统蓝色主操作。`Event / Reminder` 可切换并同步无障碍选中状态。
@@ -203,11 +211,25 @@ macOS 个人计划只使用一条内容工具栏。矩阵筛选与日 / 周 / �
 - 活动类型使用系统胶囊选择，紧急度使用三等分 segmented control；日期和时间使用原生 input/select，不额外绘制 Web 式边框。
 - 点击遮罩、向下拖动或按 `Esc` 关闭；所有 iPhone 表单控件和导航触控目标保持至少 44pt。
 - 矩阵按钮打开类型 × 紧急度浮层；刷新提供可见反馈。
-- 底部 Tab 获得焦点时支持 `←` / `→` 切换；周视图时间轴等可横向滚动的子区域优先保留自身水平滚动手势。
+- 个人计划底部五 Tab 获得焦点时支持 `←` / `→` 切换；网格、月历与列表内的滚动区域保留自身滚动手势。
 - iPhone 点击时间块会进入详情页；详情页完整显示日期、时间、时长、类型、紧急度和可见性。
 - 切换粒度和项目时，个人数据保持独立；团队工作列表和成员 roster 只反映当前项目，不会出现个人时间块。
+- 需求工单四象限 Review：重要性按 P0/P1（紧急/高）判定，紧急性按已逾期或 3 天内到期判定；未完成任务分组为“重要且紧急 / 重要不紧急 / 紧急不重要 / 不紧急不重要”，已完成项不进入四象限。
+- 四象限任务保留优先级、状态、负责人与日期；点击任务打开现有任务编辑器进入 Review/编辑。
 
-这个原型只证明信息架构和交互路径。生产数据模型、持久化、同步、权限和 Local App 行为仍需后续 Decision / Feature / Task / Acceptance。
+### 4.1.1 移动端参考与落地边界
+
+本迭代以 TickTick iOS 作为移动端布局与信息密度的参考，同时用 Apple HIG 约束控件语义、材质层级和可访问性：
+
+- [Apple HIG — Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)：Tab Bar 位于底部、可用于顶层导航，优先提供清晰标签；搜索可作为尾部 Tab。
+- [Apple HIG — Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)：标题、导航控制和操作分组收敛，次要动作进入 More 菜单。
+- [Apple HIG — Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)：分组列表用标题和间距表达层级，文字保持简短并避免关键内容被截断。
+- [Apple HIG — Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)：主要操作保持克制的强调色；触控热区至少 44×44pt。
+- [Apple HIG — Materials](https://developer.apple.com/design/human-interface-guidelines/materials)：材质用于区分导航/浮层层级，内容层保持足够对比度，避免装饰性毛玻璃。
+- [TickTick App Store](https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601)：参考其 iOS 端浮动底部导航、强调色 FAB、白色内容表面、分组列表与 Eisenhower Matrix 的 2×2 结构。
+- [TickTick Help — Week View](https://help.ticktick.com/articles/7055782149730861056)、[Month View](https://help.ticktick.com/articles/7055782128335716352)、[List View](https://help.ticktick.com/articles/7055782110086299648)、[Eisenhower Matrix](https://help.ticktick.com/articles/7055782055577124864) 与 [Design Principles](https://help.ticktick.com/articles/7054327235582361600)：确认移动端的多日/周时间轴、月历概览、列表时间块与四象限审查路径。
+
+Demo 只借鉴 TickTick 的布局结构、信息密度与交互路径，不复制其品牌色、插画或专有资源；底部 Tab 补充短标签、保留 44pt 热区和实色内容表面，以符合 Apple HIG 的清晰度与可访问性要求。本 Demo 仍只证明信息架构和交互路径；生产数据模型、持久化、同步、权限和 Local App 行为仍需后续 Decision / Feature / Task / Acceptance。
 
 ## 4. 覆盖场景
 
@@ -215,8 +237,8 @@ macOS 个人计划只使用一条内容工具栏。矩阵筛选与日 / 周 / �
 | --- | --- | --- |
 | Workspace 外壳 | 项目下拉与 Tabs、业务对象切换、侧边栏折叠、顶部形态切换、新建菜单 | 项目身份、团队成员联动、个人入口保持、折叠兜底 |
 | 人员排期 | 负荷矩阵、时间轴、周期导航、成员过滤、待排池拖拽 | 自然日期、人员联动、排期与工单共享字段 |
-| 个人时间块 | 项目切换、日/周/月粒度、空白小时创建、Popover / Bottom Sheet 表单、矩阵提示浮层、统计模块、iPhone 悬浮导航与左右滑动 | 默认置顶、个人上下文保持、团队隔离、类型/紧急度双语义、表单字段完整性、统计不挤占画布、iPhone 工作区最大化、滑动与子区域滚动不冲突 |
-| 需求工单 | 列表 / 看板 / 日历 / 表格、搜索筛选、打开任务 | 同一数据多视角、项目隔离、空结果恢复 |
+| 个人时间块 | 项目切换、日 / 三日 / 周 / 月 / 列表粒度、空白小时创建、时间块拖拽、Popover / Bottom Sheet 表单、矩阵提示浮层、统计模块、iPhone TickTick 式顶部栏 / 日期条 / 时间轴 / 月历 / 分组列表 / 五 Tab Bar / FAB | 默认置顶、个人上下文保持、团队隔离、类型/紧急度双语义、时间块移动与防重叠、表单字段完整性、统计不挤占画布、iPhone 工作区最大化、滑动与子区域滚动不冲突 |
+| 需求工单 | 列表 / 看板 / 日历 / 表格 / 四象限 Review、搜索筛选、打开任务、iPhone 2×2 四象限与底部视图 Tab | 同一数据多视角、重要/紧急分组、已完成排除、项目隔离、空结果恢复 |
 | 双向联动 | 工单编辑起止日期或拖拽排期 | 负责人/日期同步、单一事实源、恢复路径 |
 | 任务编辑 | 新建、编辑、保存、取消、模拟冲突 | 草稿保护、冲突恢复、离线禁用 |
 | Source Reader | 查看 GitHub 原文、Kshift 上下文、模拟过期和刷新 | 来源分区、新鲜度、只读边界 |
