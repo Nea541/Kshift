@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
   <title>Kshift — HTML Demo 结构骨架与 Slot 契约</title>
   <style>
 
@@ -1193,6 +1194,7 @@
       const gateSummaryCoding = document.getElementById("gate-summary-coding");
       const visualGateStatus = document.getElementById("visual-gate-status");
       const fixtureLink = document.getElementById("layout-check-link");
+      if (fixtureLink) fixtureLink.href = window.location.pathname.includes("/docs/design/") ? "../../sandbox/layout-check/index.html" : "./sandbox/layout-check/index.html";
       const inspector = {
         slot: document.getElementById("inspector-slot"),
         component: document.getElementById("inspector-component"),
@@ -1599,7 +1601,7 @@
           ...definitionSlots.filter((element) => element.hasAttribute("style"))
         ]);
         const inlineStyleCount = styledNodes.size;
-        const externalDependencyCount = document.querySelectorAll("link,img,svg,iframe,script[src],object,embed").length;
+        const externalDependencyCount = Array.from(document.querySelectorAll("link,img,svg,iframe,script[src],object,embed")).filter((node) => !node.matches('link[rel="icon"][href^="data:"]')).length;
         const mainFlowsPresent = viewTemplateCount === ALL_VIEW_CONFIGS.length && drawerTemplateCount === DRAWER_TEMPLATE_IDS.length;
         const keyPathsWalkable = Boolean(scenarioSelect && viewSelect && viewportSelect && drawerSelect && stateSelect && presetButtons.length >= 4);
         const slotNamingUnambiguous = staticDuplicateIds.length === 0

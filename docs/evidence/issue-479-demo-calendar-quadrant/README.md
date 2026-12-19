@@ -26,7 +26,8 @@ description: 记录 Kshift HTML Demo 的边界模型、角色职责、Slot Manif
 - 交付文档：[docs/design/interaction-demo.md](../../design/interaction-demo.md)
 - 实现文件：[docs/design/kshift-interaction-demo.html](../../design/kshift-interaction-demo.html)
 - 内容层夹具：[sandbox/layout-check](../../../sandbox/layout-check/README.md)
-- 本地验收 URL：`http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html`
+- 本地验收 URL：`http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html`；夹具：`http://127.0.0.1:8766/sandbox/layout-check/`
+- GitHub Pages：<https://nea541.github.io/Kshift/>；夹具：<https://nea541.github.io/Kshift/sandbox/layout-check/>
 
 ## Before / After
 
@@ -173,7 +174,7 @@ Demo 明确排除：圆角细节、阴影细节、色板、品牌视觉、字号
 
 ## 实现摘要
 
-- `docs/design/kshift-interaction-demo.html`：1773 行静态 HTML（生成后），无外部依赖。
+- `docs/design/kshift-interaction-demo.html`：1775 行静态 HTML（生成后），无外部依赖。
 - 固定壳层：Header / Sidebar / Main / Drawer / Mobile Bottom Nav / FAB。
 - 结构模板：15 个 Scenario / View 模板 + 2 个 Drawer 模板，共 17 个 `<template>`。
 - 静态 Slot 节点：105 个。
@@ -199,7 +200,7 @@ Demo 明确排除：圆角细节、阴影细节、色板、品牌视觉、字号
 | Slot 跨模板契约冲突 | PASS — 0 |
 | 禁止视觉属性词汇 | PASS — `border-radius` / `box-shadow` / `text-shadow` / `gradient` / `backdrop-filter` / `transition` / `animation` 均未出现 |
 | 内联 `style` 属性 | PASS — 0 |
-| 外部依赖 | PASS — 无 `<svg>` / `<img>` / `<link>` / `<script src>` / `http(s)://` |
+| 外部依赖 | PASS — 无 `<svg>` / `<img>` / 外部 `<link>` / `<script src>` / `http(s)://`；仅内联 `data:,` favicon |
 | 内联脚本 `node --check` | PASS |
 
 ## 浏览器 Smoke

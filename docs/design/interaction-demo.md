@@ -54,6 +54,7 @@ http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html
 
 - 验收入口：<https://nea541.github.io/Kshift/>
 - Demo 直达：<https://nea541.github.io/Kshift/kshift-interaction-demo.html>
+- 内容层夹具：<https://nea541.github.io/Kshift/sandbox/layout-check/>
 - 发布工作流：`.github/workflows/interaction-demo-pages.yml`
 
 GitHub Pages 只托管静态结构骨架和 Slot 契约，不连接生产服务，也不替代 Local App、真机、VoiceOver 或正式 UI 验收。
@@ -252,7 +253,7 @@ Demo 只提供评审走查所需的最小交互：
 
 | 指标 | 当前结果 |
 | --- | --- |
-| HTML 行数 | `1773` 行 |
+| HTML 行数 | `1775` 行 |
 | 静态 Slot 节点 | `105` 个 |
 | 唯一 `data-slot` 名称 | `80` 个 |
 | 唯一 `data-component` 名称 | `77` 个 |

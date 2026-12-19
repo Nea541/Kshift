@@ -36,6 +36,8 @@ http://127.0.0.1:8766/sandbox/layout-check/
 
 夹具需要 HTTP 服务读取 `fixture-data.json`；直接以 `file://` 打开会显示加载失败提示。
 
+GitHub Pages 公网入口：<https://nea541.github.io/Kshift/sandbox/layout-check/>。
+
 关联文档：
 
 - Demo 边界契约：[docs/design/interaction-demo.md](../../docs/design/interaction-demo.md)
