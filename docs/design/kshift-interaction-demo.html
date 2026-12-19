@@ -1677,7 +1677,6 @@
       --personal-admin-accent: #aeaeb2;
     }
     .personal-ios-navbar,
-    .personal-ios-view-tabs,
     .personal-ios-week-context,
     .personal-ios-search-panel,
     .personal-mobile-dock,
@@ -5036,7 +5035,7 @@
       height: 100%;
       min-height: 0;
       position: relative;
-      grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
       gap: 0;
       padding: 8px 0 0;
       --ios-glass-fill: linear-gradient(145deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .56));
@@ -5054,7 +5053,8 @@
       position: relative;
       z-index: 60;
       display: grid;
-      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      grid-template-columns: 72px minmax(0, 1fr) 72px;
+      gap: 0;
       align-items: center;
       min-height: 54px;
       margin: 0 14px 6px;
@@ -6386,8 +6386,8 @@
 
     /* iPhone personal planner: TickTick-like header, strip, grid, month, list and floating dock */
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-navbar {
-      grid-template-columns: 44px minmax(0, 1fr) 44px;
-      gap: 8px;
+      grid-template-columns: 72px minmax(0, 1fr) 72px;
+      gap: 0;
       min-height: 50px;
       margin: 2px 14px 2px;
     }
@@ -6468,7 +6468,7 @@
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu {
       right: 0;
       left: auto;
-      width: min(220px, calc(100vw - 48px));
+      width: min(252px, calc(100vw - 48px));
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-more-menu[hidden],
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu[hidden] { display: none; }
@@ -6501,11 +6501,53 @@
       height: 18px;
       color: currentColor;
     }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-trigger {
+      min-width: 68px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 12px;
+      border: 1px solid var(--ios-glass-border);
+      border-radius: 22px;
+      background: var(--ios-glass-fill);
+      color: var(--app-text);
+      box-shadow: var(--ios-glass-edge), var(--ios-glass-shadow);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-trigger:hover,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-trigger:active,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-trigger[aria-expanded="true"] {
+      background: color-mix(in srgb, var(--app-surface) 82%, transparent);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-trigger:focus-visible {
+      outline: 3px solid color-mix(in srgb, var(--app-accent) 38%, transparent);
+      outline-offset: 2px;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-trigger svg {
+      width: 12px;
+      height: 12px;
+      flex: 0 0 12px;
+      fill: none;
+      stroke: var(--app-muted);
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-range {
       display: grid;
       grid-template-columns: 44px minmax(0, 1fr) 44px;
       gap: 4px;
-      padding: 2px 0 0;
+      padding: 2px 0 7px;
+      border-bottom: 1px solid var(--app-border);
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-range button {
       min-height: 44px;
@@ -6523,54 +6565,67 @@
       background: var(--app-accent-soft);
       color: var(--app-accent);
     }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-tabs {
-      position: relative;
-      z-index: 55;
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu button[data-personal-view-option] {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 2px;
-      margin: 0 14px 6px;
-      padding: 3px;
-      border: 1px solid color-mix(in srgb, var(--app-border) 78%, transparent);
-      border-radius: 14px;
-      background: color-mix(in srgb, var(--app-text) 6%, var(--app-surface-2));
-      box-shadow: inset 0 1px 1px rgba(0, 0, 0, .03);
-    }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-tabs button {
-      min-width: 0;
-      min-height: 44px;
-      padding: 0 4px;
+      grid-template-columns: 20px minmax(0, 1fr) 16px;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 46px;
+      padding: 0 8px;
       border: 0;
       border-radius: 10px;
       background: transparent;
-      color: var(--app-muted);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 650;
+      color: var(--app-text);
+      text-align: left;
       cursor: pointer;
-      transition: background-color var(--ease), color var(--ease), box-shadow var(--ease);
     }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-tabs button:hover {
-      color: var(--app-text);
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu button[data-personal-view-option]:hover {
+      background: color-mix(in srgb, var(--app-text) 4%, transparent);
     }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-tabs button[aria-selected="true"] {
-      background: var(--app-surface);
-      color: var(--app-text);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 0 0 .5px color-mix(in srgb, var(--app-border) 76%, transparent);
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu button[data-personal-view-option] svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      color: var(--app-muted);
     }
-    html[data-theme="dark"] .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-tabs button[aria-selected="true"] {
-      background: var(--app-surface-3);
-      color: #fff;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .32);
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu .view-copy {
+      display: grid;
+      gap: 1px;
+      min-width: 0;
     }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-tabs button:focus-visible {
-      outline: none;
-      box-shadow: var(--focus);
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu .view-copy strong {
+      font-size: 12.5px;
+      font-weight: 650;
     }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-planner[data-personal-search-open="true"] .personal-ios-view-tabs,
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-planner[data-personal-search-open="true"] .personal-ios-week-context {
-      display: none;
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu .view-copy small {
+      overflow: hidden;
+      color: var(--app-muted);
+      font-size: 9.5px;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu .view-check {
+      color: var(--app-accent);
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0;
+      text-align: right;
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu button[aria-checked="true"] {
+      background: var(--app-accent-soft);
+      color: var(--app-accent);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu button[aria-checked="true"] svg,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu button[aria-checked="true"] .view-copy small {
+      color: var(--app-accent);
+    }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu button[aria-checked="true"] .view-check { opacity: 1; }
 
     /* Open, compact date strip; no card, no lunar clutter, no week-number rail */
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-context {
@@ -7403,7 +7458,7 @@
       stroke-width: 2.2;
       stroke-linecap: round;
     }
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-panel { top: 58px; }
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-search-panel { top: 62px; }
 
     /* Dynamic Type: preserve the compact grid while scaling navigation and readable labels */
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-period-title,
@@ -7418,7 +7473,8 @@
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-list-time,
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-list-urgency { font-size: var(--app-font-xs); }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-menu-list button,
-    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-tabs button,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-trigger,
+    .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-view-menu .view-copy strong,
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-list-date strong { font-size: var(--app-font-sm); }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-week-day-number { font-size: var(--app-font-md); }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-block-title { font-size: clamp(10px, calc(11px * var(--app-scale)), 12px); }
@@ -7731,25 +7787,25 @@
                     <span class="personal-ios-period-year" data-personal-ios-period-year>2026 · 三日</span>
                   </div>
                   <div class="personal-ios-view-wrap">
-                    <button class="personal-ios-circle-button" type="button" data-action="toggle-personal-ios-view" aria-label="打开时间范围菜单" aria-expanded="false" aria-controls="personal-ios-view-menu">
-                      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="3"/><path d="M6.5 2.5v3M13.5 2.5v3M3 7.5h14M8 11 6 12.8 8 14.6M12 11l2 1.8-2 1.8"/></svg>
+                    <button class="personal-ios-view-trigger" type="button" data-action="toggle-personal-ios-view" data-personal-view-trigger aria-label="切换时间块视图，当前日" aria-haspopup="menu" aria-expanded="false" aria-controls="personal-ios-view-menu">
+                      <span data-personal-view-trigger-label>日</span>
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
                     </button>
-                    <div class="personal-ios-view-menu" id="personal-ios-view-menu" data-personal-ios-view hidden role="menu" aria-label="时间范围">
+                    <div class="personal-ios-view-menu" id="personal-ios-view-menu" data-personal-ios-view hidden role="menu" aria-label="时间块视图与时间范围">
                       <div class="personal-ios-menu-section-label">时间范围</div>
                       <div class="personal-ios-view-range">
                         <button type="button" data-action="personal-previous" aria-label="上一个时间范围">‹</button>
                         <button type="button" data-action="personal-today">今天</button>
                         <button type="button" data-action="personal-next" aria-label="下一个时间范围">›</button>
                       </div>
+                      <div class="personal-ios-menu-section-label">时间块视图</div>
+                      <button type="button" role="menuitemradio" data-personal-view-option data-personal-granularity="day" aria-checked="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5"/><path d="M8.5 5v11"/></svg><span class="view-copy"><strong>日</strong><small>单日时间轴</small></span><span class="view-check" aria-hidden="true">✓</span></button>
+                      <button type="button" role="menuitemradio" data-personal-view-option data-personal-granularity="threeDay" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="12" rx="2.5"/><path d="M7.3 5v11M12.7 5v11"/></svg><span class="view-copy"><strong>三日</strong><small>连续三天</small></span><span class="view-check" aria-hidden="true">✓</span></button>
+                      <button type="button" role="menuitemradio" data-personal-view-option data-personal-granularity="week" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="12" rx="2.5"/><path d="M5.7 5v11M8.8 5v11M12 5v11M15.2 5v11"/></svg><span class="view-copy"><strong>周</strong><small>七天时间轴</small></span><span class="view-check" aria-hidden="true">✓</span></button>
+                      <button type="button" role="menuitemradio" data-personal-view-option data-personal-granularity="month" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2.5"/><path d="M6.5 2.8v3M13.5 2.8v3M3 8h14M7 11h1M10 11h1M13 11h1M7 14h1M10 14h1"/></svg><span class="view-copy"><strong>月</strong><small>月度时间块概览</small></span><span class="view-check" aria-hidden="true">✓</span></button>
+                      <button type="button" role="menuitemradio" data-personal-view-option data-personal-granularity="list" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12"/><circle cx="2.5" cy="5" r=".8" fill="currentColor" stroke="none"/><circle cx="2.5" cy="10" r=".8" fill="currentColor" stroke="none"/><circle cx="2.5" cy="15" r=".8" fill="currentColor" stroke="none"/></svg><span class="view-copy"><strong>列表</strong><small>按日期分组</small></span><span class="view-check" aria-hidden="true">✓</span></button>
                     </div>
                   </div>
-                </div>
-                <div class="personal-ios-view-tabs" data-personal-ios-view-tabs role="tablist" aria-label="时间块视图">
-                  <button type="button" role="tab" data-personal-granularity="day" aria-selected="true" aria-controls="personal-page-schedule">日</button>
-                  <button type="button" role="tab" data-personal-granularity="threeDay" aria-selected="false" aria-controls="personal-page-schedule">三日</button>
-                  <button type="button" role="tab" data-personal-granularity="week" aria-selected="false" aria-controls="personal-page-schedule">周</button>
-                  <button type="button" role="tab" data-personal-granularity="month" aria-selected="false" aria-controls="personal-page-schedule">月</button>
-                  <button type="button" role="tab" data-personal-granularity="list" aria-selected="false" aria-controls="personal-page-schedule">列表</button>
                 </div>
                 <div class="personal-ios-week-context" aria-label="当前日期条">
                   <div class="personal-ios-week-number">
@@ -10075,10 +10131,7 @@
         body.dataset.personalPage = state.personalPage;
         const planner = document.querySelector(".personal-planner");
         const searchOpen = state.personalSearchOpen;
-        if (planner) {
-          planner.dataset.personalPage = state.personalPage;
-          planner.dataset.personalSearchOpen = String(searchOpen);
-        }
+        if (planner) planner.dataset.personalPage = state.personalPage;
         const inSchedule = state.personalPage === "schedule" || state.personalPage === "detail";
         for (const tab of document.querySelectorAll("[data-personal-dock-tab]")) {
           const key = tab.dataset.personalDockTab;
@@ -10118,6 +10171,11 @@
         if (periodYear) periodYear.textContent = state.personalGranularity === "list"
           ? `${periodDate.getUTCFullYear()} · 按日期`
           : `${periodDate.getUTCFullYear()} · ${periodLabel}`;
+        const currentViewLabel = { day: "日", threeDay: "三日", week: "周", month: "月", list: "列表" }[state.personalGranularity] || "时间块";
+        const viewTriggerLabel = document.querySelector("[data-personal-view-trigger-label]");
+        if (viewTriggerLabel) viewTriggerLabel.textContent = currentViewLabel;
+        const viewTrigger = document.querySelector("[data-personal-view-trigger]");
+        if (viewTrigger) viewTrigger.setAttribute("aria-label", `切换时间块视图，当前${currentViewLabel}`);
         const todayDate = parseISODate(DEMO_TODAY);
         const dateOrbWeekday = document.querySelector("[data-personal-date-orb-weekday]");
         const dateOrbDay = document.querySelector("[data-personal-date-orb-day]");
@@ -10126,7 +10184,7 @@
         renderPersonalWeekContext();
         for (const button of document.querySelectorAll("button[data-personal-granularity]")) {
           const active = button.dataset.personalGranularity === state.personalGranularity;
-          if (button.closest("[data-personal-ios-view-tabs]")) button.setAttribute("aria-selected", String(active));
+          if (button.closest("[data-personal-ios-view]")) button.setAttribute("aria-checked", String(active));
           else button.setAttribute("aria-pressed", String(active));
         }
         const dateNavigationDisabled = state.businessObject === "personal" && state.personalGranularity === "list";
@@ -10487,7 +10545,7 @@
         document.querySelector('[data-action="toggle-personal-ios-more"]')?.setAttribute("aria-expanded", "false");
         menu.hidden = !open;
         document.querySelector('[data-action="toggle-personal-ios-view"]')?.setAttribute("aria-expanded", String(open));
-        if (open) requestAnimationFrame(() => document.querySelector('[data-personal-ios-view] button')?.focus());
+        if (open) requestAnimationFrame(() => document.querySelector('[data-personal-view-option][aria-checked="true"]')?.focus());
       }
 
       function closeQuadrantMobileMenus() {
@@ -11243,16 +11301,6 @@
       });
 
       document.addEventListener("keydown", (event) => {
-        const personalViewTab = document.activeElement?.closest?.("[data-personal-ios-view-tabs] [data-personal-granularity]");
-        if (personalViewTab && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
-          event.preventDefault();
-          const tabs = [...document.querySelectorAll("[data-personal-ios-view-tabs] [data-personal-granularity]")];
-          const index = tabs.indexOf(personalViewTab);
-          const next = tabs[(index + (event.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length];
-          next?.focus();
-          next?.click();
-          return;
-        }
         const dockTab = document.activeElement?.closest?.("[data-personal-dock-tab]");
         if (dockTab && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
           event.preventDefault();

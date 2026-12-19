@@ -1,0 +1,170 @@
+{
+  "startedAt": "2026-12-19T06:51:30.010Z",
+  "baseUrl": "http://127.0.0.1:8770/docs/design/kshift-interaction-demo.html",
+  "checks": [
+    {
+      "name": "iPhone 首屏不显示常驻五段视图长条",
+      "pass": true,
+      "detail": "{\"rows\":0,\"visible\":[]}"
+    },
+    {
+      "name": "顶栏右侧为当前视图胶囊",
+      "pass": true,
+      "detail": "{\"text\":\"周\",\"aria\":\"切换时间块视图，当前周\",\"rect\":{\"width\":68,\"height\":44,\"left\":838,\"right\":906}}"
+    },
+    {
+      "name": "顶栏标题保持居中",
+      "pass": true,
+      "detail": "0.5"
+    },
+    {
+      "name": "日期条直接位于顶栏下",
+      "pass": true,
+      "detail": "{\"navBottom\":189,\"weekTop\":191}"
+    },
+    {
+      "name": "底部仍只有四个顶层 Tab",
+      "pass": true,
+      "detail": "{\"dock\":[\"schedule\",\"stats\",\"quadrant\",\"search\"],\"labels\":[\"日程\",\"统计\",\"四象限\",\"搜索\"]}"
+    },
+    {
+      "name": "iPhone 402×874 无内容溢出",
+      "pass": true,
+      "detail": "{\"clientWidth\":402,\"clientHeight\":874,\"scrollWidth\":402,\"scrollHeight\":874}"
+    },
+    {
+      "name": "当前视图入口打开唯一 anchored menu",
+      "pass": true,
+      "detail": "{\"hidden\":false,\"label\":\"时间块视图与时间范围\",\"triggerExpanded\":\"true\",\"rangeLabels\":[\"‹\",\"今天\",\"›\"],\"viewOrder\":[\"day\",\"threeDay\",\"week\",\"month\",\"list\"],\"viewLabels\":[\"日\",\"三日\",\"周\",\"月\",\"列表\"],\"checked\":[\"week\"],\"checkmarkCount\":1,\"focused\":\"week\",\"withinFrame\":true,\"menuRect\":{\"width\":252,\"height\":351.875}}"
+    },
+    {
+      "name": "菜单包含时间范围与五个视图选项",
+      "pass": true,
+      "detail": "{\"hidden\":false,\"label\":\"时间块视图与时间范围\",\"triggerExpanded\":\"true\",\"rangeLabels\":[\"‹\",\"今天\",\"›\"],\"viewOrder\":[\"day\",\"threeDay\",\"week\",\"month\",\"list\"],\"viewLabels\":[\"日\",\"三日\",\"周\",\"月\",\"列表\"],\"checked\":[\"week\"],\"checkmarkCount\":1,\"focused\":\"week\",\"withinFrame\":true,\"menuRect\":{\"width\":252,\"height\":351.875}}"
+    },
+    {
+      "name": "菜单当前项有明确选中态并获得焦点",
+      "pass": true,
+      "detail": "{\"hidden\":false,\"label\":\"时间块视图与时间范围\",\"triggerExpanded\":\"true\",\"rangeLabels\":[\"‹\",\"今天\",\"›\"],\"viewOrder\":[\"day\",\"threeDay\",\"week\",\"month\",\"list\"],\"viewLabels\":[\"日\",\"三日\",\"周\",\"月\",\"列表\"],\"checked\":[\"week\"],\"checkmarkCount\":1,\"focused\":\"week\",\"withinFrame\":true,\"menuRect\":{\"width\":252,\"height\":351.875}}"
+    },
+    {
+      "name": "菜单切换到 day 同步触发器和内容",
+      "pass": true,
+      "detail": "{\"triggerText\":\"日\",\"triggerAria\":\"切换时间块视图，当前日\",\"personalView\":\"day\",\"period\":\"2026 · 单日\",\"menuHidden\":true,\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"expectedLabel\":\"日\",\"expectedPeriod\":\"单日\"}"
+    },
+    {
+      "name": "day 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "[\"schedule\"]"
+    },
+    {
+      "name": "菜单切换到 threeDay 同步触发器和内容",
+      "pass": true,
+      "detail": "{\"triggerText\":\"三日\",\"triggerAria\":\"切换时间块视图，当前三日\",\"personalView\":\"threeDay\",\"period\":\"2026 · 三日\",\"menuHidden\":true,\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"expectedLabel\":\"三日\",\"expectedPeriod\":\"三日\"}"
+    },
+    {
+      "name": "threeDay 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "[\"schedule\"]"
+    },
+    {
+      "name": "菜单切换到 week 同步触发器和内容",
+      "pass": true,
+      "detail": "{\"triggerText\":\"周\",\"triggerAria\":\"切换时间块视图，当前周\",\"personalView\":\"week\",\"period\":\"2026 · 本周\",\"menuHidden\":true,\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"expectedLabel\":\"周\",\"expectedPeriod\":\"本周\"}"
+    },
+    {
+      "name": "week 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "[\"schedule\"]"
+    },
+    {
+      "name": "菜单切换到 month 同步触发器和内容",
+      "pass": true,
+      "detail": "{\"triggerText\":\"月\",\"triggerAria\":\"切换时间块视图，当前月\",\"personalView\":\"month\",\"period\":\"2026 · 月度\",\"menuHidden\":true,\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"expectedLabel\":\"月\",\"expectedPeriod\":\"月度\"}"
+    },
+    {
+      "name": "month 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "[\"schedule\"]"
+    },
+    {
+      "name": "菜单切换到 list 同步触发器和内容",
+      "pass": true,
+      "detail": "{\"triggerText\":\"列表\",\"triggerAria\":\"切换时间块视图，当前列表\",\"personalView\":\"list\",\"period\":\"2026 · 按日期\",\"menuHidden\":true,\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"expectedLabel\":\"列表\",\"expectedPeriod\":\"按日期\"}"
+    },
+    {
+      "name": "list 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "[\"schedule\"]"
+    },
+    {
+      "name": "Esc 关闭菜单并恢复 trigger 状态",
+      "pass": true,
+      "detail": "{\"hidden\":true,\"expanded\":\"false\"}"
+    },
+    {
+      "name": "同一菜单内时间范围导航可用且不改变当前视图",
+      "pass": true,
+      "detail": "{\"beforeRange\":\"12 月 13 日 · 周日\",\"rangeTitle\":\"12 月 14 日 · 周一\",\"personalView\":\"day\",\"menuHidden\":true,\"triggerText\":\"日\"}"
+    },
+    {
+      "name": "搜索面板位于顶栏下且不新增第二行视图条",
+      "pass": true,
+      "detail": "{\"open\":true,\"searchTop\":191,\"navbarBottom\":189,\"triggerVisible\":true,\"dockActive\":[\"search\"]}"
+    },
+    {
+      "name": "URL 直达 day 同步当前视图入口",
+      "pass": true,
+      "detail": "{\"triggerText\":\"日\",\"personalView\":\"day\",\"visualVisible\":true,\"expectedLabel\":\"日\"}"
+    },
+    {
+      "name": "URL 直达 threeDay 同步当前视图入口",
+      "pass": true,
+      "detail": "{\"triggerText\":\"三日\",\"personalView\":\"threeDay\",\"visualVisible\":true,\"expectedLabel\":\"三日\"}"
+    },
+    {
+      "name": "URL 直达 week 同步当前视图入口",
+      "pass": true,
+      "detail": "{\"triggerText\":\"周\",\"personalView\":\"week\",\"visualVisible\":true,\"expectedLabel\":\"周\"}"
+    },
+    {
+      "name": "URL 直达 month 同步当前视图入口",
+      "pass": true,
+      "detail": "{\"triggerText\":\"月\",\"personalView\":\"month\",\"visualVisible\":true,\"expectedLabel\":\"月\"}"
+    },
+    {
+      "name": "URL 直达 list 同步当前视图入口",
+      "pass": true,
+      "detail": "{\"triggerText\":\"列表\",\"personalView\":\"list\",\"visualVisible\":true,\"expectedLabel\":\"列表\"}"
+    },
+    {
+      "name": "暗色模式当前视图入口与菜单选中态清晰",
+      "pass": true,
+      "detail": "{\"triggerText\":\"月\",\"selected\":\"month\",\"selectedBg\":\"rgba(10, 132, 255, 0.18)\",\"unselectedBg\":\"rgba(0, 0, 0, 0)\",\"selectedColor\":\"rgb(10, 132, 255)\",\"unselectedColor\":\"rgb(242, 242, 247)\",\"frame\":{\"clientWidth\":402,\"clientHeight\":874,\"scrollWidth\":402,\"scrollHeight\":874}}"
+    },
+    {
+      "name": "macOS 五视图工具栏未回归",
+      "pass": true,
+      "detail": "{\"desktopButtons\":[\"day\",\"threeDay\",\"week\",\"month\",\"list\"],\"activeDesktop\":[\"week\"],\"mobileTriggerVisible\":false,\"persistentRows\":0}"
+    },
+    {
+      "name": "390px 窄屏无文档级横向溢出",
+      "pass": true,
+      "detail": "{\"docWidth\":390,\"bodyWidth\":390,\"innerWidth\":390,\"triggerText\":\"周\",\"persistentRows\":0}"
+    },
+    {
+      "name": "无 pageerror",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "无 console.error",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "finishedAt": "2026-12-19T06:51:39.058Z",
+  "ok": true
+}
