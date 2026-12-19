@@ -13,7 +13,7 @@ keywords:
   - State Matrix
   - Handoff Contract
   - Responsive Grid
-description: 定义 Kshift HTML Demo 的信息架构与交互骨架边界，明确 Slot Manifest、Component Map、State Matrix、流程门禁与防劣化治理。
+description: 定义 Kshift HTML Demo 的信息架构与交互骨架边界、评审可读性表达，明确 Slot Manifest、Component Map、State Matrix、流程门禁与防劣化治理。
 ---
 
 # Kshift HTML Demo 边界契约与 Slot 骨架
@@ -127,6 +127,8 @@ Demo 只提供评审走查所需的最小交互：
 2. 控件变化后同步写入 URL 参数；刷新或分享 URL 后可恢复同一结构状态。
 3. 页面提供四条评审快捷路径：桌面个人周视图、桌面需求四象限 + Editor、移动个人周视图 + Detail、Desktop Board + Empty 占位。
 4. 切换 `Scenario` 时重建 `View` 选项；切换 `State placeholder`（非 `normal`）时只显示 `main.state-outlet` 的粗粒度占位，不提前实现边界态组件。
+5. 点击结构预览中的任一 `[data-slot]` 节点，`Slot Inspector` 更新该 Slot 的组件、布局区域、尺寸约束、六态声明、Empty / Error 注释与稳定 ID；默认不额外标记选中态，仅显示 `main.state-outlet` 契约。
+6. 页面底部的断点声明、Slot Manifest、Component Map、State Matrix、Gate 与治理默认收起，评审时按需展开，避免长表喧宾夺主。
 
 ### 3.6 场景模板
 
@@ -149,6 +151,17 @@ Demo 只提供评审走查所需的最小交互：
 | `drawer` | `editor` | `tpl-drawer-editor` | 通用编辑表单 Slot |
 
 `15` 个 Scenario / View 结构模板与 `2` 个 Drawer 模板共同组成 `17` 个 `<template>` 定义。
+
+
+### 3.7 可视化表达边界（评审可读性）
+
+本 Demo 采用中性线框表达提升结构可读性，但仍不承担视觉设计定稿：
+
+- 只使用灰度、1px 轮廓、结构线框与占位条，不引入品牌色、圆角、阴影、渐变、毛玻璃、图标库或动效。
+- 画布显示语义标签和结构线框；技术 `data-slot` / `id` 不在每个 Slot 表面重复铺开，改为点击后在 `Slot Inspector` 查看。
+- 个人时间轴、月历、人员矩阵、看板、四象限、表格、工作流 / 流水线、Drawer 提供结构占位，不代表组件内部设计或最终视觉效果。
+- 流程与流水线采用“左侧当前聚焦节点详情 + 右侧阶段链”的结构方向。
+- 移动结构流为 FAB 预留安全区域，不覆盖抽屉动作或 Bottom Nav。
 
 ## 4. Slot 契约
 
@@ -186,11 +199,12 @@ Demo 只提供评审走查所需的最小交互：
 
 | 指标 | 当前结果 |
 | --- | --- |
+| HTML 行数 | `1680` 行 |
 | 静态 Slot 节点 | `105` 个 |
 | 唯一 `data-slot` 名称 | `80` 个 |
 | 唯一 `data-component` 名称 | `77` 个 |
 | 结构模板 | `17` 个（15 个视图 + 2 个 Drawer） |
-| HTML 文件内唯一 `id` | `136` 个，无重复 |
+| HTML 文件内唯一 `id` | `154` 个，无重复 |
 | 默认活动 DOM Slot | `33` 个（`personal/day`、`drawer=closed`、`state=normal`） |
 | 六态声明覆盖 | `105 / 105` |
 | Slot 注释覆盖 | `105 / 105` |
