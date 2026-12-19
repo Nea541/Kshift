@@ -1,0 +1,13 @@
+{
+  "actual_ax_size": {
+    "height": 752,
+    "width": 1180
+  },
+  "output": "docs/evidence/issue-493-people-schedule-calendar-views/before/view-menu.png",
+  "pid": 60991,
+  "png_height": 1738,
+  "png_width": 2584,
+  "provenance": "merged-main Debug app with original \u8d1f\u8377\u77e9\u9635 / \u65f6\u95f4\u8f74 presentation menu open",
+  "sha256": "1d884f50ff9c3d5348284cc3c61fcec7d27ee50660c23c8b14fa0c715a358d27",
+  "window_number": 44581
+}

@@ -1,0 +1,12 @@
+{
+  "pid": 71107,
+  "png_height": 1724,
+  "png_width": 2584,
+  "provenance": "real Debug App window capture with native schedule presentation menu open; cursor moved away",
+  "requested": {
+    "height": 800,
+    "width": 1180
+  },
+  "sha256": "ae3ca7428496c6fb91aacd0606471049525f4d5054bdae2a996a4c588c84a715",
+  "window_number": 45025
+}

@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 652,
+    "width" : 940
+  },
+  "ocr_text" : "个人空间个人・所有者\n固定导航\n•人员排期\n工作列表\n品0 看板\n日历\n田 表格\n当前团队\nMia Chen\nNoah Li\n收藏\n项目审计\n交付链路样例\n2\nMia Chen\n★\nLaunch Room X\n+\n搜索任务\n2026\/12\/19\n二周く紧湊♥\nSun\nDec 13\nMon\nDec 14\nTue\nDec 15\n暂无安排\n+ 新建任务\n暂无安排\n+ 新建任务\n暂无安排\n+ 新建任务\n用\nWed\nDec 16\n& Noah Li\n• Review...\nP1\n+ 新建任务\ne 筛选\n新建任务\nDec 13, 2026- Dec 19・5项\n↑↓\nThu\nDec 17\nNoah Li\n• Review.\n+ 新建任务\nP1\nFri\nDec18\nNoah Li\n• Review..\n+新建任务",
+  "output" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-493-people-schedule-calendar-views\/docs\/evidence\/issue-493-people-schedule-calendar-views\/after\/week-940x620.png",
+  "pid" : 91883,
+  "png_height" : 1528,
+  "png_width" : 2104,
+  "requested" : {
+    "height" : 620,
+    "width" : 940
+  },
+  "sha256" : "280606a45d71a57ab0dc75bcea35195167f8969052281ed19c5bc7f601c655d8",
+  "window_number" : 45154
+}

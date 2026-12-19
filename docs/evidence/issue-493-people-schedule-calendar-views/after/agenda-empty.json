@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 750,
+    "width" : 1180
+  },
+  "ocr_text" : "● Launch Room x\n+\n个人空间个人・所有者\n固定导航\n80人员排期\n工作列表\n000 看板\n田\n日历\n田表格\n当前团队\nMila Chen\nNoah Li\n2027\/ 1\/19\n收藏\n① 项目审计\n。。 交付链路样例\nMia Chen\nQ 搜索任务\n三 日程～ 紧凑～\nJanuary 2027.0 项\n↑↓\n用O\n本范围没有任务\n可以切换其他时间范围，或新建一项任务。\n+ 新建任务\n01088 0\ne筛选⋯\n+ 新建任务",
+  "output" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-493-people-schedule-calendar-views\/docs\/evidence\/issue-493-people-schedule-calendar-views\/after\/agenda-empty.png",
+  "pid" : 83834,
+  "png_height" : 1724,
+  "png_width" : 2584,
+  "requested" : {
+    "height" : 800,
+    "width" : 1180
+  },
+  "sha256" : "f5395803b951a30840dda665efe633f4bebb14638b7f98bcea283866a958a4e3",
+  "window_number" : 45025
+}

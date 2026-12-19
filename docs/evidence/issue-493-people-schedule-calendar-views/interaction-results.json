@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-19",
+  "app": "build/DerivedData/Build/Products/Debug/Kshift-macOS.app",
+  "environment": {
+    "KSHIFT_DEMO_MODE": "1",
+    "KSHIFT_USE_FFI": "0",
+    "KSHIFT_INITIAL_VIEW_MODE": "people_schedule",
+    "KSHIFT_RESET_PLANNER_VIEW_STATE": "1",
+    "KSHIFT_FORCE_COLOR_SCHEME": "light"
+  },
+  "cases": [
+    {
+      "name": "unified_view_selector",
+      "result": "passed",
+      "observation": "AX menu exposed 人员排期 (时间轴, 负荷矩阵) and 日历视图 (年, 月, 周, 日, 日程, 多日, 多周) with a native checkmark on the current presentation."
+    },
+    {
+      "name": "year_to_month_drilldown",
+      "result": "passed",
+      "observation": "Pressing schedule-year-month-2026-12-01 changed schedule-presentation value from 年 to 月."
+    },
+    {
+      "name": "month_to_day_drilldown",
+      "result": "passed",
+      "observation": "Selecting 2026-12-20 in month view then pressing the selected day changed schedule-presentation to 日; schedule-calendar-content-day described Dec 20, 2026 Sun."
+    },
+    {
+      "name": "day_navigation",
+      "result": "passed",
+      "observation": "In day view, schedule-next -> Dec 21 2026 Mon, schedule-today -> Dec 19 2026 Sat, schedule-previous -> Dec 18 2026 Fri."
+    },
+    {
+      "name": "task_quick_edit",
+      "result": "passed",
+      "observation": "Pressing a calendar task chip or an overflow-menu item opened task-editor-popover with task-title matching the selected task."
+    },
+    {
+      "name": "month_drag_reschedule",
+      "result": "passed",
+      "observation": "Dragging task Tomorrow from 2026-12-20 to month-day-2026-12-24 moved it to the target day; AX exposed schedule-calendar-task-2026-12-24-all-task-tomorrow."
+    },
+    {
+      "name": "week_drag_reassign",
+      "result": "passed",
+      "observation": "Dragging Tomorrow from the 2026-12-24 unassigned group to schedule-week-person-2026-12-20-person-mia moved it to Dec 20 under Mia Chen; that group changed from 1 to 2 tasks."
+    },
+    {
+      "name": "new_task_per_person_menu",
+      "result": "passed",
+      "observation": "Opening schedule-week-add-2026-12-23 and choosing Mia Chen opened task-editor-popover with task-assignee=Mia Chen and task-start-date=December 23, 2026."
+    },
+    {
+      "name": "agenda_empty_state",
+      "result": "passed",
+      "observation": "Advancing agenda view to January 2027 showed schedule-agenda-empty and schedule-agenda-new-task."
+    }
+  ]
+}
