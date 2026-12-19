@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 302,
+  "element_count" : 303,
   "exemptions" : {
     "native-stepper" : 2,
     "native-window-chrome" : 3
@@ -36,7 +36,7 @@
     "AXApplication" : 1,
     "AXButton" : 31,
     "AXDateTimeArea" : 1,
-    "AXGroup" : 15,
+    "AXGroup" : 16,
     "AXHeading" : 3,
     "AXIncrementor" : 1,
     "AXMenu" : 14,

@@ -410,6 +410,13 @@ final class PeopleScheduleTests: XCTestCase {
         )
     }
 
+    func testTaskStatusSymbolsStayInCircleFamily() {
+        XCTAssertEqual(TaskStatus.todo.symbol, "circle")
+        XCTAssertEqual(TaskStatus.inProgress.symbol, "circle.lefthalf.filled")
+        XCTAssertEqual(TaskStatus.blocked.symbol, "exclamationmark.circle.fill")
+        XCTAssertEqual(TaskStatus.done.symbol, "checkmark.circle.fill")
+    }
+
     func testMacCompactDensityShowsAtLeastTwentyFivePercentMoreLanes() {
         let availableHeight: CGFloat = 640
         let previousLaneCount = Int(availableHeight / 40)
