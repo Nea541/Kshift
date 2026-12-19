@@ -316,3 +316,83 @@ PY
 ```
 
 浏览器 smoke 检查至少覆盖：视图切换、任务保存、空结果恢复、Source 过期、Workflow 未知结果恢复、离线禁用和验收记录刷新持久化。
+
+## 9. 首页三栏文件工作台 HTML Demo
+
+### 9.1 定位与入口
+
+`docs/design/kshift-home-workspace-demo.html` 是 Feature #498 / Task #502 首页信息架构的独立评审夹具。它只定义**骨架、布局分区、组件插槽、粗粒度状态与最小评审链路**，不提前锁死生产视觉细节、组件库样式、图标库、动效曲线或真实业务逻辑。
+
+本地入口：
+
+```text
+http://127.0.0.1:8766/docs/design/kshift-home-workspace-demo.html
+```
+
+GitHub Pages 入口：
+
+```text
+https://nea541.github.io/Kshift/kshift-home-workspace-demo.html
+```
+
+主 Demo 的场景快捷入口也提供「首页 · 三栏笔记工作台」链接。
+
+### 9.2 Slot Manifest
+
+| slot | 所属布局区域 | 可折叠 / 可隐藏 | 最小 / 最大尺寸约束 | data-component |
+| --- | --- | --- | --- | --- |
+| `workspace-shell` | 整个首页窗口 | 否 / 否 | 桌面最小 960×600；中屏最小 720×600；紧凑最小 320×600 | `KshiftHomeWorkspaceShell` |
+| `primary-sidebar` | 左栏整体（Workspace Switcher + 智能分组 + 本地文件树 + Todo 状态栏） | 桌面 / 中屏固定；紧凑为可开关抽屉 | 244–320px；紧凑抽屉最大 86vw / 310px | `KshiftWorkspaceSidebar` |
+| `workspace-switcher` | 左栏顶部 | 否 / 否 | 顶栏 38–44pt 高；不改变侧栏宽度 | `WorkspaceSwitcher` |
+| `smart-navigation` | 左栏上半 | 否 / 可隐藏 | 侧栏 244–320px | `SmartNavigation` |
+| `local-file-tree` | 左栏中部 | 目录可折叠 / 否 | 侧栏 244–320px；纵向滚动 | `LocalFileTree` |
+| `todo-status-bar` | 左栏底部 | 否 / 否 | 固定在侧栏底部；最小 120px 高 | `TodoStatusBar` |
+| `todo-list-pane` | 中栏 | 否 / 在预览覆盖时可隐藏 | 最小 360px（桌面）/ 主区全宽（中屏、紧凑） | `TodoTimelineList` |
+| `file-metadata` | 右栏顶部 | 否 / 否 | 单行或换行 chip；不得截断关键日期 | `DocumentMetadata` |
+| `markdown-preview-pane` | 右栏 | 否 / 中屏、紧凑可与列表切换 | 最小 360px（桌面）/ 主区全宽（中屏、紧凑） | `MarkdownPreview` |
+| `markdown-preview-view` | 右栏正文 | 否 / 编辑时可隐藏 | 可滚动；正文最大阅读宽度约 720px | `MarkdownRenderer` |
+| `markdown-source-editor` | 右栏正文 | 否 / 预览时可隐藏 | 与预览区相同视口；文本域可滚动 | `MarkdownSourceEditor` |
+| `quick-capture-dialog` | 全局模态 | 否 / 可取消 | 320–520px 宽；内容区可滚动 | `QuickCaptureDialog` |
+
+### 9.3 组件映射
+
+| data-component | 目标实现职责 | 对应后续实现 |
+| --- | --- | --- |
+| `KshiftHomeWorkspaceShell` | 三栏壳层、响应式栅格与 Workspace 上下文 | #502 |
+| `SmartNavigation` | 收件箱 / 今日 / 最近 7 / 30 天智能分组与当前范围高亮 | #502 |
+| `LocalFileTree` | 个人本地 Kshift 文件夹 / 文件目录树、展开折叠与文件夹过滤 | #502 + #503 |
+| `TodoStatusBar` | Todo 计数、完成进度、逾期计数与状态过滤 | #502 |
+| `TodoTimelineList` | 按时间分组展示 Todo、完成切换、选择与预览联动 | #502 |
+| `MarkdownPreview` / `MarkdownRenderer` | 文件元数据、Markdown 预览与编辑切换 | #502 |
+| `QuickCaptureDialog` | 最小快速捕获流程，创建 Task / Note 文件 fixture | #502 |
+| `MarkdownSourceEditor` | Markdown 源码编辑占位；生产复用现有 Live Preview 编辑器 | #502 |
+
+### 9.4 状态矩阵
+
+| 状态 | Demo 入口 | 验收边界 |
+| --- | --- | --- |
+| Normal | 默认打开 `今日` | 三栏均有内容；左栏智能分组、文件树与 Todo 状态栏可见；中栏按时间分组；右栏展示当前文件 Markdown |
+| Empty | 顶部「空态」按钮 | 中栏显示可恢复空态；右栏不残留旧文件；关闭空态恢复选择 |
+| Filtered | 搜索框或 Todo 状态过滤 | 计数、列表与空态一致；过滤只影响当前范围 |
+| Selected | 点击中栏 Todo 或文件树文件 | 中栏选中态、文件树当前项与右栏预览保持一致 |
+| Editing | 右栏「编辑」 | 保留草稿，切回预览后渲染当前 Markdown；不写生产服务 |
+| Quick Capture | 中栏「新建」或 `⌘N` / `Ctrl+N` | 创建 Task / Note fixture，选择新文件并进入对应分组 / 预览 |
+| Responsive | 顶部「桌面 / 中屏 / 紧凑」 | 三栏 → 两栏 → 抽屉单列；中屏 / 紧凑通过列表 / 预览切换工作 |
+| Theme | 顶部「Dark / Light」 | 所有区域使用语义表面与文本变量；无对比度丢失或硬编码白底 |
+
+### 9.5 响应式声明
+
+- `desktop`：三栏网格 `244–320px / minmax(360px,1fr) / minmax(360px,1.08fr)`；保持所有三栏同时可见。
+- `medium`：两栏网格 `244px / 1fr`；中栏与右栏共享主区，通过「预览」与「返回列表」切换；保留左栏全部内容。
+- `compact`：单栏 + 左栏抽屉；默认展示列表，点击 Todo / 文件后进入预览，`返回列表` 回到清单；侧栏打开时显示 scrim，Escape 关闭。
+- 所有断点必须保持 32pt 以上鼠标目标、44pt 以上触控目标、无文档级横向溢出、无标签竖排或元数据截断。
+
+### 9.6 最小评审走查
+
+1. 打开首页 Demo，确认默认 `今日` 范围：左栏显示智能分组、个人本地文件树、Todo 状态栏；中栏按 `已逾期 / 今天 / 明天 / 之后 / 无日期 / 已完成` 分组；右栏显示 Markdown 预览。
+2. 切换 `收件箱`、`最近 7 天`、`最近 30 天`，确认列表和计数同步变化；点击左侧文件树文件夹与文件，确认文件夹过滤和预览切换。
+3. 点击 Todo 的完成圆圈，确认状态栏的待办 / 完成 / 逾期计数与进度同步刷新；点击 Todo 行，确认右侧预览与选中态更新。
+4. 在右栏点击「编辑」，修改 Markdown 后切回预览，确认标题、todo、有序列表、引用、代码和链接按语法显示。
+5. 按 `⌘N` / `Ctrl+N` 打开快速捕获，分别创建 Todo 和 Note 文件，确认文件树、中栏（Todo）与右栏预览更新；Note 仅出现在文件树，不混入 Todo。
+6. 切换 `中屏` / `紧凑`：确认中栏与右栏通过「预览 / 返回列表」切换；紧凑模式打开左侧抽屉、关闭抽屉；确认无横向截断。
+7. 打开 `Dark`，确认所有区域使用语义变量；打开 `插槽轮廓` 核对 `data-slot`、`data-component` 和 `id` 契约；点击 `空态` 确认空态可恢复。

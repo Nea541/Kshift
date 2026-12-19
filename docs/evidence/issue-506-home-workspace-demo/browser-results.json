@@ -1,0 +1,174 @@
+{
+  "startedAt": "2026-12-19T12:49:00Z",
+  "baseUrl": "http://127.0.0.1:8771/docs/design/kshift-home-workspace-demo.html",
+  "method": "Chrome DevTools Protocol (headless Chrome + Emulation.setDeviceMetricsOverride)",
+  "checks": [
+    {
+      "name": "initial scope is today",
+      "pass": true,
+      "detail": "{\"scope\":\"today\",\"selectedDocId\":\"doc-ship-brief\",\"todoFilter\":\"all\",\"viewport\":\"desktop\"}"
+    },
+    {
+      "name": "fixture loaded",
+      "pass": true,
+      "detail": "11 documents"
+    },
+    {
+      "name": "desktop shows three panes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "default preview is Ship brief",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "todo groups have today and done",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "slot manifest markers present",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "inbox scope selected",
+      "pass": true,
+      "detail": "{\"scope\":\"inbox\",\"selectedDocId\":\"doc-inbox-launch\",\"todoFilter\":\"all\",\"viewport\":\"desktop\"}"
+    },
+    {
+      "name": "inbox shows two task rows",
+      "pass": true,
+      "detail": "2"
+    },
+    {
+      "name": "note preview selected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "markdown renders heading, task list, quote, code, link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "completion toggle increments done count",
+      "pass": true,
+      "detail": "1 -> 2"
+    },
+    {
+      "name": "completed row updates state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "quick capture selects new file",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "quick capture adds file to tree",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "edited markdown renders heading",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "edited markdown renders new todo",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "dark theme applied",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "slot outline toggled",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "medium viewport selected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "medium hides preview while list active",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "medium hides mobile drawer controls",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "medium row click switches to preview",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "medium preview visible",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "medium returns to list",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "compact viewport selected",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "compact root demo has no horizontal overflow",
+      "pass": true,
+      "detail": "390 <= 391"
+    },
+    {
+      "name": "compact sidebar drawer opens",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "compact sidebar drawer closes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "empty state visible",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "preview clears in empty state",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "exceptions": [],
+  "screenshots": [
+    "after/desktop-light.png",
+    "after/desktop-preview-note.png",
+    "after/desktop-dark.png",
+    "after/desktop-slots.png",
+    "after/medium-list.png",
+    "after/medium-preview.png",
+    "after/compact-list.png",
+    "after/compact-drawer.png",
+    "after/desktop-empty.png"
+  ],
+  "summary": {
+    "total": 30,
+    "passed": 30,
+    "failed": 0
+  }
+}

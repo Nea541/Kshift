@@ -1,0 +1,1634 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Kshift 首页 · 三栏文件工作台 Demo</title>
+  <!--
+    HTML DEMO BOUNDARY CONTRACT
+    责任：信息架构、布局分区、组件插槽、响应式栅格、粗粒度状态与最小评审链路。
+    排除：生产 Design Token、最终圆角/阴影/色板/字号、图标库选型、动效曲线、ARIA 状态机与真实业务逻辑。
+    插槽契约：docs/design/interaction-demo.md#9-首页三栏文件工作台-html-demo
+    Fixture：仅静态 Demo 数据；不请求网络、不连接生产服务。
+  -->
+  <style>
+    :root {
+      color-scheme: light;
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Consolas, monospace;
+      --bg: #eef0f3;
+      --window: #ffffff;
+      --sidebar: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f2f3f5;
+      --surface-3: #e8eaed;
+      --text: #1c1c1e;
+      --muted: #6e6e73;
+      --tertiary: #8e8e93;
+      --border: rgba(60, 60, 67, .16);
+      --border-strong: rgba(60, 60, 67, .28);
+      --accent: #007aff;
+      --accent-soft: rgba(0, 122, 255, .10);
+      --green: #248a3d;
+      --green-soft: rgba(36, 138, 61, .10);
+      --orange: #b85c00;
+      --orange-soft: rgba(255, 149, 0, .12);
+      --red: #d70015;
+      --red-soft: rgba(255, 69, 58, .10);
+      --purple: #8944ab;
+      --purple-soft: rgba(137, 68, 171, .10);
+      --focus: 0 0 0 3px rgba(0, 122, 255, .24);
+      --radius-window: 14px;
+      --radius-control: 8px;
+      --radius-row: 9px;
+      --shadow-window: 0 24px 64px rgba(20, 24, 34, .18), 0 2px 8px rgba(20, 24, 34, .08);
+      --sidebar-width: 282px;
+      --pane-min: 320px;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111214;
+      --window: #1c1c1e;
+      --sidebar: #17181a;
+      --surface: #1f1f21;
+      --surface-2: #28282b;
+      --surface-3: #343438;
+      --text: #f5f5f7;
+      --muted: #a1a1a6;
+      --tertiary: #7c7c82;
+      --border: rgba(120, 120, 128, .28);
+      --border-strong: rgba(150, 150, 158, .44);
+      --accent: #409cff;
+      --accent-soft: rgba(64, 156, 255, .15);
+      --green: #30d158;
+      --green-soft: rgba(48, 209, 88, .14);
+      --orange: #ff9f0a;
+      --orange-soft: rgba(255, 159, 10, .15);
+      --red: #ff6961;
+      --red-soft: rgba(255, 105, 97, .14);
+      --purple: #bf5af2;
+      --purple-soft: rgba(191, 90, 242, .14);
+      --focus: 0 0 0 3px rgba(64, 156, 255, .34);
+      --shadow-window: 0 28px 76px rgba(0, 0, 0, .52), 0 2px 10px rgba(0, 0, 0, .28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+    [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute !important;
+      width: 1px !important;
+      height: 1px !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+    }
+
+    .demo-shell {
+      height: 100vh;
+      min-height: 640px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .demo-bar {
+      flex: 0 0 auto;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .demo-brand { display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+    .demo-mark {
+      width: 24px; height: 24px; border-radius: 7px;
+      display: grid; place-items: center;
+      background: var(--accent); color: #fff;
+      font-size: 10px; font-weight: 700;
+      flex: 0 0 auto;
+    }
+    .demo-brand-copy { min-width: 0; }
+    .demo-brand-copy strong { display: block; font-size: 12px; line-height: 1.15; }
+    .demo-brand-copy span { display: block; color: var(--muted); font-size: 10px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .demo-controls { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .demo-controls::-webkit-scrollbar { display: none; }
+    .demo-group { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+    .demo-control {
+      min-height: 28px; padding: 4px 9px;
+      border: 0; border-radius: 6px; background: transparent;
+      color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap;
+    }
+    .demo-control[aria-pressed="true"] { color: var(--text); background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+    .demo-stage {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      place-items: stretch center;
+      padding: 12px;
+    }
+    .app-window {
+      width: min(100%, 1440px);
+      height: 100%;
+      min-height: 600px;
+      display: grid;
+      grid-template-columns: var(--sidebar-width) minmax(var(--pane-min), 1fr) minmax(360px, 1.08fr);
+      overflow: hidden;
+      background: var(--window);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-window);
+      box-shadow: var(--shadow-window);
+    }
+    .demo-stage[data-viewport="medium"] .app-window {
+      width: min(100%, 920px);
+      grid-template-columns: 244px minmax(0, 1fr);
+    }
+    .demo-stage[data-viewport="compact"] .app-window {
+      width: 390px;
+      max-width: 100%;
+      grid-template-columns: minmax(0, 1fr);
+      position: relative;
+    }
+    .demo-stage[data-viewport="medium"] .sidebar,
+    .demo-stage[data-viewport="medium"] .preview-pane { grid-column: auto; }
+    .demo-stage[data-viewport="medium"] .preview-pane { grid-column: 2; grid-row: 1; }
+    .demo-stage[data-viewport="medium"] .todo-pane { grid-column: 2; grid-row: 1; }
+    .demo-stage[data-viewport="medium"] .app-window[data-mobile-pane="list"] .preview-pane,
+    .demo-stage[data-viewport="compact"] .app-window[data-mobile-pane="list"] .preview-pane { display: none; }
+    .demo-stage[data-viewport="medium"] .app-window[data-mobile-pane="preview"] .todo-pane,
+    .demo-stage[data-viewport="compact"] .app-window[data-mobile-pane="preview"] .todo-pane { display: none; }
+    .demo-stage[data-viewport="desktop"] .mobile-only,
+    .demo-stage[data-viewport="desktop"] .medium-only { display: none !important; }
+    .demo-stage[data-viewport="medium"] .mobile-only { display: none !important; }
+    .demo-stage[data-viewport="compact"] .sidebar { 
+      position: absolute; inset: 0 auto 0 0; z-index: 20;
+      width: min(86vw, 310px);
+      transform: translateX(-102%);
+      transition: transform 180ms ease;
+      box-shadow: 14px 0 42px rgba(0,0,0,.22);
+    }
+    .app-window[data-sidebar-open="true"] .sidebar { transform: translateX(0); }
+    .sidebar-scrim {
+      display: none;
+      position: absolute; inset: 0; z-index: 19;
+      background: rgba(0,0,0,.24);
+      border: 0;
+    }
+    .app-window[data-sidebar-open="true"] .sidebar-scrim { display: block; }
+    .demo-stage[data-viewport="compact"] .medium-only,
+    .demo-stage[data-viewport="compact"] .mobile-only { display: inline-grid; }
+    .demo-stage[data-viewport="compact"] .preview-pane { grid-column: 1; grid-row: 1; }
+    .demo-stage[data-viewport="compact"] .todo-pane { grid-column: 1; grid-row: 1; }
+
+    .sidebar {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+    }
+    .sidebar-head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .workspace-button {
+      min-width: 0; flex: 1;
+      display: flex; align-items: center; gap: 8px;
+      min-height: 38px; padding: 5px 8px;
+      border: 1px solid transparent; border-radius: var(--radius-control);
+      background: transparent; text-align: left;
+    }
+    .workspace-button:hover { background: var(--surface-2); }
+    .workspace-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+    .workspace-copy { min-width: 0; flex: 1; }
+    .workspace-copy strong { display: block; font-size: 13px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .workspace-copy span { display: block; color: var(--muted); font-size: 10px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .icon-button {
+      width: 30px; height: 30px; flex: 0 0 auto;
+      display: inline-grid; place-items: center;
+      border: 0; border-radius: 7px; background: transparent;
+      color: var(--muted); font-size: 16px; line-height: 1;
+    }
+    .icon-button:hover { background: var(--surface-2); color: var(--text); }
+
+    .sidebar-scroll { flex: 1; min-height: 0; overflow: auto; padding: 8px 8px 12px; }
+    .sidebar-section { margin-bottom: 14px; }
+    .section-label {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 4px 8px 5px;
+      color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    }
+    .section-label small { color: var(--tertiary); font-size: 10px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+    .nav-list { display: grid; gap: 2px; }
+    .nav-row {
+      width: 100%;
+      min-height: 32px;
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 8px;
+      border: 0; border-radius: 7px; background: transparent;
+      color: var(--text); text-align: left; font-size: 12.5px;
+    }
+    .nav-row:hover { background: var(--surface-2); }
+    .nav-row[aria-current="page"], .nav-row.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .nav-icon { width: 16px; text-align: center; color: var(--muted); font-size: 13px; }
+    .nav-row[aria-current="page"] .nav-icon, .nav-row.is-active .nav-icon { color: currentColor; }
+    .nav-count { margin-left: auto; color: var(--tertiary); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+    .nav-row[aria-current="page"] .nav-count { color: currentColor; }
+
+    .tree-root { display: grid; gap: 1px; }
+    .tree-branch { display: grid; gap: 1px; }
+    .tree-row {
+      min-height: 29px;
+      display: flex; align-items: center; gap: 4px;
+      padding: 2px 4px;
+      border-radius: 6px;
+      color: var(--text); font-size: 12px;
+    }
+    .tree-row:hover { background: var(--surface-2); }
+    .tree-toggle, .tree-select {
+      border: 0; background: transparent; color: inherit;
+    }
+    .tree-toggle {
+      width: 20px; height: 24px; flex: 0 0 auto;
+      display: inline-grid; place-items: center;
+      color: var(--tertiary); font-size: 10px;
+    }
+    .tree-toggle[aria-expanded="false"] { transform: rotate(-90deg); }
+    .tree-select {
+      min-width: 0; flex: 1;
+      min-height: 25px;
+      display: flex; align-items: center; gap: 6px;
+      text-align: left;
+      padding: 0 2px;
+    }
+    .tree-select[aria-current="true"] { color: var(--accent); font-weight: 600; }
+    .tree-glyph { width: 15px; text-align: center; color: var(--tertiary); flex: 0 0 auto; }
+    .tree-select[aria-current="true"] .tree-glyph { color: currentColor; }
+    .tree-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-children { margin-left: 16px; border-left: 1px solid var(--border); padding-left: 5px; display: grid; gap: 1px; }
+    .tree-badge { margin-left: auto; color: var(--tertiary); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .tree-file[data-completed="true"] .tree-label { color: var(--tertiary); text-decoration: line-through; }
+
+    .sidebar-foot {
+      flex: 0 0 auto;
+      border-top: 1px solid var(--border);
+      padding: 10px;
+    }
+    .todo-status {
+      display: grid; gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .status-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .status-head strong { font-size: 12px; }
+    .status-head span { color: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+    .progress-track { height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0; border-radius: inherit; background: var(--green); transition: width 140ms ease; }
+    .status-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; border-radius: 8px; background: var(--surface-2); }
+    .status-filter {
+      min-height: 26px; border: 0; border-radius: 6px; background: transparent;
+      color: var(--muted); font-size: 10.5px; font-weight: 600;
+    }
+    .status-filter[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .status-counts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 10.5px; }
+    .status-count { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+    .status-dot.done { background: var(--green); }
+    .status-dot.overdue { background: var(--red); }
+
+    .todo-pane, .preview-pane {
+      min-width: 0; min-height: 0;
+      display: flex; flex-direction: column;
+      background: var(--surface);
+    }
+    .todo-pane { border-right: 1px solid var(--border); }
+    .pane-head {
+      flex: 0 0 auto;
+      min-height: 60px;
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .pane-heading { min-width: 0; flex: 1; }
+    .pane-heading h1, .pane-heading h2 { margin: 0; font-size: 16px; line-height: 1.25; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pane-heading p { margin: 2px 0 0; color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pane-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+    .search-field {
+      width: min(170px, 25vw);
+      min-height: 30px; padding: 5px 9px;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface-2); color: var(--text);
+      font-size: 12px;
+    }
+    .search-field::placeholder { color: var(--tertiary); }
+    .button {
+      min-height: 30px; padding: 5px 10px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface); color: var(--text);
+      font-size: 11.5px; font-weight: 600; white-space: nowrap;
+    }
+    .button:hover { background: var(--surface-2); }
+    .button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .button.primary:hover { filter: brightness(.96); }
+    .button.subtle { background: transparent; border-color: transparent; color: var(--muted); }
+    .button.subtle:hover { background: var(--surface-2); color: var(--text); }
+
+    .capture-strip {
+      flex: 0 0 auto;
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .capture-button {
+      width: 100%; min-height: 34px;
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 10px;
+      border: 1px dashed var(--border-strong); border-radius: 8px;
+      background: transparent; color: var(--muted);
+      text-align: left; font-size: 12px;
+    }
+    .capture-button:hover { border-style: solid; background: var(--surface-2); color: var(--text); }
+    .capture-plus { color: var(--accent); font-size: 16px; line-height: 1; }
+
+    .todo-list-scroll { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 18px; }
+    .todo-group { margin-bottom: 15px; }
+    .todo-group-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 4px 4px 6px;
+      color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .02em;
+    }
+    .todo-group-head span:last-child { color: var(--tertiary); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .todo-group[data-bucket="overdue"] .todo-group-head { color: var(--red); }
+    .todo-row {
+      width: 100%;
+      display: grid; grid-template-columns: 24px minmax(0, 1fr) auto;
+      gap: 9px; align-items: start;
+      padding: 9px 10px;
+      margin-bottom: 3px;
+      border: 1px solid transparent; border-radius: var(--radius-row);
+      background: transparent; text-align: left;
+    }
+    .todo-row:hover { background: var(--surface-2); }
+    .todo-row[aria-selected="true"] { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 26%, transparent); }
+    .todo-check {
+      width: 22px; height: 22px; margin-top: 1px;
+      display: inline-grid; place-items: center;
+      border: 1.5px solid var(--border-strong); border-radius: 50%;
+      background: transparent; color: transparent;
+      font-size: 11px; font-weight: 700; line-height: 1;
+    }
+    .todo-check[aria-checked="true"] { border-color: var(--green); background: var(--green); color: #fff; }
+    .todo-main { min-width: 0; cursor: pointer; }
+    .todo-main .todo-title, .todo-main .todo-meta { display: flex; }
+    .todo-main .todo-title { display: block; }
+    .todo-title { display: block; font-size: 13px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .todo-row[data-completed="true"] .todo-title { color: var(--muted); text-decoration: line-through; }
+    .todo-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; color: var(--muted); font-size: 10.5px; }
+    .todo-path { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .todo-time { color: var(--text); font-variant-numeric: tabular-nums; }
+    .todo-time.overdue { color: var(--red); }
+    .todo-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding-top: 1px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .prio { font-weight: 700; }
+    .prio.p0 { color: var(--red); }
+    .prio.p1 { color: var(--orange); }
+    .prio.p2 { color: var(--accent); }
+    .prio.p3 { color: var(--tertiary); }
+    .state-text { color: var(--muted); }
+
+    .empty-state {
+      min-height: 240px;
+      display: grid; place-items: center; align-content: center; gap: 8px;
+      padding: 28px 18px; text-align: center; color: var(--muted);
+    }
+    .empty-state strong { color: var(--text); font-size: 14px; }
+    .empty-state p { margin: 0; max-width: 280px; font-size: 12px; }
+
+    .preview-head { align-items: flex-start; }
+    .preview-title-wrap { min-width: 0; flex: 1; display: flex; align-items: flex-start; gap: 8px; }
+    .kind-badge {
+      flex: 0 0 auto; margin-top: 2px;
+      padding: 2px 6px; border-radius: 5px;
+      background: var(--surface-2); color: var(--muted);
+      font-size: 9.5px; font-weight: 700; letter-spacing: .02em;
+    }
+    .kind-badge.note { background: var(--purple-soft); color: var(--purple); }
+    .kind-badge.task { background: var(--accent-soft); color: var(--accent); }
+    .preview-meta {
+      flex: 0 0 auto;
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      min-height: 36px; padding: 7px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted); font-size: 11px;
+    }
+    .meta-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
+    .meta-chip.overdue { background: var(--red-soft); color: var(--red); }
+    .meta-chip.blocked { background: var(--orange-soft); color: var(--orange); }
+    .meta-chip.done { background: var(--green-soft); color: var(--green); }
+    .meta-chip.accent { background: var(--accent-soft); color: var(--accent); }
+    .preview-scroll { flex: 1; min-height: 0; overflow: auto; padding: 22px 28px 34px; }
+    .markdown-body { max-width: 720px; color: var(--text); font-size: 13.5px; line-height: 1.65; }
+    .markdown-body > :first-child { margin-top: 0; }
+    .markdown-body h1 { margin: 0 0 12px; font-size: 23px; line-height: 1.2; letter-spacing: -.025em; }
+    .markdown-body h2 { margin: 22px 0 8px; font-size: 17px; line-height: 1.3; letter-spacing: -.01em; }
+    .markdown-body h3 { margin: 18px 0 7px; font-size: 14px; line-height: 1.35; }
+    .markdown-body p { margin: 9px 0; }
+    .markdown-body ul, .markdown-body ol { margin: 8px 0 12px; padding-left: 22px; }
+    .markdown-body li { margin: 4px 0; }
+    .markdown-body .task-list { list-style: none; padding-left: 0; }
+    .markdown-body .task-list li { display: flex; align-items: flex-start; gap: 7px; }
+    .markdown-body .task-list input { margin: 4px 0 0; accent-color: var(--accent); }
+    .markdown-body blockquote { margin: 12px 0; padding: 5px 12px; border-left: 3px solid var(--border-strong); color: var(--muted); background: var(--surface-2); border-radius: 0 6px 6px 0; }
+    .markdown-body code { padding: 1px 5px; border-radius: 4px; background: var(--surface-2); font-family: var(--font-mono); font-size: .92em; }
+    .markdown-body pre { margin: 12px 0; padding: 12px; overflow: auto; border-radius: 8px; background: var(--surface-2); }
+    .markdown-body pre code { padding: 0; background: transparent; }
+    .markdown-body a { color: var(--accent); }
+    .markdown-body hr { border: 0; border-top: 1px solid var(--border); margin: 18px 0; }
+    .markdown-editor {
+      flex: 1; min-height: 0; width: 100%;
+      resize: none; border: 0; outline: none;
+      padding: 22px 28px 34px;
+      background: var(--surface); color: var(--text);
+      font-family: var(--font-mono); font-size: 12.5px; line-height: 1.65;
+    }
+    .preview-foot {
+      flex: 0 0 auto;
+      min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 16px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 10.5px;
+    }
+
+    dialog {
+      width: min(520px, calc(100vw - 24px));
+      max-height: calc(100vh - 40px);
+      padding: 0; border: 1px solid var(--border-strong); border-radius: 12px;
+      background: var(--surface); color: var(--text);
+      box-shadow: var(--shadow-window);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.32); }
+    .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .dialog-head h2 { margin: 0; font-size: 15px; }
+    .dialog-body { display: grid; gap: 12px; padding: 14px; overflow: auto; max-height: calc(100vh - 150px); }
+    .field { display: grid; gap: 5px; }
+    .field label, .field legend { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      width: 100%; min-height: 32px; padding: 6px 9px;
+      border: 1px solid var(--border-strong); border-radius: 8px;
+      background: var(--surface); color: var(--text);
+    }
+    .field textarea { min-height: 140px; resize: vertical; font-family: var(--font-mono); font-size: 12px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .segmented { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--surface-2); }
+    .segmented label { flex: 1; cursor: pointer; }
+    .segmented input { position: absolute; opacity: 0; pointer-events: none; }
+    .segmented span { display: grid; place-items: center; min-height: 28px; border-radius: 6px; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .segmented input:checked + span { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .dialog-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
+    .toast {
+      position: fixed; left: 50%; bottom: 18px; z-index: 50;
+      transform: translateX(-50%);
+      padding: 8px 12px; border-radius: 999px;
+      background: var(--text); color: var(--window);
+      font-size: 11.5px; box-shadow: 0 8px 24px rgba(0,0,0,.22);
+    }
+
+    body.slot-outline [data-slot] { outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -2px; }
+    body.slot-outline [data-slot]::before {
+      content: attr(data-slot); position: absolute; z-index: 3;
+      top: 3px; left: 6px; padding: 1px 4px; border-radius: 3px;
+      background: var(--accent); color: #fff; font: 9px/1.4 var(--font-mono);
+      pointer-events: none;
+    }
+    [data-slot] { position: relative; }
+
+    @media (max-width: 1120px) {
+      .app-window { grid-template-columns: 244px minmax(0, 1fr); }
+      .preview-pane { display: none; }
+      .app-window[data-mobile-pane="preview"] .todo-pane { display: none; }
+      .app-window[data-mobile-pane="preview"] .preview-pane { display: flex; grid-column: 2; }
+      .medium-only { display: inline-grid !important; }
+      .search-field { width: 132px; }
+    }
+    @media (max-width: 760px) {
+      .demo-brand-copy span { display: none; }
+      .demo-stage { padding: 0; }
+      .app-window { min-height: 100%; border-radius: 0; border-left: 0; border-right: 0; grid-template-columns: 1fr; position: relative; }
+      .sidebar { position: absolute; inset: 0 auto 0 0; z-index: 20; width: min(86vw, 310px); transform: translateX(-102%); transition: transform 180ms ease; box-shadow: 14px 0 42px rgba(0,0,0,.22); }
+      .app-window[data-sidebar-open="true"] .sidebar { transform: translateX(0); }
+      .sidebar-scrim { display: none; position: absolute; inset: 0; z-index: 19; background: rgba(0,0,0,.24); border: 0; }
+      .app-window[data-sidebar-open="true"] .sidebar-scrim { display: block; }
+      .todo-pane, .preview-pane { grid-column: 1; grid-row: 1; }
+      .app-window[data-mobile-pane="preview"] .todo-pane { display: none; }
+      .app-window[data-mobile-pane="preview"] .preview-pane { display: flex; }
+      .preview-pane { display: none; }
+      .mobile-only, .medium-only { display: inline-grid !important; }
+      .pane-head { padding: 9px 10px; }
+      .pane-heading p { display: none; }
+      .pane-actions .search-field { width: 112px; }
+      .preview-scroll, .markdown-editor { padding: 16px 16px 26px; }
+      .field-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .demo-bar { padding: 5px 8px; gap: 6px; }
+      .demo-brand-copy { display: none; }
+      .demo-controls { flex: 1; }
+      .search-field { width: 92px; }
+      .button.primary .button-label-long { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-shell">
+    <header class="demo-bar" data-slot="demo-chrome" data-component="DemoChrome">
+      <div class="demo-brand">
+        <div class="demo-mark" aria-hidden="true">KS</div>
+        <div class="demo-brand-copy">
+          <strong>Kshift · 首页三栏文件工作台</strong>
+          <span>HTML Demo 骨架 / Slot 契约 / 固定 fixture 2026-12-19</span>
+        </div>
+      </div>
+      <div class="demo-controls" aria-label="Demo 检查控制">
+        <div class="demo-group" role="group" aria-label="视口">
+          <button class="demo-control" type="button" data-viewport="desktop" aria-pressed="true">桌面</button>
+          <button class="demo-control" type="button" data-viewport="medium" aria-pressed="false">中屏</button>
+          <button class="demo-control" type="button" data-viewport="compact" aria-pressed="false">紧凑</button>
+        </div>
+        <button class="demo-control" type="button" data-action="toggle-theme" aria-pressed="false">Dark</button>
+        <button class="demo-control" type="button" data-action="toggle-slots" aria-pressed="false">插槽轮廓</button>
+        <button class="demo-control" type="button" data-action="toggle-empty" aria-pressed="false">空态</button>
+      </div>
+    </header>
+
+    <main class="demo-stage" id="demo-stage" data-viewport="desktop">
+      <div class="app-window" id="app-window" data-slot="workspace-shell" data-component="KshiftHomeWorkspaceShell" data-mobile-pane="list" data-sidebar-open="false">
+        <button class="sidebar-scrim" type="button" data-action="close-sidebar" aria-label="关闭导航"></button>
+
+        <!-- SLOT: primary-sidebar / 可折叠；最小 244，最大 320；包含 Workspace / 智能分组 / 本地文件树 / Todo 状态栏 -->
+        <aside class="sidebar" id="slot-primary-sidebar" data-slot="primary-sidebar" data-component="KshiftWorkspaceSidebar" aria-label="导航与本地文件">
+          <header class="sidebar-head" data-slot="workspace-switcher" data-component="WorkspaceSwitcher">
+            <button class="workspace-button" id="workspace-switcher" type="button" aria-label="切换工作区，当前个人空间">
+              <span class="workspace-dot" aria-hidden="true"></span>
+              <span class="workspace-copy">
+                <strong>个人空间</strong>
+                <span>个人 · 所有者 · 本地文件</span>
+              </span>
+              <span aria-hidden="true">⌄</span>
+            </button>
+            <button class="icon-button mobile-only" type="button" data-action="close-sidebar" aria-label="关闭导航">×</button>
+          </header>
+
+          <div class="sidebar-scroll">
+            <!-- SLOT: smart-navigation / 可隐藏；最小宽度 200；Inbox、Today、Recent 智能分组 -->
+            <section class="sidebar-section" id="slot-smart-navigation" data-slot="smart-navigation" data-component="SmartNavigation" aria-labelledby="smart-nav-label">
+              <div class="section-label" id="smart-nav-label">智能分组 <small>固定顺序</small></div>
+              <nav class="nav-list" aria-label="智能分组">
+                <button class="nav-row" type="button" data-scope="inbox" aria-current="false">
+                  <span class="nav-icon" aria-hidden="true">▣</span><span>收件箱</span><span class="nav-count" data-count="inbox">0</span>
+                </button>
+                <button class="nav-row" type="button" data-scope="today" aria-current="page">
+                  <span class="nav-icon" aria-hidden="true">◉</span><span>今日</span><span class="nav-count" data-count="today">0</span>
+                </button>
+                <button class="nav-row" type="button" data-scope="recent7" aria-current="false">
+                  <span class="nav-icon" aria-hidden="true">◷</span><span>最近 7 天</span><span class="nav-count" data-count="recent7">0</span>
+                </button>
+                <button class="nav-row" type="button" data-scope="recent30" aria-current="false">
+                  <span class="nav-icon" aria-hidden="true">◌</span><span>最近 30 天</span><span class="nav-count" data-count="recent30">0</span>
+                </button>
+              </nav>
+            </section>
+
+            <!-- SLOT: local-file-tree / 可折叠；支持目录展开、文件选择与文件夹过滤；生产由 #503 本地镜像供给 -->
+            <section class="sidebar-section" id="slot-local-file-tree" data-slot="local-file-tree" data-component="LocalFileTree" aria-labelledby="file-tree-label">
+              <div class="section-label" id="file-tree-label">
+                个人本地 · Kshift <small>仅本机</small>
+              </div>
+              <div class="tree-root" id="file-tree" role="tree" aria-label="个人本地 Kshift 文件夹与文件"></div>
+            </section>
+          </div>
+
+          <!-- SLOT: todo-status-bar / 固定在侧栏底部；显示 Todo 总数、完成进度、逾期计数与过滤入口 -->
+          <footer class="sidebar-foot" id="slot-todo-status-bar" data-slot="todo-status-bar" data-component="TodoStatusBar" aria-label="Todo 状态栏">
+            <div class="todo-status" id="todo-status">
+              <div class="status-head"><strong>Todo 状态</strong><span id="todo-progress-label">0 / 0</span></div>
+              <div class="progress-track" role="progressbar" aria-label="Todo 完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="todo-progress"><div class="progress-fill" id="todo-progress-fill"></div></div>
+              <div class="status-counts">
+                <span class="status-count"><span class="status-dot" aria-hidden="true"></span>待办 <span id="count-open">0</span></span>
+                <span class="status-count"><span class="status-dot done" aria-hidden="true"></span>完成 <span id="count-done">0</span></span>
+                <span class="status-count"><span class="status-dot overdue" aria-hidden="true"></span>逾期 <span id="count-overdue">0</span></span>
+              </div>
+              <div class="status-filters" role="group" aria-label="Todo 状态过滤">
+                <button class="status-filter" type="button" data-todo-filter="all" aria-pressed="true">全部</button>
+                <button class="status-filter" type="button" data-todo-filter="open" aria-pressed="false">未完成</button>
+                <button class="status-filter" type="button" data-todo-filter="done" aria-pressed="false">已完成</button>
+              </div>
+            </div>
+          </footer>
+        </aside>
+
+        <!-- SLOT: todo-list-pane / 主列；最小 360；按时间分组渲染 Todo 文件 -->
+        <section class="todo-pane" id="slot-todo-list-pane" data-slot="todo-list-pane" data-component="TodoTimelineList" aria-label="按时间显示的 Todo 清单">
+          <header class="pane-head">
+            <button class="icon-button mobile-only" type="button" data-action="open-sidebar" aria-label="打开导航">☰</button>
+            <div class="pane-heading">
+              <h1 id="scope-title">今日</h1>
+              <p id="scope-subtitle">按时间显示待办</p>
+            </div>
+            <div class="pane-actions">
+              <input class="search-field" id="todo-search" type="search" placeholder="搜索 Todo…" aria-label="搜索 Todo">
+              <button class="button subtle medium-only" type="button" data-action="show-preview" aria-label="预览当前文件">预览</button>
+              <button class="button primary" id="quick-capture-button" type="button" data-action="open-capture"><span aria-hidden="true">＋</span><span>新建</span></button>
+            </div>
+          </header>
+          <div class="capture-strip">
+            <button class="capture-button" type="button" data-action="open-capture">
+              <span class="capture-plus" aria-hidden="true">＋</span>
+              <span>快速捕获 Todo 或随手记…</span>
+            </button>
+          </div>
+          <div class="todo-list-scroll" id="todo-list-scroll">
+            <div id="todo-list" role="listbox" aria-label="Todo 文件列表"></div>
+          </div>
+        </section>
+
+        <!-- SLOT: markdown-preview-pane / 右列；最小 360；包含文件元数据、Markdown 预览与源码编辑 -->
+        <section class="preview-pane" id="slot-markdown-preview-pane" data-slot="markdown-preview-pane" data-component="MarkdownPreview" aria-label="Markdown 预览">
+          <header class="pane-head preview-head">
+            <div class="preview-title-wrap">
+              <span class="kind-badge task" id="preview-kind">任务</span>
+              <div class="pane-heading">
+                <h2 id="preview-title">选择一份文件</h2>
+                <p id="preview-path">Kshift</p>
+              </div>
+            </div>
+            <div class="pane-actions">
+              <button class="button subtle medium-only" type="button" data-action="show-list">返回列表</button>
+              <button class="button" id="preview-mode-toggle" type="button" data-action="toggle-preview-edit">编辑</button>
+            </div>
+          </header>
+          <div class="preview-meta" id="preview-meta" data-slot="file-metadata" data-component="DocumentMetadata"></div>
+          <div class="preview-scroll" id="preview-scroll">
+            <article class="markdown-body" id="markdown-preview-view" data-slot="markdown-preview-view" data-component="MarkdownRenderer"></article>
+            <textarea class="markdown-editor" id="markdown-source-editor" data-slot="markdown-source-editor" data-component="MarkdownSourceEditor" aria-label="Markdown 源码" hidden spellcheck="false"></textarea>
+          </div>
+          <footer class="preview-foot">
+            <span id="preview-foot-left">Demo fixture · 非生产数据</span>
+            <span id="preview-foot-right">Markdown 预览</span>
+          </footer>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- SLOT: quick-capture-dialog / 模态；可取消；最小宽度 320，最大 520 -->
+  <dialog id="quick-capture-dialog" data-slot="quick-capture-dialog" data-component="QuickCaptureDialog" aria-labelledby="capture-dialog-title">
+    <form id="quick-capture-form" method="dialog">
+      <div class="dialog-head">
+        <h2 id="capture-dialog-title">快速捕获文件</h2>
+        <button class="icon-button" type="button" data-action="close-capture" aria-label="关闭快速捕获">×</button>
+      </div>
+      <div class="dialog-body">
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+          <legend>类型</legend>
+          <div class="segmented">
+            <label><input type="radio" name="capture-kind" value="task" checked><span>Todo 任务</span></label>
+            <label><input type="radio" name="capture-kind" value="note"><span>笔记 Note</span></label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="capture-title">标题</label>
+          <input id="capture-title" name="title" maxlength="80" placeholder="例如：整理今天的发布事项" required>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="capture-folder">文件夹</label>
+            <select id="capture-folder" name="folder">
+              <option value="收件箱">收件箱</option>
+              <option value="工作/发布">工作 / 发布</option>
+              <option value="工作/周会">工作 / 周会</option>
+              <option value="生活">生活</option>
+              <option value="阅读">阅读</option>
+            </select>
+          </div>
+          <div class="field" id="capture-due-field">
+            <label for="capture-due">计划日期</label>
+            <input id="capture-due" name="due" type="date" value="2026-12-19">
+          </div>
+        </div>
+        <div class="field">
+          <label for="capture-body">Markdown 正文</label>
+          <textarea id="capture-body" name="body" placeholder="# 新文件&#10;&#10;- [ ] 下一步"></textarea>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="button" type="button" data-action="close-capture">取消</button>
+        <button class="button primary" type="submit">创建文件</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Boundary fixture: fixed clock in Asia/Shanghai. No network or production persistence.
+      const TODAY = '2026-12-19';
+      const TOMORROW = '2026-12-20';
+      const RECENT_7_START = '2026-12-13';
+      const RECENT_30_START = '2026-11-20';
+
+      const docs = [
+        {
+          id: 'doc-inbox-launch',
+          kind: 'task',
+          title: '整理发布检查清单',
+          path: '收件箱/整理发布检查清单.md',
+          status: 'todo',
+          priority: 'P1',
+          due: TODAY,
+          startMinute: 570,
+          durationMinutes: 30,
+          assignee: 'Mia Chen',
+          tags: ['发布', '收件箱'],
+          updatedAt: '2026-12-19T09:20:00+08:00',
+          completed: false,
+          body: '# 整理发布检查清单\n\n发布前需要确认的最小清单。\n\n- [ ] 对齐发布窗口\n- [ ] 确认回滚联系人\n- [x] 准备验收截图\n\n> 这一份文件同时出现在今日待办与右侧 Markdown 预览中。'
+        },
+        {
+          id: 'doc-inbox-dependency',
+          kind: 'task',
+          title: '确认外部依赖回执',
+          path: '收件箱/确认外部依赖回执.md',
+          status: 'todo',
+          priority: 'P0',
+          due: '2026-12-18',
+          startMinute: null,
+          durationMinutes: null,
+          assignee: 'Mia Chen',
+          tags: ['依赖'],
+          updatedAt: '2026-12-18T17:30:00+08:00',
+          completed: false,
+          body: '# 确认外部依赖回执\n\n等待依赖方确认最终回执。\n\n- [ ] 复查邮件\n- [ ] 更新字段到任务文件\n\n**风险：** 未确认前不要推进发布窗口。'
+        },
+        {
+          id: 'doc-ship-brief',
+          kind: 'task',
+          title: 'Ship brief',
+          path: '工作/发布/Ship brief.md',
+          status: 'in-progress',
+          priority: 'P1',
+          due: TODAY,
+          startMinute: 540,
+          durationMinutes: 90,
+          assignee: 'Mia Chen',
+          tags: ['发布'],
+          updatedAt: '2026-12-19T09:50:00+08:00',
+          completed: false,
+          body: '# Ship brief\n\n把发布说明压缩成一张可执行的清单。\n\n## 输出\n\n1. [ ] 发布范围\n2. [ ] 回滚步骤\n3. [ ] 验收口径\n\n```text\n时间块：09:00–10:30\n```'
+        },
+        {
+          id: 'doc-voiceover',
+          kind: 'task',
+          title: 'VoiceOver 详细计划',
+          path: '工作/发布/VoiceOver 详细计划.md',
+          status: 'blocked',
+          priority: 'P2',
+          due: TODAY,
+          startMinute: 615,
+          durationMinutes: 75,
+          assignee: 'Noah Li',
+          tags: ['无障碍'],
+          updatedAt: '2026-12-19T09:45:00+08:00',
+          completed: false,
+          body: '# VoiceOver 详细计划\n\n- [ ] 时间块朗读顺序\n- [ ] 续段语义\n- [ ] 冲突恢复入口\n\n> 阻塞项：等待设备侧确认朗读节奏。'
+        },
+        {
+          id: 'doc-review-demo',
+          kind: 'task',
+          title: '准备评审演示',
+          path: '工作/发布/准备评审演示.md',
+          status: 'todo',
+          priority: 'P2',
+          due: TOMORROW,
+          startMinute: null,
+          durationMinutes: null,
+          assignee: 'Mia Chen',
+          tags: ['评审'],
+          updatedAt: '2026-12-19T08:30:00+08:00',
+          completed: false,
+          body: '# 准备评审演示\n\n- [ ] 打开首页三栏工作台\n- [ ] 切换今日与最近 7 天\n- [ ] 选中一个文件检查右侧预览'
+        },
+        {
+          id: 'doc-next-iteration',
+          kind: 'task',
+          title: '规划下个迭代',
+          path: '工作/周会/规划下个迭代.md',
+          status: 'todo',
+          priority: 'P3',
+          due: '2026-12-22',
+          startMinute: null,
+          durationMinutes: null,
+          assignee: 'Mia Chen',
+          tags: ['规划'],
+          updatedAt: '2026-12-17T16:00:00+08:00',
+          completed: false,
+          body: '# 规划下个迭代\n\n- 聚焦文件化文档\n- 推进日历与时间块\n- 收敛高级项目管理入口'
+        },
+        {
+          id: 'doc-retro',
+          kind: 'task',
+          title: '发布后复盘',
+          path: '工作/周会/发布后复盘.md',
+          status: 'todo',
+          priority: 'P2',
+          due: null,
+          startMinute: null,
+          durationMinutes: null,
+          assignee: 'Noah Li',
+          tags: ['复盘'],
+          updatedAt: '2026-12-12T15:10:00+08:00',
+          completed: false,
+          body: '# 发布后复盘\n\n待补：\n\n- [ ] 哪些判断被证明正确？\n- [ ] 哪些文件最常被打开？\n- [ ] 下一次要删掉什么步骤？'
+        },
+        {
+          id: 'doc-done-output',
+          kind: 'task',
+          title: '整理输出口径',
+          path: '工作/周会/整理输出口径.md',
+          status: 'done',
+          priority: 'P3',
+          due: TODAY,
+          startMinute: null,
+          durationMinutes: null,
+          assignee: 'Mia Chen',
+          tags: ['周会'],
+          updatedAt: '2026-12-19T08:10:00+08:00',
+          completed: true,
+          body: '# 整理输出口径\n\n- [x] 统一字段命名\n- [x] 对齐验收记录\n\n这份文件保留在今日范围内，并以已完成状态显示。'
+        },
+        {
+          id: 'doc-weekend',
+          kind: 'note',
+          title: '周末清单',
+          path: '生活/周末清单.md',
+          status: null,
+          priority: null,
+          due: null,
+          startMinute: null,
+          durationMinutes: null,
+          assignee: null,
+          tags: ['生活'],
+          updatedAt: '2026-12-18T21:15:00+08:00',
+          completed: false,
+          body: '# 周末清单\n\n- [ ] 去取快递\n- [ ] 整理书桌\n- [x] 买咖啡豆\n\n---\n\n随手记：这次想尝试新的冲煮比例。'
+        },
+        {
+          id: 'doc-markdown-guide',
+          kind: 'note',
+          title: 'Markdown 资料',
+          path: '阅读/Markdown 资料.md',
+          status: null,
+          priority: null,
+          due: null,
+          startMinute: null,
+          durationMinutes: null,
+          assignee: null,
+          tags: ['阅读'],
+          updatedAt: '2026-12-15T12:40:00+08:00',
+          completed: false,
+          body: '# Markdown 资料\n\nMarkdown 适合把**任务、排期与随手记**放在同一份可移植文件里。\n\n## 语法速查\n\n- [ ] TODO 项\n- [x] 已完成项\n1. [ ] 有序 TODO\n2. [ ] 第二项\n\n> 提示：右侧预览只展示 fixture，不会请求网络。\n\n行内代码：`planned_on` 与 `time_block`。\n\n[Apple HIG](https://developer.apple.com/design/human-interface-guidelines/)'
+        },
+        {
+          id: 'doc-release-draft',
+          kind: 'note',
+          title: '发布窗口草稿',
+          path: '工作/发布/发布窗口草稿.md',
+          status: null,
+          priority: null,
+          due: null,
+          startMinute: null,
+          durationMinutes: null,
+          assignee: null,
+          tags: ['发布'],
+          updatedAt: '2026-12-19T09:00:00+08:00',
+          completed: false,
+          body: '# 发布窗口草稿\n\n**目标：** 保持发布说明和任务清单在同一个上下文中。\n\n- 先确认时间块\n- 再对齐负责人\n- 最后检查本地文件镜像'
+        }
+      ];
+
+      const state = {
+        scope: 'today',
+        selectedDocId: 'doc-ship-brief',
+        todoFilter: 'all',
+        search: '',
+        previewMode: 'preview',
+        viewport: 'desktop',
+        theme: 'light',
+        emptyMode: false,
+        mobilePane: 'list',
+        sidebarOpen: false,
+        viewportManual: false,
+        openFolders: new Set(['收件箱', '工作', '工作/发布', '工作/周会', '生活', '阅读'])
+      };
+
+      const bucketOrder = [
+        { id: 'overdue', title: '已逾期' },
+        { id: 'today', title: '今天' },
+        { id: 'tomorrow', title: '明天' },
+        { id: 'later', title: '之后' },
+        { id: 'no-date', title: '无日期' },
+        { id: 'done', title: '已完成' }
+      ];
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[character]));
+
+      function taskDocs() {
+        return docs.filter((doc) => doc.kind === 'task');
+      }
+
+      function isOverdue(doc) {
+        return doc.kind === 'task' && !doc.completed && doc.due && doc.due < TODAY;
+      }
+
+      function docWithinRecent(doc, threshold) {
+        return doc.updatedAt.slice(0, 10) >= threshold;
+      }
+
+      function taskInSmartScope(doc, scope) {
+        if (doc.kind !== 'task') return false;
+        if (scope === 'inbox') return doc.path.startsWith('收件箱/');
+        if (scope === 'today') return doc.due === TODAY;
+        if (scope === 'recent7') return docWithinRecent(doc, RECENT_7_START);
+        if (scope === 'recent30') return docWithinRecent(doc, RECENT_30_START);
+        return false;
+      }
+
+      function scopeDocs(includeNotes = false) {
+        let scoped = docs;
+        if (state.scope.startsWith('folder:')) {
+          const folder = state.scope.slice('folder:'.length);
+          scoped = docs.filter((doc) => doc.path.startsWith(folder + '/'));
+        } else {
+          scoped = docs.filter((doc) => taskInSmartScope(doc, state.scope) || (includeNotes && state.scope === 'recent7' && docWithinRecent(doc, RECENT_7_START)));
+        }
+        if (!includeNotes) scoped = scoped.filter((doc) => doc.kind === 'task');
+        return scoped;
+      }
+
+      function visibleTasks() {
+        if (state.emptyMode) return [];
+        const query = state.search.trim().toLocaleLowerCase();
+        return scopeDocs(false).filter((doc) => {
+          if (state.todoFilter === 'open' && doc.completed) return false;
+          if (state.todoFilter === 'done' && !doc.completed) return false;
+          if (!query) return true;
+          return [doc.title, doc.path, doc.body].some((value) => String(value || '').toLocaleLowerCase().includes(query));
+        });
+      }
+
+      function selectedDoc() {
+        return docs.find((doc) => doc.id === state.selectedDocId) || null;
+      }
+
+      function docById(id) {
+        return docs.find((doc) => doc.id === id) || null;
+      }
+
+      function formatClock(minute) {
+        if (minute == null) return '';
+        const normalized = Math.max(0, minute);
+        const dayOffset = Math.floor(normalized / 1440);
+        const inDay = normalized % 1440;
+        const base = `${String(Math.floor(inDay / 60)).padStart(2, '0')}:${String(inDay % 60).padStart(2, '0')}`;
+        return dayOffset > 0 ? `次日 ${base}` : base;
+      }
+
+      function formatTimeBlock(doc) {
+        if (doc.startMinute == null || doc.durationMinutes == null) return '';
+        return `${formatClock(doc.startMinute)}–${formatClock(doc.startMinute + doc.durationMinutes)}`;
+      }
+
+      function formatDue(doc) {
+        if (!doc.due) return '';
+        if (doc.due === TODAY) return '今天';
+        if (doc.due === TOMORROW) return '明天';
+        if (doc.due < TODAY) return `逾期 · ${doc.due}`;
+        return doc.due;
+      }
+
+      function dateLabel(doc) {
+        if (doc.due) return doc.due;
+        return doc.kind === 'task' ? '无日期' : '笔记';
+      }
+
+      function stateLabel(status) {
+        return ({
+          todo: '待处理',
+          'in-progress': '进行中',
+          blocked: '受阻',
+          done: '已完成'
+        })[status] || '';
+      }
+
+      function bucketFor(doc) {
+        if (doc.completed) return 'done';
+        if (!doc.due) return 'no-date';
+        if (doc.due < TODAY) return 'overdue';
+        if (doc.due === TODAY) return 'today';
+        if (doc.due === TOMORROW) return 'tomorrow';
+        return 'later';
+      }
+
+      function compareTasks(a, b) {
+        if (a.due !== b.due) return String(a.due || '9999').localeCompare(String(b.due || '9999'));
+        const aMinute = a.startMinute ?? 9999;
+        const bMinute = b.startMinute ?? 9999;
+        if (aMinute !== bMinute) return aMinute - bMinute;
+        return a.title.localeCompare(b.title, 'zh-CN');
+      }
+
+      function countsForTasks(tasks = taskDocs()) {
+        const open = tasks.filter((doc) => !doc.completed).length;
+        const done = tasks.filter((doc) => doc.completed).length;
+        const overdue = tasks.filter(isOverdue).length;
+        return { total: tasks.length, open, done, overdue };
+      }
+
+      function updateSmartCounts() {
+        for (const scope of ['inbox', 'today', 'recent7', 'recent30']) {
+          const count = taskDocs().filter((doc) => taskInSmartScope(doc, scope)).length;
+          const node = document.querySelector(`[data-count="${scope}"]`);
+          if (node) node.textContent = String(count);
+        }
+      }
+
+      function updateTodoStatusBar() {
+        const query = state.search.trim().toLocaleLowerCase();
+        const scoped = scopeDocs(false).filter((doc) => !query || [doc.title, doc.path, doc.body].some((value) => String(value || '').toLocaleLowerCase().includes(query)));
+        const counts = state.emptyMode ? { total: 0, open: 0, done: 0, overdue: 0 } : countsForTasks(scoped);
+        const percent = counts.total ? Math.round((counts.done / counts.total) * 100) : 0;
+        $('#count-open').textContent = String(counts.open);
+        $('#count-done').textContent = String(counts.done);
+        $('#count-overdue').textContent = String(counts.overdue);
+        $('#todo-progress-label').textContent = `${counts.done} / ${counts.total}`;
+        const progress = $('#todo-progress');
+        progress.setAttribute('aria-valuenow', String(percent));
+        $('#todo-progress-fill').style.width = `${percent}%`;
+        for (const button of $$('[data-todo-filter]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.todoFilter === state.todoFilter));
+        }
+      }
+
+      function folderTreeModel() {
+        const root = { name: 'Kshift', path: '', children: new Map(), files: [] };
+        for (const doc of docs) {
+          const segments = doc.path.split('/');
+          const fileName = segments.pop();
+          let node = root;
+          let currentPath = '';
+          for (const segment of segments) {
+            currentPath = currentPath ? `${currentPath}/${segment}` : segment;
+            if (!node.children.has(segment)) {
+              node.children.set(segment, { name: segment, path: currentPath, children: new Map(), files: [] });
+            }
+            node = node.children.get(segment);
+          }
+          node.files.push(doc);
+        }
+        return root;
+      }
+
+      function renderTree() {
+        const container = $('#file-tree');
+        const root = folderTreeModel();
+        const parts = [];
+        parts.push('<div class="tree-branch" role="group" aria-label="Kshift">');
+        parts.push(`<div class="tree-row" data-folder-row=""><span class="tree-toggle" aria-hidden="true">▾</span><span class="tree-select"><span class="tree-glyph" aria-hidden="true">▱</span><span class="tree-label">Kshift</span><span class="tree-badge">${docs.length}</span></span></div>`);
+        parts.push('<div class="tree-children" role="group">');
+        for (const [name, node] of root.children) {
+          parts.push(renderTreeNode(node));
+        }
+        parts.push('</div></div>');
+        container.innerHTML = parts.join('');
+      }
+
+      function renderTreeNode(node) {
+        const expanded = state.openFolders.has(node.path);
+        const selected = state.scope === `folder:${node.path}`;
+        const count = countDocsUnder(node);
+        const toggleLabel = expanded ? '折叠' : '展开';
+        const parts = [];
+        parts.push(`<div class="tree-branch" role="group" aria-label="${escapeHTML(node.path)}">`);
+        parts.push(`<div class="tree-row" data-folder-row="${escapeHTML(node.path)}">`);
+        parts.push(`<button class="tree-toggle" type="button" data-tree-toggle="${escapeHTML(node.path)}" aria-expanded="${expanded}" aria-label="${toggleLabel} ${escapeHTML(node.name)}">▾</button>`);
+        parts.push(`<button class="tree-select" type="button" data-tree-folder="${escapeHTML(node.path)}" aria-label="查看文件夹 ${escapeHTML(node.name)}，${count} 个文件" ${selected ? 'aria-current="true"' : ''}><span class="tree-glyph" aria-hidden="true">▱</span><span class="tree-label">${escapeHTML(node.name)}</span><span class="tree-badge">${count}</span></button></div>`);
+        if (expanded) {
+          parts.push('<div class="tree-children" role="group">');
+          for (const [name, child] of node.children) parts.push(renderTreeNode(child));
+          for (const doc of node.files.sort((a, b) => a.title.localeCompare(b.title, 'zh-CN'))) {
+            const active = doc.id === state.selectedDocId;
+            const glyph = doc.kind === 'note' ? '◫' : (doc.completed ? '☑' : '☐');
+            parts.push(`<div class="tree-row tree-file" role="treeitem" data-completed="${String(Boolean(doc.completed && doc.kind === 'task'))}"><span class="tree-toggle" aria-hidden="true"></span><button class="tree-select" type="button" data-tree-file="${escapeHTML(doc.id)}" aria-label="${escapeHTML(doc.title)}，${doc.kind === 'note' ? '笔记' : '任务文件'}" ${active ? 'aria-current="true"' : ''}><span class="tree-glyph" aria-hidden="true">${glyph}</span><span class="tree-label">${escapeHTML(doc.title)}.md</span></button></div>`);
+          }
+          parts.push('</div>');
+        }
+        parts.push('</div>');
+        return parts.join('');
+      }
+
+      function countDocsUnder(node) {
+        let total = node.files.length;
+        for (const child of node.children.values()) total += countDocsUnder(child);
+        return total;
+      }
+
+      function scopeTitle() {
+        if (state.emptyMode) return '空态预览';
+        if (state.scope.startsWith('folder:')) return state.scope.slice('folder:'.length).split('/').pop();
+        return ({ inbox: '收件箱', today: '今日', recent7: '最近 7 天', recent30: '最近 30 天' })[state.scope] || '今日';
+      }
+
+      function renderList() {
+        const list = $('#todo-list');
+        const tasks = visibleTasks();
+        const title = scopeTitle();
+        $('#scope-title').textContent = title;
+        const openCount = tasks.filter((doc) => !doc.completed).length;
+        $('#scope-subtitle').textContent = state.emptyMode ? '用于验证空分组 / 空搜索 / 空预览边界' : `${tasks.length} 项 Todo · ${openCount} 项未完成 · 按时间分组`;
+        if (!tasks.length) {
+          list.innerHTML = `<div class="empty-state" data-state="empty"><strong>${state.search ? '没有匹配的 Todo' : (state.emptyMode ? '这个分组暂时没有 Todo' : '这个范围里还没有 Todo')}</strong><p>${state.emptyMode ? '空态是可恢复的：点击左侧分组或右上角“新建”继续。' : '你可以快速捕获一份新的 Todo 文件，或切换左侧智能分组。'}</p><button class="button primary" type="button" data-action="open-capture">＋ 新建 Todo</button></div>`;
+          return;
+        }
+        const groups = new Map(bucketOrder.map((bucket) => [bucket.id, []]));
+        for (const doc of tasks) groups.get(bucketFor(doc)).push(doc);
+        const html = [];
+        for (const bucket of bucketOrder) {
+          const items = groups.get(bucket.id).sort(compareTasks);
+          if (!items.length) continue;
+          html.push(`<section class="todo-group" data-bucket="${bucket.id}" aria-labelledby="bucket-${bucket.id}"><div class="todo-group-head" id="bucket-${bucket.id}"><span>${bucket.title}</span><span>${items.length}</span></div>`);
+          for (const doc of items) html.push(renderTodoRow(doc));
+          html.push('</section>');
+        }
+        list.innerHTML = html.join('');
+      }
+
+      function renderTodoRow(doc) {
+        const active = doc.id === state.selectedDocId;
+        const overdue = isOverdue(doc);
+        const timeBlock = formatTimeBlock(doc);
+        const due = formatDue(doc);
+        const stateText = stateLabel(doc.status);
+        const timeLabel = timeBlock || due || '无日期';
+        return `<div class="todo-row" role="option" tabindex="0" data-todo-id="${escapeHTML(doc.id)}" aria-selected="${active}" data-completed="${doc.completed}" aria-label="${escapeHTML(doc.title)}，${escapeHTML(timeLabel)}，${escapeHTML(stateText)}">
+          <button class="todo-check" type="button" role="checkbox" aria-checked="${doc.completed}" aria-label="${doc.completed ? '标记为未完成' : '标记为已完成'}：${escapeHTML(doc.title)}" data-toggle-complete="${escapeHTML(doc.id)}">${doc.completed ? '✓' : ''}</button>
+          <button class="todo-main" type="button" style="border:0;padding:0;background:transparent;text-align:left;min-width:0"><span class="todo-title">${escapeHTML(doc.title)}</span><span class="todo-meta"><span class="todo-path">${escapeHTML(doc.path)}</span><span class="todo-time ${overdue ? 'overdue' : ''}">${escapeHTML(timeLabel)}</span></span></button>
+          <span class="todo-side"><span class="prio ${String(doc.priority || '').toLowerCase()}">${escapeHTML(doc.priority || '')}</span><span class="state-text">${escapeHTML(stateText)}</span></span>
+        </div>`;
+      }
+
+      function renderPreviewMeta(doc) {
+        const container = $('#preview-meta');
+        if (!doc) {
+          container.innerHTML = '<span class="meta-chip">未选择文件</span>';
+          return;
+        }
+        const chips = [];
+        if (doc.kind === 'task') {
+          chips.push(`<span class="meta-chip ${isOverdue(doc) ? 'overdue' : ''}">${escapeHTML(isOverdue(doc) ? '已逾期' : (formatDue(doc) || '无日期'))}</span>`);
+          if (formatTimeBlock(doc)) chips.push(`<span class="meta-chip accent">${escapeHTML(formatTimeBlock(doc))}</span>`);
+          if (doc.status === 'blocked') chips.push(`<span class="meta-chip blocked">受阻</span>`);
+          if (doc.status === 'done') chips.push(`<span class="meta-chip done">已完成</span>`);
+          if (doc.priority) chips.push(`<span class="meta-chip">${escapeHTML(doc.priority)}</span>`);
+          if (doc.assignee) chips.push(`<span class="meta-chip">${escapeHTML(doc.assignee)}</span>`);
+        } else {
+          chips.push('<span class="meta-chip">笔记文件</span>');
+          if (doc.updatedAt) chips.push(`<span class="meta-chip">更新 ${escapeHTML(doc.updatedAt.slice(0, 10))}</span>`);
+        }
+        for (const tag of doc.tags || []) chips.push(`<span class="meta-chip">#${escapeHTML(tag)}</span>`);
+        chips.push('<span class="meta-chip">稳定 document_id · fixture</span>');
+        container.innerHTML = chips.join('');
+      }
+
+      function inlineMarkdown(text) {
+        return escapeHTML(text)
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+          .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+          .replace(/~~([^~]+)~~/g, '<del>$1</del>')
+          .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      }
+
+      function renderMarkdown(source) {
+        const lines = String(source || '').replace(/\r\n/g, '\n').split('\n');
+        const output = [];
+        let inCode = false;
+        let codeLines = [];
+        let listType = null;
+
+        const closeList = () => {
+          if (listType) { output.push(listType === 'ol' ? '</ol>' : '</ul>'); listType = null; }
+        };
+
+        for (const line of lines) {
+          if (line.trim().startsWith('```')) {
+            closeList();
+            if (inCode) {
+              output.push(`<pre><code>${escapeHTML(codeLines.join('\n'))}</code></pre>`);
+              codeLines = [];
+              inCode = false;
+            } else {
+              inCode = true;
+            }
+            continue;
+          }
+          if (inCode) { codeLines.push(line); continue; }
+
+          const heading = line.match(/^(#{1,3})\s+(.+)$/);
+          if (heading) {
+            closeList();
+            const level = heading[1].length;
+            output.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);
+            continue;
+          }
+          if (!line.trim()) { closeList(); continue; }
+          if (/^---+$/.test(line.trim())) { closeList(); output.push('<hr>'); continue; }
+
+          const quote = line.match(/^>\s?(.*)$/);
+          if (quote) { closeList(); output.push(`<blockquote>${inlineMarkdown(quote[1])}</blockquote>`); continue; }
+
+          const orderedTask = line.match(/^\d+\.\s+\[([ xX])\]\s+(.*)$/);
+          const unorderedTask = line.match(/^[-*]\s+\[([ xX])\]\s+(.*)$/);
+          if (orderedTask || unorderedTask) {
+            if (listType !== 'task') {
+              closeList();
+              output.push('<ul class="task-list">');
+              listType = 'task';
+            }
+            const match = orderedTask || unorderedTask;
+            const checked = match[1].toLowerCase() === 'x' ? ' checked' : '';
+            output.push(`<li><input type="checkbox" disabled${checked}><span>${inlineMarkdown(match[2])}</span></li>`);
+            continue;
+          }
+          const ordered = line.match(/^\d+\.\s+(.*)$/);
+          if (ordered) {
+            if (listType !== 'ol') { closeList(); output.push('<ol>'); listType = 'ol'; }
+            output.push(`<li>${inlineMarkdown(ordered[1])}</li>`);
+            continue;
+          }
+          const unordered = line.match(/^[-*]\s+(.*)$/);
+          if (unordered) {
+            if (listType !== 'ul') { closeList(); output.push('<ul>'); listType = 'ul'; }
+            output.push(`<li>${inlineMarkdown(unordered[1])}</li>`);
+            continue;
+          }
+          closeList();
+          output.push(`<p>${inlineMarkdown(line)}</p>`);
+        }
+        closeList();
+        if (inCode) output.push(`<pre><code>${escapeHTML(codeLines.join('\n'))}</code></pre>`);
+        return output.join('');
+      }
+
+      function renderPreview() {
+        const doc = state.emptyMode ? null : selectedDoc();
+        const preview = $('#markdown-preview-view');
+        const editor = $('#markdown-source-editor');
+        const kind = $('#preview-kind');
+        $('#preview-title').textContent = doc ? doc.title : '选择一份文件';
+        $('#preview-path').textContent = doc ? `Kshift/${doc.path}` : 'Kshift';
+        kind.textContent = doc ? (doc.kind === 'note' ? '笔记' : '任务') : '文件';
+        kind.className = `kind-badge ${doc ? doc.kind : ''}`;
+        renderPreviewMeta(doc);
+        if (!doc) {
+          preview.innerHTML = '<div class="empty-state"><strong>还没有选中文件</strong><p>从中栏 Todo 或左侧文件树选择一个文件，右侧会显示它的 Markdown 预览。</p></div>';
+          editor.hidden = true;
+          preview.hidden = false;
+          $('#preview-mode-toggle').textContent = '编辑';
+          $('#preview-foot-right').textContent = 'Markdown 预览';
+          return;
+        }
+        const editing = state.previewMode === 'edit';
+        preview.hidden = editing;
+        editor.hidden = !editing;
+        editor.value = doc.body;
+        preview.innerHTML = renderMarkdown(doc.body);
+        $('#preview-mode-toggle').textContent = editing ? '完成' : '编辑';
+        $('#preview-mode-toggle').setAttribute('aria-pressed', String(editing));
+        $('#preview-foot-left').textContent = editing ? 'Demo 编辑中 · 不写入生产服务' : `Demo fixture · ${doc.updatedAt.slice(0, 10)}`;
+        $('#preview-foot-right').textContent = editing ? 'Markdown 源码' : 'Markdown 预览';
+      }
+
+      function renderScope() {
+        for (const row of $$('.nav-row')) {
+          row.setAttribute('aria-current', String(row.dataset.scope === state.scope));
+        }
+        renderTree();
+        renderList();
+        renderPreview();
+        updateSmartCounts();
+        updateTodoStatusBar();
+        const app = $('#app-window');
+        app.dataset.mobilePane = state.mobilePane;
+        app.dataset.sidebarOpen = String(state.sidebarOpen);
+      }
+
+      function selectDoc(id, options = {}) {
+        state.selectedDocId = id;
+        const singlePane = state.viewport !== 'desktop' || window.matchMedia('(max-width: 1120px)').matches;
+        if (options.showPreview && singlePane) {
+          state.mobilePane = 'preview';
+        }
+        renderScope();
+      }
+
+      function setScope(scope) {
+        state.scope = scope;
+        state.sidebarOpen = false;
+        const folderScoped = scope.startsWith('folder:')
+          ? docs.filter((doc) => doc.path.startsWith(scope.slice('folder:'.length) + '/'))
+          : taskDocs().filter((doc) => taskInSmartScope(doc, scope));
+        if (folderScoped.length && !folderScoped.some((doc) => doc.id === state.selectedDocId)) {
+          state.selectedDocId = folderScoped[0].id;
+        }
+        renderScope();
+      }
+
+      function showToast(message) {
+        const toast = $('#toast');
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(showToast.timer);
+        showToast.timer = setTimeout(() => { toast.hidden = true; }, 2200);
+      }
+
+      function safeFileName(title) {
+        return String(title).trim().replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').slice(0, 70) || '未命名文件';
+      }
+
+      function uniquePath(folder, title) {
+        const base = safeFileName(title).replace(/\.md$/i, '') || '未命名文件';
+        let candidate = `${folder}/${base}.md`;
+        let index = 2;
+        while (docs.some((doc) => doc.path === candidate)) {
+          candidate = `${folder}/${base} ${index}.md`;
+          index += 1;
+        }
+        return candidate;
+      }
+
+      function handleCaptureSubmit(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        const kind = formData.get('capture-kind') === 'note' ? 'note' : 'task';
+        const title = String(formData.get('title') || '').trim();
+        if (!title) return;
+        const folder = String(formData.get('folder') || '收件箱');
+        const due = kind === 'task' ? String(formData.get('due') || TODAY) : null;
+        const bodyInput = String(formData.get('body') || '').trim();
+        const body = bodyInput || (kind === 'task' ? `# ${title}\n\n- [ ] 下一步` : `# ${title}\n\n随手记。`);
+        const doc = {
+          id: `doc-${Date.now()}`,
+          kind,
+          title,
+          path: uniquePath(folder, title),
+          status: kind === 'task' ? 'todo' : null,
+          priority: kind === 'task' ? 'P2' : null,
+          due,
+          startMinute: null,
+          durationMinutes: null,
+          assignee: kind === 'task' ? 'Mia Chen' : null,
+          tags: [],
+          updatedAt: `${TODAY}T10:00:00+08:00`,
+          completed: false,
+          body
+        };
+        docs.unshift(doc);
+        state.selectedDocId = doc.id;
+        state.scope = folder === '收件箱' ? 'inbox' : `folder:${folder}`;
+        state.emptyMode = false;
+        state.todoFilter = 'all';
+        state.previewMode = 'preview';
+        state.mobilePane = (state.viewport !== 'desktop' || window.matchMedia('(max-width: 1120px)').matches) ? 'preview' : 'list';
+        let openPath = '';
+        for (const segment of folder.split('/')) {
+          openPath = openPath ? `${openPath}/${segment}` : segment;
+          state.openFolders.add(openPath);
+        }
+        form.reset();
+        $('#quick-capture-dialog').close();
+        renderScope();
+        showToast(`已创建 ${doc.path}`);
+      }
+
+      function viewportForWidth() {
+        if (window.innerWidth <= 760) return 'compact';
+        if (window.innerWidth <= 1120) return 'medium';
+        return 'desktop';
+      }
+
+      function applyViewport(viewport) {
+        state.viewport = viewport;
+        $('#demo-stage').dataset.viewport = viewport;
+        for (const button of $$('button[data-viewport]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.viewport === viewport));
+        }
+      }
+
+      function bindEvents() {
+        document.addEventListener('click', (event) => {
+          const viewport = event.target.closest('button[data-viewport]');
+          if (viewport) {
+            state.viewportManual = true;
+            applyViewport(viewport.dataset.viewport);
+            if (state.viewport === 'compact') state.sidebarOpen = false;
+            renderScope();
+            return;
+          }
+
+          const action = event.target.closest('[data-action]');
+          if (action) {
+            const name = action.dataset.action;
+            if (name === 'toggle-theme') {
+              state.theme = state.theme === 'light' ? 'dark' : 'light';
+              document.documentElement.dataset.theme = state.theme;
+              action.textContent = state.theme === 'light' ? 'Dark' : 'Light';
+              action.setAttribute('aria-pressed', String(state.theme === 'dark'));
+              return;
+            }
+            if (name === 'toggle-slots') {
+              const next = !document.body.classList.contains('slot-outline');
+              document.body.classList.toggle('slot-outline', next);
+              action.setAttribute('aria-pressed', String(next));
+              return;
+            }
+            if (name === 'toggle-empty') {
+              state.emptyMode = !state.emptyMode;
+              action.setAttribute('aria-pressed', String(state.emptyMode));
+              if (state.emptyMode) {
+                state.search = '';
+                $('#todo-search').value = '';
+              }
+              renderScope();
+              return;
+            }
+            if (name === 'open-capture') { $('#quick-capture-dialog').showModal(); setTimeout(() => $('#capture-title').focus(), 0); return; }
+            if (name === 'close-capture') { $('#quick-capture-dialog').close(); return; }
+            if (name === 'open-sidebar') { state.sidebarOpen = true; renderScope(); return; }
+            if (name === 'close-sidebar') { state.sidebarOpen = false; renderScope(); return; }
+            if (name === 'show-preview') { state.mobilePane = 'preview'; renderScope(); return; }
+            if (name === 'show-list') { state.mobilePane = 'list'; renderScope(); return; }
+            if (name === 'toggle-preview-edit') {
+              const doc = selectedDoc();
+              if (state.previewMode === 'edit' && doc) {
+                doc.body = $('#markdown-source-editor').value;
+                doc.updatedAt = `${TODAY}T10:05:00+08:00`;
+                showToast('Demo 内存中已更新正文 · 未写入生产服务');
+              }
+              state.previewMode = state.previewMode === 'edit' ? 'preview' : 'edit';
+              renderPreview();
+              return;
+            }
+          }
+
+          const scopeButton = event.target.closest('[data-scope]');
+          if (scopeButton) { setScope(scopeButton.dataset.scope); return; }
+
+          const treeToggle = event.target.closest('[data-tree-toggle]');
+          if (treeToggle) {
+            const path = treeToggle.dataset.treeToggle;
+            if (path) {
+              if (state.openFolders.has(path)) state.openFolders.delete(path);
+              else state.openFolders.add(path);
+            }
+            renderTree();
+            return;
+          }
+
+          const folderButton = event.target.closest('[data-tree-folder]');
+          if (folderButton) {
+            const path = folderButton.dataset.treeFolder;
+            if (path) setScope(`folder:${path}`);
+            return;
+          }
+
+          const fileButton = event.target.closest('[data-tree-file]');
+          if (fileButton) { selectDoc(fileButton.dataset.treeFile, { showPreview: true }); return; }
+
+          const completeButton = event.target.closest('[data-toggle-complete]');
+          if (completeButton) {
+            event.stopPropagation();
+            const doc = docById(completeButton.dataset.toggleComplete);
+            if (doc) {
+              doc.completed = !doc.completed;
+              doc.status = doc.completed ? 'done' : 'todo';
+              doc.updatedAt = `${TODAY}T10:05:00+08:00`;
+              renderScope();
+            }
+            return;
+          }
+
+          const todoRow = event.target.closest('[data-todo-id]');
+          if (todoRow) {
+            selectDoc(todoRow.dataset.todoId, { showPreview: true });
+            return;
+          }
+
+          const filterButton = event.target.closest('[data-todo-filter]');
+          if (filterButton) { state.todoFilter = filterButton.dataset.todoFilter; renderList(); updateTodoStatusBar(); return; }
+        });
+
+        $('#todo-search').addEventListener('input', (event) => {
+          state.search = event.target.value;
+          renderList();
+          updateTodoStatusBar();
+        });
+
+        $('#todo-list').addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          const row = event.target.closest('[data-todo-id]');
+          if (!row || event.target.closest('[data-toggle-complete]')) return;
+          event.preventDefault();
+          selectDoc(row.dataset.todoId, { showPreview: true });
+        });
+
+        $('#quick-capture-form').addEventListener('submit', handleCaptureSubmit);
+        $('#markdown-source-editor').addEventListener('input', () => {
+          const doc = selectedDoc();
+          if (doc) {
+            doc.body = $('#markdown-source-editor').value;
+            doc.updatedAt = `${TODAY}T10:05:00+08:00`;
+          }
+        });
+
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && state.sidebarOpen) { state.sidebarOpen = false; renderScope(); }
+          if (event.key === 'n' && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            $('#quick-capture-dialog').showModal();
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          if (!state.viewportManual) applyViewport(viewportForWidth());
+          if (window.innerWidth > 1120 && state.viewport === 'desktop') {
+            state.mobilePane = 'list';
+            state.sidebarOpen = false;
+          }
+          renderScope();
+        });
+      }
+
+      // Expose a read-only diagnostic for static verification without exposing mutable state.
+      window.__KSHIFT_HOME_DEMO__ = {
+        slotIds: ['workspace-shell', 'primary-sidebar', 'smart-navigation', 'local-file-tree', 'todo-status-bar', 'todo-list-pane', 'markdown-preview-pane', 'markdown-preview-view', 'markdown-source-editor', 'quick-capture-dialog'],
+        components: ['KshiftHomeWorkspaceShell', 'KshiftWorkspaceSidebar', 'WorkspaceSwitcher', 'SmartNavigation', 'LocalFileTree', 'TodoStatusBar', 'TodoTimelineList', 'MarkdownPreview', 'MarkdownRenderer', 'MarkdownSourceEditor', 'QuickCaptureDialog'],
+        fixtureCount: docs.length,
+        getState: () => ({ scope: state.scope, selectedDocId: state.selectedDocId, todoFilter: state.todoFilter, viewport: state.viewport })
+      };
+
+      applyViewport(viewportForWidth());
+      bindEvents();
+      renderScope();
+    })();
+  </script>
+</body>
+</html>

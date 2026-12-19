@@ -320,6 +320,7 @@
       color: var(--lab-text);
       background: color-mix(in srgb, var(--lab-text) 6%, transparent);
     }
+    a.scenario-button { text-decoration: none; display: inline-flex; align-items: center; }
 
     .scenario-button[aria-pressed="true"] {
       color: var(--app-accent);
@@ -7524,6 +7525,7 @@
 
     <nav class="scenario-strip" aria-label="交互场景快捷入口">
       <span class="scenario-label">Demo 场景</span>
+      <a class="scenario-button" href="kshift-home-workspace-demo.html">首页 · 三栏笔记工作台</a>
       <button class="scenario-button" type="button" data-scenario="personalDay" aria-pressed="true">个人空间 · 时间块</button>
       <button class="scenario-button" type="button" data-scenario="peopleMatrix" aria-pressed="false">人员排期 · 负荷矩阵</button>
       <button class="scenario-button" type="button" data-scenario="peopleTimeline" aria-pressed="false">人员排期 · 时间轴</button>
