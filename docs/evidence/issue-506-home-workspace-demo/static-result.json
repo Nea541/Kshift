@@ -1,0 +1,10 @@
+{
+  "html_parse": "PASS",
+  "missing_slots": [],
+  "missing_components": [],
+  "duplicate_ids": [],
+  "external_resources": [],
+  "main_demo_links_home_demo": true,
+  "slot_manifest_documented": true,
+  "passed": true
+}
