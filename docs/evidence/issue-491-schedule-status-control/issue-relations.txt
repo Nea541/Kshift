@@ -1,0 +1,4 @@
+PASS #491 [Task] 迭代人员排期任务状态按钮为紧凑语义图标
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/491
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

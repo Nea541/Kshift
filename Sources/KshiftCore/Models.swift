@@ -149,7 +149,7 @@ public enum TaskStatus: String, Codable, CaseIterable, Identifiable, Hashable, S
         switch self {
         case .todo: "circle"
         case .inProgress: "circle.lefthalf.filled"
-        case .blocked: "exclamationmark.octagon"
+        case .blocked: "exclamationmark.circle.fill"
         case .done: "checkmark.circle.fill"
         }
     }

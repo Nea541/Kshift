@@ -1,0 +1,29 @@
+docs: 256 Markdown files checked
+json: 18 JSON files parsed
+slugs: 253 unique slugs
+UX sign-off pack: 7 pending human decisions
+UX sign-off pack: 10 JSON files parsed
+UX sign-off pack: 136 SHA-256 manifest entries verified
+UX sign-off pack: 9 selected screenshots and 12 mac metadata images verified
+UX sign-off pack: human sign-off NOT RUN; #197/#194 Open/Blocked; Windows Preview-only
+Spec-first governance: OK
+Active specs: 8
+Unique rule IDs: 646
+Unique rule texts: 646
+Historical ADRs: 10 superseded
+Rust toolchain selectors follow QA-RUST-001
+capabilities/catalog.v1.json valid
+Capability catalog check passed: 78 capabilities, 54 RPCs.
+capabilities/ui-map.v1.json valid
+capabilities/ui-exceptions.v1.json valid
+UI capability boundary check passed: 2 platforms, 79 mappings, 15 exceptions.
+capabilities/platform-capabilities.v1.json valid
+capabilities/adapter-utilities.v1.json valid
+capabilities/reverse-coverage.v1.json valid
+Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions.
+Reverse coverage check passed: 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities.
+{"catalog_sha256": "ab4446881b98c4e5713e80cfaffdd56c70e14ccb4874ed59394bef1bcdbb9bee", "checked": true, "counts": {"diagnostic_only": 1, "missed": 0, "narrow_path_achieved": 9, "not_measured": 1}, "requirements_count": 11, "row_count": 11}
+schemas/examples/release-manifest.example.json valid
+schemas/examples/release-fragment.example.json valid
+mermaid: skipped; set MERMAID_EXTRACTOR to enable parsing
+R0 checks passed

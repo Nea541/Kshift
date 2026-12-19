@@ -1,0 +1,53 @@
+# Worktree audit
+
+Read-only snapshot. The command does not fetch, prune, remove, rename, or delete.
+
+- Audit root: `~/repo/_worktrees/Kshift/issue-491-schedule-status-control`
+- Main worktree: `~/repo/Kshift`
+- Base: `origin/main` at `f3f3df7391d40c19e96002e19e166a80186f327c`
+- Counts: 21 task worktrees, 4 cleanup candidates, 16 manual review, 1 active
+- Expected task worktrees: `21` (match)
+
+| Role | Disposition | Issues | Branch | HEAD | Dirty | Merged | Remote | Unpushed | Path |
+| --- | --- | --- | --- | --- | --- | --- | --- | ---: | --- |
+| main | retain | unknown | `main` | `f3f3df7391d4` | no | yes | present | 0 | `~/repo/Kshift` |
+| task | manual-review | #387 | `issue/387-board-calendar-polish` | `e4dbf7867b90` | no | no | missing | 5 | `~/repo/_worktrees/Kshift/issue-387-board-calendar-polish` |
+| task | manual-review | #425 | `issue/425-double-capsule` | `37cb2cb8ad7e` | yes | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-425-double-capsule` |
+| task | manual-review | #435 | `issue/435-markdown-editor-refinement` | `2787312ac6a1` | no | no | missing | 17 | `~/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement` |
+| task | manual-review | #438 | `issue/438-schedule-matrix-density` | `f2099f0c1565` | no | no | missing | 3 | `~/repo/_worktrees/Kshift/issue-438-schedule-matrix-density` |
+| task | manual-review | #440 | `issue/440-markdown-todo-lists` | `49f5fbace07b` | no | no | missing | 3 | `~/repo/_worktrees/Kshift/issue-440-markdown-todo-lists` |
+| task | manual-review | #442 | `issue/442-board-card-hig` | `b5e720d4eaff` | no | no | missing | 2 | `~/repo/_worktrees/Kshift/issue-442-board-card-hig` |
+| task | manual-review | #445 | `issue/445-worklist-detail-workflow` | `5a3212aa9ce7` | no | no | missing | 3 | `~/repo/_worktrees/Kshift/issue-445-worklist-detail-workflow` |
+| task | manual-review | #447 | `issue/447-worklist-matrix-1000x` | `22eaceb1f4c1` | no | no | missing | 3 | `~/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x` |
+| task | manual-review | #449 | `issue/449-delivery-pipeline-hig` | `dae2699d4a19` | no | no | missing | 3 | `~/repo/_worktrees/Kshift/issue-449-delivery-pipeline-hig` |
+| task | manual-review | #451 | `issue/451-schedule-toolbar-hig` | `baf5b962dd12` | no | no | present | 0 | `~/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig` |
+| task | manual-review | #453 | `issue/453-board-hig-iteration` | `2ae6bce21a15` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-453-board-hig-iteration` |
+| task | manual-review | #455 | `issue/455-launcher-shell-repair` | `a012bbe3b312` | yes | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-455-launcher-shell-repair` |
+| task | manual-review | #469 | `issue/469-single-workspace-switcher` | `acb6cd6c65db` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-469-single-workspace-switcher` |
+| task | manual-review | #471 | `issue/471-pipeline-left-detail-right-flow` | `100b9241b309` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-471-pipeline-left-detail-right-flow` |
+| task | manual-review | #479 | `issue/479-demo-calendar-quadrant` | `3fe9055aa494` | no | no | missing | 12 | `~/repo/_worktrees/Kshift/issue-479-demo-calendar-quadrant` |
+| task | manual-review | #481 | `issue/481-iphone-resolution` | `0be294ca4e65` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-481-iphone-resolution` |
+| task | cleanup-candidate | #483 | `issue/483-iphone-single-nav` | `15dc83df748f` | no | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-483-iphone-single-nav` |
+| task | cleanup-candidate | #485 | `issue/485-remove-table-view` | `83294d2432fd` | no | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-485-remove-table-view` |
+| task | cleanup-candidate | #487 | `issue/487-visible-timeblock-views` | `6c732b9cbddc` | no | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-487-visible-timeblock-views` |
+| task | cleanup-candidate | #489 | `issue/489-ticktick-view-switcher` | `c2e80a39b304` | no | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-489-ticktick-view-switcher` |
+| task | active | #491 | `issue/491-schedule-status-control` | `f29190e7b076` | yes | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-491-schedule-status-control` |
+
+## Manual review reasons
+
+- `~/repo/_worktrees/Kshift/issue-387-board-calendar-polish`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-425-double-capsule`: uncommitted-changes
+- `~/repo/_worktrees/Kshift/issue-435-markdown-editor-refinement`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-438-schedule-matrix-density`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-440-markdown-todo-lists`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-442-board-card-hig`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-445-worklist-detail-workflow`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-447-worklist-matrix-1000x`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-449-delivery-pipeline-hig`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-451-schedule-toolbar-hig`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-453-board-hig-iteration`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-455-launcher-shell-repair`: uncommitted-changes
+- `~/repo/_worktrees/Kshift/issue-469-single-workspace-switcher`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-471-pipeline-left-detail-right-flow`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-479-demo-calendar-quadrant`: unmerged-to-origin-main
+- `~/repo/_worktrees/Kshift/issue-481-iphone-resolution`: unmerged-to-origin-main

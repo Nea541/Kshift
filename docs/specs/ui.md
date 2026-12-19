@@ -55,7 +55,7 @@ Windows 与 macOS 对齐的范围如下。
 
 人员排期周视图使用 Gregorian 日历与项目时区（无有效时区时为 UTC）。首日取客户端启动时系统用户的有效地区首日偏好（含系统覆盖；无法读取时回退周一），而不是固定某个地区或由界面语言推断。同一首日、时区和选中自然日必须产生相同的七天范围；上一周/下一周将选中自然日平移七天，任务按与该周重叠的自然日显示。夏令时造成项目午夜不存在时，以该日的首个有效时刻表示该自然日；日期列、任务索引和跨周计数不得因小时偏移而遗漏自然日。
 
-Board、Calendar、Table 的任务状态提示对齐 macOS 语义：受阻用琥珀/橙色，已完成用绿色，并保留文字或状态符号；P2 优先级仍为蓝色。人员排期状态徽章继续使用 `UI-PPL-017` 的独立色板；错误/冲突颜色不按任务状态色处理。
+Board、Calendar、Table 和 People Schedule 的任务状态提示统一对齐 macOS 语义：`todo` 使用 secondary，`inProgress` 使用 blue，`blocked` 使用琥珀/橙色，`done` 使用 green，并保留文字或状态符号；P0/P1/P2 优先级继续使用独立 priority palette。错误/冲突颜色不按任务状态色处理。
 
 Windows 表格行聚焦时，`↑` / `↓` 按当前排序和筛选结果移动到相邻可见行，到首尾不循环；若滚轮已把聚焦行移出视区，在首行按 `↑` 或末行按 `↓` 会滚回该行，焦点不变；方向键或 `Tab` / `Shift+Tab` 移动行焦点时，目标行滚入视区；排序或刷新移动同一个已聚焦任务时，重新显示该行。`Enter` 打开当前行的任务。搜索框（含 IME）和编辑器保留各自的键盘行为。
 
@@ -271,8 +271,8 @@ flowchart TB
 - `UI-PPL-003`：人员行必须显示头像、姓名、角色、任务数、进行中数量、P0 数量和折叠按钮。
 - `UI-PPL-004`：人员列默认宽度为 `196pt`。日期列宽度必须限制在 `96pt` 至 `360pt`。
 - `UI-PPL-005`：密度必须包含紧凑、标准和宽松。默认密度为紧凑。
-- `UI-PPL-006`：常规 macOS 时间轴任务条必须使用 SwiftUI `Button`、`.buttonStyle(.plain)` 和原生 `.glassEffect(.regular.tint(...).interactive(), in: RoundedRectangle(cornerRadius: 8, style: .continuous))`；compact 任务条继续使用 `Capsule(style: .continuous)`。Regular timeline Light Mode 的 tint opacity 必须为 `0.14`，Dark Mode 必须为 `0.24`；整条任务条不得使用高饱和大色块。macOS regular pointer density 使用三档 metrics：紧凑 `26pt` visual height / `32pt` hit target / `32pt` lane pitch / `36pt` single-lane row；标准 `30pt` / `36pt` / `38pt` / `42pt`；宽松 `34pt` / `40pt` / `44pt` / `48pt`。iPad 与 iPhone 的 task bar 继续使用 `36pt` visual height 和不得小于 `44pt` 的 external hit target；touch lane pitch 继续为紧凑 `40pt`、标准 `48pt`、宽松 `56pt`。日期 slice 的水平 inset 在 macOS pointer density 下为 `6pt`，touch 下为 `8pt`。标题宽度必须按任务条剩余宽度计算，使用 tail truncation，并 clip 到圆角矩形边界。禁止把 `.buttonStyle(.glass)` 用作最终任务条。禁止纯黑背景、自绘玻璃、渐变、模糊和阴影。P0 徽章使用 `#D92D3A`，P1 徽章使用 `#FFC400`，P2 徽章使用 `#0066FF`，P3 徽章使用 `#5F6368`；priority badge 仅用于表达优先级，状态语义继续由 `UI-PPL-017` 的独立状态徽章表达。结构和标题必须保持 WCAG AA 对比度。
-- `UI-PPL-007`：已完成任务使用完成状态图标表达。禁止降低整条任务条的文本对比度。状态控件使用原生菜单显示状态文字和图标。悬停不得自动打开状态菜单。
+- `UI-PPL-006`：常规 macOS 时间轴任务条必须使用 SwiftUI `Button`、`.buttonStyle(.plain)` 和原生 `.glassEffect(.regular.tint(...).interactive(), in: RoundedRectangle(cornerRadius: 8, style: .continuous))`；compact 任务条继续使用 `Capsule(style: .continuous)`。Regular timeline Light Mode 的 tint opacity 必须为 `0.14`，Dark Mode 必须为 `0.24`；整条任务条不得使用高饱和大色块。macOS regular pointer density 使用三档 metrics：紧凑 `26pt` visual height / `32pt` hit target / `32pt` lane pitch / `36pt` single-lane row；标准 `30pt` / `36pt` / `38pt` / `42pt`；宽松 `34pt` / `40pt` / `44pt` / `48pt`。iPad 与 iPhone 的 task bar 继续使用 `36pt` visual height 和不得小于 `44pt` 的 external hit target；touch lane pitch 继续为紧凑 `40pt`、标准 `48pt`、宽松 `56pt`。日期 slice 的水平 inset 在 macOS pointer density 下为 `6pt`，touch 下为 `8pt`。标题宽度必须按任务条剩余宽度计算，使用 tail truncation，并 clip 到圆角矩形边界。禁止把 `.buttonStyle(.glass)` 用作最终任务条。禁止纯黑背景、自绘玻璃、渐变、模糊和阴影。P0 徽章使用 `#D92D3A`，P1 徽章使用 `#FFC400`，P2 徽章使用 `#0066FF`，P3 徽章使用 `#5F6368`；priority badge 仅用于表达优先级，状态语义由 `UI-PPL-017` 的独立原生状态控件表达。结构和标题必须保持 WCAG AA 对比度。
+- `UI-PPL-007`：已完成任务使用完成状态图标表达。禁止降低整条任务条的文本对比度。状态控件必须使用原生 `Menu`，显示四个状态文字与对应 `TaskStatus.symbol`，当前状态显示原生 checkmark；选择当前状态为 no-op。悬停不得自动打开状态菜单。
 - `UI-PPL-008`：任务泳道必须避免重叠。任务排序先使用优先级，再使用状态权重。
 - `UI-PPL-009`：横向裁切任务必须把标题吸附到视口可见边缘。完整可见任务必须把标题放回任务起点。
 - `UI-PPL-010`：每条泳道最多显示一个路标。路标不得覆盖可见任务。跨周期定位必须先切换周期。
@@ -282,7 +282,7 @@ flowchart TB
 - `UI-PPL-014`：人员排期必须提供网格语义、图标按钮标签、键盘焦点、悬停预览和 Reduce Motion 行为。
 - `UI-PPL-015`：`compact` 水平尺寸类必须使用按人员分组的纵向任务列表。任务条必须使用 UI-PPL-006 的全宽原生染色玻璃、`Capsule(style: .continuous)` 和单行标题。常规水平尺寸类继续使用人员×日期时间轴。
 - `UI-PPL-016`：人员排期模式不得显示重复的 `SummaryStrip`。Regular horizontal-size class 的任务数量显示在排期工具栏。Compact horizontal-size class 的任务数量显示在排期内容区顶部，只统计当前周期内的任务。人员分组标题显示各自的任务数量。
-- `UI-PPL-017`：任务状态徽章必须使用 22pt 外框、2pt 状态语义色环、白色中性内盘和 `11pt` heavy 状态符号。`todo` 使用 `circle.dashed` 和 `#8E8E93`/`#4B4B50`。`inProgress` 使用 `clock.fill` 和 `#0A84FF`/`#0057C8`。`blocked` 使用 `exclamationmark.octagon.fill` 和 `#FF453A`/`#A61B1B`。`done` 使用 `checkmark` 和 `#30D158`/`#0F7A3D`。优先级由独立 priority badge 表达，不得把 blocked 红色与 P0 红色合并为同一状态语义。状态菜单保持 44pt 触控区域。
+- `UI-PPL-017`：任务状态控件必须直接使用 `TaskStatus.symbol` 与共享 `TaskStatus.tint`，静止态只显示一个紧凑 monochrome SF Symbol，不得绘制外环、白色内盘或本地硬编码状态色：`todo` 为 secondary `circle`，`inProgress` 为 blue `circle.lefthalf.filled`，`blocked` 为 orange `exclamationmark.circle.fill`，`done` 为 green `checkmark.circle.fill`；四种状态必须保持统一圆形几何。macOS pointer 的 visual frame 为 `18pt`、glyph 为 `12pt`，任务条左侧内缩 `4pt`，命中区域不小于 `32×32pt`；touch 的 visual frame 为 `22pt`、glyph 为 `15pt`，命中区域不小于 `44×44pt`。状态按钮必须由同一个共享控件同时承载可见 glyph 与原生 `Menu` 命中层，Menu 的透明命中层不得弱化 glyph 的语义色；悬停或键盘焦点仅在符号后显示克制的 neutral 圆形反馈，不得使用状态色背景或大面积染色；Reduce Motion 开启时不做过渡动画。优先级继续由独立 priority badge 表达，blocked orange 与 P0 red 不得合并为同一状态语义。
 - `UI-PPL-018`：Planner toolbar 和 PeopleSchedule toolbar 的 action buttons 必须使用 `KshiftCompactGlassButtonStyle`。Visual height 必须为 34pt。Outer hit target 不得小于 44pt。Content 必须使用 primary color。Glass 必须使用 neutral `.glassEffect(.regular.interactive())`。禁止 accent-tinted `.buttonStyle(.glass)` 和 oversized glass container。Schedule toolbar 的 vertical padding 必须为 4pt，minimum height 必须为 52pt。
 - `UI-PPL-019`：macOS work area 必须将 vertical wheel route 到 nearest vertical scroll view。Shift + wheel 必须 route 到 nearest horizontal scroll view。Wheel routing 必须保留 precise scrolling deltas。Event handling 必须位于 `KshiftAppKitAdapter`。
 - `UI-PPL-020`：Click blank schedule day cell 必须使用 clicked person 和 clicked date 创建 local `TaskDraft`。交互必须打开 `TaskEditorView` 的 `popover` presentation。Regular popover reference size 必须为 `640pt × 620pt`，并让优先级/状态、负责人、开始日期/截止日期/工时分别保持紧凑行；compact 或 Accessibility 大字号回退垂直行。该交互不得设置 root `editorDraft` 或复用 sheet presentation。
