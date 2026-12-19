@@ -1,0 +1,212 @@
+{
+  "fixtureVersion": "layout-check/v1",
+  "contract": {
+    "demo": "../../docs/design/kshift-interaction-demo.html",
+    "spec": "../../docs/design/interaction-demo.md",
+    "slotNames": [
+      "app.root",
+      "app.header",
+      "header.leading",
+      "header.context",
+      "header.actions",
+      "app.sidebar",
+      "sidebar.workspace",
+      "sidebar.nav",
+      "sidebar.footer",
+      "mobile.sidebar-drawer",
+      "app.main",
+      "main.toolbar",
+      "toolbar.title",
+      "toolbar.view-switcher",
+      "toolbar.actions",
+      "main.content",
+      "view.issues.list",
+      "issues.list.rows",
+      "issues.list.statusbar",
+      "app.drawer",
+      "drawer.header",
+      "drawer.body",
+      "drawer.detail.sections",
+      "drawer.footer",
+      "app.bottom-nav",
+      "mobile.bottom-nav.items",
+      "app.fab"
+    ]
+  },
+  "themes": {
+    "light": { "background": "#f3f4f6", "surface": "#ffffff", "text": "#111827" },
+    "dark": { "background": "#0f1115", "surface": "#171a20", "text": "#f3f4f6" }
+  },
+  "viewports": [
+    { "id": "desktop", "label": "Desktop · 1320px", "maxWidth": 1320, "breakpoint": ">= 1200px" },
+    { "id": "compact", "label": "Compact · 960px", "maxWidth": 960, "breakpoint": "760px–1199px" },
+    { "id": "mobile", "label": "Mobile · 390px", "maxWidth": 390, "breakpoint": "< 760px" }
+  ],
+  "baselines": [
+    {
+      "id": "desktop-light",
+      "file": "baselines/desktop-light.png",
+      "viewport": "desktop",
+      "theme": "light",
+      "sidebar": "expanded",
+      "drawer": "open",
+      "dataset": "standard"
+    },
+    {
+      "id": "desktop-dark",
+      "file": "baselines/desktop-dark.png",
+      "viewport": "desktop",
+      "theme": "dark",
+      "sidebar": "expanded",
+      "drawer": "open",
+      "dataset": "standard"
+    },
+    {
+      "id": "compact-collapsed",
+      "file": "baselines/compact-collapsed.png",
+      "viewport": "compact",
+      "theme": "light",
+      "sidebar": "collapsed",
+      "drawer": "closed",
+      "dataset": "standard"
+    },
+    {
+      "id": "mobile-long-content",
+      "file": "baselines/mobile-long-content.png",
+      "viewport": "mobile",
+      "theme": "light",
+      "sidebar": "collapsed",
+      "drawer": "open",
+      "dataset": "long"
+    }
+  ],
+  "staticFill": {
+    "workspace": {
+      "name": "Kshift 发布室",
+      "longName": "跨区域产品交付与平台基础设施协同工作区（macOS / iOS / Windows / Cloud 发布链路）",
+      "project": "2026 冬季发布计划"
+    },
+    "header": {
+      "breadcrumb": "工作区 / 发布计划 / 交付看板",
+      "actionPrimary": "同步",
+      "actionSecondary": "邀请"
+    },
+    "sidebar": {
+      "items": [
+        { "id": "schedule", "label": "排期", "longLabel": "个人排期与时间块工作台", "icon": "S" },
+        { "id": "people", "label": "人员", "longLabel": "团队负荷与人员排期矩阵", "icon": "P" },
+        { "id": "issues", "label": "工单", "longLabel": "需求工单与四象限 Review", "icon": "I" },
+        { "id": "workflow", "label": "交付", "longLabel": "统一交付工作流与流水线", "icon": "W" },
+        { "id": "source", "label": "来源", "longLabel": "GitHub 来源文档与上下文", "icon": "R" }
+      ],
+      "footerName": "Mia Chen",
+      "footerRole": "发布负责人"
+    },
+    "page": {
+      "title": "发布准备与风险收敛",
+      "longTitle": "在发布冻结前完成 macOS 主窗口布局回归、长文案截断校验、暗色主题对照与回滚演练，并同步所有责任人的验收记录",
+      "subtitle": "所有关键路径、阻塞项与验收动作"
+    },
+    "toolbar": {
+      "views": ["列表", "看板", "日历", "四象限", "表格"],
+      "filter": "筛选",
+      "create": "新建任务"
+    },
+    "summary": [
+      { "label": "进行中", "longLabel": "正在进行中的交付事项", "value": "6" },
+      { "label": "受阻", "longLabel": "当前被阻塞的交付事项", "value": "2" },
+      { "label": "已完成", "longLabel": "已经完成验收的事项", "value": "3" }
+    ],
+    "groups": [
+      {
+        "id": "active",
+        "title": "进行中",
+        "count": 4,
+        "collapsed": false,
+        "items": [
+          {
+            "title": "Ship brief",
+            "longTitle": "在发布冻结前完成 macOS 主窗口布局回归、长文案截断校验、暗色主题对照与回滚演练，并同步所有责任人的验收记录",
+            "status": "进行中",
+            "priority": "P1",
+            "assignee": "Mia Chen",
+            "longAssignee": "Mia Chen（发布负责人 / macOS 平台）",
+            "date": "Dec 17–20"
+          },
+          {
+            "title": "Schedule launch window",
+            "longTitle": "协调跨区域发布窗口、值班人员、回滚门禁与验收回执，确保所有依赖项在冻结时间点前完成确认",
+            "status": "待处理",
+            "priority": "P0",
+            "assignee": "Noah Li",
+            "longAssignee": "Noah Li（基础设施与发布运维）",
+            "date": "Dec 18–22"
+          },
+          {
+            "title": "Resolve blocked dependency",
+            "longTitle": "收敛被外部依赖阻塞的发布前检查项，记录责任人、解除条件与复验时间",
+            "status": "受阻",
+            "priority": "P1",
+            "assignee": "Ava Park",
+            "longAssignee": "Ava Park（质量保障与验收协调）",
+            "date": "Dec 16–19"
+          },
+          {
+            "title": "Verify rollback checklist",
+            "longTitle": "逐项验证回滚检查表、候选构建标识、安装路径与最终验收截图基线",
+            "status": "进行中",
+            "priority": "P2",
+            "assignee": "Mia Chen",
+            "longAssignee": "Mia Chen（发布负责人 / macOS 平台）",
+            "date": "Dec 19–21"
+          }
+        ]
+      },
+      {
+        "id": "done",
+        "title": "已完成",
+        "count": 2,
+        "collapsed": true,
+        "items": [
+          {
+            "title": "Freeze design tokens",
+            "longTitle": "冻结视觉稿、Design Token 与框架层基础视觉验收范围，排除 Demo 临时样式",
+            "status": "已完成",
+            "priority": "P2",
+            "assignee": "UI 设计",
+            "longAssignee": "UI 设计（视觉稿与 Design Token 负责人）",
+            "date": "Dec 15"
+          },
+          {
+            "title": "Archive shell baseline",
+            "longTitle": "归档桌面浅色、桌面深色、紧凑折叠与移动长内容四组壳层截图基线",
+            "status": "已完成",
+            "priority": "P3",
+            "assignee": "FE 占位",
+            "longAssignee": "FE 占位（布局骨架与夹具维护）",
+            "date": "Dec 16"
+          }
+        ]
+      }
+    ],
+    "drawer": {
+      "title": "确认发布候选构建的验收责任人与回滚窗口",
+      "longTitle": "确认 macOS 发布候选构建的验收责任人、回滚窗口、跨平台同步节点与冻结前必须完成的证据清单",
+      "fields": [
+        ["负责人", "Mia Chen"],
+        ["截止日期", "Dec 20, 2026"],
+        ["候选版本", "v1.0-rc.4"],
+        ["回滚窗口", "Dec 20 18:00 – 22:00"]
+      ],
+      "description": "静态内容层夹具：仅用于验证壳层在长文案、折叠态、断点与主题切换下的基础表现，不代表真实业务数据。",
+      "longDescription": "本段为长文案压力测试：验证抽屉标题、字段值、说明文本与底部动作在桌面、紧凑与移动断点下不会撑破壳层，也不会挤压相邻 Slot；组件内部状态机、接口联调、埋点与权限逻辑均不在本夹具验证范围。"
+    },
+    "bottomNav": [
+      { "label": "排期", "icon": "S" },
+      { "label": "人员", "icon": "P" },
+      { "label": "工单", "icon": "I" },
+      { "label": "交付", "icon": "W" },
+      { "label": "更多", "icon": "M" }
+    ]
+  }
+}

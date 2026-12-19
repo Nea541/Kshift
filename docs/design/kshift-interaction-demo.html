@@ -25,10 +25,14 @@
     .demo-tag { padding: 4px 8px; border: 1px solid #cbd5e1; background: #f8fafc; color: #374151; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
     .demo-boundary details { margin-top: 10px; border-top: 1px solid #e5e7eb; padding-top: 9px; }
     .demo-boundary summary { cursor: pointer; color: #374151; font-size: 12px; font-weight: 600; }
-    .demo-role-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .demo-role-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
     .demo-role-grid > section { padding: 10px; border: 1px solid #d1d5db; background: #f8fafc; color: #374151; font-size: 11.5px; line-height: 1.5; }
     .demo-role-grid h2 { margin: 0 0 6px; color: #111827; font-size: 11.5px; }
     .demo-role-grid ul { margin: 0; padding-left: 16px; }
+    .demo-principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .demo-principles > section { padding: 8px 10px; border-left: 3px solid #9ca3af; background: #fff; color: #4b5563; font-size: 11px; line-height: 1.55; }
+    .demo-principles h2 { margin: 0 0 4px; color: #111827; font-size: 11px; }
+    .demo-principles p { margin: 0; }
     .demo-exclusions { margin: 10px 0 0; padding: 8px 10px; border-left: 3px solid #6b7280; background: #f8fafc; color: #4b5563; font-size: 11.5px; line-height: 1.55; }
     .demo-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 10px; padding: 9px 10px; border: 1px solid #d1d5db; background: #f8fafc; }
     .demo-controls label { display: grid; flex: 1 1 150px; gap: 4px; max-width: 230px; min-width: 0; color: #4b5563; font-size: 10.5px; font-weight: 600; }
@@ -252,23 +256,27 @@
     .demo-handoff th { position: sticky; top: 0; z-index: 1; background: #f3f4f6; color: #374151; font-weight: 650; white-space: nowrap; }
     .demo-handoff tr:last-child td { border-bottom: 0; }
     .demo-handoff code { color: #111827; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; white-space: nowrap; }
+    .demo-handoff a { color: #111827; text-decoration: underline; text-underline-offset: 2px; }
     .demo-gate-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .gate-chip { padding: 3px 7px; border: 1px solid #cbd5e1; background: #f8fafc; color: #374151; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
-    .demo-gates-grid, .demo-governance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+    .demo-gates-grid, .demo-governance-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
     .demo-gates-grid > section, .demo-governance-grid > section { padding: 10px; border: 1px solid #d1d5db; background: #f8fafc; }
     .demo-gates-grid h3, .demo-governance-grid h3 { margin: 0 0 6px; font-size: 12px; }
     .demo-gates-grid ul, .demo-governance-grid ul { margin: 0; padding-left: 16px; color: #4b5563; font-size: 11.5px; line-height: 1.55; }
     .demo-gates .demo-disclosure { padding: 0; border-bottom: 0; }
 
-    @media (max-width: 1000px) {
-      .demo-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 1200px) {
+      .demo-role-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .demo-gates-grid, .demo-governance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1000px) {
+      .demo-role-grid, .demo-principles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 760px) {
       .demo-boundary { padding: 12px 14px 10px; }
       .demo-title-row { flex-direction: column; gap: 8px; }
       .demo-tags { justify-content: flex-start; max-width: none; }
-      .demo-role-grid, .demo-gates-grid, .demo-governance-grid { grid-template-columns: 1fr; }
+      .demo-role-grid, .demo-principles, .demo-gates-grid, .demo-governance-grid { grid-template-columns: 1fr; }
       .demo-stage { padding: 12px 14px 20px; }
       .slot-inspector { grid-template-columns: 1fr; }
       .slot-inspector-facts { border-right: 0; border-bottom: 1px solid #e5e7eb; }
@@ -337,7 +345,7 @@
       <div class="demo-title-row">
         <div>
           <h1>Kshift HTML Demo — 信息架构、布局分区与 Slot 契约</h1>
-          <p class="demo-subtitle"><strong>结构骨架与评审工具，不是视觉稿。</strong> 本页用于对齐页面壳层、布局分区、插槽挂载点、断点与粗粒度状态占位；视觉定稿、组件库、业务状态与真实数据由 UI / 正式 Coding 负责。</p>
+          <p class="demo-subtitle"><strong>信息架构与交互骨架载体，不是视觉稿。</strong> 壳层定义空间拓扑与布局规则，Slot 以控制反转承接内容；视觉定稿、业务状态、样式实现与真实数据由 UI / 正式 Coding 负责。</p>
         </div>
         <div class="demo-tags">
           <span class="demo-tag">骨架</span>
@@ -349,24 +357,47 @@
       </div>
 
       <details>
-        <summary>查看角色职责、Demo 排除项与边界模型</summary>
+        <summary>查看边界理念、角色职责、排除项与对齐对象</summary>
+        <div class="demo-principles">
+          <section>
+            <h2>核心定位 · 布局分区</h2>
+            <p><strong>信息架构载体 + 交互骨架载体。</strong> 空间拓扑独立，壳层定义空间规则；Header / Sidebar / Main / Drawer 只负责结构分区，组件内容不反向决定壳层。</p>
+          </section>
+          <section>
+            <h2>组件插槽契约</h2>
+            <p><strong>控制反转</strong>（内容决定具体渲染）；<strong>关注点分离</strong>（视觉样式独立、业务状态独立）；<strong>契约式设计</strong>（槽位名与约束稳定，可替换底层实现）；<strong>组合优于继承</strong>（固定插槽拼装变体）；<strong>协同与治理</strong>（多角色并行、阻断 Demo 样式反噬）。</p>
+          </section>
+          <section>
+            <h2>对齐对象 · 目标价值</h2>
+            <p><strong>PM / UE / FE / QA 共用同一契约语言。</strong> 评审期前置暴露交互断点与信息层级问题；协同期降低评审与研发落地偏差；质量上阻断样式污染；工程上支持并行开发与组件库解耦。</p>
+          </section>
+        </div>
         <div class="demo-role-grid">
           <section>
             <h2>Demo 产出方（PM / 交互 / FE 占位）</h2>
             <ul>
               <li>页面壳层：Header / Sidebar / Main / Drawer</li>
               <li>响应式栅格与断点声明</li>
-              <li>状态切换粗粒度占位</li>
-              <li>组件语义命名与 Slot 挂载点契约</li>
+              <li>状态切换粗粒度占位与语义命名</li>
+              <li>Slot 契约：<code>data-slot</code> / <code>data-component</code> / <code>id</code> / 注释</li>
               <li>最小可交互评审链路</li>
+            </ul>
+          </section>
+          <section>
+            <h2>基础视觉验收层（独立夹具）</h2>
+            <ul>
+              <li>独立验证夹具，不绑定业务 Coding</li>
+              <li>验收：壳层断点、长文案截断、折叠对齐、基础主题切换</li>
+              <li>排除：组件内部状态机、接口联调、埋点与权限逻辑</li>
+              <li>对照 <code>sandbox/layout-check</code></li>
             </ul>
           </section>
           <section>
             <h2>UI 设计</h2>
             <ul>
               <li>输出视觉稿与 Design Token</li>
-              <li>不以 HTML Demo 作为视觉验收基准</li>
-              <li>视觉细节不与原型骨架双向绑定</li>
+              <li>执行框架层基础视觉验收</li>
+              <li>不以 HTML Demo 临时样式作为视觉验收基准</li>
             </ul>
           </section>
           <section>
@@ -380,15 +411,14 @@
           <section>
             <h2>正式 Coding（FE 研发）</h2>
             <ul>
-              <li>Design Token 接入与组件库封装</li>
-              <li>ARIA / 键盘导航 / 焦点管理</li>
-              <li>六态状态机与真实数据绑定</li>
-              <li>异常兜底、性能与埋点</li>
-              <li>视觉还原度自查</li>
+              <li>Design Token 接入、组件库复用与二次封装</li>
+              <li>ARIA 属性、键盘导航与焦点管理</li>
+              <li>六态状态机：Initial / Loading / Empty / Error / NoPermission / PartialData</li>
+              <li>真实数据、异常兜底、性能与埋点、视觉还原自查</li>
             </ul>
           </section>
         </div>
-        <p class="demo-exclusions"><strong>Demo 明确排除项：</strong>圆角、阴影、色板、品牌视觉、字号与行高微调、图标库最终选型、动效曲线、组件内部样式、生产级业务逻辑与接口联调。</p>
+        <p class="demo-exclusions"><strong>Demo 明确排除项：</strong>视觉细节（圆角、阴影、色板、品牌视觉、字号 / 行高微调、图标库选型） · 动效细节（曲线、时长） · 样式与逻辑（组件内部私有样式、生产级业务逻辑、接口联调）。</p>
       </details>
 
       <div class="demo-controls">
@@ -605,8 +635,25 @@
         <div class="demo-disclosure-body">
           <div class="table-scroll">
             <table>
-              <thead><tr><th>data-component</th><th>覆盖 Slot</th><th>目标组件库映射</th><th>核心职责</th></tr></thead>
+              <thead><tr><th>挂载组件标识</th><th>覆盖 Slot</th><th>目标组件库组件</th><th>核心职责说明</th></tr></thead>
               <tbody id="component-map-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <details class="demo-disclosure" id="fixture-reference-details">
+        <summary>夹具对照说明 · 静态填充数据 / 壳层截图基线</summary>
+        <div class="demo-disclosure-body">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>对照项</th><th>位置</th><th>用途 / 边界</th></tr></thead>
+              <tbody>
+                <tr><td>基础视觉验收层夹具</td><td><a id="layout-check-link" href="../../sandbox/layout-check/index.html" data-fixture-contract="sandbox/layout-check/fixture-data.json" data-fixture-baselines="4" data-fixture-viewports="desktop,compact,mobile">sandbox/layout-check/index.html</a></td><td>独立验证夹具，不绑定业务 Coding；验证壳层断点、长文案截断、折叠态对齐与基础主题切换。</td></tr>
+                <tr><td>静态填充数据</td><td><code>sandbox/layout-check/fixture-data.json</code></td><td>统一静态内容池；夹具层禁止反向导入业务代码。</td></tr>
+                <tr><td>壳层截图基线</td><td><code>sandbox/layout-check/baselines/</code></td><td>桌面浅色 / 深色、紧凑折叠、移动长内容基线；用于壳层对照，不代替 UI 视觉稿。</td></tr>
+                <tr><td>排除范围</td><td><code>sandbox/layout-check/README.md</code></td><td>不验证组件内部状态机、接口联调逻辑、埋点与权限逻辑。</td></tr>
+              </tbody>
             </table>
           </div>
         </div>
@@ -632,6 +679,7 @@
           <span class="demo-gate-summary">
             <span class="gate-chip" id="gate-summary-entry">Entry · 初始化</span>
             <span class="gate-chip" id="gate-summary-exit">Exit · 初始化</span>
+            <span class="gate-chip" id="gate-summary-visual">Visual · 初始化</span>
             <span class="gate-chip" id="gate-summary-coding">Coding · 初始化</span>
           </span>
         </summary>
@@ -656,6 +704,16 @@
               </ul>
             </section>
             <section>
+              <h3>基础视觉验收准入 Gate</h3>
+              <p class="handoff-status" id="visual-gate-status">初始化中…</p>
+              <ul>
+                <li>完成槽位静态填充：<code>sandbox/layout-check/fixture-data.json</code></li>
+                <li>覆盖核心视口断点：desktop / compact / mobile</li>
+                <li>执行框架层基础视觉验收：断点、截断、折叠对齐、基础主题切换</li>
+              </ul>
+              <p class="handoff-note">由基础视觉验收层执行；不绑定业务 Coding，也不以 Demo 临时样式作为验收基准。</p>
+            </section>
+            <section>
               <h3>Coding 验收准入 Gate</h3>
               <p class="handoff-status" id="coding-gate-status">初始化中…</p>
               <ul>
@@ -669,6 +727,14 @@
 
           <div class="demo-governance-grid">
             <section>
+              <h3>版本隔离机制</h3>
+              <ul>
+                <li>开发版本：定位开发蓝图，允许槽位预留与未落地状态占位</li>
+                <li>线上稳定版本：冻结基线，对齐已发布契约，禁止未评审变更</li>
+                <li>映射规则：开发版 → 契约草案；线上版 → 归档快照</li>
+              </ul>
+            </section>
+            <section>
               <h3>生命周期限制</h3>
               <ul>
                 <li>Demo 仅在评审期有效</li>
@@ -679,8 +745,9 @@
             <section>
               <h3>命名与隔离</h3>
               <ul>
-                <li>存放在独立目录或原型分支</li>
-                <li>禁止直接 copy-paste 到业务工程</li>
+                <li>独立目录 / 原型分支存放</li>
+                <li>禁止直接复制到业务工程，禁止复用 Demo 私有样式</li>
+                <li>夹具层禁止反向导入业务代码</li>
                 <li>Slot / Component / State 命名保持稳定</li>
               </ul>
             </section>
@@ -688,7 +755,8 @@
               <h3>变更同步</h3>
               <ul>
                 <li>交互变更先更新契约说明</li>
-                <li>视觉变更只走 UI 设计稿 + Design Token 通道</li>
+                <li>视觉变更走 UI 设计稿与 Design Token 通道</li>
+                <li>壳层调整同步更新夹具；版本升级同步冻结快照</li>
                 <li>契约更新后重新执行 Slot 审计与评审走查</li>
               </ul>
             </section>
@@ -1120,7 +1188,10 @@
       const presetButtons = Array.from(document.querySelectorAll("[data-demo-preset]"));
       const gateSummaryEntry = document.getElementById("gate-summary-entry");
       const gateSummaryExit = document.getElementById("gate-summary-exit");
+      const gateSummaryVisual = document.getElementById("gate-summary-visual");
       const gateSummaryCoding = document.getElementById("gate-summary-coding");
+      const visualGateStatus = document.getElementById("visual-gate-status");
+      const fixtureLink = document.getElementById("layout-check-link");
       const inspector = {
         slot: document.getElementById("inspector-slot"),
         component: document.getElementById("inspector-component"),
@@ -1539,7 +1610,13 @@
         const inlineStylesRemoved = inlineStyleCount === 0 && externalDependencyCount === 0;
         const stateCommentsComplete = attributesComplete && commentsComplete;
         const exitAutomatedPassed = inlineStylesRemoved && stateCommentsComplete;
-        const ok = entryGatePassed && exitAutomatedPassed;
+        const fixtureBaselines = fixtureLink ? Number(fixtureLink.dataset.fixtureBaselines || 0) : 0;
+        const fixtureViewports = fixtureLink ? (fixtureLink.dataset.fixtureViewports || "").split(",").filter(Boolean) : [];
+        const fixtureContract = fixtureLink ? fixtureLink.dataset.fixtureContract || "" : "";
+        const slotStaticFillCompleted = Boolean(fixtureLink && fixtureContract && fixtureBaselines >= 4);
+        const coreViewportsCovered = ["desktop", "compact", "mobile"].every((viewport) => fixtureViewports.includes(viewport));
+        const visualAcceptanceReady = slotStaticFillCompleted && coreViewportsCovered;
+        const ok = entryGatePassed && exitAutomatedPassed && visualAcceptanceReady;
 
         renderManifest(manifestRows);
         renderComponentMap(componentMapRows);
@@ -1555,8 +1632,12 @@
           ? "PASS（自动项） / PENDING — 待 PM / UI / FE 人工确认边界。"
           : `FAIL — ${[inlineStylesRemoved ? "" : "存在内联样式或外部依赖", stateCommentsComplete ? "" : "状态注释不完整"].filter(Boolean).join("；")}`;
         codingGateStatus.textContent = "NOT RUN — 正式 Coding 验收阶段执行；Demo 不宣称通过。";
+        visualGateStatus.textContent = visualAcceptanceReady
+          ? "READY — 静态填充与 desktop / compact / mobile 核心断点夹具已提供；待基础视觉验收层执行。"
+          : "FAIL — 未找到完整夹具对照信息。";
         gateSummaryEntry.textContent = `Entry · ${entryGatePassed ? "PASS" : "FAIL"}`;
         gateSummaryExit.textContent = `Exit · ${exitAutomatedPassed ? "AUTO PASS / MANUAL PENDING" : "FAIL"}`;
+        gateSummaryVisual.textContent = `Visual · ${visualAcceptanceReady ? "READY" : "FAIL"}`;
         gateSummaryCoding.textContent = "Coding · NOT RUN";
 
         const activeTemplate = mainContent.querySelector("[data-slot]");
@@ -1588,6 +1669,13 @@
           slotConflicts,
           inlineStyleCount,
           externalDependencyCount,
+          fixtureReference: {
+            path: fixtureLink ? fixtureLink.getAttribute("href") : null,
+            contract: fixtureContract || null,
+            baselines: fixtureBaselines,
+            viewports: fixtureViewports,
+            status: visualAcceptanceReady ? "ready-for-basic-visual-verification" : "fail"
+          },
           manifestRows,
           componentMapRows,
           stateMatrixRows,
@@ -1604,6 +1692,10 @@
             exit: {
               status: exitAutomatedPassed ? "automated-pass-pending-signoff" : "fail",
               checks: { inlineStylesRemoved, stateCommentsComplete, crossRoleSignoff: false }
+            },
+            visualAcceptance: {
+              status: visualAcceptanceReady ? "ready-for-basic-visual-verification" : "fail",
+              checks: { slotStaticFillCompleted, coreViewportsCovered }
             },
             codingAcceptance: {
               status: "not-run",
