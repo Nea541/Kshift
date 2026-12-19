@@ -1,0 +1,186 @@
+{
+  "startedAt": "2026-12-19T06:09:57.634Z",
+  "baseUrl": "http://127.0.0.1:8768/docs/design/kshift-interaction-demo.html",
+  "checks": [
+    {
+      "name": "macOS 需求工单顶部四视图顺序",
+      "pass": true,
+      "detail": "[\"workList\",\"board\",\"calendar\",\"quadrant\"]"
+    },
+    {
+      "name": "macOS 需求工单顶部四视图标签",
+      "pass": true,
+      "detail": "[\"列表\",\"看板\",\"日历\",\"四象限\"]"
+    },
+    {
+      "name": "macOS 默认列表可见",
+      "pass": true,
+      "detail": "[\"workList\"]"
+    },
+    {
+      "name": "macOS 无表格场景/面板/按钮/标签",
+      "pass": true,
+      "detail": "{\"scenarioTable\":0,\"viewPanelTable\":0,\"tableBody\":0,\"viewTableButtons\":0,\"tableLabelText\":0}"
+    },
+    {
+      "name": "macOS 切到 workList",
+      "pass": true,
+      "detail": "{\"currentView\":\"workList\",\"panelVisible\":true,\"selectedTabs\":1,\"taskCount\":16}"
+    },
+    {
+      "name": "macOS workList 存在可打开的任务",
+      "pass": true,
+      "detail": "workList"
+    },
+    {
+      "name": "macOS workList 可打开任务",
+      "pass": true,
+      "detail": "workList"
+    },
+    {
+      "name": "macOS 切到 board",
+      "pass": true,
+      "detail": "{\"currentView\":\"board\",\"panelVisible\":true,\"selectedTabs\":1,\"taskCount\":16}"
+    },
+    {
+      "name": "macOS board 存在可打开的任务",
+      "pass": true,
+      "detail": "board"
+    },
+    {
+      "name": "macOS board 可打开任务",
+      "pass": true,
+      "detail": "board"
+    },
+    {
+      "name": "macOS 切到 calendar",
+      "pass": true,
+      "detail": "{\"currentView\":\"calendar\",\"panelVisible\":true,\"selectedTabs\":1,\"taskCount\":12}"
+    },
+    {
+      "name": "macOS calendar 存在可打开的任务",
+      "pass": true,
+      "detail": "calendar"
+    },
+    {
+      "name": "macOS calendar 可打开任务",
+      "pass": true,
+      "detail": "calendar"
+    },
+    {
+      "name": "macOS 切到 quadrant",
+      "pass": true,
+      "detail": "{\"currentView\":\"quadrant\",\"panelVisible\":true,\"selectedTabs\":1,\"taskCount\":13}"
+    },
+    {
+      "name": "macOS quadrant 存在可打开的任务",
+      "pass": true,
+      "detail": "quadrant"
+    },
+    {
+      "name": "macOS quadrant 可打开任务",
+      "pass": true,
+      "detail": "quadrant"
+    },
+    {
+      "name": "旧链接回退 platform=macos&object=issues&mode=table&theme=light",
+      "pass": true,
+      "detail": "{\"currentView\":\"workList\",\"visiblePanels\":[\"workList\"],\"hasWorkList\":true,\"badTableNodes\":0}"
+    },
+    {
+      "name": "旧链接回退 platform=macos&object=issues&view=table&theme=light",
+      "pass": true,
+      "detail": "{\"currentView\":\"workList\",\"visiblePanels\":[\"workList\"],\"hasWorkList\":true,\"badTableNodes\":0}"
+    },
+    {
+      "name": "旧链接回退 platform=macos&mode=table&theme=light",
+      "pass": true,
+      "detail": "{\"currentView\":\"workList\",\"visiblePanels\":[\"workList\"],\"hasWorkList\":true,\"badTableNodes\":0}"
+    },
+    {
+      "name": "iPhone 四象限底部只显示四视图",
+      "pass": true,
+      "detail": "[\"workList\",\"board\",\"calendar\",\"quadrant\"]"
+    },
+    {
+      "name": "iPhone 四象限底部四视图标签",
+      "pass": true,
+      "detail": "[\"列表\",\"看板\",\"日历\",\"四象限\"]"
+    },
+    {
+      "name": "iPhone 四象限底部不含表格",
+      "pass": true,
+      "detail": "{\"dockVisible\":true,\"dockText\":\"列表\\n看板\\n日历\\n四象限\",\"forbidden\":0}"
+    },
+    {
+      "name": "iPhone 402×874 预览尺寸正确",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":1440,\"innerWidth\":1440,\"frameClientWidth\":402,\"frameClientHeight\":874,\"frameScrollWidth\":402,\"frameScrollHeight\":874,\"shellClientWidth\":401,\"shellScrollWidth\":401,\"dockClientWidth\":375,\"dockScrollWidth\":375}"
+    },
+    {
+      "name": "iPhone 402×874 预览无横向或纵向内容溢出",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":1440,\"innerWidth\":1440,\"frameClientWidth\":402,\"frameClientHeight\":874,\"frameScrollWidth\":402,\"frameScrollHeight\":874,\"shellClientWidth\":401,\"shellScrollWidth\":401,\"dockClientWidth\":375,\"dockScrollWidth\":375}"
+    },
+    {
+      "name": "iPhone 底部四视图均满足 44pt 触控热区且不裁切",
+      "pass": true,
+      "detail": "[{\"view\":\"workList\",\"width\":73.390625,\"height\":48,\"left\":536,\"right\":609.390625},{\"view\":\"board\",\"width\":73.40625,\"height\":48,\"left\":609.390625,\"right\":682.796875},{\"view\":\"calendar\",\"width\":73.390625,\"height\":48,\"left\":682.796875,\"right\":756.1875},{\"view\":\"quadrant\",\"width\":73.40625,\"height\":48,\"left\":756.1875,\"right\":829.59375}]"
+    },
+    {
+      "name": "iPhone 底部列表入口切换到需求工单列表",
+      "pass": true,
+      "detail": "{\"currentView\":\"workList\",\"visiblePanels\":[\"workList\"],\"issueTabs\":[\"workList\",\"board\",\"calendar\",\"quadrant\"]}"
+    },
+    {
+      "name": "iPhone 列表页顶部视图也不含表格",
+      "pass": true,
+      "detail": "[\"workList\",\"board\",\"calendar\",\"quadrant\"]"
+    },
+    {
+      "name": "iPhone 直达 workList",
+      "pass": true,
+      "detail": "{\"currentView\":\"workList\",\"panelVisible\":true,\"taskCount\":16,\"forbidden\":0}"
+    },
+    {
+      "name": "iPhone 直达 board",
+      "pass": true,
+      "detail": "{\"currentView\":\"board\",\"panelVisible\":true,\"taskCount\":16,\"forbidden\":0}"
+    },
+    {
+      "name": "iPhone 直达 calendar",
+      "pass": true,
+      "detail": "{\"currentView\":\"calendar\",\"panelVisible\":true,\"taskCount\":12,\"forbidden\":0}"
+    },
+    {
+      "name": "iPhone 直达 quadrant",
+      "pass": true,
+      "detail": "{\"currentView\":\"quadrant\",\"panelVisible\":true,\"taskCount\":13,\"forbidden\":0}"
+    },
+    {
+      "name": "390px 窄屏文档无横向溢出",
+      "pass": true,
+      "detail": "{\"docScrollWidth\":390,\"bodyScrollWidth\":390,\"innerWidth\":390,\"frameWidth\":416,\"dockButtons\":[\"workList\",\"board\",\"calendar\",\"quadrant\"]}"
+    },
+    {
+      "name": "390px 下四象限仍只有四视图",
+      "pass": true,
+      "detail": "[\"workList\",\"board\",\"calendar\",\"quadrant\"]"
+    },
+    {
+      "name": "无 pageerror",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "无 console.error",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "errors": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "finishedAt": "2026-12-19T06:10:06.906Z",
+  "ok": true
+}

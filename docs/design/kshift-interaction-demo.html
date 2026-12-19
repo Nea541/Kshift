@@ -3177,46 +3177,6 @@
     .calendar-event.blocked { background: var(--app-orange-soft); }
     .calendar-event.done { background: var(--app-green-soft); }
 
-    /* Table */
-    .table-shell {
-      overflow: auto;
-      border: 1px solid var(--app-border);
-      border-radius: var(--app-radius);
-      background: var(--app-surface);
-    }
-    .data-table {
-      width: 100%;
-      min-width: 720px;
-      border-collapse: collapse;
-      font-size: var(--app-font-xs);
-    }
-    .data-table th,
-    .data-table td {
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--app-border);
-      text-align: left;
-      vertical-align: middle;
-    }
-    .data-table th {
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      color: var(--app-muted);
-      background: var(--app-surface-2);
-      font-size: 10px;
-      font-weight: 750;
-      letter-spacing: .03em;
-      text-transform: uppercase;
-    }
-    .data-table tbody tr { cursor: pointer; }
-    .data-table tbody tr:hover { background: color-mix(in srgb, var(--app-accent-soft) 22%, transparent); }
-    .data-table tbody tr:last-child td { border-bottom: 0; }
-    .table-title {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-weight: 620;
-    }
     .status-dot {
       width: 8px;
       height: 8px;
@@ -4957,7 +4917,6 @@
     [data-platform="windows"] .work-list,
     [data-platform="windows"] .board-column,
     [data-platform="windows"] .calendar-shell,
-    [data-platform="windows"] .table-shell,
     [data-platform="windows"] .schedule-shell {
       box-shadow: none;
       border-color: var(--app-border-strong);
@@ -7529,7 +7488,6 @@
       <button class="scenario-button" type="button" data-scenario="board" aria-pressed="false">需求工单 · 看板</button>
       <button class="scenario-button" type="button" data-scenario="calendar" aria-pressed="false">需求工单 · 日历</button>
       <button class="scenario-button" type="button" data-scenario="quadrant" aria-pressed="false">需求工单 · 四象限</button>
-      <button class="scenario-button" type="button" data-scenario="table" aria-pressed="false">需求工单 · 表格</button>
       <button class="scenario-button" type="button" data-scenario="source" aria-pressed="false">Source Reader</button>
       <button class="scenario-button" type="button" data-scenario="workflow" aria-pressed="false">统一交付工作流</button>
       <button class="scenario-button" type="button" data-scenario="conflict" aria-pressed="false">冲突与恢复</button>
@@ -7940,14 +7898,6 @@
                 </div>
               </section>
 
-              <section class="view-panel" data-view-panel="table" hidden aria-label="需求工单表格">
-                <div class="table-shell">
-                  <table class="data-table">
-                    <thead><tr><th>事项</th><th>状态</th><th>优先级</th><th>负责人</th><th>日期</th><th>来源</th></tr></thead>
-                    <tbody data-table-body></tbody>
-                  </table>
-                </div>
-              </section>
 
               <section class="view-panel" data-view-panel="quadrant" hidden aria-label="需求工单四象限 Review">
                 <div data-quadrant-view></div>
@@ -8435,7 +8385,6 @@
             { view: "workList", label: "列表", symbol: "☷" },
             { view: "board", label: "看板", symbol: "▥" },
             { view: "calendar", label: "日历", symbol: "▣" },
-            { view: "table", label: "表格", symbol: "☰" },
             { view: "quadrant", label: "四象限", symbol: "▦" }
           ]
         }
@@ -8472,11 +8421,6 @@
           eyebrow: "需求工单 · 业务对象",
           subtitle: "按自然日期查看需求与排期落点"
         },
-        table: {
-          title: "需求工单 · 表格",
-          eyebrow: "需求工单 · 业务对象",
-          subtitle: "用密集字段视角检查同一份工单数据"
-        },
         quadrant: {
           title: "需求工单 · 四象限 Review",
           eyebrow: "需求工单 · 业务对象",
@@ -8491,7 +8435,6 @@
         workList: "issues",
         board: "issues",
         calendar: "issues",
-        table: "issues",
         quadrant: "issues"
       };
 
@@ -8603,7 +8546,7 @@
           assignee: "Ava Yang",
           date: "2026-12-10",
           source: "Local task",
-          notes: "验证表格行焦点、滚动和编辑器键盘行为。",
+          notes: "验证列表行焦点、滚动和编辑器键盘行为。",
           parent: null
         },
         {
@@ -9552,20 +9495,6 @@
         document.querySelector("[data-calendar-grid]").innerHTML = html;
       }
 
-      function renderTable(filtered) {
-        const container = document.querySelector("[data-table-body]");
-        container.innerHTML = filtered.map((task) => `
-          <tr data-task-row="${escapeHTML(task.id)}" tabindex="0">
-            <td><div class="table-title"><span class="status-dot ${escapeHTML(task.status)}" aria-hidden="true"></span><button class="task-open" type="button" data-task-id="${escapeHTML(task.id)}">${escapeHTML(task.title)}</button></div><span class="task-sub">${escapeHTML(task.id)}</span></td>
-            <td>${statusBadge(task.status)}</td>
-            <td>${priorityBadge(task.priority)}</td>
-            <td>${escapeHTML(task.assignee)}</td>
-            <td>${escapeHTML(dateRangeLabel(task))}</td>
-            <td><span class="badge source">${escapeHTML(task.source)}</span></td>
-          </tr>
-        `).join("");
-      }
-
       function renderQuadrant(filtered) {
         const container = document.querySelector("[data-quadrant-view]");
         if (!container) return;
@@ -9608,9 +9537,8 @@
           board: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="4" height="13" rx="1.2"/><rect x="8" y="3.5" width="4" height="10" rx="1.2"/><rect x="13" y="3.5" width="4" height="7" rx="1.2"/></svg>',
           calendar: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="14" rx="3"/><path d="M6 2.5v3M14 2.5v3M2.5 7.5h15"/></svg>',
           quadrant: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.2"/></svg>',
-          table: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2.5"/><path d="M3 8h14M8 3.5v13M13 3.5v13M3 12.5h14"/></svg>'
         };
-        const mobileModes = ["workList", "board", "calendar", "quadrant", "table"]
+        const mobileModes = ["workList", "board", "calendar", "quadrant"]
           .map((view) => businessObjects.issues.modes.find((mode) => mode.view === view))
           .filter(Boolean);
         const mobileViewTabs = mobileModes.map((mode) => `
@@ -10298,7 +10226,6 @@
         renderPeopleTimeline(filtered);
         renderBoard(filtered);
         renderCalendar(filtered);
-        renderTable(filtered);
         renderQuadrant(filtered);
         renderPersonalPlanner();
         const conditions = personal ? 0 : [state.statusFilter !== "all", state.sourceFilter !== "all", Boolean(state.selectedPerson)].filter(Boolean).length;
@@ -11877,12 +11804,15 @@
       const initialTheme = params.get("theme") === "dark" ? "dark" : "light";
       const objectParam = businessObjects[params.get("object")] ? params.get("object") : null;
       const projectParam = projectStores[params.get("project")] ? params.get("project") : "Launch Room";
+      const removedTableViewRequested = params.get("mode") === "table" || params.get("view") === "table";
       const modeParam = viewMeta[params.get("mode")] ? params.get("mode") : null;
       const legacyViewParam = viewMeta[params.get("view")] ? params.get("view") : null;
       const scenarioParam = params.get("scenario");
       const scenarioViewParam = scenarioParam === "personalDay" || scenarioParam === "quadrant" ? scenarioParam : null;
       const spaceParam = params.get("space");
-      let initialView = modeParam || legacyViewParam || scenarioViewParam || (objectParam ? businessObjects[objectParam].modes[0].view : null);
+      let initialView = removedTableViewRequested
+        ? "workList"
+        : modeParam || legacyViewParam || scenarioViewParam || (objectParam ? businessObjects[objectParam].modes[0].view : null);
       if (!initialView) initialView = spaceParam === "team" ? "workList" : "personalDay";
       const initialText = params.get("text") === "xxxl" ? 2 : params.get("text") === "large" ? 1 : 0;
       const granularityParam = params.get("granularity");
