@@ -366,6 +366,11 @@ final class PeopleScheduleTests: XCTestCase {
         XCTAssertEqual(ScheduleTaskMetrics.taskCornerRadius(macOSPointer: true), 8)
         XCTAssertEqual(ScheduleTaskMetrics.horizontalInset(macOSPointer: true), 6)
         XCTAssertEqual(ScheduleTaskMetrics.statusSize(macOSPointer: true), 18)
+        XCTAssertEqual(ScheduleTaskMetrics.statusGlyphSize(macOSPointer: true), 12)
+        XCTAssertLessThan(
+            ScheduleTaskMetrics.statusGlyphSize(macOSPointer: true),
+            ScheduleTaskMetrics.statusSize(macOSPointer: true)
+        )
         XCTAssertEqual(
             ScheduleTaskMetrics.rowHeight(
                 laneCount: 1,
@@ -390,6 +395,11 @@ final class PeopleScheduleTests: XCTestCase {
         XCTAssertEqual(ScheduleTaskMetrics.taskCornerRadius(macOSPointer: false), 10)
         XCTAssertEqual(ScheduleTaskMetrics.horizontalInset(macOSPointer: false), 8)
         XCTAssertEqual(ScheduleTaskMetrics.statusSize(macOSPointer: false), 22)
+        XCTAssertEqual(ScheduleTaskMetrics.statusGlyphSize(macOSPointer: false), 15)
+        XCTAssertLessThan(
+            ScheduleTaskMetrics.statusGlyphSize(macOSPointer: false),
+            ScheduleTaskMetrics.statusSize(macOSPointer: false)
+        )
         XCTAssertEqual(
             ScheduleTaskMetrics.rowHeight(
                 laneCount: 1,

@@ -150,6 +150,57 @@ final class ToolbarCompositionTests: XCTestCase {
     )
   }
 
+  func testPeopleScheduleStatusControlUsesSharedSemanticGlyphAndNativeMenu() throws {
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    for marker in [
+      "private struct ScheduleTaskStatusMenu: View",
+      "private struct ScheduleTaskStatusGlyph: View",
+      "private var statusGlyph: some View",
+      "ScheduleTaskStatusGlyph(",
+      "isHovering: $isStatusHovering",
+      "focus: $isStatusFocused",
+      "Image(systemName: status.symbol)",
+      ".symbolRenderingMode(.monochrome)",
+      ".foregroundStyle(status.tint)",
+      "ScheduleTaskMetrics.statusGlyphSize(",
+      "Toggle(",
+      "get: { task.status == status }",
+      "set: { isSelected in",
+      "guard isSelected, task.status != status else { return }",
+      "Label(status.title, systemImage: status.symbol)",
+      ".menuStyle(.button)",
+      ".buttonStyle(.plain)",
+      ".menuIndicator(.hidden)",
+      "isHovering || isFocused",
+      "Color.primary.opacity(feedbackOpacity)",
+      #".accessibilityLabel("\(task.title)，\(task.priority.code)，状态 \(task.status.title)。更改状态")"#,
+      #"accessibilityIdentifier("schedule-status-\(task.id)")"#,
+    ] {
+      XCTAssertTrue(schedule.contains(marker), "Missing schedule status control marker: \(marker)")
+    }
+    for forbidden in [
+      "ScheduleTaskStatusBadge",
+      "ScheduleTaskStatusButton",
+      "Circle().fill(accent)",
+      "Color.white.opacity(0.96)",
+      "circle.dashed",
+      "clock.fill",
+      "exclamationmark.octagon.fill",
+      "#8E8E93",
+      "#0A84FF",
+      "#FF453A",
+      "#30D158",
+      "#0057C8",
+      "#A61B1B",
+      "#0F7A3D",
+    ] {
+      XCTAssertFalse(
+        schedule.contains(forbidden),
+        "People Schedule must not restore the legacy status badge marker: \(forbidden)"
+      )
+    }
+  }
+
   func testMarkdownEditorUsesNeutralSurfaceCompactToolbarAndChineseModeControl() throws {
     let editor = try source("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
     for marker in [

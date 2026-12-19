@@ -1531,8 +1531,11 @@ private struct CompactScheduleTaskCapsule: View {
     let task: TaskItem
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var editDraft: TaskDraft?
+    @State private var isStatusHovering = false
+    @FocusState private var isStatusFocused: Bool
 
     private var isAccessibilityTextSize: Bool { dynamicTypeSize.isAccessibilitySize }
     private var visualHeight: CGFloat {
@@ -1601,7 +1604,13 @@ private struct CompactScheduleTaskCapsule: View {
             .draggable(task.id)
         }
         .overlay(alignment: .leading) {
-            statusMenu
+            ScheduleTaskStatusMenu(
+                model: model,
+                task: task,
+                hitSize: ScheduleTaskMetrics.hitHeight,
+                isHovering: $isStatusHovering,
+                focus: $isStatusFocused
+            )
         }
         .contentShape(Rectangle())
         .taskEditorPopover(model: model, draft: $editDraft)
@@ -1611,7 +1620,7 @@ private struct CompactScheduleTaskCapsule: View {
     private var taskButtonContent: some View {
         if isAccessibilityTextSize {
             HStack(alignment: .center, spacing: 6) {
-                statusBadge
+                statusGlyph
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(task.title)
@@ -1637,7 +1646,7 @@ private struct CompactScheduleTaskCapsule: View {
             .contentShape(Rectangle())
         } else {
             HStack(spacing: ScheduleTaskMetrics.contentSpacing) {
-                statusBadge
+                statusGlyph
 
                 Text(task.title)
                     .font(.caption.weight(.semibold))
@@ -1672,31 +1681,16 @@ private struct CompactScheduleTaskCapsule: View {
         }
     }
 
-    private var statusMenu: some View {
-        Menu {
-            ForEach(TaskStatus.allCases) { status in
-                Button {
-                    Swift.Task { await model.setStatus(task, to: status) }
-                } label: {
-                    Label(status.title, systemImage: status.symbol)
-                }
-            }
-        } label: {
-            Color.clear
-                .frame(width: hitHeight, height: hitHeight)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .frame(width: hitHeight, height: hitHeight)
-        .fixedSize(horizontal: true, vertical: true)
-        .contentShape(Rectangle())
-        .accessibilityLabel("\(task.title)，\(task.priority.code)，状态 \(task.status.title)。更改状态")
-        .accessibilityIdentifier("schedule-status-\(task.id)")
-    }
-
-    private var statusBadge: some View {
-        ScheduleTaskStatusBadge(status: task.status)
+    private var statusGlyph: some View {
+        ScheduleTaskStatusGlyph(
+            status: task.status,
+            visualSize: ScheduleTaskMetrics.statusFrame,
+            glyphSize: ScheduleTaskMetrics.statusGlyphSize(macOSPointer: false),
+            isHovering: isStatusHovering,
+            isFocused: isStatusFocused,
+            colorScheme: colorScheme,
+            contrast: contrast
+        )
     }
 }
 
@@ -2124,11 +2118,14 @@ private struct PeopleScheduleTaskCapsule: View {
     let scrollToDay: (Date, ScrollViewProxy, Bool) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var editDraft: TaskDraft?
     @State private var isHovering = false
+    @State private var isStatusHovering = false
+    @FocusState private var isStatusFocused: Bool
 
     private var usesPointerDensity: Bool {
         model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
@@ -2150,7 +2147,7 @@ private struct PeopleScheduleTaskCapsule: View {
     }
 
     private var contentLeading: CGFloat {
-        statusFrame + ScheduleTaskMetrics.contentSpacing
+        ScheduleTaskMetrics.statusLeadingInset + statusFrame + ScheduleTaskMetrics.contentSpacing
     }
 
     private var taskWidth: CGFloat {
@@ -2242,7 +2239,7 @@ private struct PeopleScheduleTaskCapsule: View {
                             }
                         }
 
-                        statusBadge
+                        statusGlyph
 
                         Text(task.title)
                             .font(.caption.weight(.semibold))
@@ -2341,7 +2338,13 @@ private struct PeopleScheduleTaskCapsule: View {
                 }
             }
             .overlay(alignment: .leading) {
-                statusMenu
+                ScheduleTaskStatusMenu(
+                    model: model,
+                    task: task,
+                    hitSize: taskHitHeight,
+                    isHovering: $isStatusHovering,
+                    focus: $isStatusFocused
+                )
             }
             .overlay(alignment: .leading) {
                 resizeHandle(edge: .start)
@@ -2364,31 +2367,18 @@ private struct PeopleScheduleTaskCapsule: View {
         }
     }
 
-    private var statusMenu: some View {
-        Menu {
-            ForEach(TaskStatus.allCases) { status in
-                Button {
-                    Swift.Task { await model.setStatus(task, to: status) }
-                } label: {
-                    Label(status.title, systemImage: status.symbol)
-                }
-            }
-        } label: {
-            Color.clear
-                .frame(width: taskHitHeight, height: taskHitHeight)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .frame(width: taskHitHeight, height: taskHitHeight)
-        .fixedSize(horizontal: true, vertical: true)
-        .contentShape(Rectangle())
-        .accessibilityLabel("\(task.title)，\(task.priority.code)，状态 \(task.status.title)。更改状态")
-        .accessibilityIdentifier("schedule-status-\(task.id)")
-    }
 
-    private var statusBadge: some View {
-        ScheduleTaskStatusBadge(status: task.status, size: statusFrame)
+    private var statusGlyph: some View {
+        ScheduleTaskStatusGlyph(
+            status: task.status,
+            visualSize: statusFrame,
+            glyphSize: ScheduleTaskMetrics.statusGlyphSize(macOSPointer: usesPointerDensity),
+            isHovering: isStatusHovering,
+            isFocused: isStatusFocused,
+            colorScheme: colorScheme,
+            contrast: contrast
+        )
+        .padding(.leading, ScheduleTaskMetrics.statusLeadingInset)
     }
 
     private func resizeHandle(edge: ScheduleResizeEdge) -> some View {
@@ -2574,6 +2564,10 @@ enum ScheduleTaskMetrics {
         macOSPointer ? 18 : statusFrame
     }
 
+    static func statusGlyphSize(macOSPointer: Bool) -> CGFloat {
+        macOSPointer ? 12 : 15
+    }
+
     static func collapsedRowHeight(macOSPointer: Bool) -> CGFloat {
         macOSPointer ? 36 : 58
     }
@@ -2719,49 +2713,87 @@ enum ScheduleTaskMetrics {
     }
 }
 
-private struct ScheduleTaskStatusBadge: View {
+private struct ScheduleTaskStatusMenu: View {
+    @ObservedObject var model: AppModel
+    let task: TaskItem
+    let hitSize: CGFloat
+    @Binding var isHovering: Bool
+    let focus: FocusState<Bool>.Binding
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Menu {
+            ForEach(TaskStatus.allCases) { status in
+                Toggle(
+                    isOn: Binding(
+                        get: { task.status == status },
+                        set: { isSelected in
+                            guard isSelected, task.status != status else { return }
+                            Swift.Task { await model.setStatus(task, to: status) }
+                        }
+                    )
+                ) {
+                    Label(status.title, systemImage: status.symbol)
+                }
+            }
+        } label: {
+            Color.clear
+                .frame(width: hitSize, height: hitSize)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .frame(width: hitSize, height: hitSize)
+        .fixedSize(horizontal: true, vertical: true)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            if reduceMotion {
+                isHovering = hovering
+            } else {
+                withAnimation(.easeOut(duration: 0.12)) {
+                    isHovering = hovering
+                }
+            }
+        }
+        .focused(focus)
+        .help("更改状态：\(task.status.title)")
+        .accessibilityLabel("\(task.title)，\(task.priority.code)，状态 \(task.status.title)。更改状态")
+        .accessibilityHint("打开状态菜单")
+        .accessibilityIdentifier("schedule-status-\(task.id)")
+    }
+}
+
+private struct ScheduleTaskStatusGlyph: View {
     let status: TaskStatus
-    var size: CGFloat = ScheduleTaskMetrics.statusFrame
+    let visualSize: CGFloat
+    let glyphSize: CGFloat
+    let isHovering: Bool
+    let isFocused: Bool
+    let colorScheme: ColorScheme
+    let contrast: ColorSchemeContrast
 
-    private var symbol: String {
-        switch status {
-        case .todo: "circle.dashed"
-        case .inProgress: "clock.fill"
-        case .blocked: "exclamationmark.octagon.fill"
-        case .done: "checkmark"
+    private var feedbackOpacity: Double {
+        if contrast == .increased {
+            return colorScheme == .dark ? 0.20 : 0.14
         }
-    }
-
-    private var accent: Color {
-        switch status {
-        case .todo: Color(hex: "#8E8E93")
-        case .inProgress: Color(hex: "#0A84FF")
-        case .blocked: Color(hex: "#FF453A")
-        case .done: Color(hex: "#30D158")
-        }
-    }
-
-    private var glyph: Color {
-        switch status {
-        case .todo: Color(hex: "#4B4B50")
-        case .inProgress: Color(hex: "#0057C8")
-        case .blocked: Color(hex: "#A61B1B")
-        case .done: Color(hex: "#0F7A3D")
-        }
+        return colorScheme == .dark ? 0.12 : 0.07
     }
 
     var body: some View {
         ZStack {
-            Circle().fill(accent)
-            Circle()
-                .fill(Color.white.opacity(0.96))
-                .padding(size >= 20 ? 2 : 1.5)
-            Image(systemName: symbol)
-                .font(.system(size: max(size * 0.5, 8), weight: .heavy))
+            if isHovering || isFocused {
+                Circle()
+                    .fill(Color.primary.opacity(feedbackOpacity))
+            }
+
+            Image(systemName: status.symbol)
+                .font(.system(size: glyphSize, weight: .semibold))
                 .symbolRenderingMode(.monochrome)
-                .foregroundStyle(glyph)
+                .foregroundStyle(status.tint)
         }
-        .frame(width: size, height: size)
+        .frame(width: visualSize, height: visualSize)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
