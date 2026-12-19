@@ -930,6 +930,7 @@ mod tests {
                 tags: Vec::new(),
                 version: 1,
                 updated_at: String::new(),
+                time_block: None,
             }],
         }
     }

@@ -6803,6 +6803,25 @@
                   "type": "string",
                   "format": "uuid"
                 }
+              },
+              "time_block": {
+                "type": ["object", "null"],
+                "required": ["start_minute", "duration_minutes"],
+                "properties": {
+                  "start_minute": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1439,
+                    "multipleOf": 15
+                  },
+                  "duration_minutes": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 1440,
+                    "multipleOf": 15
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -7452,6 +7471,25 @@
                   "type": "string",
                   "format": "uuid"
                 }
+              },
+              "time_block": {
+                "type": ["object", "null"],
+                "required": ["start_minute", "duration_minutes"],
+                "properties": {
+                  "start_minute": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1439,
+                    "multipleOf": 15
+                  },
+                  "duration_minutes": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 1440,
+                    "multipleOf": 15
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -7670,6 +7708,25 @@
                           "type": "string",
                           "format": "uuid"
                         }
+                      },
+                      "time_block": {
+                        "type": ["object", "null"],
+                        "required": ["start_minute", "duration_minutes"],
+                        "properties": {
+                          "start_minute": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 1439,
+                            "multipleOf": 15
+                          },
+                          "duration_minutes": {
+                            "type": "integer",
+                            "minimum": 15,
+                            "maximum": 1440,
+                            "multipleOf": 15
+                          }
+                        },
+                        "additionalProperties": false
                       }
                     },
                     "additionalProperties": false

@@ -67,6 +67,13 @@ struct AddProjectMemberDto {
     role: ProjectRoleDto,
 }
 
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TaskTimeBlockDto {
+    start_minute: u32,
+    duration_minutes: u32,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CreateTaskDto {
@@ -88,6 +95,8 @@ struct CreateTaskDto {
     parent_task_id: Option<String>,
     #[serde(default)]
     dependency_task_ids: Vec<String>,
+    #[serde(default)]
+    time_block: Option<TaskTimeBlockDto>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -134,6 +143,8 @@ struct UpdateTaskPatchDto {
     parent_task_id: PatchField<String>,
     #[serde(default)]
     dependency_task_ids: PatchField<Vec<String>>,
+    #[serde(default)]
+    time_block: PatchField<TaskTimeBlockDto>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -315,32 +326,7 @@ pub fn parse_command_json(bytes: &[u8]) -> Result<CommandEnvelope, ApiError> {
             user_id: parse_uuid("user_id", &value.user_id)?,
             role: project_role(value.role),
         },
-        CommandDto::CreateTask(value) => Command::CreateTask {
-            task_id: Uuid::new_v4(),
-            title: value.title,
-            description_markdown: value.description_markdown,
-            status: task_status(value.status),
-            priority: task_priority(value.priority),
-            assignee_ids: parse_uuid_list("assignee_ids", value.assignee_ids)?,
-            planned_on: parse_date("planned_on", &value.planned_on)?,
-            starts_on: value
-                .starts_on
-                .as_deref()
-                .map(|value| parse_date("starts_on", value))
-                .transpose()?,
-            due_on: value
-                .due_on
-                .as_deref()
-                .map(|value| parse_date("due_on", value))
-                .transpose()?,
-            tags: value.tags,
-            parent_task_id: value
-                .parent_task_id
-                .as_deref()
-                .map(|value| parse_uuid("parent_task_id", value))
-                .transpose()?,
-            dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
-        },
+        CommandDto::CreateTask(value) => create_task_command(Uuid::new_v4(), value)?,
         CommandDto::UpdateTask(value) => update_task_command(value)?,
         CommandDto::DeleteTask(value) => Command::DeleteTask {
             task_id: parse_uuid("task_id", &value.task_id)?,
@@ -699,6 +685,7 @@ fn create_task_command(task_id: Uuid, value: CreateTaskDto) -> Result<Command, A
             .map(|value| parse_uuid("parent_task_id", value))
             .transpose()?,
         dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
+        time_block: value.time_block.map(parse_time_block_dto).transpose()?,
     })
 }
 
@@ -723,6 +710,7 @@ fn task_mutation_with_seed(
                 tags,
                 parent_task_id,
                 dependency_task_ids,
+                time_block,
             } = create_task_command(task_id, value)?
             else {
                 unreachable!("create_task_command must return a create command");
@@ -740,6 +728,7 @@ fn task_mutation_with_seed(
                 tags,
                 parent_task_id,
                 dependency_task_ids,
+                time_block,
             })
         }
         TaskMutationDto::Update(value) => update_task_mutation(value),
@@ -777,6 +766,7 @@ fn task_mutation(value: TaskMutationDto) -> Result<TaskMutation, ApiError> {
                 .map(|value| parse_uuid("parent_task_id", value))
                 .transpose()?,
             dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
+            time_block: value.time_block.map(parse_time_block_dto).transpose()?,
         }),
         TaskMutationDto::Update(value) => update_task_mutation(value),
         TaskMutationDto::Delete(value) => Ok(TaskMutation::DeleteTask {
@@ -853,7 +843,37 @@ fn task_patch_from_dto(value: UpdateTaskPatchDto) -> Result<TaskPatch, ApiError>
         tags: required_scalar("tags", value.tags, |value| value)?,
         parent_task_id: optional_uuid("parent_task_id", value.parent_task_id)?,
         dependency_task_ids: required_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
+        time_block: optional_time_block("time_block", value.time_block)?,
     })
+}
+
+fn parse_time_block_dto(value: TaskTimeBlockDto) -> Result<domain::TaskTimeBlock, ApiError> {
+    let start_minute = u16::try_from(value.start_minute).map_err(|_| {
+        ApiError::InvalidArgument("time_block.start_minute must be in 0..1439".to_owned())
+    })?;
+    let duration_minutes = u16::try_from(value.duration_minutes).map_err(|_| {
+        ApiError::InvalidArgument("time_block.duration_minutes must be in 15..1440".to_owned())
+    })?;
+    let block = domain::TaskTimeBlock {
+        start_minute,
+        duration_minutes,
+    };
+    domain::validate_task_time_block(&block).map_err(ApiError::from)?;
+    Ok(block)
+}
+
+fn optional_time_block(
+    field: &'static str,
+    value: PatchField<TaskTimeBlockDto>,
+) -> Result<Maybe<Option<domain::TaskTimeBlock>>, ApiError> {
+    match value {
+        PatchField::Unset => Ok(Maybe::Unset),
+        PatchField::Null => Ok(Maybe::Null),
+        PatchField::Value(value) => Ok(Maybe::Value(Some(
+            parse_time_block_dto(value)
+                .map_err(|error| ApiError::InvalidArgument(format!("{field}: {error}")))?,
+        ))),
+    }
 }
 
 fn required_scalar<T, U>(
@@ -1301,6 +1321,7 @@ mod tests {
                         .with_ymd_and_hms(2026, 12, 1, 0, 0, 0)
                         .single()
                         .unwrap(),
+                    time_block: None,
                 },
             }],
         };
@@ -1323,5 +1344,100 @@ mod tests {
         assert_eq!(value, canonical);
         assert_eq!(value["entity_version"], 3);
         assert_eq!(value["event"]["changes"][0]["type"], "task_updated");
+    }
+}
+
+#[cfg(test)]
+mod time_block_json_tests {
+    use super::*;
+
+    const CLIENT_ID: &str = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    const COMMAND_ID: &str = "99999999-8888-4777-8666-555555555555";
+    const PROJECT_ID: &str = "11111111-2222-4333-8444-555555555555";
+    const TASK_ID: &str = "22222222-2222-4222-8222-222222222222";
+
+    fn update(patch: Value) -> Result<CommandEnvelope, ApiError> {
+        let mut payload = json!({
+            "client_id": CLIENT_ID,
+            "command_id": COMMAND_ID,
+            "project_id": PROJECT_ID,
+            "expected_project_revision": 4,
+            "command": {"type": "update_task", "value": {
+                "task_id": TASK_ID,
+                "expected_entity_version": 2
+            }}
+        });
+        for (key, value) in patch.as_object().expect("patch object") {
+            payload["command"]["value"][key] = value.clone();
+        }
+        parse_command_json(&serde_json::to_vec(&payload).unwrap())
+    }
+
+    #[test]
+    fn create_task_parses_optional_time_block() {
+        let payload = json!({
+            "client_id": CLIENT_ID,
+            "command_id": COMMAND_ID,
+            "project_id": PROJECT_ID,
+            "expected_project_revision": 4,
+            "command": {"type": "create_task", "value": {
+                "title": "Timed task",
+                "status": "todo",
+                "priority": "medium",
+                "planned_on": "2026-12-19",
+                "time_block": {"start_minute": 540, "duration_minutes": 90}
+            }}
+        });
+        let envelope = parse_command_json(&serde_json::to_vec(&payload).unwrap()).unwrap();
+        let Command::CreateTask { time_block, .. } = envelope.command else {
+            panic!("expected create task");
+        };
+        assert_eq!(
+            time_block,
+            Some(domain::TaskTimeBlock {
+                start_minute: 540,
+                duration_minutes: 90
+            })
+        );
+    }
+
+    #[test]
+    fn update_task_distinguishes_keep_clear_and_set_time_block() {
+        let keep = update(json!({"title": "No time block change"})).unwrap();
+        let Command::UpdateTask { patch, .. } = keep.command else {
+            panic!("expected update");
+        };
+        assert_eq!(patch.time_block, Maybe::Unset);
+
+        let clear = update(json!({"time_block": null})).unwrap();
+        let Command::UpdateTask { patch, .. } = clear.command else {
+            panic!("expected update");
+        };
+        assert_eq!(patch.time_block, Maybe::Null);
+
+        let set =
+            update(json!({"time_block": {"start_minute": 1380, "duration_minutes": 120}})).unwrap();
+        let Command::UpdateTask { patch, .. } = set.command else {
+            panic!("expected update");
+        };
+        assert_eq!(
+            patch.time_block,
+            Maybe::Value(Some(domain::TaskTimeBlock {
+                start_minute: 1380,
+                duration_minutes: 120
+            }))
+        );
+    }
+
+    #[test]
+    fn invalid_time_block_is_rejected() {
+        for patch in [
+            json!({"time_block": {"start_minute": 1440, "duration_minutes": 60}}),
+            json!({"time_block": {"start_minute": 540, "duration_minutes": 5}}),
+            json!({"time_block": {"start_minute": 545, "duration_minutes": 60}}),
+            json!({"time_block": {"start_minute": 540}}),
+        ] {
+            assert!(matches!(update(patch), Err(ApiError::InvalidArgument(_))));
+        }
     }
 }

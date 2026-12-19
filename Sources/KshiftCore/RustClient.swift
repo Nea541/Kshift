@@ -745,7 +745,8 @@ public final class RustClient:
                     dueOn: value.dueDate,
                     tags: value.tags,
                     parentTaskID: value.parentTaskID,
-                    dependencyTaskIDs: value.dependencyTaskIDs
+                    dependencyTaskIDs: value.dependencyTaskIDs,
+                    timeBlock: value.timeBlock
                 )
             )
         case let .update(value):
@@ -763,7 +764,9 @@ public final class RustClient:
                     dueOn: value.dueDate,
                     tags: value.tags,
                     parentTaskID: value.parentTaskID,
-                    dependencyTaskIDs: value.dependencyTaskIDs
+                    dependencyTaskIDs: value.dependencyTaskIDs,
+                    timeBlock: value.timeBlock,
+                    clearTimeBlock: value.clearTimeBlock
                 )
             )
         case let .delete(taskID, expectedTaskVersion):
@@ -1086,7 +1089,8 @@ public final class RustClient:
                         actorID: entry.actorID,
                         occurredAt: entry.occurredAt
                     )
-                }
+                },
+                timeBlock: task.timeBlock
             )
         }
         return ProjectSnapshot(project: project, people: members, tasks: tasks, audit: audit)
@@ -1357,6 +1361,7 @@ private struct OfficialTask: Decodable {
     let version: UInt64
     let updatedBy: String
     let updatedAt: String
+    let timeBlock: TaskTimeBlock?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -1375,6 +1380,7 @@ private struct OfficialTask: Decodable {
         case version
         case updatedBy = "updated_by"
         case updatedAt = "updated_at"
+        case timeBlock = "time_block"
     }
 }
 
@@ -1570,6 +1576,7 @@ private struct FFICreateTask: Encodable {
     let tags: [String]
     let parentTaskID: String?
     let dependencyTaskIDs: [String]
+    let timeBlock: TaskTimeBlock?
 
     enum CodingKeys: String, CodingKey {
         case title
@@ -1583,6 +1590,7 @@ private struct FFICreateTask: Encodable {
         case tags
         case parentTaskID = "parent_task_id"
         case dependencyTaskIDs = "dependency_task_ids"
+        case timeBlock = "time_block"
     }
 }
 
@@ -1600,6 +1608,8 @@ private struct FFIUpdateTask: Encodable {
     let tags: [String]?
     let parentTaskID: String?
     let dependencyTaskIDs: [String]?
+    let timeBlock: TaskTimeBlock?
+    let clearTimeBlock: Bool
 
     init(
         taskID: String,
@@ -1614,7 +1624,9 @@ private struct FFIUpdateTask: Encodable {
         dueOn: String? = nil,
         tags: [String]? = nil,
         parentTaskID: String? = nil,
-        dependencyTaskIDs: [String]? = nil
+        dependencyTaskIDs: [String]? = nil,
+        timeBlock: TaskTimeBlock? = nil,
+        clearTimeBlock: Bool = false
     ) {
         self.taskID = taskID
         self.expectedEntityVersion = expectedEntityVersion
@@ -1629,6 +1641,8 @@ private struct FFIUpdateTask: Encodable {
         self.tags = tags
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
+        self.timeBlock = timeBlock
+        self.clearTimeBlock = clearTimeBlock
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1645,6 +1659,7 @@ private struct FFIUpdateTask: Encodable {
         case tags
         case parentTaskID = "parent_task_id"
         case dependencyTaskIDs = "dependency_task_ids"
+        case timeBlock = "time_block"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -1662,6 +1677,11 @@ private struct FFIUpdateTask: Encodable {
         try container.encodeIfPresent(tags, forKey: .tags)
         try container.encodeIfPresent(parentTaskID, forKey: .parentTaskID)
         try container.encodeIfPresent(dependencyTaskIDs, forKey: .dependencyTaskIDs)
+        if clearTimeBlock {
+            try container.encodeNil(forKey: .timeBlock)
+        } else {
+            try container.encodeIfPresent(timeBlock, forKey: .timeBlock)
+        }
     }
 }
 

@@ -134,6 +134,7 @@ fn task(
         updated_by: Uuid::new_v4(),
         created_at: now,
         updated_at: now,
+        time_block: None,
     }
 }
 

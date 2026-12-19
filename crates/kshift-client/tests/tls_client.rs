@@ -68,6 +68,7 @@ fn task(version: u64) -> Task {
         updated_by: user_id(),
         created_at: now(),
         updated_at: now(),
+        time_block: None,
     }
 }
 
@@ -467,6 +468,7 @@ impl contract::KshiftService for MockService {
                 tags,
                 parent_task_id,
                 dependency_task_ids,
+                time_block,
             } => ChangeEvent {
                 project_id: project_id(),
                 revision,
@@ -493,6 +495,7 @@ impl contract::KshiftService for MockService {
                         updated_by: user_id(),
                         created_at: now(),
                         updated_at: now(),
+                        time_block,
                     },
                 }],
             },
@@ -781,6 +784,7 @@ fn create_task_command(title: &str) -> domain::CommandEnvelope {
             tags: Vec::new(),
             parent_task_id: None,
             dependency_task_ids: Vec::new(),
+            time_block: None,
         },
     }
 }

@@ -98,6 +98,13 @@ flowchart LR
 - `ARC-034`：GitHub binding、connection、repository allowlist 与 automation policy 仍以 Project 为归属，但必须继承 Project 的 Workspace 边界；Workspace 成员移除或角色/项目成员变化导致失去 Project 权限时，必须立即失效该用户的 GitHub 权限缓存、取消相关订阅并隐藏 GitHub 派生 projection。服务端不得扫描/返回其他 Workspace 的 Repository、Issue、Discussion、PR 或 Workflow 对象。
 - `ARC-035`：Workspace 查询与授权路径必须有 `project(workspace_id)`、`workspace_member(user_id, workspace_id)`、`workspace_member(workspace_id, user_id)` 等索引与有界查询；`ListWorkspaces`、`GetWorkspaceSnapshot` 和项目列表不得产生无界成员/项目加载或 N+1 查询。Workspace 成员变更是低频管理操作，不得阻塞普通 project revision 写路径。
 
+### 2.4 任务时间块架构
+
+- `ARC-TB-001`：Task 时间块是 `kshift.v1` additive 扩展：新增 `TaskTimeBlock { start_minute, duration_minutes }` 与 `TaskTimeBlockPatch`；`Task`、`TaskDraft`、`TaskPatch` 使用新字段编号，不改变既有字段或自然日期语义。旧 protobuf/JSON 客户端必须忽略新字段，旧快照解码为无时间块。
+- `ARC-TB-002`：PostgreSQL `kshift.task` 增加可空的 `time_block_start_minute` 与 `time_block_duration_minutes` 列；两列必须同时为空或同时满足 `FR-TB-003`。迁移只新增列/约束，不回填、不改变既有日期、版本、审计或 revision。
+- `ARC-TB-003`：时间块写入必须经 Core/Server typed command 与现有事务、幂等、版本冲突、审计和授权路径；snapshot、event、outbox、FFI JSON、CLI/MCP read 投影、Swift client 与 Windows model 只能消费同一权威值，不得保存第二套本地事实。
+- `ARC-TB-004`：时间块 additive 扩展不提升 snapshot/event `SCHEMA_VERSION`（当前 3）；`kshift-contract`、`kshift-ffi`、`kshift-windows` 与 Swift `TaskItem` 必须对缺失字段使用无时间块默认解码，并在 CI 中验证旧 JSON 兼容。
+
 ## 3. Rust workspace
 
 | Crate | 责任 | 禁止事项 |

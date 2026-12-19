@@ -155,6 +155,15 @@ GitHub 导入 FFI 映射：
 - 用户时区用于显示 `created_at`、`updated_at`、`occurred_at` 等绝对时间戳。
 - 同一任务在不同用户时区下必须保持相同 `planned_on`、`starts_on` 和 `due_on`。
 
+
+### 3.3 任务时间块
+
+- `TaskTimeBlock` 包含 `uint32 start_minute = 1` 与 `uint32 duration_minutes = 2`；`Task`、`TaskDraft` 和 `TaskPatch` 分别以 additive 新字段承载可选的 tasked block。
+- `start_minute` 是项目时区 `planned_on` 当天 00:00 起的墙上时钟分钟数，范围 `0...1439`；`duration_minutes` 范围 `15...1440`；两者必须均为 15 分钟倍数，且 `start_minute + duration_minutes <= 2880`。
+- 缺省表示无时间块/全天任务；`TaskTimeBlock` 存在时两字段同时存在。跨午夜块可延伸到次日 24:00，不修改 `planned_on / starts_on / due_on`，也不依赖用户时区。
+- `TaskPatch.time_block` 缺省表示保持不变；`TaskTimeBlockPatch.clear = true` 表示清除；`TaskTimeBlockPatch.value` 表示设置；两者不得同时出现。`TaskPatch` 的非法范围、部分字段、同时清除与写入或未知字段必须返回 `INVALID_ARGUMENT`。
+- `TaskTimeBlock` 是 `kshift.v1` additive 扩展，不提升 snapshot/event `SCHEMA_VERSION`；旧客户端可忽略，旧数据解码为无时间块。Core/Server 是唯一写入与校验权威。
+
 ## 4. 写入
 
 ### 4.1 命令信封

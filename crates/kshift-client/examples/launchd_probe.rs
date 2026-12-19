@@ -268,6 +268,7 @@ fn task_command(title: &str) -> Command {
         tags: vec!["launchd".to_owned()],
         parent_task_id: None,
         dependency_task_ids: Vec::new(),
+        time_block: None,
     }
 }
 

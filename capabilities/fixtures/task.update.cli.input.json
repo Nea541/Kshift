@@ -6,6 +6,10 @@
   "task_id": "44444444-4444-4444-8444-444444444444",
   "expected_entity_version": 2,
   "patch": {
-    "status": "done"
+    "status": "done",
+    "time_block": {
+      "start_minute": 540,
+      "duration_minutes": 90
+    }
   }
 }

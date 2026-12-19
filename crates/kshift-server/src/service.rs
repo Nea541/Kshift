@@ -548,7 +548,7 @@ impl KshiftApi {
                    COALESCE(a.assignee_ids, ARRAY[]::uuid[]) AS assignee_ids,
                    t.planned_on, t.starts_on, t.due_on, t.parent_task_id,
                    COALESCE(d.dependency_task_ids, ARRAY[]::uuid[]) AS dependency_task_ids,
-                   t.version
+                   t.version, t.time_block_start_minute, t.time_block_duration_minutes
             FROM kshift.project p
             JOIN kshift.project_member pm ON pm.project_id = p.id
             JOIN kshift.workspace_member wm
@@ -557,7 +557,8 @@ impl KshiftApi {
             JOIN kshift.app_user u ON u.id = pm.user_id AND u.is_active = true
             LEFT JOIN LATERAL (
                 SELECT id, title, status, priority, planned_on, starts_on, due_on,
-                       parent_task_id, version
+                       parent_task_id, version, time_block_start_minute,
+                       time_block_duration_minutes
                 FROM kshift.task
                 WHERE project_id = p.id AND id = $2 AND deleted_at IS NULL
             ) t ON TRUE
@@ -792,6 +793,7 @@ impl KshiftApi {
                 tags,
                 parent_task_id,
                 dependency_task_ids,
+                time_block,
             } => {
                 create_task(
                     &mut tx,
@@ -810,6 +812,7 @@ impl KshiftApi {
                         tags,
                         parent_task_id: *parent_task_id,
                         dependency_task_ids,
+                        time_block: *time_block,
                     },
                     request_id,
                     retention_days,
@@ -2081,6 +2084,7 @@ struct TaskDraft<'a> {
     tags: &'a [String],
     parent_task_id: Option<Uuid>,
     dependency_task_ids: &'a [Uuid],
+    time_block: Option<domain::TaskTimeBlock>,
 }
 
 async fn create_project(
@@ -2365,6 +2369,7 @@ async fn apply_create_task(
     draft: TaskDraft<'_>,
     now: DateTime<Utc>,
 ) -> Result<Task, ApiError> {
+    let (time_block_start, time_block_duration) = task_time_block_columns(draft.time_block)?;
     let mut assignee_ids = draft.assignee_ids.to_vec();
     assignee_ids.sort_by_key(ToString::to_string);
     validate_task_links(
@@ -2382,9 +2387,10 @@ async fn apply_create_task(
         INSERT INTO kshift.task (
             id, project_id, title, description_markdown, status, priority,
             planned_on, starts_on, due_on, tags, parent_task_id, version,
-            created_by, updated_by, created_at, updated_at, completed_at
+            created_by, updated_by, created_at, updated_at, completed_at,
+            time_block_start_minute, time_block_duration_minutes
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, $12, $13, $13, CASE WHEN $5 = 'done' THEN $13 END)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, $12, $13, $13, CASE WHEN $5 = 'done' THEN $13 END, $14, $15)
         "#,
     )
     .bind(draft.task_id)
@@ -2400,6 +2406,8 @@ async fn apply_create_task(
     .bind(draft.parent_task_id)
     .bind(actor.id)
     .bind(now)
+    .bind(time_block_start)
+    .bind(time_block_duration)
     .execute(&mut **tx)
     .await
     .map_err(|error| command_database_error(error, "create task"))?;
@@ -2424,6 +2432,7 @@ async fn apply_create_task(
         updated_by: actor.id,
         created_at: now,
         updated_at: now,
+        time_block: draft.time_block,
     })
 }
 
@@ -2526,6 +2535,7 @@ async fn apply_update_task(
     if assignees_must_be_active {
         validate_assignees(tx, project_id, &updated.assignee_ids).await?;
     }
+    let (time_block_start, time_block_duration) = task_time_block_columns(updated.time_block)?;
 
     sqlx::query(
         r#"
@@ -2542,7 +2552,9 @@ async fn apply_update_task(
             parent_task_id = $11,
             version = $12,
             updated_by = $13,
-            updated_at = $14
+            updated_at = $14,
+            time_block_start_minute = $15,
+            time_block_duration_minutes = $16
         WHERE id = $1 AND project_id = $2 AND deleted_at IS NULL
         "#,
     )
@@ -2560,6 +2572,8 @@ async fn apply_update_task(
     .bind(to_i64(updated.version, "task version")?)
     .bind(actor.id)
     .bind(updated.updated_at)
+    .bind(time_block_start)
+    .bind(time_block_duration)
     .execute(&mut **tx)
     .await
     .map_err(|error| command_database_error(error, "update task"))?;
@@ -2665,6 +2679,7 @@ async fn batch_update_tasks(
                 tags,
                 parent_task_id,
                 dependency_task_ids,
+                time_block,
             } => {
                 let task = apply_create_task(
                     tx,
@@ -2683,6 +2698,7 @@ async fn batch_update_tasks(
                         tags,
                         parent_task_id: *parent_task_id,
                         dependency_task_ids,
+                        time_block: *time_block,
                     },
                     now,
                 )
@@ -3058,7 +3074,8 @@ async fn load_project_tasks(
         r#"
         SELECT id, project_id, title, description_markdown, status, priority,
                planned_on, starts_on, due_on, tags, parent_task_id, version,
-               created_by, updated_by, created_at, updated_at
+               created_by, updated_by, created_at, updated_at,
+               time_block_start_minute, time_block_duration_minutes
         FROM kshift.task
         WHERE project_id = $1 AND deleted_at IS NULL
         ORDER BY planned_on, created_at, id
@@ -3162,7 +3179,8 @@ async fn lock_task(
         r#"
         SELECT id, project_id, title, description_markdown, status, priority,
                planned_on, starts_on, due_on, tags, parent_task_id, version,
-               created_by, updated_by, created_at, updated_at
+               created_by, updated_by, created_at, updated_at,
+               time_block_start_minute, time_block_duration_minutes
         FROM kshift.task
         WHERE id = $1 AND project_id = $2 AND deleted_at IS NULL
         FOR UPDATE
@@ -4158,6 +4176,8 @@ struct TaskSummaryDbRow {
     parent_task_id: Option<Uuid>,
     dependency_task_ids: Vec<Uuid>,
     version: Option<i64>,
+    time_block_start_minute: Option<i16>,
+    time_block_duration_minutes: Option<i16>,
 }
 
 impl TaskSummaryDbRow {
@@ -4182,6 +4202,10 @@ impl TaskSummaryDbRow {
                 parent_task_id: self.parent_task_id,
                 dependency_task_ids: self.dependency_task_ids,
                 version,
+                time_block: task_time_block_from_columns(
+                    self.time_block_start_minute,
+                    self.time_block_duration_minutes,
+                )?,
             },
         })
     }
@@ -4280,6 +4304,39 @@ impl TryFrom<MemberRow> for ProjectMember {
     }
 }
 
+fn task_time_block_columns(
+    value: Option<domain::TaskTimeBlock>,
+) -> Result<(Option<i16>, Option<i16>), ApiError> {
+    match value {
+        None => Ok((None, None)),
+        Some(block) => {
+            domain::validate_task_time_block(&block).map_err(ApiError::from)?;
+            Ok((
+                Some(i16::try_from(block.start_minute).map_err(|_| ApiError::Internal)?),
+                Some(i16::try_from(block.duration_minutes).map_err(|_| ApiError::Internal)?),
+            ))
+        }
+    }
+}
+
+fn task_time_block_from_columns(
+    start_minute: Option<i16>,
+    duration_minutes: Option<i16>,
+) -> Result<Option<domain::TaskTimeBlock>, ApiError> {
+    match (start_minute, duration_minutes) {
+        (None, None) => Ok(None),
+        (Some(start), Some(duration)) => {
+            let block = domain::TaskTimeBlock {
+                start_minute: u16::try_from(start).map_err(|_| ApiError::Internal)?,
+                duration_minutes: u16::try_from(duration).map_err(|_| ApiError::Internal)?,
+            };
+            domain::validate_task_time_block(&block).map_err(|_| ApiError::Internal)?;
+            Ok(Some(block))
+        }
+        _ => Err(ApiError::Internal),
+    }
+}
+
 #[derive(Clone, sqlx::FromRow)]
 struct TaskRow {
     id: Uuid,
@@ -4298,6 +4355,8 @@ struct TaskRow {
     updated_by: Uuid,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
+    time_block_start_minute: Option<i16>,
+    time_block_duration_minutes: Option<i16>,
 }
 
 impl TaskRow {
@@ -4325,6 +4384,10 @@ impl TaskRow {
             updated_by: self.updated_by,
             created_at: self.created_at,
             updated_at: self.updated_at,
+            time_block: task_time_block_from_columns(
+                self.time_block_start_minute,
+                self.time_block_duration_minutes,
+            )?,
         })
     }
 }
@@ -4392,6 +4455,7 @@ mod runtime_read_cache_tests {
             parent_task_id: None,
             dependency_task_ids: Vec::with_capacity(2),
             version: 1,
+            time_block: None,
         }
     }
 
