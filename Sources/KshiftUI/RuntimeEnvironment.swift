@@ -125,6 +125,8 @@ public enum KshiftRuntimeEnvironment {
         let fallbackToProject = configuredTimeZone != nil && userTimeZone == nil
         let fixedNow = environment["KSHIFT_NOW"].flatMap(parseTimestamp)
         let initialViewMode = environment["KSHIFT_INITIAL_VIEW_MODE"].flatMap(PlannerViewMode.init(rawValue:))
+        let initialCalendarPresentation = environment["KSHIFT_INITIAL_CALENDAR_PRESENTATION"]
+            .flatMap(CalendarPresentation.init(rawValue:))
         let defaults: UserDefaults
         if let suiteName = environment["KSHIFT_UI_TEST_DEFAULTS_SUITE"],
            let persistentDefaults = UserDefaults(suiteName: suiteName) {
@@ -175,6 +177,7 @@ public enum KshiftRuntimeEnvironment {
                     fallbackUserTimeZoneToProject: fallbackToProject,
                     now: fixedNow.map { value in { value } } ?? Date.init,
                     initialViewMode: initialViewMode,
+                    initialCalendarPresentation: initialCalendarPresentation,
                     preferencesStore: preferencesStore,
                     updateService: updateService
                 )

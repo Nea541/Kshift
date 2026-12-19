@@ -2,6 +2,7 @@ import Foundation
 
 public struct PlannerViewPreferences: Codable, Equatable, Sendable {
     public var viewMode: PlannerViewMode
+    public var calendarPresentation: CalendarPresentation
     public var searchText: String
     public var filter: TaskFilter
     public var sortOption: TaskSortOption
@@ -19,6 +20,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
 
     public init(
         viewMode: PlannerViewMode = .peopleSchedule,
+        calendarPresentation: CalendarPresentation = .week,
         searchText: String = "",
         filter: TaskFilter = TaskFilter(),
         sortOption: TaskSortOption = .manual,
@@ -35,6 +37,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
         collapsedSchedulePersonIDs: Set<String> = []
     ) {
         self.viewMode = viewMode
+        self.calendarPresentation = calendarPresentation
         self.searchText = searchText
         self.filter = filter
         self.sortOption = sortOption
@@ -53,6 +56,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case viewMode
+        case calendarPresentation
         case searchText
         case filter
         case sortOption
@@ -72,6 +76,10 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         viewMode = try container.decodeIfPresent(PlannerViewMode.self, forKey: .viewMode) ?? .peopleSchedule
+        calendarPresentation = try container.decodeIfPresent(
+            CalendarPresentation.self,
+            forKey: .calendarPresentation
+        ) ?? .week
         searchText = try container.decodeIfPresent(String.self, forKey: .searchText) ?? ""
         filter = try container.decodeIfPresent(TaskFilter.self, forKey: .filter) ?? TaskFilter()
         sortOption = try container.decodeIfPresent(TaskSortOption.self, forKey: .sortOption) ?? .manual

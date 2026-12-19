@@ -245,6 +245,9 @@ public final class AppModel: ObservableObject {
     @Published public var viewMode: PlannerViewMode = .peopleSchedule {
         didSet { persistCurrentPreferences() }
     }
+    @Published public var calendarPresentation: CalendarPresentation = .week {
+        didSet { persistCurrentPreferences() }
+    }
     @Published public var searchText = "" {
         didSet {
             invalidateRuntimeQueryIndex()
@@ -324,6 +327,7 @@ public final class AppModel: ObservableObject {
     private let scheduleFirstWeekday: Int
     private let preferencesStore: PlannerViewPreferencesStore
     private let initialViewMode: PlannerViewMode?
+    private let initialCalendarPresentation: CalendarPresentation?
     public let updateService: KshiftUpdateService
     private var hasBootstrapped = false
     private var isApplyingPreferences = false
@@ -347,6 +351,7 @@ public final class AppModel: ObservableObject {
         now: @escaping () -> Date = Date.init,
         scheduleFirstWeekday: Int = Calendar.current.firstWeekday,
         initialViewMode: PlannerViewMode? = nil,
+        initialCalendarPresentation: CalendarPresentation? = nil,
         preferencesStore: PlannerViewPreferencesStore = PlannerViewPreferencesStore(),
         updateService: KshiftUpdateService? = nil
     ) {
@@ -359,12 +364,14 @@ public final class AppModel: ObservableObject {
         self.nowProvider = now
         self.scheduleFirstWeekday = (1...7).contains(scheduleFirstWeekday) ? scheduleFirstWeekday : 2
         self.initialViewMode = initialViewMode
+        self.initialCalendarPresentation = initialCalendarPresentation
         self.preferencesStore = preferencesStore
         self.updateService = updateService ?? KshiftUpdateService(
             configuration: KshiftUpdateConfiguration.from(platform: platform.platform),
             fetch: platform.fetchReleaseResource
         )
         self.viewMode = initialViewMode ?? .peopleSchedule
+        self.calendarPresentation = initialCalendarPresentation ?? .week
     }
 
     public var platformCapabilities: any KshiftPlatformCapabilities {
@@ -409,6 +416,63 @@ public final class AppModel: ObservableObject {
 
     public var projectToday: Date {
         KshiftDate.startOfDay(nowProvider(), calendar: projectCalendar)
+    }
+
+    public var calendarDays: [Date] {
+        if calendarPresentation == .month {
+            return PlannerCalendarLayout.displayedDays(
+                for: selectedDate,
+                calendar: projectCalendar
+            ).map(\.date)
+        }
+        return PlannerCalendarProjection.days(
+            for: calendarPresentation,
+            selectedDate: selectedDate,
+            calendar: projectCalendar
+        )
+    }
+
+    public var calendarRangeTitle: String {
+        PlannerCalendarProjection.rangeTitle(
+            for: calendarPresentation,
+            selectedDate: selectedDate,
+            timeZone: projectTimeZone,
+            calendar: projectCalendar
+        )
+    }
+
+    public var calendarVisibleTaskCount: Int {
+        var ids = Set<String>()
+        for day in calendarDays {
+            for task in PlannerCalendarLayout.tasks(
+                on: day,
+                from: filteredTasks,
+                calendar: projectCalendar
+            ) {
+                ids.insert(task.id)
+            }
+        }
+        return ids.count
+    }
+
+    public func setCalendarPresentation(_ presentation: CalendarPresentation) {
+        guard calendarPresentation != presentation else { return }
+        calendarPresentation = presentation
+    }
+
+    public func shiftCalendarRange(_ amount: Int) {
+        selectDate(
+            PlannerCalendarProjection.shift(
+                selectedDate,
+                presentation: calendarPresentation,
+                by: amount,
+                calendar: projectCalendar
+            )
+        )
+    }
+
+    public func selectCalendarToday() {
+        selectToday()
     }
 
     public var selectedDateString: String {
@@ -1265,6 +1329,7 @@ public final class AppModel: ObservableObject {
         )
         let preferences = saved ?? PlannerViewPreferences(
             viewMode: initialViewMode ?? .peopleSchedule,
+            calendarPresentation: initialCalendarPresentation ?? .week,
             selectedDate: KshiftDate.isoString(from: projectToday, calendar: projectCalendar),
             schedulePeriod: .week,
             schedulePresentation: .timeline,
@@ -1278,6 +1343,7 @@ public final class AppModel: ObservableObject {
         )
 
         viewMode = initialViewMode ?? preferences.viewMode
+        calendarPresentation = initialCalendarPresentation ?? preferences.calendarPresentation
         searchText = preferences.searchText
         filter = preferences.filter
         sortOption = preferences.sortOption
@@ -1307,6 +1373,7 @@ public final class AppModel: ObservableObject {
         preferencesStore.save(
             PlannerViewPreferences(
                 viewMode: viewMode,
+                calendarPresentation: calendarPresentation,
                 searchText: searchText,
                 filter: filter,
                 sortOption: sortOption,

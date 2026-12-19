@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -1830,6 +1830,20 @@
           "source": "crates/kshift-contract/src/command_json.rs",
           "marker": "CommandDto::CreateProject(value)"
         }
+      ]
+    },
+    {
+      "id": "swiftui.calendar.presentations",
+      "platform": "shared-swiftui",
+      "capability": "project.snapshot",
+      "surface": "Shared Calendar entry with Day / 3-Day / Week / Month / List natural-day projections and range navigation",
+      "source": "Sources/KshiftUI/CalendarView.swift",
+      "markers": [
+        "struct CalendarView: View",
+        "PlannerCalendarNaturalDaysView",
+        "PlannerCalendarMonthView",
+        "PlannerCalendarListView",
+        "model.calendarPresentation"
       ]
     }
   ]
