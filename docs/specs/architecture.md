@@ -3,7 +3,7 @@ slug: /specs/architecture
 title: KS-ARCH Kshift 架构与同步规范
 type: standard
 status: active
-updated: "2026-12-07"
+updated: "2026-12-19"
 owner: "@wyz541"
 keywords:
   - 架构
@@ -11,12 +11,15 @@ keywords:
   - 同步
   - 缓存
   - protobuf
-description: 定义 Kshift 的运行时边界、Rust workspace、快照、outbox、缓存、协议和数据库架构规则。
+  - Markdown
+  - 文件镜像
+  - 文档
+description: 定义 Kshift 的运行时边界、Rust workspace、服务端权威 Markdown 文档与本地镜像、快照、outbox、缓存、协议和数据库架构规则。
 ---
 
 # KS-ARCH Kshift 架构与同步规范
 
-> 结论：所有 UI host 只通过 `kshift-ffi` 调用 Rust client。CLI、MCP 等非 UI 外壳通过共享 client 调用唯一的 Core Runtime。Core API 先作为 server 内的 shell 无关应用服务边界，拥有业务用例编排；server 负责协议、事务、持久化适配和唯一的 GitHub 出站集成。Rust client 和 server 使用 `kshift.v1` protobuf，同步使用 revisioned snapshot 和 transactional outbox。统一 capability catalog 是跨适配器能力语义和暴露矩阵的 canonical manifest；protobuf 仍是 wire schema authority。
+> 结论：所有 UI host 只通过 `kshift-ffi` 调用 Rust client，Task / Note 文档以 Core / Server 为唯一权威，本地 Markdown 文件只是受控镜像。CLI、MCP 等非 UI 外壳通过共享 client 调用唯一的 Core Runtime。Core API 先作为 server 内的 shell 无关应用服务边界，拥有业务用例编排；server 负责协议、事务、持久化适配和唯一的 GitHub 出站集成。Rust client 和 server 使用 `kshift.v1` protobuf，同步使用 revisioned snapshot 和 transactional outbox。统一 capability catalog 是跨适配器能力语义和暴露矩阵的 canonical manifest；protobuf 仍是 wire schema authority。
 
 ## 1. 适用范围
 
@@ -105,6 +108,17 @@ flowchart LR
 - `ARC-TB-003`：时间块写入必须经 Core/Server typed command 与现有事务、幂等、版本冲突、审计和授权路径；snapshot、event、outbox、FFI JSON、CLI/MCP read 投影、Swift client 与 Windows model 只能消费同一权威值，不得保存第二套本地事实。
 - `ARC-TB-004`：时间块 additive 扩展不提升 snapshot/event `SCHEMA_VERSION`（当前 3）；`kshift-contract`、`kshift-ffi`、`kshift-windows` 与 Swift `TaskItem` 必须对缺失字段使用无时间块默认解码，并在 CI 中验证旧 JSON 兼容。
 
+### 2.5 文件化 Markdown 文档与本地镜像
+
+- `ARC-DOC-001`：PostgreSQL 与 Core API 是 Task / Note 文档身份、相对路径、Markdown 正文、元数据、版本与审计的唯一权威；本地 `.md` 文件和 SwiftUI / Windows 临时状态不得成为第二业务事实。
+- `ARC-DOC-002`：文档合同是 `kshift.v1` additive 扩展：既有 Task 字段、编号与自然日期语义保持不变；Task 补充文档路径 / frontmatter 投影，Note 使用新的文档消息与 typed command。旧快照和旧客户端缺失字段时必须兼容解码，文档扩展不提升 snapshot / event `SCHEMA_VERSION`（当前 3）。
+- `ARC-DOC-003`：Core API 必须在同一事务中校验文档类型、稳定 ID、标题、相对 `.md` 路径唯一性、Markdown 正文与元数据，并原子提交文档写入、审计、命令结果、project revision 和 outbox；重命名 / 移动只改变路径，不改变 `document_id`。
+- `ARC-DOC-004`：本地 Markdown 镜像按 `workspace_id` 与认证 actor 隔离根目录，只从权威 snapshot / event 物化；正文与 frontmatter 写入必须使用临时文件与原子替换，删除只能在服务端确认后执行，且不得把 token、密钥或未授权元数据写入文件。
+- `ARC-DOC-005`：外部 Markdown 修改只能经显式导入流程解析、校验、展示差异并通过 typed command 写回；禁止目录监听自动静默写回。冲突必须使用实体版本检出，保留本地未提交内容并提供恢复 / 导出，不得覆盖权威数据。
+- `ARC-DOC-006`：Workspace 切换、退出登录、成员移除、角色变化或 Project 权限撤销时，客户端必须立即隐藏并清除该 Workspace 的镜像访问范围与内存状态；本地文件启用平台文件保护，禁止跨 Workspace / actor 读取。
+- `ARC-DOC-007`：待办、日历、笔记、搜索、CLI 与 MCP 必须查询服务端权威索引 / 投影，不得从本地镜像反推业务结果；frontmatter 只是权威字段的确定性投影，任何适配器不得独立编辑保留键。
+- `ARC-DOC-008`：镜像引擎必须提供确定性 manifest 与失败恢复合同，覆盖创建、重命名 / 移动、删除、导入 / 导出、冲突、权限拒绝与原子替换；迁移与回滚必须 additive，禁止以镜像同步为由破坏既有 Task 数据或自动删除用户文件。
+
 ## 3. Rust workspace
 
 | Crate | 责任 | 禁止事项 |
@@ -192,7 +206,7 @@ sequenceDiagram
 - `CACHE-003`：normalized snapshot 总内存预算为 128 MiB。
 - `CACHE-004`：超过预算时按 LRU 清理项目。
 - `CACHE-005`：revision gap、schema mismatch 或授权变化时清除项目缓存。
-- `CACHE-006`：首版禁止把任务业务数据写入磁盘。
+- `CACHE-006`：除 `ARC-DOC-004` 至 `ARC-DOC-007` 约束的本地 Markdown 镜像外，首版禁止把任务 / 笔记业务数据写入磁盘。
 - `CACHE-007`：首版禁止离线写队列。
 - `CACHE-008`：断网时只读展示内存 snapshot，并禁用写入。
 - `CACHE-009`：附件缓存可以使用磁盘 LRU，默认上限 256 MiB。
@@ -200,6 +214,7 @@ sequenceDiagram
 - `CACHE-011`：退出账号、切换账号或失去权限时必须清除缓存。
 - `CACHE-012`：认证 token 只存 macOS/iOS Keychain。
 - `CACHE-013`：客户端 project/snapshot/Tab 缓存必须以 Workspace 为分区；Workspace 切换、Workspace 角色变化、成员移除或 Workspace 权限撤销时，旧分区的任务、快照和订阅必须立即清除/隐藏，禁止跨 Workspace 复用内存状态。
+- `CACHE-014`：本地 Markdown 镜像不是缓存，也不能作为权威读取来源；镜像文件的存在、时间戳或本地编辑不得越权替代 snapshot / event。
 
 ## 7. 合同与兼容
 
@@ -245,10 +260,11 @@ sequenceDiagram
 - Capability checker 负向测试：`python3 scripts/test_check_capability_catalog.py`
 - Capability Schema：`npx --yes --package ajv-cli@5 --package ajv-formats@3 ajv validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/capability-catalog.schema.json -d capabilities/catalog.v1.json`
 - client/FFI 检查：`cargo test --locked -p kshift-client -p kshift-ffi`
+- 文档合同与本地镜像：由 #500 Spec 与后续文档合同 / 镜像交付 Issue 执行；覆盖真实 PostgreSQL 18、FFI、CLI、Swift / Windows 投影与文件系统 fixture。
 - 迁移来源：[ADR-0001](../adr/0001-rust-authority-and-swiftui-host.md)、[ADR-0005](../adr/0005-revisioned-snapshot-outbox.md)、[ADR-0006](../adr/0006-grpc-protobuf-ffi.md)
 
 ## 9. 变更和回滚
 
-改变调用链、同步模型、缓存策略或协议兼容规则时，必须先建立 Research 或 Task Issue。
+改变调用链、文档权威 / 镜像边界、同步模型、缓存策略或协议兼容规则时，必须先建立 Research 或 Task Issue。
 
-回滚使用 Git 中上一版 Active Spec。协议回滚必须遵守兼容规则，禁止复用 field number 或静默改变字段语义。
+回滚使用 Git 中上一版 Active Spec。协议回滚必须遵守兼容规则，禁止复用 field number 或静默改变字段语义；关闭镜像或文档能力不得删除用户已导出的本地 Markdown 文件。

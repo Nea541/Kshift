@@ -7,23 +7,23 @@ updated: "2026-12-19"
 owner: "@wyz541"
 keywords:
   - SwiftUI
-  - gpui
-  - Windows
   - Liquid Glass
   - 无障碍
-  - 平台边界
-  - capability
   - Workspace
-description: 定义 Kshift 的平台范围、共享 SwiftUI、Workspace 项目 Tabs、Windows gpui、capability 边界、人员排期、Liquid Glass、无障碍和唯一规划入口。
+  - 待办
+  - 日历
+  - 笔记
+  - Markdown
+description: 定义 Kshift 的平台范围、共享 SwiftUI、待办 / 日历 / 笔记三入口、文件式 Markdown 编辑、Workspace 项目 Tabs、Windows gpui、capability 边界、人员排期、Liquid Glass 和无障碍。
 ---
 
 # KS-UI Kshift 界面与无障碍规范
 
-> 结论：macOS 和 iOS 共享一套 SwiftUI。Windows 使用 Rust 和 gpui。平台差异只进入 adapter。`KshiftRootView` 是唯一 Workspace 入口；每个项目 Tab 通过独立项目会话隔离规划和阅读状态。
+> 结论：macOS 和 iOS 共享一套 SwiftUI；Windows 使用 Rust 和 gpui，平台差异只进入 adapter。`KshiftRootView` 是唯一 Workspace 入口；日常主导航聚焦待办、日历、笔记三条主线，高级项目管理视图降为次级入口，每个项目 Tab 通过独立会话隔离文档、规划与阅读状态。
 
 ## 1. 适用范围
 
-本 Spec 约束平台范围、共享 UI、平台 adapter、Liquid Glass、无障碍、性能、唯一日计划入口和 UI 验收门禁。
+本 Spec 约束平台范围、共享 UI、平台 adapter、待办 / 日历 / 笔记三入口、文件式 Markdown 编辑、Liquid Glass、无障碍、性能、唯一日计划入口和 UI 验收门禁。
 
 任务语义见 [KS-DOMAIN](domain.md)。GitHub 数据、权限和 freshness 语义见 [KS-INT](integration.md)。FFI 边界见 [KS-ARCH](architecture.md)。
 
@@ -187,6 +187,19 @@ flowchart TB
 - `UI-WORK-014`：macOS regular-width 项目工作区必须保持侧边栏独立占满窗口高度；项目 Tab 栏和 GitHub 同步 Banner 属于内容区顶部，不得跨越或侵占侧边栏。Work List 在 Peek 打开时仍保持全宽和当前布局密度；独立 Peek 弹窗必须提供足够宽高展示链路与规则矩阵，禁止把详情挤进固定窄侧栏。
 - `UI-WORK-015`：Work List 的 regular-width 桌面工具栏必须只有一行，并以单层原生展示形态 Menu 胶囊占据 leading title 位置；不得再显示重复的工作区标题或说明副标题。该行依次承载展示形态、搜索、事项范围、筛选、一个原生「更多」菜单和唯一 primary `新建`，且 `新建` 固定在 trailing edge。刷新、交付链路、项目审计、保存视图、排序、分组、列配置和展开折叠等低频动作进入「更多」菜单，不得与高频筛选和 primary action 同权并列。结果总量、完成率和状态计数使用底部 Finder 式状态栏，不得在工具栏重复显示结果数、同步时间或 Revision 调试字段。Regular macOS 在 1142pt 窗口、标准字号下必须保持单行；单行搜索框最大宽度为 360pt，并在其右侧保留明确间距后再排列事项范围、筛选+更多和唯一 primary 新建。只有在 `horizontalSizeClass == .compact`、Accessibility Dynamic Type 或工作区内容宽度小于 860pt 时才允许换成最多两行；两行时同样必须保持单一「更多」入口。不得在窗口 toolbar 或其他标题区重复同一动作或标题；accessibility identifier 必须全局唯一。交互 Demo 只定义信息层级和空间结构，落地必须使用 macOS SwiftUI 原生控件、材质、焦点/hover/selection 与可访问效果；不得照搬 Web 的卡片、按钮或阴影外观。独立 Peek 内的交付链路在宽屏必须采用左主右辅双栏：左侧宽主列展示当前聚焦节点详情，右侧窄辅助列展示总体状态与阶段/节点流程链路；窄屏回退单栏时先呈现当前节点详情，再呈现整体流程链路。
 
+### 4.5 待办、日历与笔记三入口
+
+- `UI-DOC-001`：macOS Full-Height Sidebar 与 iOS / compact 主导航的一级固定入口只能是「待办」「日历」「笔记」，顺序固定；Workspace Switcher 仍按 `UI-WS-012` 位于最上层。人员排期、看板、表格、计划深度、项目审计、交付链路等高级视图必须收纳到单一「更多」或项目上下文菜单，保持可达但不与三条日常主线同权。
+- `UI-DOC-002`：没有有效保存的全局视图选择时，客户端必须默认进入「待办」；日历进入时沿用 `UI-CAL-005` 默认周视图，笔记进入时默认显示当前 Workspace / Project 的 Markdown 文件列表和正文预览。切换 Workspace 或 Project 时不得串用上一上下文的文件、筛选或草稿。
+- `UI-DOC-003`：「待办」只消费权威 Task 文档并按可读清单呈现标题、完成态、截止 / 计划日期、时间块、优先级与负责人；完成切换、编辑和排序必须经 typed command。Note 文档只有在显式转换为 Task 后才进入待办，不得与任务混成未声明事实。
+- `UI-DOC-004`：「日历」复用日 / 三日 / 周 / 月 / 列表与时间块合同，只显示当前搜索 / 筛选范围内带自然日期或时间块的 Task 文档；从日历创建或移动文件后，待办、笔记文件列表与本地镜像必须消费同一 revision 投影。
+- `UI-DOC-005`：「笔记」以文件列表 + Markdown 预览 / 编辑器呈现当前上下文中可访问的 Task 与 Note 文档；编辑 Task 正文与从任务编辑器编辑 `notes` 是同一权威字段，显示冲突、无权限和保存状态，不得建立独立笔记副本。
+- `UI-DOC-006`：文件式编辑必须显示标题、类型（任务 / 笔记）、相对路径或文件夹面包屑与所属 Workspace；重命名、移动、转换、复制为导出文件和删除通过原生菜单提供，删除必须确认，失败不清空本地草稿，并为关键动作提供唯一 AX identifier。
+- `UI-DOC-007`：全局或上下文快速捕获必须可键盘到达且默认创建 Note 文档；当用户选择日期、状态或时间块时创建 Task 文档；两者必须经同一文档合同提交并在成功后进入待办 / 日历 / 笔记对应投影，禁止先本地插入伪文件再后台补偿。
+- `UI-DOC-008`：个人与团队 Workspace 复用 `UI-WS-012` 至 `UI-WS-016`：个人 Workspace 始终置顶且不提供共享入口，团队 Workspace 显示当前角色；三入口的列表、搜索、最近打开和本地镜像只显示当前 Workspace / Project 授权范围，Workspace 切换时立即隐藏旧范围。
+- `UI-DOC-009`：文件编辑器与 Markdown 工具区遵循 Apple HIG 和 `UI-GLS` / `QA-UI-018` / `QA-UI-019`：使用系统分组与原生控件、单一编辑视口，不叠加彩底毛玻璃或大圆角悬浮卡片；正文优先、元数据克制，macOS pointer target 至少 32pt、iOS 触控目标至少 44pt，支持 Light / Dark / Accessibility 3、键盘与 VoiceOver。
+- `UI-DOC-010`：高级视图收纳后必须保持既有能力可达：人员排期、Work List、看板、表格、项目审计、计划深度与交付链路不得被删除或改变权限；首次从「更多」进入时保留当前 Project Tab 上下文，并提供返回待办 / 日历 / 笔记的清晰路径。
+
 ## 5. Liquid Glass 边界
 
 “应用尽用”按交互语义执行。
@@ -254,6 +267,7 @@ flowchart TB
 - `QA-UI-025`：Workspace Option A 必须通过领域/合同/服务端/数据库/SwiftUI/Windows 的跨层验收：默认个人 Workspace 始终置顶且首次进入默认；已有安装迁移后所有项目/成员/GitHub binding 完整进入迁移 Workspace；多 Workspace 切换只显示目标分区项目、Tab、搜索与筛选，跨 Workspace 读写由服务端拒绝；Owner/Admin/Member/Guest 权限矩阵和最后 Owner/成员移除保护通过；Workspace 命名/颜色、成员添加/变更/移除、个人 Workspace 限制与新团队 Workspace 创建可操作；旧客户端省略 `workspace_id` 兼容与新客户端严格过滤均验证。必须运行 migration integration、server/core/client/ffi tests、完整 Swift tests、macOS/iOS/Windows build、capability/platform/UI/reverse/CLI/R0/spec governance，以及真实 App Light/Dark/Accessibility 3 与 AX 审计；未运行的 Windows/设备运行项必须显式记录原因。
 - `QA-UI-026`：共享日历多视图必须通过 `PlannerBoardCalendarLayoutTests`、结构测试、真实 macOS App 与 iOS Debug build 验证：单一 `日历` 入口可切换 `日 / 三日 / 周 / 月 / 列表`；范围、导航步长、首日偏好、项目时区和跨日投影正确；presentation 按 Workspace/Project/Tab 会话恢复；列表按日期分组并覆盖空态；五视图在 Light、Dark、Accessibility 3、1142pt 与窄屏下无裁切、无重复 AX identifier；工具栏和内容区不得保留旧月历重复导航。
 - `QA-UI-027`：Task 时间块日历落地必须通过 domain/contract/FFI/AppModel 测试、`CalendarTimeBlockTests`、`PlannerBoardCalendarLayoutTests`、`ToolbarCompositionTests`、macOS/iOS Debug build、真实 App Before/After 与五视图 AX audit：覆盖创建、移动、resize、清除、跨午夜、重叠 lane、全天带、月历溢出、列表时间范围、冲突/权限失败、15 分钟吸附、编辑器 round-trip、Light/Dark/Accessibility 3、1142pt/窄屏和唯一 AX identifier；任何拖拽/缩放/清除不得使用本地伪状态或假成功。
+- `QA-UI-028`：文件化待办、日历与笔记工作空间必须通过文档合同 / 迁移 / 真实文件系统 / SwiftUI 结构测试、macOS 与 iOS Debug build、真实 Server App Before/After 截图与 AX audit：验证一级导航只有待办 / 日历 / 笔记且高级视图次级可达；创建 Task / Note 文件、重命名 / 移动 / 转换、Markdown 正文与 frontmatter 往返、个人 / 团队 Workspace 隔离、本地镜像冲突 / 权限失败、Light / Dark / Accessibility 3、1142pt / 窄屏与唯一 AX identifier；不得以 Demo 本地状态或未经 typed command 的镜像写入替代真实权威结果。
 
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 - `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。负荷矩阵必须另行验证 macOS compact `48pt` 基础行高、每格最多 2 条任务摘要与原生 `+N` overflow Menu、相对旧固定 `84pt` 行高的可见人员行容量提升至少 25%，以及 Light、Dark、Accessibility 3 下无裁切。
@@ -408,6 +422,7 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 - Swift 测试：`swift test`
 - 人员排期单元测试：`swift test --filter PeopleScheduleTests`
 - 人员排期证据：[People Schedule Evidence](../evidence/people-schedule/README.md)
+- 文件化待办、日历与笔记：由 #498 Feature 的交付子 Issue 与 Acceptance #504 提供真实 App、AX、合同与文件镜像证据
 - GitHub Source Reader 证据：[Source Reader Evidence](../evidence/source-reader/README.md)
 - GitHub 导入、binding 与回填证据：[GitHub Import Evidence](../evidence/issue-252-github-import/README.md)
 - macOS/iOS live P0 E2E：`make live-ui-e2e`
@@ -416,6 +431,6 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 
 ## 10. 变更和回滚
 
-改变平台范围、共享 UI 入口、Liquid Glass 边界或无障碍门禁时，必须先建立 Research 或 Task Issue。
+改变平台范围、共享 UI 入口、三入口信息架构、文件式编辑边界、Liquid Glass 边界或无障碍门禁时，必须先建立 Research 或 Task Issue。
 
 回滚使用 Git 中上一版 Active Spec。回滚不得恢复第二套 app 入口，也不得静默降低无障碍门禁。

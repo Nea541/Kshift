@@ -3,7 +3,7 @@ slug: /specs/domain
 title: KS-DOMAIN Kshift 任务领域规范
 type: standard
 status: active
-updated: "2026-12-07"
+updated: "2026-12-19"
 owner: "@wyz541"
 keywords:
   - 项目
@@ -11,16 +11,19 @@ keywords:
   - 负责人
   - 时区
   - 历史
-description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、任务、负责人、自然日期、查询、并发、历史、附件和 Discussion 交付工作流语义。
+  - 文档
+  - 笔记
+  - Markdown
+description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件化 Task / Note 文档、负责人、自然日期、查询、并发、历史、附件和 Discussion 交付工作流语义。
 ---
 
 # KS-DOMAIN Kshift 任务领域规范
 
-> 结论：Workspace 是组织、成员与权限的一级隔离边界，项目是任务数据的归属边界。任务更新必须带版本前置条件。项目时区决定自然日期。负责人是无序成员集合。
+> 结论：Workspace 是组织、成员与权限的一级隔离边界，项目是 Task 与 Note 文档的归属边界。每个 Task / Note 都是服务端权威的 Markdown 文档；更新必须带版本前置条件，项目时区决定自然日期，负责人是无序成员集合。
 
 ## 1. 适用范围
 
-本 Spec 约束项目、成员、任务、负责人、自然日期、视图、并发、历史、附件和 Discussion 交付工作流的业务语义。
+本 Spec 约束项目、成员、文件化 Task / Note 文档、负责人、自然日期、视图、并发、历史、附件和 Discussion 交付工作流的业务语义。
 
 本 Spec 不定义传输格式、数据库事务实现、UI 外观或运维程序。GitHub object identity、原生 sub-issue authority 和 repository binding 见 [KS-INT](integration.md)。接口细节见 [Protocol Contract](../contracts/protocol-v0.1.md)。
 
@@ -35,7 +38,7 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、任务
 
 ### 2.1 Workspace 隔离与成员权限
 
-- `FR-WS-001`：Workspace 是 Project 之上的服务端一级隔离边界。每个 Project 必须归属且只能归属一个 Workspace；Task、审计、附件、自动化策略和 GitHub binding 通过 Project 继承 Workspace 边界，禁止跨 Workspace 关联。
+- `FR-WS-001`：Workspace 是 Project 之上的服务端一级隔离边界。每个 Project 必须归属且只能归属一个 Workspace；Task、Note、文档镜像元数据、审计、附件、自动化策略和 GitHub binding 通过 Project 继承 Workspace 边界，禁止跨 Workspace 关联。
 - `FR-WS-002`：Workspace 类型只有 `personal` 与 `team`。每个 active `app_user` 必须且只能拥有一个默认个人 Workspace；个人 Workspace 始终置顶，在没有有效持久化选择时作为默认入口。用户可拥有或加入多个团队 Workspace。
 - `FR-WS-003`：Workspace 成员角色为 `owner`、`admin`、`member`、`guest`。Workspace 成员身份是项目级操作的外层安全门；服务端必须同时验证 active Workspace 会员关系与项目级角色，客户端提交的 Workspace/Project 角色均不得作为授权依据。跨 Workspace 访问返回 `permission_denied`，不得泄露对象存在性。
 - `FR-WS-004`：团队 Workspace 的权限矩阵为：Owner 可命名/改色、创建/管理项目、添加/变更/移除任意成员与 Owner；Admin 可命名/改色、创建/管理项目、添加/变更/移除 `member` 与 `guest`，不得变更 Owner 或 Admin；Member 只能访问自己被显式加入的项目并按 ProjectRole 操作；Guest 只能访问被显式加入的项目，ProjectRole 只能为 Viewer/Editor，不得为 Project Admin。个人 Workspace 只有唯一 Owner，不允许添加其他成员。
@@ -49,6 +52,18 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、任务
 - `FR-WS-012`：现有安装迁移必须为全部 active `app_user` 创建唯一默认个人 Workspace（初始名“个人空间”）；若存在现有项目，再创建一个迁移团队 Workspace（初始名“默认工作区”）。全部现有项目、ProjectMember、Task、审计与 GitHub binding 保持原 ID/内容和项目 revision 语义，只新增 Workspace 归属。迁移角色映射：active `app_user.is_admin` 为 owner；有任意项目 `admin`/`editor` 角色的用户为 member；仅有 `viewer` 角色的用户为 guest；若没有 owner，按 `created_at ASC, id ASC` 选择最早 active 用户提升为 owner，存在项目但没有任何 active 用户时迁移必须 fail closed。迁移后不得存在无 Workspace 的 Project 或非 Workspace 成员的 ProjectMember。
 - `FR-WS-013`：GitHub-backed 项目访问的有效权限等于 active Workspace 成员身份、active ProjectMember 角色、用户 GitHub repository permission 与 App installation operation permission 四者交集。Workspace 移出成员、角色降级或 ProjectMember 失效必须立即使 GitHub 权限缓存/订阅失效，并隐藏对应 GitHub 派生数据。
 - `FR-WS-014`：Workspace 列表按个人 Workspace 优先、团队 Workspace 名称/ID 稳定排序；服务端返回调用者 Workspace 角色。项目、任务和审计在 Workspace 切换或权限撤销后不得继续出现在旧 Workspace 视图；旧客户端的项目列表与 project-scoped RPC 必须保持可用，但不得获得跨 Workspace 越权读取。
+
+### 2.2 文件化文档与笔记
+
+- `FR-DOC-001`：每个 Task 与 Note 都必须是一份服务端权威的 Markdown 文档，拥有永不复用的稳定 `document_id`；Task 复用既有 Task ID，Note 使用独立 UUID，重命名或移动路径不得改变 `document_id`。
+- `FR-DOC-002`：每份文档必须且只能归属一个 Project，并通过 Project 继承唯一 Workspace；读取、写入、搜索、日历投影与本地镜像均遵循 Workspace / Project 权限、revision 与审计边界，跨 Workspace 访问由服务端拒绝。
+- `FR-DOC-003`：文档类型只能是 `task` 或 `note`。标题去除首尾空白后长度为 1–200 字符；Markdown 正文与 frontmatter 大小限制由协议合同定义。类型转换必须是显式 typed command，保留 `document_id` 与正文，不得复制成第二份文档。
+- `FR-DOC-004`：每份文档必须拥有 Workspace 内唯一的相对 `.md` 路径。路径使用 `/` 分隔、规范化后禁止绝对路径、空段、`.`、`..`、反斜杠、NUL 与重复路径；重命名 / 移动必须携带实体版本并通过 typed command 提交，路径冲突必须返回结构化冲突，不得静默改号。
+- `FR-DOC-005`：frontmatter 是服务端权威字段的确定性投影；导入外部 Markdown 时，保留键必须解析、校验并转换为 typed command，未识别键不得静默丢弃，必须在导入预览中显式保留或拒绝。
+- `FR-DOC-006`：Note 文档保存 Markdown 正文、标签、Project 与 Workspace，不拥有状态、优先级、负责人、自然日期或时间块；Note 可在显式命令下转换为 Task 文档并复用同一 `document_id` 与 Markdown 正文。
+- `FR-DOC-007`：Task 文档的 Markdown 正文与现有任务 `notes` 是同一权威字段；待办、日历、笔记与本地 Markdown 镜像都消费同一份 Task 文档事实，不得为不同入口创建隐藏副本或独立业务状态。
+- `FR-DOC-008`：从待办、日历、笔记或快速捕获创建条目时，必须创建同一文档模型中的 Task 或 Note 文档并记录创建者、Workspace、Project、版本与审计；个人 Workspace 文档私有，团队 Workspace 文档继续遵循 Workspace / Project 成员权限。
+- `FR-DOC-009`：文档创建、更新、重命名 / 移动、转换与删除必须通过 typed command 与实体版本检查；本地文件镜像、外部编辑器或 Demo 状态不得绕过 Core / Server 权威或伪装写入成功。
 
 ## 3. 任务与负责人
 
@@ -90,20 +105,20 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、任务
 
 ## 5. 视图与查询
 
-- `FR-VIEW-001`：R2 必须提供人员与自然日期看板。
-- `FR-VIEW-002`：R2 必须提供日历和表格视图。
+- `FR-VIEW-001`：R2 必须保留人员与自然日期看板作为次级规划能力。
+- `FR-VIEW-002`：R2 必须保留日历和表格视图；日历属于一级入口，表格为次级入口。
 - `FR-VIEW-003`：搜索、筛选和排序必须在当前项目内执行。
 - `FR-VIEW-004`：基础统计必须基于同一 snapshot revision。
 - `FR-VIEW-005`：报告和导出必须记录使用的项目 revision。
 - `FR-VIEW-006`：人员看板、日历和自然日期筛选必须使用项目时区。
 - `FR-VIEW-007`：多负责人任务必须出现在每个负责人的人员列。筛选匹配任一负责人。
 - `FR-VIEW-008`：把看板任务拖到人员列时，负责人集合替换为目标人员。拖到未分配列时，负责人集合清空。看板拖放只改派，不修改任务日期或顺序；人员排期的移动遵循 `FR-VIEW-015`。
-- `FR-VIEW-009`：没有保存的视图选择时，客户端必须默认打开人员排期。
+- `FR-VIEW-009`：没有保存的视图选择时，客户端必须默认打开待办清单。
 - `FR-VIEW-010`：用户明确选择其他视图后，客户端必须按项目恢复该选择。
 - `FR-VIEW-011`：人员排期必须按自然日期显示周或月范围。`starts_on` 与 `due_on` 共同确定任务跨度。
 - `FR-VIEW-012`：同一人员行内的任务跨度不得重叠。重叠任务必须分配到不同泳道。
 - `FR-VIEW-013`：人员排期必须按项目保存当前日期、横向位置、人员列宽度、日期列宽度和显示密度。
-- `FR-VIEW-014`：搜索必须匹配当前项目的标题、说明和标签。负责人、状态、优先级和标签筛选可以组合。
+- `FR-VIEW-014`：搜索必须匹配当前项目文档的标题、Markdown 正文和标签；Note 与 Task 共用同一搜索索引。负责人、状态、优先级、文档类型和标签筛选可以组合。
 - `FR-VIEW-015`：人员排期中的移动和缩放必须使用 typed command。写入必须保留 `starts_on <= due_on`。
 
 跨端查询规则（`FR-VIEW-003`、`FR-VIEW-014`）：搜索和标题排序都先进行 NFC 规范化、逐 Unicode 标量转小写，再进行 NFC 规范化。搜索按字面子串匹配，保留重音，不把 `ß` 展开成 `ss`。标题按规范化后的 Unicode 顺序比较，连续 ASCII 数字按数值比较；相等时保留快照顺序。标签选项与筛选以 NFC 去重和匹配，区分大小写，不改写快照里的标签。
@@ -226,8 +241,8 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、任务
 
 ## 10. 变更和回滚
 
-改变项目隔离、任务版本、负责人或时区语义时，必须先建立 Research 或 Task Issue。合同和客户端映射必须在同一个 PR 更新。
+改变项目隔离、文档身份 / 路径、任务版本、负责人或时区语义时，必须先建立 Research 或 Task Issue。合同和客户端映射必须在同一个 PR 更新。
 
 回滚使用 Git 中上一版 Active Spec。回滚禁止自动改写已有自然日期或业务数据。
 
-交付工作流模板变更发布新版本，不静默迁移旧实例。回退合同或禁用入口时保留旧任务、provider 事实和已记录历史。
+交付工作流模板变更发布新版本，不静默迁移旧实例。回退文档合同或禁用入口时保留旧 Task、Note、provider 事实、已记录历史与用户已导出的 Markdown 文件。
