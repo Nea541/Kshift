@@ -1,0 +1,186 @@
+{
+  "startedAt": "2026-12-19T06:19:25.391Z",
+  "baseUrl": "http://127.0.0.1:8769/docs/design/kshift-interaction-demo.html",
+  "checks": [
+    {
+      "name": "iPhone 首屏可见五段视图切换",
+      "pass": true,
+      "detail": "{\"display\":\"grid\",\"tabs\":[\"day\",\"threeDay\",\"week\",\"month\",\"list\"]}"
+    },
+    {
+      "name": "iPhone 视图标签为 日/三日/周/月/列表",
+      "pass": true,
+      "detail": "[\"日\",\"三日\",\"周\",\"月\",\"列表\"]"
+    },
+    {
+      "name": "五个视图按钮均满足 44pt 热区且不越界",
+      "pass": true,
+      "detail": "[{\"view\":\"day\",\"width\":71.390625,\"height\":44,\"left\":537,\"right\":608.390625},{\"view\":\"threeDay\",\"width\":71.40625,\"height\":44,\"left\":610.390625,\"right\":681.796875},{\"view\":\"week\",\"width\":71.390625,\"height\":44,\"left\":683.796875,\"right\":755.1875},{\"view\":\"month\",\"width\":71.40625,\"height\":44,\"left\":757.1875,\"right\":828.59375},{\"view\":\"list\",\"width\":71.40625,\"height\":44,\"left\":830.59375,\"right\":902}]"
+    },
+    {
+      "name": "首屏默认选中日视图",
+      "pass": true,
+      "detail": "{\"selected\":[\"day\"],\"personalView\":\"day\",\"period\":\"2026 · 单日\"}"
+    },
+    {
+      "name": "底部只保留四个顶层 Tab",
+      "pass": true,
+      "detail": "{\"dock\":[\"schedule\",\"stats\",\"quadrant\",\"search\"],\"labels\":[\"日程\",\"统计\",\"四象限\",\"搜索\"]}"
+    },
+    {
+      "name": "底部不重复出现列表 Tab",
+      "pass": true,
+      "detail": "[\"schedule\",\"stats\",\"quadrant\",\"search\"]"
+    },
+    {
+      "name": "右上菜单不含重复粒度项",
+      "pass": true,
+      "detail": "0"
+    },
+    {
+      "name": "iPhone 402×874 无内容溢出",
+      "pass": true,
+      "detail": "{\"clientWidth\":402,\"clientHeight\":874,\"scrollWidth\":402,\"scrollHeight\":874}"
+    },
+    {
+      "name": "切换到 day 同步内容与选中态",
+      "pass": true,
+      "detail": "{\"selected\":[\"day\"],\"personalView\":\"day\",\"period\":\"2026 · 单日\",\"expectedPeriod\":\"单日\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "day 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "{\"selected\":[\"day\"],\"personalView\":\"day\",\"period\":\"2026 · 单日\",\"expectedPeriod\":\"单日\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "切换到 threeDay 同步内容与选中态",
+      "pass": true,
+      "detail": "{\"selected\":[\"threeDay\"],\"personalView\":\"threeDay\",\"period\":\"2026 · 三日\",\"expectedPeriod\":\"三日\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "threeDay 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "{\"selected\":[\"threeDay\"],\"personalView\":\"threeDay\",\"period\":\"2026 · 三日\",\"expectedPeriod\":\"三日\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "切换到 week 同步内容与选中态",
+      "pass": true,
+      "detail": "{\"selected\":[\"week\"],\"personalView\":\"week\",\"period\":\"2026 · 本周\",\"expectedPeriod\":\"本周\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "week 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "{\"selected\":[\"week\"],\"personalView\":\"week\",\"period\":\"2026 · 本周\",\"expectedPeriod\":\"本周\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "切换到 month 同步内容与选中态",
+      "pass": true,
+      "detail": "{\"selected\":[\"month\"],\"personalView\":\"month\",\"period\":\"2026 · 月度\",\"expectedPeriod\":\"月度\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "month 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "{\"selected\":[\"month\"],\"personalView\":\"month\",\"period\":\"2026 · 月度\",\"expectedPeriod\":\"月度\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "切换到 list 同步内容与选中态",
+      "pass": true,
+      "detail": "{\"selected\":[\"list\"],\"personalView\":\"list\",\"period\":\"2026 · 按日期\",\"expectedPeriod\":\"按日期\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "list 保持日程顶层 Tab 选中",
+      "pass": true,
+      "detail": "{\"selected\":[\"list\"],\"personalView\":\"list\",\"period\":\"2026 · 按日期\",\"expectedPeriod\":\"按日期\",\"dockActive\":[\"schedule\"],\"visualVisible\":true,\"frameScrollWidth\":402,\"frameScrollHeight\":874}"
+    },
+    {
+      "name": "视图分段支持 → 键切换",
+      "pass": true,
+      "detail": "{\"selected\":\"threeDay\",\"focused\":\"threeDay\"}"
+    },
+    {
+      "name": "视图分段支持 ← 键返回",
+      "pass": true,
+      "detail": "{\"selected\":\"day\",\"focused\":\"day\"}"
+    },
+    {
+      "name": "时间范围按钮具有明确语义",
+      "pass": true,
+      "detail": "打开时间范围菜单"
+    },
+    {
+      "name": "右上菜单仅保留时间范围控制",
+      "pass": true,
+      "detail": "{\"hidden\":false,\"label\":\"时间范围\",\"buttons\":[\"‹\",\"今天\",\"›\"],\"granularityCount\":0,\"withinFrame\":true}"
+    },
+    {
+      "name": "Esc 关闭时间范围菜单",
+      "pass": true,
+      "detail": "{\"hidden\":true}"
+    },
+    {
+      "name": "搜索打开时隐藏视图分段且选中搜索 Tab",
+      "pass": true,
+      "detail": "{\"searchOpen\":true,\"plannerFlag\":\"true\",\"viewTabsDisplay\":\"none\",\"searchDockActive\":[\"search\"]}"
+    },
+    {
+      "name": "关闭搜索后恢复可见视图分段",
+      "pass": true,
+      "detail": "{\"open\":false,\"display\":\"grid\"}"
+    },
+    {
+      "name": "URL 直达 day 保持一致",
+      "pass": true,
+      "detail": "{\"selected\":\"day\",\"personalView\":\"day\",\"visualVisible\":true}"
+    },
+    {
+      "name": "URL 直达 threeDay 保持一致",
+      "pass": true,
+      "detail": "{\"selected\":\"threeDay\",\"personalView\":\"threeDay\",\"visualVisible\":true}"
+    },
+    {
+      "name": "URL 直达 week 保持一致",
+      "pass": true,
+      "detail": "{\"selected\":\"week\",\"personalView\":\"week\",\"visualVisible\":true}"
+    },
+    {
+      "name": "URL 直达 month 保持一致",
+      "pass": true,
+      "detail": "{\"selected\":\"month\",\"personalView\":\"month\",\"visualVisible\":true}"
+    },
+    {
+      "name": "URL 直达 list 保持一致",
+      "pass": true,
+      "detail": "{\"selected\":\"list\",\"personalView\":\"list\",\"visualVisible\":true}"
+    },
+    {
+      "name": "暗色模式选中段有独立表面与文字层级",
+      "pass": true,
+      "detail": "{\"selected\":\"month\",\"selectedBg\":\"rgb(58, 58, 60)\",\"unselectedBg\":\"rgba(0, 0, 0, 0)\",\"selectedColor\":\"rgb(255, 255, 255)\",\"unselectedColor\":\"rgb(152, 152, 157)\",\"frame\":{\"scrollWidth\":402,\"scrollHeight\":874,\"clientWidth\":402,\"clientHeight\":874}}"
+    },
+    {
+      "name": "macOS 原有五视图分段未回归",
+      "pass": true,
+      "detail": "{\"desktopButtons\":[\"day\",\"threeDay\",\"week\",\"month\",\"list\"],\"activeDesktop\":[\"week\"],\"mobileTabsDisplay\":\"none\"}"
+    },
+    {
+      "name": "390px 窄屏无文档级横向溢出",
+      "pass": true,
+      "detail": "{\"docWidth\":390,\"bodyWidth\":390,\"innerWidth\":390,\"tabs\":[\"day\",\"threeDay\",\"week\",\"month\",\"list\"]}"
+    },
+    {
+      "name": "无 pageerror",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "无 console.error",
+      "pass": true,
+      "detail": "[]"
+    }
+  ],
+  "errors": [],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "finishedAt": "2026-12-19T06:19:33.847Z",
+  "ok": true
+}
