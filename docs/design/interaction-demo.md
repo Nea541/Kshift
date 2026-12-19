@@ -1,38 +1,36 @@
 ---
 slug: /design/interaction-demo
-title: Kshift HTML Demo 边界契约与 Slot 骨架
+title: Kshift 全局交互可行性 Demo
 type: design
 status: review
 updated: "2026-12-19"
 owner: "@wyz541"
 keywords:
-  - Interaction Demo
-  - Information Architecture
-  - Slot Contract
-  - Slot Manifest
-  - Component Map
-  - State Matrix
-  - Layout Check Fixture
-  - Responsive Grid
-description: 定义 Kshift HTML Demo 的信息架构与交互骨架边界、Slot 契约理念、基础视觉验收层、夹具对照、流程门禁与防劣化治理。
+  - Interaction
+  - Demo
+  - Acceptance
+  - macOS
+  - iOS
+  - Windows
+description: 说明 Kshift 全局交互可行性 Demo 的使用方式、覆盖场景、验收记录和维护边界。
 ---
 
-# Kshift HTML Demo 边界契约与 Slot 骨架
+# Kshift 全局交互可行性 Demo
 
-> 结论：`docs/design/kshift-interaction-demo.html` 是信息架构与交互骨架载体，只负责页面壳层、布局分区、组件插槽（Slot）契约、响应式断点、粗粒度状态占位和最小评审链路。它不承担视觉设计定稿、业务状态实现或样式实现；基础视觉验收由独立夹具 `sandbox/layout-check/` 承担，正式 Coding 负责组件库、可访问性、状态机、真实数据与生产实现。
+> 结论：该 Demo 是交互改动的共同参照物，用于在实现前和 PR 评审前验证布局、状态、平台差异和恢复路径。它不是生产实现，也不替代 Local App、真机、VoiceOver 或生产服务证据。
 
 ## 1. 权威与关系
 
-- 交互规则先验：[KS-UI](../specs/ui.md)
-- 当前交付 Task：[#479](https://github.com/Nea541/Kshift/issues/479)
-- 父 Feature：[#473](https://github.com/Nea541/Kshift/issues/473)
-- Acceptance：[#478](https://github.com/Nea541/Kshift/issues/478)
-- 交付分支：`issue/479-demo-calendar-quadrant`
-- 实现文件：[kshift-interaction-demo.html](kshift-interaction-demo.html)
-- 内容层验证夹具：[sandbox/layout-check](../../sandbox/layout-check/README.md)
-- 交付证据：[issue-479-demo-calendar-quadrant](../evidence/issue-479-demo-calendar-quadrant/README.md)
+- 交互规则权威：[KS-UI](../specs/ui.md)
+- 视觉方向：[Kshift iOS 视觉方向](ios-visual-direction.md)
+- 长期讨论：[Discussion #321](https://github.com/wyz541/Kshift/discussions/321)
+- 个人空间讨论：[Discussion #362](https://github.com/Nea541/Kshift/discussions/362)
+- 个人时间块 Research：[#363](https://github.com/Nea541/Kshift/issues/363)
+- 跟踪 Feature：[#322](https://github.com/wyz541/Kshift/issues/322)
+- 交付 Task：[#323](https://github.com/wyz541/Kshift/issues/323)
+- Acceptance：[#324](https://github.com/wyz541/Kshift/issues/324)
 
-Demo 不新增产品规则。Demo 的结构、Slot 与状态声明和 Active Spec 冲突时，以 [KS-UI](../specs/ui.md) 为准。本文档约束 Demo 自身的边界、契约、夹具、门禁与劣化治理。
+Demo 不新增规则。Demo 与 Active Spec 冲突时，以 Active Spec 为准，并修复 Demo。
 
 ## 2. 打开方式
 
@@ -48,399 +46,271 @@ python3 -m http.server 8766 --bind 127.0.0.1
 http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html
 ```
 
-页面不加载 CDN、外部字体、图片、网络 API 或第三方脚本，也不需要登录或真实数据。页面结构状态只通过 Demo 控件和 URL 参数表达，不写入生产数据或浏览器持久存储。
+页面不加载 CDN、字体、图片或网络 API。验收记录保存在浏览器 `localStorage` 的 `kshift-interaction-demo-v1` 键中。
 
 ### 2.1 GitHub Pages 托管入口
 
+静态 Demo 同时托管到 GitHub Pages，作为整体视觉交互架构与功能验收的统一入口：
+
 - 验收入口：<https://nea541.github.io/Kshift/>
 - Demo 直达：<https://nea541.github.io/Kshift/kshift-interaction-demo.html>
-- 内容层夹具：<https://nea541.github.io/Kshift/sandbox/layout-check/>
 - 发布工作流：`.github/workflows/interaction-demo-pages.yml`
 
-GitHub Pages 只托管静态结构骨架和 Slot 契约，不连接生产服务，也不替代 Local App、真机、VoiceOver 或正式 UI 验收。
+根路径 `index.html` 会自动跳转到交互 Demo。`main` 上 `docs/design/**` 变化后自动发布；需要验证未合并分支时，可手动运行 `Interaction demo Pages` workflow 并从指定分支部署。
 
-### 2.2 URL 参数
+GitHub Pages 只保存静态 fixture、交互状态和本地验收记录。它不接入生产服务，也不替代 Local App、真机、VoiceOver 或真实事务证据。
 
-| 参数 | 值 | 说明 |
+### 2.2 外围工具栏与画布占比
+
+Demo 的外围工具栏需要为主界面让出空间：
+
+- `lab-header` 与单行 `scenario-strip` 合计在桌面和窄屏均不得超过 90px；当前实测为 83px。
+- 品牌 mark 为 26×26px，标题保持单行；元信息在 1180px 以下隐藏，标题副本在 640px 以下隐藏。
+- 外围控件高度为 28px；设备内部 iPhone 触控目标仍保持至少 44×44px。
+- 场景入口始终保持单行，窄屏通过横向滚动访问其余入口，不允许换行撑高页面。
+- `device-frame` 宽高使用视口减去紧凑外围占用，桌面不得依赖大于视口的 `min-height` 制造空白。当前 1280×800 主画布为 1260×700，1440×900 为 1368×800。
+- 验收视口至少覆盖 1280×800、1440×900、窄屏和 XXXL；页面本身不得产生文档级横向或纵向溢出。
+
+这些都是静态 Demo 的可行性约束，不代表真实 App 或真机已完成同样的尺寸验收。
+
+### 2.3 需求摘要层级
+
+需求工单摘要不得拆成多个等权卡片，也不得在工具栏和内容区重复展示同一总量。使用固定在主工作区底部的 Finder 式状态栏：
+
+- 工具栏只保留搜索与筛选，不显示结果总数、同步时间或 Revision 调试字段。
+- 状态栏左侧显示当前范围总量、完成率进度和百分比。
+- 状态栏右侧显示已完成、待评审、受阻三个可执行状态计数。
+- 状态计数使用色点、标签和数字，不重复装饰图标。
+- 搜索和筛选必须同步刷新总量、进度和所有状态计数。
+- 窄屏或 iPhone 允许上下分区，但不得横向裁切。
+
+### 2.4 Apple 设计语言落地
+
+Kshift 的产品界面按 Apple 平台的高标准表达，而不是照搬 Web dashboard：
+
+- 内容优先：首屏不放置 KPI 卡片墙，不在工具栏和内容区重复同一数字；同步时间与 Revision 只保留在侧边栏快照上下文中。
+- Full-Height Navigation Sidebar：macOS 侧边栏从窗口顶边贯穿到底边；traffic lights 与唯一折叠按钮位于侧边栏顶部的同一水平基准线，右侧项目 Tabs 从工作区边界开始。
+- 左右布局：左侧是全高导航侧边栏，右侧是工作区；不设置第三列 inspector。主工作区与侧边栏在窗口顶边对齐。
+- 左侧导航层级：项目选择位于顶部；中部按“固定导航 → 收藏”分组纵向排列，当前团队作为固定导航的二级信息，底部固定 personal profile row。
+- 导航条目对齐：同一层级统一图标列、文本起点、左侧内边距和水平中心线，不允许双行副标题或不同高度破坏基线。
+- 导航条目状态：选中态使用全圆角半透明浅灰胶囊，图标与标签同为强调色；未选中态无背景并使用中性灰图标与高对比主文本。
+- 单一工具栏：工具区只属于右侧导航项内容，承载展示形态、搜索/筛选、低频菜单和全局动作；`新建` 固定在工具区 trailing edge。折叠侧栏后窗口控制键与折叠按钮保持可见。
+- 紧凑密度：macOS 工具栏视觉高度保持 32px，常规控件 28–30px；iPhone 触控目标仍保持至少 44×44px。搜索框宽度限制在 220–280px，使用低对比填充，不得重新扩张为页面中心的大胶囊。
+- 控件语法统一：列表/看板/日历/表格使用 text-only segmented control；筛选、刷新和显示选项统一为 14px、1.5 stroke 的单色图标；只有 `新建` 使用 accent-filled primary action。
+- 克制装饰：普通工具栏操作使用无边框 icon button，仅在 hover / focus / pressed 时显示系统反馈；不得为单个 secondary action 添加独立描边按钮或多套胶囊容器。
+- macOS 单行工具区：个人计划把矩阵提示与日 / 周 / 月粒度放在左侧，把时间导航、刷新、设置和新建放在右侧；不得再出现第二行个人工具栏、重复的“排期”视图 Tab 或空白工具条。当前范围由内容区标题表达。
+- iOS Liquid Glass：顶部、周历辅助条和底部三个操作岛使用半透明材质、背景模糊、边缘微高光和轻投影；不得退化为全宽实底导航栏。
+- iOS 顶部导航：左侧独立 44pt 圆形上一月按钮，中间为月份主标题与弱化年份副标题，右侧独立 44pt 圆形视图/列表入口；三者保持对称留白。
+- iOS 日历辅助条：顶部导航下方紧贴一周双历信息带，左侧显示 ISO 周数，右侧为 `M / T / W / T / F / S / S` 星期缩写以及公历日号、农历双排信息。
+- iOS 底部操作：左侧 52pt 日期圆钮动态显示今天并可一键回到今天；中间胶囊包含日历、收件箱/提醒、全局搜索；右侧独立 52pt 创建圆钮，打开 bottom sheet。
+- iOS 菜单：项目切换、刷新、下一范围、统计、日 / 周 / 月、筛选和业务对象入口收敛到右上列表菜单，不占用主工作区。
+- iOS Sheet 表单：使用新版 iOS 创建 header：左圆形关闭、中 `Event / Reminder` 胶囊分段、右圆形主操作；不得使用文字取消/添加、可见大标题、底部保存栏或网页式字段行。标题为空时圆形勾选保持禁用。
+- 原生结构：主内容使用扁平列表、分隔线和 hover/selection，不使用层层嵌套的卡片容器。
+- 材质与颜色来自系统语义：使用 Apple system blue、system grouped background 和系统绿 / 橙 / 红 / 紫；侧边栏、工具栏和底部状态栏使用半透明材质。
+- 图标统一使用 SF Symbols 风格的线性 SVG：1.5–1.6 stroke、圆角端点、16–20px optical size，不使用字符符号充当导航图标。
+- 交互控件提供 hover / focus / pressed 反馈，并统一使用轻微缩放、系统强调色和平台圆角。
+- 状态信息遵循 Finder 习惯：总量、完成率和状态计数固定在底部状态栏，不占据内容首屏。
+- 排版遵循 8pt 网格，正文与辅助信息保持清晰的主次关系；桌面与 iPhone 均保留键盘、触控和减少动态支持。
+- Demo 验收至少检查亮色、深色、窄屏和 iPhone 状态栏安全区。
+
+## 3. 可分享的初始状态
+
+URL 参数用于把验收现场直接恢复到指定状态。
+
+| 参数 | 值 | 作用 |
 | --- | --- | --- |
-| `viewport` | `desktop`、`mobile` | 切换桌面 / 移动结构画布；真实浏览器宽度小于 760px 时也会回退为单列结构流 |
-| `scenario` | `personal`、`people`、`issues`、`source`、`workflow`、`pipeline` | 选择信息架构场景 |
-| `view` | 见 3.6 场景模板表 | 选择当前场景的结构模板 |
-| `drawer` | `closed`、`detail`、`editor` | 选择 Drawer 插槽内容 |
-| `state` | `normal`、`initial`、`loading`、`empty`、`error`、`no-permission`、`partial-data` | 切换粗粒度状态挂载点占位 |
+| `platform` | `macos`、`iphone`、`windows` | 切换平台布局 |
+| `theme` | `light`、`dark` | 切换亮色或深色 |
+| `project` | `Launch Room`、`Customer Follow-up`、`GitHub 项目中枢` | 选择当前团队项目及对应成员 |
+| `object` | `personal`、`people`、`issues` | 选择左侧业务对象 |
+| `mode` | `personalDay`、`people`、`peopleTimeline`、`workList`、`board`、`calendar`、`table`、`quadrant` | 选择当前对象的展示形态 |
+| `view` | 同上 | 兼容旧链接；建议新链接使用 `object` + `mode` |
+| `scenario` | `personalDay`、`quadrant` | 直接打开个人时间块或需求工单四象限验收场景 |
+| `space` | `personal`、`team` | 兼容旧链接的内部视图提示；界面不再显示空间分段控件 |
+| `granularity` | `day`、`threeDay`、`week`、`month`、`list` | 选择个人排期粒度 |
+| `page` | `schedule`、`stats`、`detail` | iPhone 个人计划底部导航初始页 |
+| `composer` | `open`、`detail` | 直接打开新建时间块 popover 的简要或详情模式 |
+| `kind` | `event`、`reminder` | 与 `composer` 配合，选择 Sheet 顶部的 Event 或 Reminder 分段 |
+| `menu` | `open` | 直接打开 iPhone 个人计划右上角列表菜单 |
+| `search` | `open` | 直接打开 iPhone 个人计划全局搜索面板 |
+| `date` | ISO 8601 自然日期 | 选择个人排期日期 |
+| `block` | 时间块 ID | 选中并突出显示指定时间块 |
+| `matrix` | `open` | 直接展开“类型 × 紧急度”提示浮层 |
+| `sidebar` | `collapsed` | 以折叠侧边栏状态打开 |
+| `text` | `large`、`xxxl` | 模拟大字号和超大字号 |
+| `motion` | `reduce` | 模拟减少动态 |
+| `offline` | `1` | 模拟离线快照 |
+| `overlay` | `source`、`workflow`、`preview`、`conflict`、`new-task`、`pipeline` | 直接打开关键浮层 |
+| `acceptance` | `open` | 打开验收清单 |
 
 示例：
 
 ```text
-?viewport=desktop&scenario=personal&view=week&drawer=closed&state=normal
-?viewport=desktop&scenario=issues&view=quadrant&drawer=editor&state=normal
-?viewport=mobile&scenario=personal&view=week&drawer=detail&state=normal
-?viewport=desktop&scenario=issues&view=board&drawer=closed&state=empty
+?platform=iphone&object=issues&mode=workList&text=xxxl&theme=dark
+?platform=windows&object=issues&mode=board&text=large
+?object=people&mode=peopleTimeline&sidebar=collapsed
+?overlay=workflow&theme=dark
+?overlay=pipeline
+?overlay=conflict&acceptance=open
+?scenario=personalDay&granularity=threeDay&platform=macos
+?scenario=personalDay&granularity=week&platform=macos
+?scenario=personalDay&granularity=list&platform=macos
+?scenario=personalDay&granularity=month&platform=iphone&theme=dark&text=xxxl
+?scenario=personalDay&matrix=open&platform=macos
+?scenario=quadrant&platform=macos
+?object=issues&mode=quadrant&platform=iphone
 ```
 
-## 3. Demo 边界模型
+## 4. 正交导航与折叠兜底
 
-### 3.1 核心定位
+Demo 采用两层正交导航：
 
-#### 载体职责
+1. **左侧业务对象层**：个人时间块、人员排期、需求工单，以及 Source Reader、交付驾驶舱、项目审计等上下文工具。
+2. **顶部展示形态层**：人员排期提供“负荷矩阵 / 时间轴”；需求工单提供“列表 / 看板 / 日历 / 表格 / 四象限”。
 
-- **信息架构载体**：表达页面、区域、分组、对象关系与信息层级。
-- **交互骨架载体**：表达可走通的主流程、视图切换、抽屉挂载与粗粒度状态出口。
+侧边栏采用 full-height 结构：窗口控制键与折叠开关在窗口顶栏同一水平线上，侧边栏背景延伸到窗口顶边；右侧项目 Tabs 与工作区左边界对齐。项目下拉列表紧随窗口控制行。
 
-#### 布局分区理念
+macOS 个人计划只使用一条内容工具栏。矩阵筛选与日 / 三日 / 周 / 月 / 列表粒度位于左侧，时间范围导航、刷新、设置和新建位于右侧；所有控件共享同一中心线。原 `personal-toolbar` 第二行已移除，矩阵浮层脱离工具栏定位，因此 iPhone 菜单入口仍可复用同一弹层。
 
-- **空间拓扑独立**：Header / Sidebar / Main / Drawer 的空间关系独立于具体业务内容。
-- **壳层定义空间规则**：壳层负责划分区域、约束宽度、溢出与响应式回退；内容不得反向决定壳层结构。
+导航内容按两级固定分区排列：`固定导航` 包含个人时间块、人员排期、需求工单及当前团队；`收藏` 包含 Source Reader、交付驾驶舱、项目审计和工单流水线。所有顶层条目使用统一的 `20px` 图标列、`10px` 左内边距、单行 18px 标签和 38px 行高。选中项为 `999px` 全圆角半透明浅灰胶囊，图标和标签均为系统强调色；未选中项无背景，图标中性灰、标签保持高对比。侧边栏收起后，顶部自动出现当前业务对象下拉框，窗口控制键和折叠按钮保持原位。
 
-#### 组件插槽契约理念
+联动规则：
 
-- **控制反转**：壳层只定义槽位，具体渲染内容由内容层决定。
-- **关注点分离**：视觉样式独立、业务状态独立，Slot 不同时承担配色、状态机和数据加载。
-- **契约式设计**：槽位名稳定、约束规则稳定，支持替换底层实现而不重写壳层。
-- **组合优于继承**：通过固定插槽拼装视图变体，减少页面壳层爆炸。
-- **协同与治理**：支撑 PM / UE / FE / QA 并行协作，阻断 Demo 样式反噬正式代码。
+- 切换项目下拉会同步项目 Tabs、团队成员、人员排期和需求工单；个人时间块与当前个人选择保持不变。
+- 点击当前项目团队成员会过滤当前主画布，并在工具栏显示可清除的成员条件。
+- 全局“新建”提供“新建需求工单”和“新增排期任务”两个入口。
+- 需求工单和人员排期共享负责人、开始日期和截止日期。
+- 将待排池事项拖入人员/日期单元格，或编辑工单日期后，需求视图与排期视图同步更新。
 
-#### 对齐对象
+## 4.1 个人空间与时间块
 
-- **PM**：对齐页面范围、信息架构、主流程与边界。
-- **UE**：对齐布局分区、交互骨架、断点与折叠行为。
-- **FE**：对齐 Slot 名称、组件映射、状态契约与实现边界。
-- **QA**：对齐状态矩阵、边界态覆盖与验收用例。
+`?scenario=personalDay` 打开个人用户的默认空间原型。该视图用于讨论和验收个人计划，不修改生产任务模型。
 
-#### 明确排除职责
+- 左侧顶部是项目下拉列表；“个人时间块”在业务对象列表中始终置顶，不因团队项目切换而消失或重置。
+- 个人时间块使用独立 fixture，不出现在团队需求工单、人员排期、项目统计或 GitHub 上下文中。
+- 个人排期提供 `日 / 三日 / 周 / 月 / 列表` 五种粒度：日、三日、周显示 06:00–24:00 小时轴与当前时间标记；月显示月历时间块；列表按自然日期分组显示所有筛选后的时间块，此时时间范围导航禁用。
+- 时间轴中的时间块可拖拽到其他日期或小时；重叠或超出 24:00 的移动会被阻止并提示。
+- 点击小时空白创建时间块，可填写标题、日期、开始时间、时长、活动类型和紧急度；点击时间块或列表行进入详情。
+- 活动类型只决定背景色：专注、沟通、恢复、个人、整理。
+- 时间块用独立角标 `!!`、`!` 提示高紧急度；列表和详情使用“紧急 / 重要 / 常规”文字标签，不依赖颜色唯一表达。
+- “类型 × 紧急度”矩阵不常驻占位；页头“矩阵提示”按钮展开浮层，浮层按当前范围计数，点击单元格后时间轴、排期统计和底部摘要同步过滤。
+- 矩阵浮层不改变时间轴画布宽度；有筛选时按钮回显“专注 × 紧急”等当前组合，并提供清除入口。
+- “排期列表”不再作为右侧长列表常驻，而是收敛为统计模块：已规划时长、目标进度、紧急度分布、活动类型分布和日期分布。
+- iPhone 顶部采用紧凑三段栏：左侧 44pt 导航圆钮打开项目与业务对象菜单，中间为单行标题与弱化范围副标题，右侧 44pt 视图圆钮打开时间范围与 `日 / 三日 / 周 / 月 / 列表` 视图菜单；不再使用大号月份堆叠头部。
+- iPhone 日期条取消白色卡片外框：日、周视图展示 ISO 周号 + 七日日期，三日视图展示与时间轴列对齐的三日日期，月视图隐藏独立日期条并由月历直接承载；选中日使用系统强调色圆钮，有事件日期显示小圆点，农历保留在无障碍标签中。
+- 日、三日、周时间轴采用 TickTick 式布局：时间刻度留在浅色左侧 gutter，日列放在单一圆角白色内容表面；周视图在窄屏内完整显示 7 列，时间块只保留标题和类型色，低优先级元数据隐藏以避免压缩与截断。
+- 月视图在 iPhone 使用 6 条圆角周带、日期圆钮和活动类型色条；点击日期直接进入该日时间轴。列表视图使用按日期分组的白色卡片，标题居左、时间范围居右并使用强调色。
+- iPhone 底部使用单一浮动五指 Tab Bar：`时间块 / 列表 / 统计 / 四象限 / 搜索`，每项同时提供图标、短标签与至少 44pt 热区；选中态只使用一个系统强调色，并支持 `←` / `→` 切换。独立强调色 FAB 位于 Tab Bar 上方右侧，打开现有 bottom sheet；详情与统计页隐藏 FAB。
+- iPhone 四象限采用 2×2 白底卡片：每格使用带编号的象限色头、计数和紧凑任务行，隐藏重复轴向标签与冗余元数据；顶部仅保留导航/更多按钮与一行摘要，规则可展开；底部保留需求工单视图 Tab Bar 与新建 FAB。
+- iPhone 隐藏原项目 Tabs、第二行工具栏和整行导航条，让日期条、时间轴、月历、列表、四象限和详情占满顶部与底部操作区之间的内容高度。
+- 材质只用于顶部圆形按钮、浮动 Tab Bar 与弹出菜单；核心表单、时间块和四象限卡片保持实色内容表面，避免彩底毛玻璃和层层嵌套的悬浮卡片。
+- 桌面端 `新建时间块`打开锚定按钮的 Popover；iPhone 使用带拖拽手柄、遮罩和下滑关闭的 bottom sheet。iPhone Sheet 不自动弹出键盘，用户点按标题后进入编辑。
+- Bottom sheet 使用新版 iOS 创建 header：`X` 关闭圆钮、`Event / Reminder` 胶囊分段、勾选主操作圆钮；不显示可见大标题。
+- 标题为空时勾选圆钮禁用；输入标题后变为系统蓝色主操作。`Event / Reminder` 可切换并同步无障碍选中状态。
+- 表单使用 inset grouped rows：标题与描述一组，活动类型与紧急度一组，日期 / 开始 / 时长一组；`composer=detail` 追加标签和可见性。
+- 活动类型使用系统胶囊选择，紧急度使用三等分 segmented control；日期和时间使用原生 input/select，不额外绘制 Web 式边框。
+- 点击遮罩、向下拖动或按 `Esc` 关闭；所有 iPhone 表单控件和导航触控目标保持至少 44pt。
+- 矩阵按钮打开类型 × 紧急度浮层；刷新提供可见反馈。
+- 个人计划底部五 Tab 获得焦点时支持 `←` / `→` 切换；网格、月历与列表内的滚动区域保留自身滚动手势。
+- iPhone 点击时间块会进入详情页；详情页完整显示日期、时间、时长、类型、紧急度和可见性。
+- 切换粒度和项目时，个人数据保持独立；团队工作列表和成员 roster 只反映当前项目，不会出现个人时间块。
+- 需求工单四象限 Review：重要性按 P0/P1（紧急/高）判定，紧急性按已逾期或 3 天内到期判定；未完成任务分组为“重要且紧急 / 重要不紧急 / 紧急不重要 / 不紧急不重要”，已完成项不进入四象限。
+- 四象限任务保留优先级、状态、负责人与日期；点击任务打开现有任务编辑器进入 Review/编辑。
 
-- 视觉设计定稿。
-- 业务状态实现。
-- 样式实现。
+### 4.1.1 移动端参考与落地边界
 
-### 3.2 目标价值
+本迭代以 TickTick iOS 作为移动端布局与信息密度的参考，同时用 Apple HIG 约束控件语义、材质层级和可访问性：
 
-| 价值类型 | 目标 |
-| --- | --- |
-| 评审期价值 | 前置暴露交互断点；前置暴露信息层级问题 |
-| 协同期价值 | 降低需求评审理解偏差；降低研发落地理解偏差 |
-| 质量保障价值 | 防止过时 Demo 样式污染正式代码 |
-| 工程效率价值 | 支持前端并行开发；实现组件库解耦 |
+- [Apple HIG — Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars)：Tab Bar 位于底部、可用于顶层导航，优先提供清晰标签；搜索可作为尾部 Tab。
+- [Apple HIG — Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars)：标题、导航控制和操作分组收敛，次要动作进入 More 菜单。
+- [Apple HIG — Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)：分组列表用标题和间距表达层级，文字保持简短并避免关键内容被截断。
+- [Apple HIG — Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)：主要操作保持克制的强调色；触控热区至少 44×44pt。
+- [Apple HIG — Materials](https://developer.apple.com/design/human-interface-guidelines/materials)：材质用于区分导航/浮层层级，内容层保持足够对比度，避免装饰性毛玻璃。
+- [TickTick App Store](https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601)：参考其 iOS 端浮动底部导航、强调色 FAB、白色内容表面、分组列表与 Eisenhower Matrix 的 2×2 结构。
+- [TickTick Help — Week View](https://help.ticktick.com/articles/7055782149730861056)、[Month View](https://help.ticktick.com/articles/7055782128335716352)、[List View](https://help.ticktick.com/articles/7055782110086299648)、[Eisenhower Matrix](https://help.ticktick.com/articles/7055782055577124864) 与 [Design Principles](https://help.ticktick.com/articles/7054327235582361600)：确认移动端的多日/周时间轴、月历概览、列表时间块与四象限审查路径。
 
-### 3.3 角色职责边界
+Demo 只借鉴 TickTick 的布局结构、信息密度与交互路径，不复制其品牌色、插画或专有资源；底部 Tab 补充短标签、保留 44pt 热区和实色内容表面，以符合 Apple HIG 的清晰度与可访问性要求。本 Demo 仍只证明信息架构和交互路径；生产数据模型、持久化、同步、权限和 Local App 行为仍需后续 Decision / Feature / Task / Acceptance。
 
-#### Demo 产出方职责
+## 4. 覆盖场景
 
-- **角色范围**：PM（交互设计）与 FE 占位开发。
-- **页面壳层结构**：Header、Sidebar、Main、Drawer。
-- **布局规范**：响应式栅格、断点声明。
-- **占位与命名**：状态切换粗粒度占位、组件语义命名。
-- **插槽契约**：`data-slot`、挂载点契约、`data-component`、`id`、HTML 注释契约。
-- **交互范围**：最小可交互链路，仅用于评审走查。
-
-#### 基础视觉验收层职责
-
-| 维度 | 约定 |
-| --- | --- |
-| 定位属性 | 独立验证夹具；不绑定业务 Coding |
-| 验收范围 | 壳层断点表现、长文案截断、折叠态对齐、基础主题切换 |
-| 排除范围 | 组件内部状态机、接口联调逻辑、埋点与权限逻辑 |
-| 实现位置 | [sandbox/layout-check](../../sandbox/layout-check/README.md) |
-
-#### Demo 明确排除项
-
-- **视觉细节**：圆角细节、阴影细节、色板、品牌视觉、字号微调、行高微调、图标库最终选型。
-- **动效细节**：动效曲线、过渡时长。
-- **样式与逻辑**：组件内部私有样式、生产级业务逻辑、接口联调。
-
-#### 正式 Coding 职责
-
-- **执行角色**：FE 研发。
-- **规范接入**：Design Token 接入。
-- **组件工程**：组件库复用、组件二次封装。
-- **可访问性**：ARIA 属性、键盘导航。
-- **状态机实现**：`Initial`、`Loading`、`Empty`、`Error`、`NoPermission`、`PartialData`。
-- **数据与稳定性**：真实数据绑定、异常兜底。
-- **质量与监控**：性能指标接入、埋点上报接入。
-- **验收动作**：视觉还原度自查。
-
-#### 协同方职责
-
-| 角色 | 负责 | 排除 |
+| 场景 | 可执行交互 | 重点检查 |
 | --- | --- | --- |
-| UI 设计 | 输出视觉稿与 Design Token；执行框架层基础视觉验收 | 不以 Demo 临时样式作为验收依据 |
-| QA 测试 | 基于状态契约与状态矩阵编写用例 | 不基于 Demo 临时样式提 UI Bug |
+| Workspace 外壳 | 项目下拉与 Tabs、业务对象切换、侧边栏折叠、顶部形态切换、新建菜单 | 项目身份、团队成员联动、个人入口保持、折叠兜底 |
+| 人员排期 | 负荷矩阵、时间轴、周期导航、成员过滤、待排池拖拽 | 自然日期、人员联动、排期与工单共享字段 |
+| 个人时间块 | 项目切换、日 / 三日 / 周 / 月 / 列表粒度、空白小时创建、时间块拖拽、Popover / Bottom Sheet 表单、矩阵提示浮层、统计模块、iPhone TickTick 式顶部栏 / 日期条 / 时间轴 / 月历 / 分组列表 / 五 Tab Bar / FAB | 默认置顶、个人上下文保持、团队隔离、类型/紧急度双语义、时间块移动与防重叠、表单字段完整性、统计不挤占画布、iPhone 工作区最大化、滑动与子区域滚动不冲突 |
+| 需求工单 | 列表 / 看板 / 日历 / 表格 / 四象限 Review、搜索筛选、打开任务、iPhone 2×2 四象限与底部视图 Tab | 同一数据多视角、重要/紧急分组、已完成排除、项目隔离、空结果恢复 |
+| 双向联动 | 工单编辑起止日期或拖拽排期 | 负责人/日期同步、单一事实源、恢复路径 |
+| 任务编辑 | 新建、编辑、保存、取消、模拟冲突 | 草稿保护、冲突恢复、离线禁用 |
+| Source Reader | 查看 GitHub 原文、Kshift 上下文、模拟过期和刷新 | 来源分区、新鲜度、只读边界 |
+| 统一交付工作流 | Preview、确认、未知结果、查询原回执 | 单一命令身份、不重复写回、恢复路径 |
+| 统一工单流水线 | Discussion/Issue/PR 定位、节点切换、待办清单、字段矩阵、流水线编排 | 同一状态机、节点状态、字段自动判断、整体流水线模板 |
+| 验收清单 | 标记通过/问题/阻塞、填写备注、导出 | 本地持久化、证据边界、可复核输出 |
 
-### 3.4 响应式断点声明
+## 4.1 统一工单流水线状态机
 
-| 结构条件 | 壳层布局 | Slot 行为契约 |
-| --- | --- | --- |
-| `viewport=desktop`（结构画布 ≥ 1200px） | Header 54px；Sidebar 232px + Main 自适应 + Drawer 340px（打开时） | Sidebar / Drawer / Inspector 可折叠、可隐藏；Main 始终保留 |
-| `760px–1199px`（桌面紧凑） | Sidebar 保持可折叠；Main 占满剩余宽度 | 低优先级动作由正式 Coding 定义溢出规则；Drawer 由正式 Coding 按浮层承载；Slot 命名与挂载点不变 |
-| `< 760px` 或 `viewport=mobile` | 单列结构流：Header → Sidebar 入口 → Main → Drawer → Bottom Nav；FAB 不遮挡 Bottom Nav | Bottom Nav / Drawer 可隐藏；FAB 最小触控 44px；路由与 Slot 契约不变 |
+`?overlay=pipeline` 打开 Discussion、Issue 和 PR 共用的工单流水线管理界面。
 
-### 3.5 最小可交互链路
+- 顶部固定流水线展示完整阶段节点，并区分已完成、当前、等待和阻塞。
+- Discussion #321、Issue #323、PR #325 三个入口打开同一流水线，并分别定位到需求补充、Issue 工单、PR 验收节点。
+- 每个节点包含自己的待办清单、字段数据矩阵和时间线。
+- 字段数据矩阵显示判断要求、数据来源、实际值、自动状态和证据/下一步。
+- 状态支持 `PASS`、`FAIL`、`UNKNOWN`、`STALE`、`WAITING`。
+- 右侧显示当前等待任务、负责人、轮次、节点汇总和下一步条件。
+- 数据源快照支持现状、补齐后和证据过期三种情况。
+- “编排流水线”支持新增节点、上移/下移、必选切换、移除、保存草稿和发布模板。
 
-Demo 只提供评审走查所需的最小交互：
+## 5. 建议验收流程
 
-1. 通过 `Viewport`、`Scenario`、`View`、`Drawer`、`State placeholder` 五个控件切换结构状态。
-2. 控件变化后同步写入 URL 参数；刷新或分享 URL 后可恢复同一结构状态。
-3. 页面提供四条评审快捷路径：桌面个人周视图、桌面四象限 + Editor、移动个人周视图 + Detail、Desktop Board + Empty 占位。
-4. 切换 `Scenario` 时重建 `View` 选项；切换 `State placeholder`（非 `normal`）时只显示 `main.state-outlet` 的粗粒度占位，不提前实现边界态组件。
-5. 点击结构预览中的任一 `[data-slot]` 节点，`Slot Inspector` 更新该 Slot 的组件、布局区域、尺寸约束、六态声明、Empty / Error 注释与稳定 ID；默认不额外标记选中态，仅显示 `main.state-outlet` 契约。
-6. 页面底部的断点声明、Slot Manifest、Component Map、夹具对照说明、State Matrix、Gate 与治理默认收起，评审时按需展开，避免长表喧宾夺主。
+1. 从目标 Issue 复制 Demo URL，并把 `platform`、`theme`、`view` 或 `overlay` 固定到待验收状态。
+2. 执行改动涉及的主流程，再执行取消、返回、失败和恢复路径。
+3. 切换 macOS、iPhone 和 Windows，确认信息层级与操作结果一致。
+4. 至少检查亮色、深色和大字号；涉及动效时再检查减少动态。
+5. 检查外围 `lab-header + scenario-strip` 不超过 90px、控件为紧凑高度、场景入口不换行，并确认 `device-frame` 吃掉可用画布。
+6. 切换侧栏项目下拉，确认团队人员、人员排期、需求工单和项目 Tabs 同步变化，个人时间块保持不变。
+7. 在 iPhone 视图中确认顶部为 Liquid Glass 圆形上一月、月份/年份双层级标题和圆形列表菜单；打开列表菜单验证项目、刷新、时间范围、统计、筛选和粒度操作。
+8. 确认顶部下方的一周辅助条同时显示周数、星期缩写、公历日号和农历日期；点击日期后时间轴与选中状态同步。
+9. 确认底部为“今天日期圆钮 / 日历·收件箱·搜索胶囊 / 创建圆钮”的单行 dock；打开搜索并过滤结果，点击创建圆钮打开 bottom sheet。
+10. 确认主工作区没有整行项目 Tabs、第二行工具栏或全宽 Tab 条；点击、左右滑动和方向键仍可切换页面。
+11. 点击 Tab、左右滑动并用方向键依次切换“日程 / 统计 / 详情”，确认底部导航状态同步、每页独立滚动且没有横向溢出。
+12. 在周视图中水平拖动时间轴，确认时间轴自身滚动而不误切 Tab；从卡片标题区域左右滑动时仍可切 Tab。
+13. 在 macOS 中确认侧边栏贯穿窗口全高，traffic lights、折叠按钮和项目 Tabs 位于同一基线；展开/收起时折叠按钮位置不跳动。检查“固定导航 / 收藏”分区，以及所有条目的图标、标签、左内边距和选中胶囊状态。
+14. 在 macOS 个人计划中确认只存在一条内容工具栏：矩阵与日 / 周 / 月在左，时间导航、刷新、设置和新建在右；所有控件中心线一致，没有第二行空白工具条。
+15. 收起侧边栏，使用顶部业务对象下拉切换人员排期和需求工单；确认两个对象的展示形态按规则变化。
+16. 点击当前项目团队成员，确认主画布过滤且可从工具栏清除。
+17. 在待排池拖动一条事项到人员/日期，再切回需求工单确认起止日期已同步。
+18. 用键盘走主要路径，确认焦点可见且没有不可达操作。
+19. 在验收清单中逐项选择“通过 / 问题 / 阻塞”，记录证据路径或阻断原因。
+16. 导出 JSON，附到 PR 的 `## 验收证据`，并在 Acceptance Issue 汇总真实 App、真机和测试证据。
 
-### 3.6 场景模板
+## 6. 改动前后都要做什么
 
-| Scenario | View | 结构模板 | 主要布局分区 |
-| --- | --- | --- | --- |
-| `personal` | `day`、`threeDay`、`week` | `tpl-personal-day`、`tpl-personal-three-day`、`tpl-personal-week` | 时间轴 + 时间刻度 gutter + 日期列 + 时间块出口 + 当前时间标记 + Inspector |
-| `personal` | `month` | `tpl-personal-month` | 6×7 月历网格 Slot + Inspector |
-| `personal` | `list` | `tpl-personal-list` | 按日期分组列表 Slot + Inspector |
-| `people` | `matrix` | `tpl-people-matrix` | 负荷矩阵 + 待排池 + 控制 / 图例侧区 |
-| `people` | `timeline` | `tpl-people-timeline` | 时间轴画布 + Inspector |
-| `issues` | `list` | `tpl-issues-list` | 列表行 + 底部状态摘要 + Inspector |
-| `issues` | `board` | `tpl-issues-board` | 多状态列容器 + 多个列 Slot |
-| `issues` | `calendar` | `tpl-issues-calendar` | 月历网格 + 选中日期议程 |
-| `issues` | `quadrant` | `tpl-issues-quadrant` | 摘要 + 规则 + Q1–Q4 象限 Slot |
-| `issues` | `table` | `tpl-issues-table` | 表头 + 数据行 + 表格底部状态 |
-| `source` | `reader` | `tpl-source-reader` | 来源正文 + Kshift 上下文 |
-| `workflow` | `stages` | `tpl-workflow-stages` | 左侧当前阶段详情 + 右侧阶段链 |
-| `pipeline` | `pipeline` | `tpl-pipeline-pipeline` | 左侧当前节点详情 / 等待区 + 右侧阶段链 |
-| `drawer` | `detail` | `tpl-drawer-detail` | 通用详情正文 Slot |
-| `drawer` | `editor` | `tpl-drawer-editor` | 通用编辑表单 Slot |
+新增或改变交互时：
 
-`15` 个 Scenario / View 结构模板与 `2` 个 Drawer 模板共同组成 `17` 个 `<template>` 定义。
+- 先在 Discussion #321 记录位置、主任务、状态和影响。
+- 用 Demo 演示新增路径及其与现有布局的关系。
+- 明确加载、空、正常、保存中、成功、失败、冲突、离线、过期和无权限状态。
+- 记录取消、返回、重试和未知结果恢复。
+- 对 macOS、iOS 和 Windows 标注一致项与允许差异。
+- 更新验收清单，不把未运行的真机项写成通过。
+- 进入实现后，在 PR 中附 Local App Before/After 和实际测试证据。
 
-### 3.7 可视化表达边界（评审可读性）
+## 7. 维护边界
 
-本 Demo 采用中性线框表达提升结构可读性，但仍不承担视觉设计定稿：
+- Demo 使用 fixture，不接入生产服务、GitHub 或数据库。
+- Demo 修改必须保持无外部网络依赖。
+- 当 KS-UI 的布局层级、导航、跨平台差异或交互状态发生变化时，同步更新 Demo。
+- 纯内部实现、性能修复或不影响可观察交互的改动，可不更新 Demo，但 PR 必须写明原因。
+- 长期产品截图、真机验收和发布证据继续进入对应 `docs/evidence/` 目录，不放进 HTML fixture。
 
-- 只使用灰度、1px 轮廓、结构线框与占位条，不引入品牌色、圆角、阴影、渐变、毛玻璃、图标库或动效。
-- 画布显示语义标签和结构线框；技术 `data-slot` / `id` 不在每个 Slot 表面重复铺开，改为点击后在 `Slot Inspector` 查看。
-- 个人时间轴、月历、人员矩阵、看板、四象限、表格、工作流 / 流水线、Drawer 提供结构占位，不代表组件内部设计或最终视觉效果。
-- 流程与流水线采用“左侧当前聚焦节点详情 + 右侧阶段链”的结构方向。
-- 移动结构流为 FAB 预留安全区域，不覆盖抽屉动作或 Bottom Nav。
-
-## 4. Slot 契约
-
-### 4.1 Slot 必需属性
-
-每个 `[data-slot]` 节点必须同时具备下列属性；任一字段缺失都会让 `window.__kshiftSlotAudit.ok` 变为 `false`。
-
-| 属性 | 语义 |
-| --- | --- |
-| `data-slot` | Slot 语义名称，格式为 `<area>[.<group>].<name>` |
-| `data-component` | 目标组件语义名，用于 [Component Map](#52-component-map) |
-| `id` | 稳定挂载点 ID；活动 DOM 与静态定义均不得重复 |
-| `data-layout-region` | 所属布局区域：`shell` / `header` / `sidebar` / `main` / `drawer` / `mobile-bottom-nav` / `mobile-fab` |
-| `data-slot-kind` | `region`（布局区域）、`slot`（组件挂载点）或 `overlay`（浮层） |
-| `data-slot-owner` | 固定为 `coding`，表示正式实现归属 |
-| `data-slot-contract` | 一行结构职责说明，不包含 CSS 或视觉细节 |
-| `data-slot-collapsible` | `true` / `false`；是否允许折叠 |
-| `data-slot-hideable` | `true` / `false`；是否允许隐藏 |
-| `data-slot-min-size` | 最小尺寸约束，如 `0px`、`44px`、`180px`、`280px` |
-| `data-slot-max-size` | 最大尺寸约束，如 `280px`、`320px`、`420px`、`none` |
-| `data-slot-states` | 六态覆盖声明：`Initial,Loading,Empty,Error,NoPermission,PartialData` |
-| `data-slot-empty-note` | 空态占位注释：说明该 Slot 自身是否展示空态，或由哪个内部 Slot / Coding 负责 |
-| `data-slot-error-note` | 错误态占位注释：说明错误态、重试与异常兜底的归属 |
-| `data-slot-repeat`（按需） | 重复语义，如 `per-task`、`6x7`、`per-status-column`、`viewport=desktop|mobile` |
-
-### 4.2 注释契约
-
-每个 Slot 节点前必须有一条 HTML 注释，包含 `data-slot`、`data-component`、`id`、`kind`、`region`、`collapsible`、`hideable`、`states` 和 `owner=coding`：
-
-```html
-<!-- slot contract | data-slot=app.main | data-component=AppMain | id=slot-app-main | kind=region | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
-```
-
-### 4.3 当前契约规模
-
-| 指标 | 当前结果 |
-| --- | --- |
-| HTML 行数 | `1775` 行 |
-| 静态 Slot 节点 | `105` 个 |
-| 唯一 `data-slot` 名称 | `80` 个 |
-| 唯一 `data-component` 名称 | `77` 个 |
-| 结构模板 | `17` 个（15 个视图 + 2 个 Drawer） |
-| HTML 文件内唯一 `id` | `158` 个，无重复 |
-| 默认活动 DOM Slot | `33` 个（`personal/day`、`drawer=closed`、`state=normal`） |
-| 六态声明覆盖 | `105 / 105` |
-| Slot 注释覆盖 | `105 / 105` |
-| 内联 `style` 属性 | `0` |
-| 外部资源 / CDN / 图标库依赖 | `0` |
-| 内容层夹具覆盖 Slot | `27` 个（`sandbox/layout-check`） |
-
-## 5. 交付与交接契约
-
-页面底部“交付与交接契约”区由 Demo JS 从活动 DOM 与全部结构模板自动生成，并暴露 `window.__kshiftSlotAudit` 供评审和自动化走查读取。
-
-### 5.1 Slot Manifest
-
-Slot Manifest 由静态 Slot 定义按 `data-slot` 去重生成，每行包含：
-
-- 槽位名称：`data-slot`。
-- 所属布局区域：`data-layout-region`。
-- 可折叠 / 可隐藏：`data-slot-collapsible` / `data-slot-hideable`。
-- 最小 / 最大尺寸约束：`data-slot-min-size` / `data-slot-max-size`。
-- 挂载组件标识：`data-component`。
-- 结构职责契约：`data-slot-contract`。
-- 重复语义：`data-slot-repeat`。
-
-### 5.2 Component Map
-
-Component Map 列定义：
-
-| 列 | 说明 |
-| --- | --- |
-| 挂载组件标识 | Slot 上的 `data-component` 语义组件名 |
-| 覆盖 Slot | 使用该 `data-component` 的全部 Slot 名称 |
-| 目标组件库组件 | Demo 阶段固定为 `TBD — 正式 Coding 接入组件库后锁定`；Demo 不锁定组件库选型 |
-| 核心职责说明 | 来自 Slot 契约的结构职责文本，不包含 CSS、圆角、阴影、色板或动效 |
-
-### 5.3 State Matrix
-
-所有 Slot 都声明完整六态覆盖。Demo 只展示 `main.state-outlet` 的粗粒度占位文本；边界态组件由正式 Coding 在 Slot 内实现。
-
-| 边界态 | Demo 中的表现 | 正式 Coding 负责 |
-| --- | --- | --- |
-| `Initial` | 显示 `main.state-outlet` 粗粒度占位；视图模板不挂载 | 初始态、焦点与可访问语义 |
-| `Loading` | 显示粗粒度占位；视图模板不挂载 | 加载组件、进度反馈与无障碍播报 |
-| `Empty` | 显示粗粒度占位；视图模板不挂载 | 空态组件、说明文案与恢复入口 |
-| `Error` | 显示粗粒度占位；视图模板不挂载 | 错误态、重试与异常兜底 |
-| `NoPermission` | 显示粗粒度占位；视图模板不挂载 | 权限说明与可用下一步 |
-| `PartialData` | 显示粗粒度占位；视图模板不挂载 | 可用数据子集、降级提示与同步 / 重试路径 |
-
-State Matrix 表为每个唯一 `data-slot` 生成一行，列出六态声明、`data-slot-empty-note` 与 `data-slot-error-note`。被标记为布局壳层的节点不自行承载空态 / 错误态，但仍在矩阵中说明由内部 content slot 或 `main.state-outlet` 接管。
-
-### 5.4 夹具对照说明
-
-| 对照项 | 位置 | 说明 |
-| --- | --- | --- |
-| 基础视觉验收层夹具 | [sandbox/layout-check](../../sandbox/layout-check/README.md) | 独立验证夹具，不绑定业务 Coding |
-| 静态填充数据 | [fixture-data.json](../../sandbox/layout-check/fixture-data.json) | 27 个 Slot 的静态内容与 long-content 压力数据 |
-| 壳层截图基线 | [baselines](../../sandbox/layout-check/baselines/manifest.json) | 桌面浅色 / 深色、紧凑折叠、移动长内容四组基线 |
-| 校验脚本 | [verify.py](../../sandbox/layout-check/verify.py) | 校验 Slot 覆盖、基线文件、摘要、尺寸与离线独立性 |
-| 排除范围 | `sandbox/layout-check/README.md` | 组件内部状态机、接口联调、埋点与权限逻辑不在夹具范围 |
-
-## 6. 流程门禁
-
-### 6.1 Demo 评审准入 Gate
-
-- 主流程页面齐全：15 个 Scenario / View 模板与 2 个 Drawer 模板均存在。
-- 关键操作路径可走通：五个控件与四条评审快捷路径均可用，且 URL 参数可恢复。
-- Slot 命名无歧义：静态定义与活动 DOM 均通过属性、ID、注释与组件映射校验。
-
-### 6.2 Demo 交接准出 Gate
-
-- 移除临时内联样式依赖：Slot / 组件节点不得存在 `style` 属性；页面不依赖外部样式库。
-- 关键状态注释已补全：所有 Slot 声明六态，并补充 Empty / Error 占位注释。
-- 三方确认边界：PM / UI / FE 完成人工签核；Demo JS 不代替人工确认。
-
-### 6.3 基础视觉验收准入 Gate
-
-- 完成槽位静态填充：`sandbox/layout-check/fixture-data.json` 覆盖 27 个契约 Slot。
-- 覆盖核心视口断点：desktop / compact / mobile 三组夹具配置与截图基线。
-- 执行框架层基础视觉验收：壳层断点、长文案截断、折叠态对齐、基础主题切换。
-
-### 6.4 Coding 验收准入 Gate
-
-- 已替换全部 Wireframe 辅助线。
-- 已接入真实 Design Token。
-- 已覆盖全量边界态。
-- 已接入埋点上报。
-
-以上四项由正式 Coding 在目标平台实测。当前 Demo 阶段状态固定为 `NOT RUN`，Demo 不宣称通过。
-
-### 6.5 当前门禁状态
-
-| Gate | 当前状态 | 说明 |
-| --- | --- | --- |
-| Demo 评审准入 | `PASS` | 自动检查通过 |
-| Demo 交接准出 | `PASS（自动项） / PENDING` | 内联样式与状态注释检查通过；待 PM / UI / FE 人工确认 |
-| 基础视觉验收准入 | `READY` | 夹具静态填充与三组核心断点基线已提供；待 UI 执行框架层基础视觉验收 |
-| Coding 验收准入 | `NOT RUN` | 正式 Coding 阶段执行；不在 Demo 中宣称通过 |
-
-## 7. 防劣化与治理
-
-### 7.1 版本隔离机制
-
-| 版本 | 定位 | 规则 |
-| --- | --- | --- |
-| 开发版本 | 开发蓝图，承载演进预期 | 允许槽位预留、允许未落地状态占位 |
-| 线上稳定版本 | 冻结基线 | 对齐已发布契约，禁止引入未评审变更 |
-| 版本映射规则 | 契约映射 | 开发版对照契约草案；线上版对照归档快照 |
-
-### 7.2 生命周期限制
-
-- Demo 仅在评审期有效；上线后即归档，不维护双份代码。
-- 正式 Coding 只消费契约，不复制 Demo 的 HTML 标记或临时 CSS。
-- 归档后如交互变更，先更新本文与 Slot 契约，再走正式实现流程。
-
-### 7.3 命名与隔离
-
-- Demo 存放在 `docs/design/`，或独立原型分支；禁止直接 `copy-paste` 到业务工程。
-- 禁止复用 Demo 私有样式；夹具层禁止反向导入业务代码。
-- `data-slot`、`data-component`、`id` 与六态名称保持稳定，避免评审结论无法映射到实现。
-- 目标组件库映射在正式 Coding 接入后锁定；Demo 不提前选型。
-
-### 7.4 变更同步
-
-- 交互变更先更新本文、Slot Manifest 与 State Matrix，再更新 HTML Demo。
-- 壳层调整同步更新 `sandbox/layout-check` 夹具和壳层截图基线。
-- 版本升级同步更新冻结快照；视觉变更只走 UI 设计稿 + Design Token 通道。
-- 任何契约更新后重新运行 Slot 静态审计、`node --check`、夹具校验与 Playwright Smoke。
-
-## 8. 基础视觉验收层：sandbox/layout-check
-
-`sandbox/layout-check/` 是独立内容层验证夹具，用于在无业务代码依赖的情况下验证壳层基础视觉行为。
-
-### 8.1 夹具职责
-
-- 消费 `contract.slotNames` 与 `fixture-data.json` 静态填充数据。
-- 验证 desktop / compact / mobile 三个核心断点。
-- 验证单行截断、多行 clamp、侧边栏折叠、分组折叠态与抽屉开合。
-- 验证 light / dark 基础主题。
-- 提供壳层截图基线与 `window.__kshiftLayoutCheck` 检查结果。
-
-### 8.2 排除职责
-
-- 不实现组件内部状态机。
-- 不做接口联调、埋点或权限逻辑。
-- 不导入业务代码、不复用 Demo 私有样式。
-- 不替代 UI 视觉稿或正式 Design Token。
-
-### 8.3 本地运行与校验
+## 8. 检查命令
 
 ```bash
-python3 -m http.server 8766 --bind 127.0.0.1
-python3 sandbox/layout-check/verify.py
+python3 - <<'PY'
+from html.parser import HTMLParser
+from pathlib import Path
+HTMLParser().feed(Path("docs/design/kshift-interaction-demo.html").read_text())
+print("html_parse=PASS")
+PY
 ```
 
-夹具地址：
-
-```text
-http://127.0.0.1:8766/sandbox/layout-check/
-```
-
-## 9. 验证与验收
-
-本地检查命令：
-
-```bash
-./scripts/check-r0.sh
-python3 sandbox/layout-check/verify.py
-python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 479
-git diff --check
-```
-
-交接时必须同时满足：
-
-- `./scripts/check-r0.sh` PASS。
-- Demo Slot 静态审计 PASS：105 个静态 Slot 属性、ID、六态声明和注释完整；无重复 ID；无禁止视觉属性与外部依赖。
-- 内容层夹具校验 PASS：27 个契约 Slot 全部覆盖；四个 Shell 基线 PNG 尺寸与 SHA-256 一致；离线且不依赖业务代码。
-- Playwright Smoke PASS：Demo 15 个视图、6 个边界态、3 个 Drawer、4 条快捷路径、URL 恢复、Slot Inspector 与 390px 窄屏；夹具 48 组配置组合通过。
-- PM / UI / FE 完成边界人工签核；UI 执行框架层基础视觉验收。
-
-## 10. 边界与未覆盖
-
-- 本 Demo 只证明信息架构、布局分区、Slot 契约、粗粒度状态占位和最小评审链路。
-- 内容层夹具只证明壳层断点、长文案截断、折叠态对齐与基础主题切换，不证明业务组件视觉或生产交互。
-- 不证明最终视觉、圆角、阴影、色板、字体、图标库、动效或组件私有样式。
-- 不证明 ARIA / 键盘导航、业务状态机、真实数据绑定、异常兜底、性能指标或埋点。
-- 不以 HTML Demo 或夹具替代 Local App、真机、VoiceOver 或生产服务验收。
+浏览器 smoke 检查至少覆盖：视图切换、任务保存、空结果恢复、Source 过期、Workflow 未知结果恢复、离线禁用和验收记录刷新持久化。
