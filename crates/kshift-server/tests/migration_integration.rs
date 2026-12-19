@@ -980,3 +980,51 @@ async fn workspace_0020_fails_closed_when_projects_have_no_active_user() {
 
     db.cleanup().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn task_time_block_migration_adds_nullable_columns_and_constraints() {
+    let Some(db) = common::TestDatabase::create().await else {
+        return;
+    };
+    let columns: Vec<(String, String)> = sqlx::query_as(
+        r#"
+        SELECT column_name, is_nullable
+        FROM information_schema.columns
+        WHERE table_schema = 'kshift'
+          AND table_name = 'task'
+          AND column_name IN ('time_block_start_minute', 'time_block_duration_minutes')
+        ORDER BY column_name
+        "#,
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("time-block columns should be queryable");
+    assert_eq!(
+        columns,
+        vec![
+            ("time_block_duration_minutes".to_owned(), "YES".to_owned()),
+            ("time_block_start_minute".to_owned(), "YES".to_owned()),
+        ]
+    );
+
+    let constraints: Vec<String> = sqlx::query_scalar(
+        r#"
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'kshift.task'::regclass
+          AND conname IN ('task_time_block_pair_check', 'task_time_block_range_check')
+        ORDER BY conname
+        "#,
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("time-block constraints should be queryable");
+    assert_eq!(
+        constraints,
+        vec![
+            "task_time_block_pair_check".to_owned(),
+            "task_time_block_range_check".to_owned(),
+        ]
+    );
+    db.cleanup().await;
+}

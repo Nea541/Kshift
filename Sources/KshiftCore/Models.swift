@@ -263,6 +263,21 @@ public struct ProjectAuditEntry: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
+public struct TaskTimeBlock: Codable, Hashable, Sendable {
+    public var startMinute: Int
+    public var durationMinutes: Int
+
+    public init(startMinute: Int, durationMinutes: Int) {
+        self.startMinute = startMinute
+        self.durationMinutes = durationMinutes
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case startMinute = "start_minute"
+        case durationMinutes = "duration_minutes"
+    }
+}
+
 public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
     public let id: String
     public let projectID: String
@@ -281,6 +296,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
     public let updatedAt: String
     public let updatedBy: String
     public let history: [TaskHistoryEntry]
+    public let timeBlock: TaskTimeBlock?
 
     public init(
         id: String,
@@ -299,7 +315,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         version: UInt64,
         updatedAt: String,
         updatedBy: String,
-        history: [TaskHistoryEntry]
+        history: [TaskHistoryEntry],
+        timeBlock: TaskTimeBlock? = nil
     ) {
         self.id = id
         self.projectID = projectID
@@ -318,6 +335,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         self.updatedAt = updatedAt
         self.updatedBy = updatedBy
         self.history = history
+        self.timeBlock = timeBlock
     }
 
     enum CodingKeys: String, CodingKey {
@@ -338,6 +356,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         case updatedAt = "updated_at"
         case updatedBy = "updated_by"
         case history
+        case timeBlock = "time_block"
     }
 
     public var descriptionMarkdown: String { notes }
@@ -365,6 +384,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         updatedAt = try container.decode(String.self, forKey: .updatedAt)
         updatedBy = try container.decode(String.self, forKey: .updatedBy)
         history = try container.decode([TaskHistoryEntry].self, forKey: .history)
+        timeBlock = try container.decodeIfPresent(TaskTimeBlock.self, forKey: .timeBlock)
     }
 }
 
@@ -414,6 +434,7 @@ public struct CreateTaskCommand: Sendable {
     public let tags: [String]
     public let parentTaskID: String?
     public let dependencyTaskIDs: [String]
+    public let timeBlock: TaskTimeBlock?
 
     public init(
         title: String,
@@ -426,7 +447,8 @@ public struct CreateTaskCommand: Sendable {
         startDate: String? = nil,
         tags: [String] = [],
         parentTaskID: String? = nil,
-        dependencyTaskIDs: [String] = []
+        dependencyTaskIDs: [String] = [],
+        timeBlock: TaskTimeBlock? = nil
     ) {
         self.title = title
         self.notes = notes
@@ -439,6 +461,7 @@ public struct CreateTaskCommand: Sendable {
         self.tags = tags
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
+        self.timeBlock = timeBlock
     }
 }
 
@@ -456,6 +479,8 @@ public struct UpdateTaskCommand: Sendable {
     public let tags: [String]?
     public let parentTaskID: String?
     public let dependencyTaskIDs: [String]?
+    public let timeBlock: TaskTimeBlock?
+    public let clearTimeBlock: Bool
 
     public init(
         taskID: String,
@@ -470,7 +495,9 @@ public struct UpdateTaskCommand: Sendable {
         startDate: String? = nil,
         tags: [String]? = nil,
         parentTaskID: String? = nil,
-        dependencyTaskIDs: [String]? = nil
+        dependencyTaskIDs: [String]? = nil,
+        timeBlock: TaskTimeBlock? = nil,
+        clearTimeBlock: Bool = false
     ) {
         self.taskID = taskID
         self.expectedTaskVersion = expectedTaskVersion
@@ -485,6 +512,8 @@ public struct UpdateTaskCommand: Sendable {
         self.tags = tags
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
+        self.timeBlock = timeBlock
+        self.clearTimeBlock = clearTimeBlock
     }
 }
 
@@ -581,6 +610,7 @@ extension TaskCommand: Encodable {
         case tags
         case position
         case items
+        case timeBlock = "time_block"
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -597,6 +627,7 @@ extension TaskCommand: Encodable {
             try container.encodeIfPresent(command.startDate, forKey: .startDate)
             try container.encode(command.tags, forKey: .tags)
             try container.encodeIfPresent(command.position, forKey: .position)
+            try container.encodeIfPresent(command.timeBlock, forKey: .timeBlock)
         case let .update(command):
             try container.encode("update_task", forKey: .kind)
             try container.encode(command.taskID, forKey: .taskID)
@@ -610,6 +641,11 @@ extension TaskCommand: Encodable {
             try container.encodeIfPresent(command.startDate, forKey: .startDate)
             try container.encodeIfPresent(command.tags, forKey: .tags)
             try container.encode(command.position, forKey: .position)
+            if command.clearTimeBlock {
+                try container.encodeNil(forKey: .timeBlock)
+            } else {
+                try container.encodeIfPresent(command.timeBlock, forKey: .timeBlock)
+            }
         case let .delete(taskID, expectedTaskVersion):
             try container.encode("delete_task", forKey: .kind)
             try container.encode(taskID, forKey: .taskID)

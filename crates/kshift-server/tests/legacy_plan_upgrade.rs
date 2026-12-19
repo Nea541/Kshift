@@ -124,6 +124,7 @@ impl LegacyFixture {
                 updated_by: fixture.admin,
                 created_at: now,
                 updated_at: now,
+                time_block: None,
             });
         }
         let project = Project {

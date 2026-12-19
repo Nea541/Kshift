@@ -164,6 +164,18 @@ pub struct ProjectMember {
     pub role: ProjectRole,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct TaskTimeBlock {
+    pub start_minute: u16,
+    pub duration_minutes: u16,
+}
+
+impl TaskTimeBlock {
+    pub fn end_minute(self) -> u16 {
+        self.start_minute + self.duration_minutes
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Task {
     pub id: Uuid,
@@ -184,6 +196,8 @@ pub struct Task {
     pub updated_by: Uuid,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_block: Option<TaskTimeBlock>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -227,6 +241,7 @@ pub struct TaskPatch {
     pub tags: Maybe<Vec<String>>,
     pub parent_task_id: Maybe<Option<Uuid>>,
     pub dependency_task_ids: Maybe<Vec<Uuid>>,
+    pub time_block: Maybe<Option<TaskTimeBlock>>,
 }
 
 impl TaskPatch {
@@ -242,6 +257,7 @@ impl TaskPatch {
             && matches!(self.tags, Maybe::Unset)
             && matches!(self.parent_task_id, Maybe::Unset)
             && matches!(self.dependency_task_ids, Maybe::Unset)
+            && matches!(self.time_block, Maybe::Unset)
     }
 }
 
@@ -269,6 +285,7 @@ pub enum Command {
         tags: Vec<String>,
         parent_task_id: Option<Uuid>,
         dependency_task_ids: Vec<Uuid>,
+        time_block: Option<TaskTimeBlock>,
     },
     UpdateTask {
         task_id: Uuid,
@@ -339,6 +356,7 @@ impl CommandEnvelope {
                 tags,
                 parent_task_id,
                 dependency_task_ids,
+                time_block,
                 ..
             } => {
                 require_project_revision(self.expected_revision, "create_task")?;
@@ -351,7 +369,11 @@ impl CommandEnvelope {
                     tags,
                     parent_task_id,
                     dependency_task_ids,
-                )
+                )?;
+                if let Some(block) = time_block {
+                    validate_task_time_block(block)?;
+                }
+                Ok(())
             }
             Command::UpdateTask {
                 expected_entity_version,
@@ -582,6 +604,7 @@ pub enum TaskMutation {
         tags: Vec<String>,
         parent_task_id: Option<Uuid>,
         dependency_task_ids: Vec<Uuid>,
+        time_block: Option<TaskTimeBlock>,
     },
     UpdateTask {
         task_id: Uuid,
@@ -638,6 +661,7 @@ fn validate_batch_mutations(mutations: &[TaskMutation]) -> Result<(), DomainErro
                 tags,
                 parent_task_id,
                 dependency_task_ids,
+                time_block,
                 ..
             } => {
                 validate_task_title(title)?;
@@ -650,6 +674,9 @@ fn validate_batch_mutations(mutations: &[TaskMutation]) -> Result<(), DomainErro
                     parent_task_id,
                     dependency_task_ids,
                 )?;
+                if let Some(block) = time_block {
+                    validate_task_time_block(block)?;
+                }
             }
             TaskMutation::UpdateTask {
                 expected_entity_version,
@@ -768,6 +795,10 @@ pub fn update_task(task: &Task, patch: &TaskPatch, actor_id: Uuid) -> Result<Tas
         &patch.dependency_task_ids,
         |_| Ok(()),
     )?;
+    apply_optional(&mut next.time_block, &patch.time_block)?;
+    if let Some(block) = &next.time_block {
+        validate_task_time_block(block)?;
+    }
     validate_finite_date(next.planned_on, &next.starts_on, &next.due_on)?;
     validate_collection_invariants(
         &next.id,
@@ -855,6 +886,9 @@ fn validate_patch(patch: &TaskPatch) -> Result<(), DomainError> {
     if let Maybe::Value(value) = &patch.dependency_task_ids {
         validate_dependencies(value, None)?;
     }
+    if let Maybe::Value(Some(value)) = &patch.time_block {
+        validate_task_time_block(value)?;
+    }
     Ok(())
 }
 
@@ -898,6 +932,28 @@ fn validate_finite_date(
         if due_on < starts_on {
             return Err(validation("due_on must not be before starts_on"));
         }
+    }
+    Ok(())
+}
+
+pub fn validate_task_time_block(block: &TaskTimeBlock) -> Result<(), DomainError> {
+    if block.start_minute >= 1440 {
+        return Err(validation("time_block.start_minute must be in 0..1439"));
+    }
+    if !(15..=1440).contains(&block.duration_minutes) {
+        return Err(validation(
+            "time_block.duration_minutes must be in 15..1440",
+        ));
+    }
+    if block.start_minute % 15 != 0 || block.duration_minutes % 15 != 0 {
+        return Err(validation(
+            "time_block minutes must use 15-minute boundaries",
+        ));
+    }
+    if u32::from(block.start_minute) + u32::from(block.duration_minutes) > 2880 {
+        return Err(validation(
+            "time_block must not extend beyond the following natural day",
+        ));
     }
     Ok(())
 }
@@ -1020,6 +1076,7 @@ mod tests {
             updated_by: Uuid::new_v4(),
             created_at: now,
             updated_at: now,
+            time_block: None,
         }
     }
 
@@ -1175,5 +1232,144 @@ mod tests {
         assert!(validate_time_zone("UTC").is_ok());
         assert!(validate_time_zone("Shanghai").is_err());
         assert!(validate_time_zone("Mars/Olympus").is_err());
+    }
+}
+
+#[cfg(test)]
+mod time_block_tests {
+    use super::*;
+    use chrono::Utc;
+
+    fn task(time_block: Option<TaskTimeBlock>) -> Task {
+        let now = Utc::now();
+        Task {
+            id: Uuid::new_v4(),
+            project_id: Uuid::new_v4(),
+            title: "Timed task".to_owned(),
+            description_markdown: String::new(),
+            status: TaskStatus::Todo,
+            priority: TaskPriority::Medium,
+            assignee_ids: Vec::new(),
+            planned_on: NaiveDate::from_ymd_opt(2026, 12, 19).unwrap(),
+            starts_on: None,
+            due_on: None,
+            tags: Vec::new(),
+            parent_task_id: None,
+            dependency_task_ids: Vec::new(),
+            version: 1,
+            created_by: Uuid::new_v4(),
+            updated_by: Uuid::new_v4(),
+            created_at: now,
+            updated_at: now,
+            time_block,
+        }
+    }
+
+    #[test]
+    fn validates_minute_range_alignment_and_cross_midnight_bound() {
+        for block in [
+            TaskTimeBlock {
+                start_minute: 0,
+                duration_minutes: 15,
+            },
+            TaskTimeBlock {
+                start_minute: 1439 / 15 * 15,
+                duration_minutes: 1440,
+            },
+            TaskTimeBlock {
+                start_minute: 23 * 60,
+                duration_minutes: 120,
+            },
+            TaskTimeBlock {
+                start_minute: 1380,
+                duration_minutes: 1440,
+            },
+        ] {
+            assert!(validate_task_time_block(&block).is_ok(), "{block:?}");
+        }
+        for block in [
+            TaskTimeBlock {
+                start_minute: 1440,
+                duration_minutes: 60,
+            },
+            TaskTimeBlock {
+                start_minute: 0,
+                duration_minutes: 0,
+            },
+            TaskTimeBlock {
+                start_minute: 0,
+                duration_minutes: 14,
+            },
+            TaskTimeBlock {
+                start_minute: 5,
+                duration_minutes: 60,
+            },
+            TaskTimeBlock {
+                start_minute: 0,
+                duration_minutes: 1455,
+            },
+        ] {
+            assert!(validate_task_time_block(&block).is_err(), "{block:?}");
+        }
+    }
+
+    #[test]
+    fn patch_can_set_clear_and_preserve_time_block() {
+        let block = TaskTimeBlock {
+            start_minute: 540,
+            duration_minutes: 90,
+        };
+        let created = task(None);
+        let set = update_task(
+            &created,
+            &TaskPatch {
+                time_block: Maybe::Value(Some(block)),
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(set.time_block, Some(block));
+
+        let unchanged = update_task(
+            &set,
+            &TaskPatch {
+                title: Maybe::Value("Renamed".to_owned()),
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(unchanged.time_block, Some(block));
+
+        let cleared = update_task(
+            &unchanged,
+            &TaskPatch {
+                time_block: Maybe::Null,
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(cleared.time_block, None);
+    }
+
+    #[test]
+    fn completing_task_retains_time_block() {
+        let block = TaskTimeBlock {
+            start_minute: 600,
+            duration_minutes: 60,
+        };
+        let updated = update_task(
+            &task(Some(block)),
+            &TaskPatch {
+                status: Maybe::Value(TaskStatus::Done),
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(updated.status, TaskStatus::Done);
+        assert_eq!(updated.time_block, Some(block));
     }
 }

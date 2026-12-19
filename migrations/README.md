@@ -119,3 +119,10 @@ Workspace is an additive `kshift.v1` extension: `domain::SCHEMA_VERSION` remains
 so existing strict snapshot/event clients continue to parse version 3 and ignore
 the added `Project.workspace_id` field. `GetWorkspaceSnapshot` has its own
 `Workspace` snapshot schema version (`1`).
+
+## Task time block
+
+`0021_task_time_block.sql` adds the nullable `time_block_start_minute` /
+`time_block_duration_minutes` pair and its validation constraints for Research
+#474 Option A. Existing rows remain all-day/untimed, and the additive contract
+keeps the compatible snapshot/event schema version unchanged.

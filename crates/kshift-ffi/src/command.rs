@@ -356,6 +356,10 @@ mod tests {
                 expected_entity_version: 2,
                 patch: domain::TaskPatch {
                     status: Maybe::Value(domain::TaskStatus::Done),
+                    time_block: Maybe::Value(Some(domain::TaskTimeBlock {
+                        start_minute: 540,
+                        duration_minutes: 90,
+                    })),
                     ..
                 },
                 ..

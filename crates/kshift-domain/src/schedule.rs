@@ -313,6 +313,7 @@ mod tests {
             updated_by: Uuid::nil(),
             created_at: now,
             updated_at: now,
+            time_block: None,
         }
     }
 

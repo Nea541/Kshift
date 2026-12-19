@@ -584,6 +584,15 @@ pub struct WorkspaceMemberCandidates {
     pub candidates: Vec<WorkspaceUser>,
 }
 
+/// Optional wall-clock block anchored to the task's planned natural date.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+pub struct TaskTimeBlock {
+    /// Minutes since project-local midnight.
+    pub start_minute: u32,
+    /// Duration in minutes.
+    pub duration_minutes: u32,
+}
+
 /// One task.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Task {
@@ -618,6 +627,9 @@ pub struct Task {
     /// Last update, as projected by FFI (UTC RFC 3339).
     #[serde(default)]
     pub updated_at: String,
+    /// Optional timed block; absent means all-day/untimed.
+    #[serde(default)]
+    pub time_block: Option<TaskTimeBlock>,
 }
 
 /// Task status.
@@ -765,6 +777,32 @@ mod tests {
         assert_eq!(snapshot.tasks[0].status, Status::InProgress);
         assert_eq!(snapshot.tasks[0].priority, Priority::Urgent);
         assert_eq!(snapshot.tasks[0].assignee_ids, ["u1".to_owned()]);
+        assert_eq!(snapshot.tasks[0].time_block, None);
+    }
+
+    #[test]
+    fn parses_optional_time_block_and_keeps_old_projection_compatible() {
+        let snapshot = parse(
+            r#"{
+            "project": {"name": "Launch Room", "current_revision": 12},
+            "tasks": [{
+                "id": "t1",
+                "title": "Timed",
+                "status": "todo",
+                "priority": "medium",
+                "planned_on": "2026-12-19",
+                "time_block": {"start_minute": 540, "duration_minutes": 90}
+            }]
+        }"#,
+        )
+        .expect("snapshot parses");
+        assert_eq!(
+            snapshot.tasks[0].time_block,
+            Some(TaskTimeBlock {
+                start_minute: 540,
+                duration_minutes: 90
+            })
+        );
     }
 
     #[test]

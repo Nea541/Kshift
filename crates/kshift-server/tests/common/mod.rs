@@ -299,6 +299,7 @@ pub fn create_task(
                 tags: Vec::new(),
                 parent_task_id: None,
                 dependency_task_ids: Vec::new(),
+                time_block: None,
             }),
         }),
     )
@@ -329,6 +330,7 @@ pub fn create_task_with_assignees(
                 tags: Vec::new(),
                 parent_task_id: None,
                 dependency_task_ids: Vec::new(),
+                time_block: None,
             }),
         }),
     )
@@ -361,6 +363,7 @@ pub fn update_task_title(
                 tags: None,
                 parent_task_id: None,
                 dependency_task_ids: None,
+                time_block: None,
             }),
         }),
     )
@@ -395,6 +398,7 @@ pub fn update_task_assignees(
                 tags: None,
                 parent_task_id: None,
                 dependency_task_ids: None,
+                time_block: None,
             }),
         }),
     )
@@ -426,6 +430,7 @@ pub fn batch_update_status(
                         tags: None,
                         parent_task_id: None,
                         dependency_task_ids: None,
+                        time_block: None,
                     }),
                 },
             )),

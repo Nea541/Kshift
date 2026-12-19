@@ -76,6 +76,18 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、任务
 - 用户时区禁止改变任务的 `planned_on`、`starts_on` 或 `due_on`。
 - 修改项目时区属于后续决策。后续实现禁止自动改写已有自然日期。
 
+
+### 4.1 任务时间块
+
+- `FR-TB-001`：Task 可以包含可选的时间块值 `TaskTimeBlock`，由 `start_minute` 与 `duration_minutes` 两个字段组成；两字段必须同时存在或同时缺省，缺省表示全天任务或无时间块的任务。
+- `FR-TB-002`：时间块锚定在任务 `planned_on` 对应的项目时区自然日；`start_minute` 是当天 00:00 起的墙上时钟分钟数（`0...1439`），不转换为 UTC，不随用户时区变化。`planned_on / starts_on / due_on` 的自然日期语义保持不变。
+- `FR-TB-003`：`duration_minutes` 范围是 `15...1440`，且 `start_minute` 与 `duration_minutes` 均为 15 分钟倍数；`start_minute + duration_minutes` 必须不超过 2880。
+- `FR-TB-004`：当 `start_minute + duration_minutes > 1440` 时允许跨午夜，时间块可延伸至次日 24:00，但不得跨两个以上自然日；时间块跨午夜不自动改写 `starts_on / due_on`。
+- `FR-TB-005`：创建、更新和清除时间块必须通过 typed command；更新 patch 中 `time_block` 缺省表示保持不变，`null` 表示清除，值表示设置。
+- `FR-TB-006`：Core/Server 是时间块合法性与持久化的唯一权威；创建、更新、冲突、权限和非法分钟/时长必须 fail closed，客户端不得在本地伪造时间块成功。
+- `FR-TB-007`：已完成任务可以保留时间块并继续编辑；状态变为 `done` 不得自动清除时间块。
+- `FR-TB-008`：时间块必须随 Task snapshot、command result、event、outbox、FFI/CLI/MCP 投影和 Swift/Windows 模型一致传播；旧快照或旧客户端缺少该字段时解码为无时间块。
+
 ## 5. 视图与查询
 
 - `FR-VIEW-001`：R2 必须提供人员与自然日期看板。

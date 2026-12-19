@@ -47,7 +47,7 @@ use chrono::{DateTime, NaiveDate, Utc};
 use domain::{
     Change, ChangeEvent, Command, CommandEnvelope, DomainError, Maybe, ProjectAuditEntry,
     ProjectMember, ProjectRole, ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch,
-    TaskPriority, TaskStatus, Workspace, WorkspaceCommand, WorkspaceCommandEnvelope,
+    TaskPriority, TaskStatus, TaskTimeBlock, Workspace, WorkspaceCommand, WorkspaceCommandEnvelope,
     WorkspaceCommandResult, WorkspaceKind, WorkspaceMember, WorkspaceRole, WorkspaceSnapshot,
 };
 use kshift_core::{TaskHistoryProjection, TaskSummaryProjection};
@@ -430,6 +430,7 @@ pub fn parse_execute_command(
                     &draft.dependency_task_ids,
                     "dependency_task_ids",
                 )?,
+                time_block: parse_optional_time_block(draft.time_block.as_ref())?,
             }
         }
         v1::command_envelope::Command::UpdateTask(command) => Command::UpdateTask {
@@ -567,6 +568,7 @@ fn parse_task_patch(patch: Option<&v1::TaskPatch>) -> Result<TaskPatch, ApiError
             .map(|value| parse_uuid_list(&value.values, "dependency_task_ids"))
             .transpose()?
             .map_or(Maybe::Unset, Maybe::Value),
+        time_block: parse_task_time_block_patch(patch.time_block.as_ref())?,
     })
 }
 
@@ -578,6 +580,7 @@ fn parse_task_mutation(value: v1::TaskMutation) -> Result<TaskMutation, ApiError
             let draft = command.draft.ok_or_else(|| {
                 ApiError::InvalidArgument("batch create_task draft is required".to_owned())
             })?;
+            let time_block = parse_optional_time_block(draft.time_block.as_ref())?;
             Ok(TaskMutation::CreateTask {
                 task_id: Uuid::new_v4(),
                 title: draft.title,
@@ -597,6 +600,7 @@ fn parse_task_mutation(value: v1::TaskMutation) -> Result<TaskMutation, ApiError
                     &draft.dependency_task_ids,
                     "dependency_task_ids",
                 )?,
+                time_block,
             })
         }
         v1::task_mutation::Mutation::UpdateTask(command) => Ok(TaskMutation::UpdateTask {
@@ -790,6 +794,7 @@ pub fn task_summary_response_to_proto(
                 .map(ToString::to_string)
                 .collect(),
             version: value.version,
+            time_block: value.time_block.as_ref().map(time_block_to_proto),
         }),
     }
 }
@@ -856,6 +861,7 @@ pub fn task_to_proto(value: &Task) -> v1::Task {
         updated_by: value.updated_by.to_string(),
         created_at: Some(datetime_to_timestamp(value.created_at)),
         updated_at: Some(datetime_to_timestamp(value.updated_at)),
+        time_block: value.time_block.as_ref().map(time_block_to_proto),
     }
 }
 
@@ -1036,7 +1042,56 @@ fn task_from_proto(value: v1::Task) -> Result<Task, ApiError> {
             .as_ref()
             .and_then(timestamp_to_datetime)
             .ok_or_else(|| ApiError::FailedPrecondition("task.updated_at is invalid".to_owned()))?,
+        time_block: parse_optional_time_block(value.time_block.as_ref())?,
     })
+}
+
+fn time_block_from_proto(value: &v1::TaskTimeBlock) -> Result<TaskTimeBlock, ApiError> {
+    let start_minute = u16::try_from(value.start_minute).map_err(|_| {
+        ApiError::InvalidArgument("time_block.start_minute must be in 0..1439".to_owned())
+    })?;
+    let duration_minutes = u16::try_from(value.duration_minutes).map_err(|_| {
+        ApiError::InvalidArgument("time_block.duration_minutes must be in 15..1440".to_owned())
+    })?;
+    let block = TaskTimeBlock {
+        start_minute,
+        duration_minutes,
+    };
+    domain::validate_task_time_block(&block).map_err(ApiError::from)?;
+    Ok(block)
+}
+
+fn parse_optional_time_block(
+    value: Option<&v1::TaskTimeBlock>,
+) -> Result<Option<TaskTimeBlock>, ApiError> {
+    value.map(time_block_from_proto).transpose()
+}
+
+fn parse_task_time_block_patch(
+    value: Option<&v1::TaskTimeBlockPatch>,
+) -> Result<Maybe<Option<TaskTimeBlock>>, ApiError> {
+    let Some(value) = value else {
+        return Ok(Maybe::Unset);
+    };
+    match value.action.as_ref() {
+        Some(v1::task_time_block_patch::Action::Clear(true)) => Ok(Maybe::Null),
+        Some(v1::task_time_block_patch::Action::Clear(false)) => Err(ApiError::InvalidArgument(
+            "task_patch.time_block.clear must be true when present".to_owned(),
+        )),
+        Some(v1::task_time_block_patch::Action::Value(block)) => {
+            Ok(Maybe::Value(Some(time_block_from_proto(block)?)))
+        }
+        None => Err(ApiError::InvalidArgument(
+            "task_patch.time_block must specify clear or value".to_owned(),
+        )),
+    }
+}
+
+fn time_block_to_proto(value: &TaskTimeBlock) -> v1::TaskTimeBlock {
+    v1::TaskTimeBlock {
+        start_minute: u32::from(value.start_minute),
+        duration_minutes: u32::from(value.duration_minutes),
+    }
 }
 
 fn parse_uuid(value: &str, field: &str) -> Result<Uuid, ApiError> {

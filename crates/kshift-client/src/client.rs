@@ -1887,6 +1887,11 @@ fn task_summary_from_proto(
                 "task.dependency_task_ids",
             )?,
             version: task.version,
+            time_block: task
+                .time_block
+                .as_ref()
+                .map(time_block_from_proto)
+                .transpose()?,
         },
     ))
 }
@@ -1999,6 +2004,11 @@ fn task_from_proto(value: v1::Task) -> Result<Task, ClientError> {
         updated_by: parse_uuid("task.updated_by", &value.updated_by)?,
         created_at: timestamp_to_datetime("task.created_at", value.created_at.as_ref())?,
         updated_at: timestamp_to_datetime("task.updated_at", value.updated_at.as_ref())?,
+        time_block: value
+            .time_block
+            .as_ref()
+            .map(time_block_from_proto)
+            .transpose()?,
     })
 }
 
@@ -2073,6 +2083,7 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
             tags,
             parent_task_id,
             dependency_task_ids,
+            time_block,
         } => v1::command_envelope::Command::CreateTask(v1::CreateTaskCommand {
             task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
@@ -2090,6 +2101,7 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
                     .iter()
                     .map(ToString::to_string)
                     .collect(),
+                time_block: time_block.as_ref().map(task_time_block_to_proto),
             }),
         }),
         Command::UpdateTask {
@@ -2141,6 +2153,7 @@ fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, Clie
             tags,
             parent_task_id,
             dependency_task_ids,
+            time_block,
         } => v1::task_mutation::Mutation::CreateTask(v1::CreateTaskCommand {
             task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
@@ -2158,6 +2171,7 @@ fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, Clie
                     .iter()
                     .map(ToString::to_string)
                     .collect(),
+                time_block: time_block.as_ref().map(task_time_block_to_proto),
             }),
         }),
         TaskMutation::UpdateTask {
@@ -2199,7 +2213,44 @@ fn task_patch_to_proto(patch: &TaskPatch) -> Result<v1::TaskPatch, ClientError> 
         tags: string_list_patch(&patch.tags)?,
         parent_task_id: optional_uuid_patch(&patch.parent_task_id)?,
         dependency_task_ids: uuid_list_patch(&patch.dependency_task_ids)?,
+        time_block: task_time_block_patch(&patch.time_block),
     })
+}
+
+fn time_block_from_proto(value: &v1::TaskTimeBlock) -> Result<domain::TaskTimeBlock, ClientError> {
+    let start_minute = u16::try_from(value.start_minute).map_err(|_| {
+        ClientError::Protocol("task.time_block.start_minute is out of range".to_owned())
+    })?;
+    let duration_minutes = u16::try_from(value.duration_minutes).map_err(|_| {
+        ClientError::Protocol("task.time_block.duration_minutes is out of range".to_owned())
+    })?;
+    Ok(domain::TaskTimeBlock {
+        start_minute,
+        duration_minutes,
+    })
+}
+
+fn task_time_block_to_proto(value: &domain::TaskTimeBlock) -> v1::TaskTimeBlock {
+    v1::TaskTimeBlock {
+        start_minute: u32::from(value.start_minute),
+        duration_minutes: u32::from(value.duration_minutes),
+    }
+}
+
+fn task_time_block_patch(
+    value: &Maybe<Option<domain::TaskTimeBlock>>,
+) -> Option<v1::TaskTimeBlockPatch> {
+    match value {
+        Maybe::Unset => None,
+        Maybe::Null | Maybe::Value(None) => Some(v1::TaskTimeBlockPatch {
+            action: Some(v1::task_time_block_patch::Action::Clear(true)),
+        }),
+        Maybe::Value(Some(value)) => Some(v1::TaskTimeBlockPatch {
+            action: Some(v1::task_time_block_patch::Action::Value(
+                task_time_block_to_proto(value),
+            )),
+        }),
+    }
 }
 
 fn maybe_value<T: Clone>(value: &Maybe<T>, field: &'static str) -> Result<Option<T>, ClientError> {

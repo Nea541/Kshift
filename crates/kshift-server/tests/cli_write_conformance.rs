@@ -313,6 +313,7 @@ async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
                     dependency_task_ids: Some(v1::StringList {
                         values: vec![task_ids[5].to_string()],
                     }),
+                    time_block: None,
                 },
             ),
             api.token(admin_id),

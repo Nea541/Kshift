@@ -147,6 +147,23 @@ message ProjectMember {
   ProjectRole role = 2;
 }
 
+// TaskTimeBlock is an optional wall-clock time block anchored to the task's
+// planned_on natural date in the project time zone.
+message TaskTimeBlock {
+  // Minutes since 00:00 in the project-local day. Range 0..1439, multiple of 15.
+  uint32 start_minute = 1;
+  // Block duration in minutes. Range 15..1440, multiple of 15.
+  uint32 duration_minutes = 2;
+}
+
+// TaskTimeBlockPatch uses oneof presence to distinguish keep, clear and set.
+message TaskTimeBlockPatch {
+  oneof action {
+    bool clear = 1;
+    TaskTimeBlock value = 2;
+  }
+}
+
 // Task is the shared planning unit.
 message Task {
   string id = 1;
@@ -168,6 +185,8 @@ message Task {
   string updated_by = 16;
   google.protobuf.Timestamp created_at = 17;
   google.protobuf.Timestamp updated_at = 18;
+  // Optional timed block; absent means all-day/untimed.
+  TaskTimeBlock time_block = 19;
 }
 
 // TaskDraft is the input for a new task.
@@ -184,6 +203,8 @@ message TaskDraft {
   repeated string tags = 9;
   optional string parent_task_id = 10;
   repeated string dependency_task_ids = 11;
+  // Optional wall-clock block on planned_on; absent means no timed block.
+  TaskTimeBlock time_block = 12;
 }
 
 // TaskPatch changes only fields with presence.
@@ -200,6 +221,8 @@ message TaskPatch {
   optional StringList tags = 9;
   optional string parent_task_id = 10;
   optional StringList dependency_task_ids = 11;
+  // Absent keeps, clear=true clears, value sets. Never send both.
+  TaskTimeBlockPatch time_block = 12;
 }
 
 // CreateProjectCommand creates one project.
@@ -361,6 +384,7 @@ message TaskSummary {
   optional string parent_task_id = 9;
   repeated string dependency_task_ids = 10;
   uint64 version = 11;
+  TaskTimeBlock time_block = 12;
 }
 
 // GetTaskResponse returns one compact task summary at a project revision.

@@ -496,6 +496,7 @@ mod tests {
             tags: vec!["launch".to_owned()],
             version: 3,
             updated_at: String::new(),
+            time_block: None,
         }
     }
 

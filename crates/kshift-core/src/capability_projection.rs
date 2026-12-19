@@ -62,6 +62,8 @@ pub struct TaskSummaryProjection {
     pub dependency_task_ids: Vec<Uuid>,
     /// Optimistic-concurrency entity version.
     pub version: u64,
+    /// Optional timed block anchored to planned_on.
+    pub time_block: Option<domain::TaskTimeBlock>,
 }
 
 /// Bounded task-search result bound to one project revision.
@@ -186,6 +188,7 @@ pub fn task_summary(task: &Task) -> TaskSummaryProjection {
         parent_task_id: task.parent_task_id,
         dependency_task_ids: task.dependency_task_ids.clone(),
         version: task.version,
+        time_block: task.time_block,
     }
 }
 
@@ -283,6 +286,7 @@ mod tests {
             updated_by: Uuid::new_v4(),
             created_at: now,
             updated_at: now,
+            time_block: None,
         }
     }
 

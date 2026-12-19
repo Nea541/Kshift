@@ -63,6 +63,7 @@ fn seed_task() -> Task {
         updated_by: user_id(),
         created_at: now(),
         updated_at: now(),
+        time_block: None,
     }
 }
 
@@ -454,6 +455,7 @@ impl contract::KshiftService for MockService {
                 tags,
                 parent_task_id,
                 dependency_task_ids,
+                time_block,
             } => Task {
                 id: task_id,
                 project_id: project_id(),
@@ -473,6 +475,7 @@ impl contract::KshiftService for MockService {
                 updated_by: user_id(),
                 created_at: now(),
                 updated_at: now(),
+                time_block,
             },
             Command::UpdateTask {
                 task_id,

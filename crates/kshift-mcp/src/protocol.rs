@@ -669,6 +669,7 @@ mod tests {
             updated_by: Uuid::new_v4(),
             created_at: chrono::Utc::now(),
             updated_at: chrono::Utc::now(),
+            time_block: None,
         };
         let summary = serde_json::to_value(kshift_core::task_summary(&task)).unwrap();
         assert_eq!(summary["status"], "in_progress");

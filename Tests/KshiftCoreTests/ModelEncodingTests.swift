@@ -84,6 +84,147 @@ final class ModelEncodingTests: XCTestCase {
         XCTAssertTrue(json.contains("\"dependency_task_ids\":[\"dep-1\",\"dep-2\"]"))
     }
 
+    func testCreateTaskFFIEncodingCarriesTimeBlock() throws {
+        let envelope = CommandEnvelope(
+            requestID: "req-time-block",
+            expectedRevision: 4,
+            actorID: "person-mia",
+            command: .create(
+                CreateTaskCommand(
+                    title: "Timed task",
+                    notes: "",
+                    status: .todo,
+                    priority: .medium,
+                    assigneeIDs: [],
+                    dueDate: "2026-12-19",
+                    timeBlock: TaskTimeBlock(startMinute: 540, durationMinutes: 90)
+                )
+            )
+        )
+        let data = try RustClient.encodeCommand(
+            projectID: "project-1",
+            envelope: envelope,
+            clientID: "client-1"
+        )
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let command = try XCTUnwrap(object["command"] as? [String: Any])
+        let value = try XCTUnwrap(command["value"] as? [String: Any])
+        let block = try XCTUnwrap(value["time_block"] as? [String: Any])
+        XCTAssertEqual(block["start_minute"] as? Int, 540)
+        XCTAssertEqual(block["duration_minutes"] as? Int, 90)
+    }
+
+    func testUpdateTaskFFIEncodingDistinguishesKeepClearAndSetTimeBlock() throws {
+        let base = UpdateTaskCommand(
+            taskID: "task-1",
+            expectedTaskVersion: 2,
+            title: "Timed task",
+            notes: "",
+            status: .todo,
+            priority: .medium,
+            assigneeIDs: [],
+            dueDate: "2026-12-19",
+            position: 1_024
+        )
+        let keep = try RustClient.encodeCommand(
+            projectID: "project-1",
+            envelope: CommandEnvelope(
+                requestID: "req-keep",
+                expectedRevision: 4,
+                actorID: "person-mia",
+                command: .update(base)
+            ),
+            clientID: "client-1"
+        )
+        let keepValue = try XCTUnwrap(
+            (JSONSerialization.jsonObject(with: keep) as? [String: Any])?["command"] as? [String: Any]
+        )?["value"] as? [String: Any]
+        XCTAssertNil(keepValue?["time_block"])
+
+        let cleared = try RustClient.encodeCommand(
+            projectID: "project-1",
+            envelope: CommandEnvelope(
+                requestID: "req-clear",
+                expectedRevision: 4,
+                actorID: "person-mia",
+                command: .update(
+                    UpdateTaskCommand(
+                        taskID: base.taskID,
+                        expectedTaskVersion: base.expectedTaskVersion,
+                        title: base.title,
+                        notes: base.notes,
+                        status: base.status,
+                        priority: base.priority,
+                        assigneeIDs: base.assigneeIDs,
+                        dueDate: base.dueDate,
+                        position: base.position,
+                        clearTimeBlock: true
+                    )
+                )
+            ),
+            clientID: "client-1"
+        )
+        let clearValue = try XCTUnwrap(
+            (JSONSerialization.jsonObject(with: cleared) as? [String: Any])?["command"] as? [String: Any]
+        )?["value"] as? [String: Any]
+        XCTAssertTrue(clearValue?["time_block"] is NSNull)
+
+        let set = try RustClient.encodeCommand(
+            projectID: "project-1",
+            envelope: CommandEnvelope(
+                requestID: "req-set",
+                expectedRevision: 4,
+                actorID: "person-mia",
+                command: .update(
+                    UpdateTaskCommand(
+                        taskID: base.taskID,
+                        expectedTaskVersion: base.expectedTaskVersion,
+                        title: base.title,
+                        notes: base.notes,
+                        status: base.status,
+                        priority: base.priority,
+                        assigneeIDs: base.assigneeIDs,
+                        dueDate: base.dueDate,
+                        position: base.position,
+                        timeBlock: TaskTimeBlock(startMinute: 1_380, durationMinutes: 120)
+                    )
+                )
+            ),
+            clientID: "client-1"
+        )
+        let setValue = try XCTUnwrap(
+            (JSONSerialization.jsonObject(with: set) as? [String: Any])?["command"] as? [String: Any]
+        )?["value"] as? [String: Any]
+        let block = try XCTUnwrap(setValue?["time_block"] as? [String: Any])
+        XCTAssertEqual(block["start_minute"] as? Int, 1_380)
+        XCTAssertEqual(block["duration_minutes"] as? Int, 120)
+    }
+
+    func testTaskItemDecodesOptionalTimeBlock() throws {
+        let json = """
+        {
+          "id": "task-1",
+          "project_id": "project-1",
+          "title": "Timed task",
+          "notes": "",
+          "status": "todo",
+          "priority": "medium",
+          "assignee_ids": [],
+          "due_date": "2026-12-19",
+          "tags": [],
+          "dependency_task_ids": [],
+          "position": 1024,
+          "version": 1,
+          "updated_at": "2026-12-19T00:00:00Z",
+          "updated_by": "person-mia",
+          "history": [],
+          "time_block": {"start_minute": 540, "duration_minutes": 90}
+        }
+        """
+        let task = try JSONDecoder().decode(TaskItem.self, from: Data(json.utf8))
+        XCTAssertEqual(task.timeBlock, TaskTimeBlock(startMinute: 540, durationMinutes: 90))
+    }
+
     func testGitHubWorkItemFFIMappingPreservesKindsAndNativeSubIssues() throws {
         let json = """
         {

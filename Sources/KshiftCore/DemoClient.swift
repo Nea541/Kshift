@@ -369,7 +369,8 @@ public actor DemoKshiftClient:
                 version: 1,
                 updatedAt: Self.timestamp,
                 updatedBy: envelope.actorID,
-                history: []
+                history: [],
+                timeBlock: command.timeBlock
             )
             snapshot = replacing(snapshot, tasks: snapshot.tasks + [task], revision: nextRevision)
             affected = [task.id]
@@ -393,7 +394,8 @@ public actor DemoKshiftClient:
                     version: task.version + 1,
                     updatedAt: Self.timestamp,
                     updatedBy: envelope.actorID,
-                    history: task.history
+                    history: task.history,
+                    timeBlock: command.clearTimeBlock ? nil : (command.timeBlock ?? task.timeBlock)
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
@@ -425,7 +427,8 @@ public actor DemoKshiftClient:
                     version: task.version + 1,
                     updatedAt: Self.timestamp,
                     updatedBy: envelope.actorID,
-                    history: task.history
+                    history: task.history,
+                    timeBlock: task.timeBlock
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
@@ -450,7 +453,8 @@ public actor DemoKshiftClient:
                     version: task.version + 1,
                     updatedAt: Self.timestamp,
                     updatedBy: envelope.actorID,
-                    history: task.history
+                    history: task.history,
+                    timeBlock: task.timeBlock
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
@@ -476,7 +480,8 @@ public actor DemoKshiftClient:
                     version: task.version + 1,
                     updatedAt: Self.timestamp,
                     updatedBy: envelope.actorID,
-                    history: task.history
+                    history: task.history,
+                    timeBlock: task.timeBlock
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
