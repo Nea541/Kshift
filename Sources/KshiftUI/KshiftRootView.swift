@@ -667,7 +667,10 @@ struct ProjectWorkspaceContentView: View {
                 identifier: "mac-workspace-navigation-group"
             ) {
                 if model.viewMode == .calendar {
-                    macCalendarDateControls
+                    HStack(spacing: 8) {
+                        macCalendarDateControls
+                        macCalendarPresentationMenu
+                    }
                 } else {
                     macPlannerDateControls
                 }
@@ -787,7 +790,7 @@ struct ProjectWorkspaceContentView: View {
     private var macCalendarDateControls: some View {
         HStack(spacing: 4) {
             Button {
-                shiftCalendarMonth(-1)
+                model.shiftCalendarRange(-1)
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 13, weight: .semibold))
@@ -795,20 +798,22 @@ struct ProjectWorkspaceContentView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .help("上个月")
-            .accessibilityLabel("上个月")
+            .help(model.calendarPresentation.navigationStep)
+            .accessibilityLabel("上一范围")
+            .accessibilityIdentifier("calendar-previous")
 
-            Text(calendarMonthTitle)
+            Text(model.calendarRangeTitle)
                 .font(.callout.weight(.semibold))
-                .monospacedDigit()
-                .frame(minWidth: 112, minHeight: 32)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(minWidth: 132, minHeight: 32)
                 .contentTransition(.numericText())
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("calendar-month-title")
+                .accessibilityIdentifier("calendar-range-title")
                 .padding(.horizontal, 2)
 
             Button {
-                shiftCalendarMonth(1)
+                model.shiftCalendarRange(1)
             } label: {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
@@ -816,11 +821,12 @@ struct ProjectWorkspaceContentView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .help("下个月")
-            .accessibilityLabel("下个月")
+            .help(model.calendarPresentation.navigationStep)
+            .accessibilityLabel("下一范围")
+            .accessibilityIdentifier("calendar-next")
 
             Button {
-                model.selectToday()
+                model.selectCalendarToday()
             } label: {
                 Label("今天", systemImage: "calendar")
                     .labelStyle(.titleAndIcon)
@@ -838,25 +844,20 @@ struct ProjectWorkspaceContentView: View {
         .fixedSize(horizontal: true, vertical: false)
     }
 
-    private var calendarMonthTitle: String {
-        PlannerCalendarLayout.monthStart(
-            for: model.selectedDate,
-            calendar: model.projectCalendar
-        ).formatted(
-            Date.FormatStyle(timeZone: model.projectTimeZone)
-                .year()
-                .month(.wide)
-        )
-    }
-
-    private func shiftCalendarMonth(_ amount: Int) {
-        model.selectDate(
-            PlannerCalendarLayout.shiftMonth(
-                from: model.selectedDate,
-                by: amount,
-                calendar: model.projectCalendar
-            )
-        )
+    private var macCalendarPresentationMenu: some View {
+        Picker("日历视图", selection: $model.calendarPresentation) {
+            ForEach(CalendarPresentation.allCases) { presentation in
+                Text(presentation.title).tag(presentation)
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(minWidth: 68, minHeight: 32)
+        .help("日历视图：\(model.calendarPresentation.title)")
+        .accessibilityLabel("日历视图")
+        .accessibilityValue(model.calendarPresentation.title)
+        .accessibilityIdentifier("calendar-presentation")
     }
 
     private var macPlannerDateControls: some View {

@@ -64,14 +64,7 @@ struct PlannerView: View {
         case .board:
             return "全部任务 · \(model.filteredTasks.count) 项"
         case .calendar:
-            return PlannerCalendarLayout.monthStart(
-                for: model.selectedDate,
-                calendar: model.projectCalendar
-            ).formatted(
-                Date.FormatStyle(timeZone: model.projectTimeZone)
-                    .year()
-                    .month(.wide)
-            )
+            return model.calendarRangeTitle
         case .peopleSchedule, .table:
             return model.selectedDate.formatted(
                 Date.FormatStyle(timeZone: model.projectTimeZone)
@@ -108,7 +101,7 @@ struct PlannerView: View {
                     .padding(.top, horizontalSizeClass == .compact ? 8 : 12)
                     .padding(.bottom, horizontalSizeClass == .compact ? 8 : 10)
 
-                if model.viewMode != .peopleSchedule {
+                if model.viewMode != .peopleSchedule && model.viewMode != .calendar {
                     SummaryStrip(model: model)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 10)
@@ -143,10 +136,7 @@ struct PlannerView: View {
                 case .board:
                     BoardView(model: model)
                 case .calendar:
-                    CalendarView(
-                        model: model,
-                        showsMonthNavigation: !hidesPlannerHeader
-                    )
+                    CalendarView(model: model)
                 case .table:
                     TaskTableView(model: model)
                 }
@@ -291,7 +281,9 @@ struct PlannerView: View {
 
     @ViewBuilder
     private var plannerControls: some View {
-        if model.viewMode == .workList {
+        if model.viewMode == .calendar {
+            calendarControls
+        } else if model.viewMode == .workList {
             if horizontalSizeClass != .regular {
                 viewModePicker
             }
@@ -331,6 +323,245 @@ struct PlannerView: View {
                 compactActionBar
             }
         }
+    }
+
+    private var usesCompactCalendarChrome: Bool {
+        horizontalSizeClass == .compact || usesAccessibilityLayout
+    }
+
+    private var calendarControls: some View {
+        ViewThatFits(in: .horizontal) {
+            KshiftToolbarGlassRow(groupSpacing: 10) {
+                KshiftToolbarGroup(
+                    role: .navigation,
+                    identifier: "calendar-navigation-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    calendarRangeNavigation
+                }
+
+                KshiftToolbarGroup(
+                    role: .display,
+                    surface: model.platformCapabilities.platform == .macOS ? .glass : .plain,
+                    identifier: "calendar-presentation-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    calendarPresentationControl
+                }
+
+                Spacer(minLength: 4)
+
+                KshiftToolbarGroup(
+                    role: .utility,
+                    identifier: "calendar-utility-group",
+                    namespace: toolbarGlassNamespace
+                ) {
+                    calendarUtilityControls
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                KshiftToolbarGlassRow(groupSpacing: 10) {
+                    KshiftToolbarGroup(
+                        role: .navigation,
+                        identifier: "calendar-navigation-group",
+                        namespace: toolbarGlassNamespace
+                    ) {
+                        calendarRangeNavigation
+                    }
+                }
+
+                KshiftToolbarGlassRow(groupSpacing: 10) {
+                    KshiftToolbarGroup(
+                        role: .display,
+                        identifier: "calendar-presentation-group-fallback",
+                        namespace: toolbarGlassNamespace
+                    ) {
+                        calendarPresentationControl
+                    }
+
+                    KshiftToolbarGroup(
+                        role: .utility,
+                        identifier: "calendar-utility-group-fallback",
+                        namespace: toolbarGlassNamespace
+                    ) {
+                        calendarUtilityControls
+                    }
+                }
+            }
+        }
+    }
+
+    private var calendarRangeNavigation: some View {
+        HStack(spacing: 8) {
+            Button {
+                model.shiftCalendarRange(-1)
+            } label: {
+                Image(systemName: "chevron.left")
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .frame(minWidth: 44, minHeight: 44)
+            .help(model.calendarPresentation.navigationStep)
+            .accessibilityLabel("上一范围")
+            .accessibilityIdentifier("calendar-previous")
+
+            Button {
+                model.selectCalendarToday()
+            } label: {
+                if usesCompactCalendarChrome {
+                    Image(systemName: "calendar.badge.clock")
+                        .frame(width: 30, height: 30)
+                } else {
+                    Label("今天", systemImage: "calendar.badge.clock")
+                        .labelStyle(.titleAndIcon)
+                        .font(.callout.weight(.semibold))
+                        .frame(minHeight: 32)
+                }
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .frame(minWidth: usesCompactCalendarChrome ? 44 : 60, minHeight: 44)
+            .help("回到项目今天")
+            .accessibilityLabel("今天")
+            .accessibilityIdentifier("calendar-today")
+
+            Button {
+                model.shiftCalendarRange(1)
+            } label: {
+                Image(systemName: "chevron.right")
+                    .frame(width: 30, height: 30)
+            }
+            .buttonStyle(KshiftCompactGlassButtonStyle())
+            .frame(minWidth: 44, minHeight: 44)
+            .help(model.calendarPresentation.navigationStep)
+            .accessibilityLabel("下一范围")
+            .accessibilityIdentifier("calendar-next")
+
+            if !usesCompactCalendarChrome {
+                datePickerControl
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var calendarPresentationControl: some View {
+        if usesCompactCalendarChrome {
+            compactCalendarPresentationMenu
+        } else if model.platformCapabilities.platform == .macOS {
+            calendarPresentationMenu
+        } else {
+            calendarPresentationPicker
+        }
+    }
+
+    private var calendarPresentationPicker: some View {
+        Picker("日历视图", selection: $model.calendarPresentation) {
+            ForEach(CalendarPresentation.allCases) { presentation in
+                Text(presentation.title).tag(presentation)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: 252)
+        .accessibilityLabel("日历视图")
+        .accessibilityValue(model.calendarPresentation.title)
+        .accessibilityIdentifier("calendar-presentation")
+    }
+
+    private var calendarPresentationMenu: some View {
+        Menu {
+            calendarPresentationMenuContent
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: model.calendarPresentation.symbol)
+                Text(model.calendarPresentation.title)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+            }
+            .font(.callout.weight(.semibold))
+            .frame(minHeight: 32)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .accessibilityLabel("日历视图")
+        .accessibilityValue(model.calendarPresentation.title)
+        .accessibilityIdentifier("calendar-presentation")
+    }
+
+    private var compactCalendarPresentationMenu: some View {
+        Menu {
+            calendarPresentationMenuContent
+        } label: {
+            HStack(spacing: 2) {
+                Text(model.calendarPresentation.title)
+                    .font(.callout.weight(.semibold))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .accessibilityLabel("切换日历视图")
+        .accessibilityValue(model.calendarPresentation.title)
+        .accessibilityIdentifier("calendar-presentation")
+    }
+
+    @ViewBuilder
+    private var calendarPresentationMenuContent: some View {
+        Section("日历视图") {
+            ForEach(CalendarPresentation.allCases) { presentation in
+                Toggle(isOn: Binding(
+                    get: { model.calendarPresentation == presentation },
+                    set: { isSelected in
+                        if isSelected {
+                            model.setCalendarPresentation(presentation)
+                        }
+                    }
+                )) {
+                    Label(presentation.title, systemImage: presentation.symbol)
+                }
+            }
+        }
+    }
+
+    private var calendarUtilityControls: some View {
+        HStack(spacing: 0) {
+            PlannerUtilityControls(model: model, showsFilter: false)
+            filterButton
+            if usesCompactCalendarChrome {
+                calendarViewModeMenu
+            }
+        }
+    }
+
+    private var calendarViewModeMenu: some View {
+        Menu {
+            ForEach(PlannerViewMode.allCases) { mode in
+                Toggle(isOn: Binding(
+                    get: { model.viewMode == mode },
+                    set: { isSelected in
+                        if isSelected {
+                            model.viewMode = mode
+                        }
+                    }
+                )) {
+                    Label(mode.title, systemImage: mode.symbol)
+                }
+            }
+        } label: {
+            Image(systemName: "rectangle.3.group")
+                .frame(width: 30, height: 30)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .frame(minWidth: 44, minHeight: 44)
+        .accessibilityLabel("切换规划视图")
+        .accessibilityValue(model.viewMode.title)
+        .accessibilityIdentifier("calendar-view-mode")
     }
 
     private var accessibilityControls: some View {

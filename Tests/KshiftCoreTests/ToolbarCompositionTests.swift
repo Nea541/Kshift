@@ -730,6 +730,99 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertEqual(workList.components(separatedBy: "role: .primary").count - 1, 1)
   }
 
+  func testCalendarEntryUsesSingleToolbarAndFivePresentations() throws {
+    let presentation = try source("Sources/KshiftUI/CalendarPresentation.swift")
+    for marker in [
+      "public enum CalendarPresentation",
+      "case day",
+      "case threeDay = \"three_day\"",
+      "case week",
+      "case month",
+      "case list",
+      "public enum PlannerCalendarProjection",
+      "static let listDayCount = 14",
+      "static func days(",
+      "static func shift(",
+      "static func rangeTitle(",
+      "static func listSections(",
+      "PlannerCalendarLayout.shiftMonth",
+    ] {
+      XCTAssertTrue(presentation.contains(marker), "Missing calendar presentation marker: \(marker)")
+    }
+
+    let calendar = try source("Sources/KshiftUI/CalendarView.swift")
+    for marker in [
+      "struct CalendarView: View",
+      "case .day, .threeDay, .week:",
+      "PlannerCalendarNaturalDaysView",
+      "PlannerCalendarMonthView",
+      "PlannerCalendarListView",
+      #"calendar-\(presentation.rawValue)-view"#,
+      #"calendar-month-task-\(dayKey)-\(task.id)"#,
+      #"calendar-list-task-\(dayKey)-\(task.id)"#,
+      "calendar-empty-new-task",
+      "model.presentDetails(task)",
+      "model.moveTask(",
+      ".dropDestination(for: String.self)",
+      ".draggable(task.id)",
+    ] {
+      XCTAssertTrue(calendar.contains(marker), "Missing calendar view marker: \(marker)")
+    }
+
+    let planner = try source("Sources/KshiftUI/PlannerView.swift")
+    for marker in [
+      "private var calendarControls",
+      "ViewThatFits(in: .horizontal)",
+      "calendarRangeNavigation",
+      "calendarPresentationPicker",
+      "calendarPresentationMenu",
+      "compactCalendarPresentationMenu",
+      "calendarUtilityControls",
+      "calendarViewModeMenu",
+      "model.shiftCalendarRange(-1)",
+      "model.shiftCalendarRange(1)",
+      "model.selectCalendarToday()",
+      "\"calendar-presentation\"",
+      "\"calendar-view-mode\"",
+    ] {
+      XCTAssertTrue(planner.contains(marker), "Missing calendar toolbar marker: \(marker)")
+    }
+
+    let root = try source("Sources/KshiftUI/KshiftRootView.swift")
+    for marker in [
+      "macCalendarPresentationMenu",
+      "macCalendarDateControls",
+      "model.shiftCalendarRange(-1)",
+      "model.shiftCalendarRange(1)",
+      "model.selectCalendarToday()",
+      "\"calendar-range-title\"",
+      "\"calendar-previous\"",
+      "\"calendar-next\"",
+    ] {
+      XCTAssertTrue(root.contains(marker), "Missing macOS calendar toolbar marker: \(marker)")
+    }
+
+    let model = try source("Sources/KshiftUI/AppModel.swift")
+    for marker in [
+      "@Published public var calendarPresentation",
+      "public var calendarRangeTitle",
+      "public func shiftCalendarRange",
+      "public func selectCalendarToday",
+      "PlannerCalendarProjection.days(",
+    ] {
+      XCTAssertTrue(model.contains(marker), "Missing calendar model marker: \(marker)")
+    }
+
+    XCTAssertTrue(
+      try source("Sources/KshiftUI/PlannerViewPreferences.swift").contains("calendarPresentation"),
+      "Calendar presentation must persist in PlannerViewPreferences"
+    )
+    XCTAssertTrue(
+      try source("Sources/KshiftUI/RuntimeEnvironment.swift").contains("KSHIFT_INITIAL_CALENDAR_PRESENTATION"),
+      "Calendar presentation must be selectable for deterministic evidence fixtures"
+    )
+  }
+
   private func source(_ relativePath: String) throws -> String {
     let root = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent()

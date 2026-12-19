@@ -252,6 +252,7 @@ flowchart TB
 - `QA-UI-023`：macOS 看板卡片与暗色顶部区域迭代必须通过结构测试、真实 App Before/After 与 AX 审计：看板列宽下限不低于 `280pt`，水平边距 `20pt`、列间距 `10pt`，1142pt 窗口使用 viewAligned 横向滚动且列头计数不被裁切；完成控件必须与标题首行精确对齐，备注入口必须紧邻负责人元数据；状态分列卡片内无重复状态徽标，优先级单行、负责人/计划日期不截断成单字母，元数据空间不足时两行回退；已完成卡片无删除线；暗色卡片与列底色保持克制明度阶差，无玻璃胶囊/亮描边/重投影；暗色项目 Tab、新建项目 Tab、Snapshot、日期组、搜索框、筛选、overflow 和唯一 `+ 新建任务` 均为平铺原生控件且 AX 标识唯一；1142pt、940pt 与 Accessibility 3 下无裁切。必须运行 BoardTaskCardPresentationTests、PlannerBoardCalendarLayoutTests、ToolbarCompositionTests、WorkspaceSnapshotToolbarTests、完整 Swift tests、macOS/iOS Debug build、R0、spec governance、platform/UI boundary 和真实 App Board 截图。
 
 - `QA-UI-025`：Workspace Option A 必须通过领域/合同/服务端/数据库/SwiftUI/Windows 的跨层验收：默认个人 Workspace 始终置顶且首次进入默认；已有安装迁移后所有项目/成员/GitHub binding 完整进入迁移 Workspace；多 Workspace 切换只显示目标分区项目、Tab、搜索与筛选，跨 Workspace 读写由服务端拒绝；Owner/Admin/Member/Guest 权限矩阵和最后 Owner/成员移除保护通过；Workspace 命名/颜色、成员添加/变更/移除、个人 Workspace 限制与新团队 Workspace 创建可操作；旧客户端省略 `workspace_id` 兼容与新客户端严格过滤均验证。必须运行 migration integration、server/core/client/ffi tests、完整 Swift tests、macOS/iOS/Windows build、capability/platform/UI/reverse/CLI/R0/spec governance，以及真实 App Light/Dark/Accessibility 3 与 AX 审计；未运行的 Windows/设备运行项必须显式记录原因。
+- `QA-UI-026`：共享日历多视图必须通过 `PlannerBoardCalendarLayoutTests`、结构测试、真实 macOS App 与 iOS Debug build 验证：单一 `日历` 入口可切换 `日 / 三日 / 周 / 月 / 列表`；范围、导航步长、首日偏好、项目时区和跨日投影正确；presentation 按 Workspace/Project/Tab 会话恢复；列表按日期分组并覆盖空态；五视图在 Light、Dark、Accessibility 3、1142pt 与窄屏下无裁切、无重复 AX identifier；工具栏和内容区不得保留旧月历重复导航。
 
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。
 - `QA-UI-012`：PeopleSchedule density metrics 必须有单元测试和真实 App Before/After。macOS compact density 必须验证 `26pt` visual height、`32pt` pointer hit target、`32pt` lane pitch 和 `36pt` single-lane row；iOS 必须继续验证 `36pt` visual height 与 `44pt` touch target。负荷矩阵必须另行验证 macOS compact `48pt` 基础行高、每格最多 2 条任务摘要与原生 `+N` overflow Menu、相对旧固定 `84pt` 行高的可见人员行容量提升至少 25%，以及 Light、Dark、Accessibility 3 下无裁切。
@@ -375,8 +376,13 @@ flowchart TB
 - `UI-BRD-004`：Full-height macOS 看板的暗色标题栏与工具栏必须使用系统 `.bar` 和 `KshiftToolbarGroup(surface: .plain)` 语义分组，不得把项目 Tab、日期组、搜索、工具或主操作包成 Liquid Glass 胶囊或绘制亮灰内高光。项目 Tab 在 `.windowTitle` 下使用无描边平面选中态，新建项目 Tab 为带 help 的 `28–32pt` 无边框 plus；Snapshot 入口为无边框文本/图标，不使用玻璃胶囊。看板工具栏按 Navigation → Search → Utility → Primary 排列：日期导航使用清晰 `6–8pt` 组内间距、`60×32` 的“今天”文本 + calendar、`32×32` 前后周期按钮和独立原生 `DatePicker`；搜索使用共享 `WorkspaceSearchField` 的 7pt 连续圆角、轻填充、细边框与 focus ring；筛选必须显示“筛选”文本（不得只有难以辨认的圆形图标）；刷新放入带文字说明的 `ellipsis` overflow 菜单；唯一 primary 为 `.borderedProminent` `+ 新建任务`，带文本、help 与 `toolbar-add-task` / `add-task` 标识，不能与左上角新建项目 Tab 混淆。1142pt 窗口标准字号保持单行；窄宽度或 Accessibility 3 使用 `ViewThatFits` 回退最多两行，无裁切、无重复 AX identifier。本规则覆盖 `UI-GLS-008` 对该看板工具栏的玻璃胶囊约束。
 - `UI-CAL-001`：月历必须使用按项目时区和系统首日偏好计算的七日列、六行网格，显示相邻月份日期但弱化其层级。任务按计划起止自然日投影为逐日事件 Chip，多日任务在覆盖的每一天可见。
 - `UI-CAL-002`：日期格必须直接显示事件 Chip，不得再以“日期数量徽标 + 下方重复选中日列表”作为主要信息结构。日期格最多展示受可用高度约束的事件数，溢出时显示 `+N`。
-- `UI-CAL-003`：桌面月历的月份切换和“今天”必须位于唯一 Workspace 工具栏；常规宽度不得在内容区重复绘制第二套月份工具栏。紧凑布局可使用同一组件的内置导航。
-- `UI-CAL-004`：点击日期格选择日期，点击事件打开任务详情；拖拽事件到其他日期必须调用既有 move command。今天、选中日、相邻月份和事件状态不得只依赖颜色表达，必须提供 VoiceOver 标签和键盘可达控件。
+- `UI-CAL-003`：桌面日历的 presentation 选择、上一范围、今天和下一范围必须位于唯一 Workspace 工具栏；常规宽度不得在内容区重复绘制第二套导航工具栏。紧凑布局使用单一紧凑工具栏，不增加第二行常驻视图长条。
+- `UI-CAL-004`：点击日期格或日期列头选择自然日，点击任务打开任务详情；拖拽任务到其他自然日必须调用既有 move command，失败时不得本地伪装成功。今天、选中日、相邻月份、跨日和任务状态不得只依赖颜色表达，必须提供 VoiceOver 标签和键盘可达控件。
+- `UI-CAL-005`：侧栏只保留一个 `日历` 入口；该入口提供 `日 / 三日 / 周 / 月 / 列表` 五种 presentation，并使用原生 Picker/Menu 显示当前选择。首次进入默认 `周`；presentation 必须按 `workspaceID + tabID + projectID` 持久化，切换 Workspace 或 Project 时不得串状态。
+- `UI-CAL-006`：`日` 显示选中自然日；`三日` 从选中自然日起连续三天；`周` 使用项目时区与系统首日偏好计算七天；`月` 保留六周网格；`列表` 显示从选中自然日起的连续十四天并按自然日分组。上一范围 / 今天 / 下一范围分别按 1 天、3 天、7 天、1 个月和 14 天导航，今天始终定位到项目时区今天。
+- `UI-CAL-007`：日 / 三日 / 周的日期列必须按自然日投影当前搜索、筛选和排序后的任务；按 `starts_on / due_on / planned_on` 跨度命中的跨日任务在覆盖的每一列可见。本轮不伪造小时字段或时间块；无时间块任务按全天/日期跨度呈现。列表每行必须显示标题、自然日或日期范围、状态、优先级和负责人；没有任务时显示清晰空态并提供新建入口。
+- `UI-CAL-008`：日历工具栏按 Navigation → Presentation → Utility → Primary 分组：范围导航提供上一范围、今天、下一范围（辅助设置中保留日期跳转），presentation 使用原生 `日 / 三日 / 周 / 月 / 列表` 选择器，Utility 提供搜索/筛选/排序，Primary 只保留一个 `+ 新建任务`。1142pt 标准字号保持单行；窄宽度与 Accessibility 3 通过 `ViewThatFits` 或紧凑菜单回退，不得裁切、重叠或复制既有 AX identifier。
+- `UI-CAL-009`：日历多视图必须通过结构测试、范围/投影/偏好单元测试、macOS 与 iOS Debug build、真实 App Before/After 截图和 AX audit：覆盖 Light、Dark、Accessibility 3、1142pt、窄屏、跨月、跨日、DST、首日偏好、空态与项目/Workspace 隔离；触控热区至少 44pt、macOS pointer target 至少 32pt，键盘与 VoiceOver 可定位每一天和每个事件。
 
 ## 8. 关联合同
 

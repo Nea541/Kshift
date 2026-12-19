@@ -58,6 +58,202 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         })
     }
 
+    func testCalendarPresentationsComputeRangesAndNavigationSteps() throws {
+        let calendar = self.calendar
+        let selected = try XCTUnwrap(KshiftDate.date(from: "2026-12-16", calendar: calendar))
+
+        XCTAssertEqual(
+            PlannerCalendarProjection.days(for: .day, selectedDate: selected, calendar: calendar)
+                .map { KshiftDate.isoString(from: $0, calendar: calendar) },
+            ["2026-12-16"]
+        )
+        XCTAssertEqual(
+            PlannerCalendarProjection.days(for: .threeDay, selectedDate: selected, calendar: calendar)
+                .map { KshiftDate.isoString(from: $0, calendar: calendar) },
+            ["2026-12-16", "2026-12-17", "2026-12-18"]
+        )
+        XCTAssertEqual(
+            PlannerCalendarProjection.days(for: .week, selectedDate: selected, calendar: calendar)
+                .map { KshiftDate.isoString(from: $0, calendar: calendar) },
+            [
+                "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17",
+                "2026-12-18", "2026-12-19", "2026-12-20",
+            ]
+        )
+        XCTAssertEqual(
+            PlannerCalendarProjection.days(for: .list, selectedDate: selected, calendar: calendar)
+                .count,
+            14
+        )
+        XCTAssertTrue(
+            PlannerCalendarProjection.days(for: .month, selectedDate: selected, calendar: calendar)
+                .isEmpty
+        )
+
+        var sundayCalendar = calendar
+        sundayCalendar.firstWeekday = 1
+        XCTAssertEqual(
+            PlannerCalendarProjection.days(for: .week, selectedDate: selected, calendar: sundayCalendar)
+                .first.map { KshiftDate.isoString(from: $0, calendar: sundayCalendar) },
+            "2026-12-13"
+        )
+
+        XCTAssertEqual(
+            KshiftDate.isoString(
+                from: PlannerCalendarProjection.shift(selected, presentation: .day, by: 1, calendar: calendar),
+                calendar: calendar
+            ),
+            "2026-12-17"
+        )
+        XCTAssertEqual(
+            KshiftDate.isoString(
+                from: PlannerCalendarProjection.shift(selected, presentation: .threeDay, by: 1, calendar: calendar),
+                calendar: calendar
+            ),
+            "2026-12-19"
+        )
+        XCTAssertEqual(
+            KshiftDate.isoString(
+                from: PlannerCalendarProjection.shift(selected, presentation: .week, by: 1, calendar: calendar),
+                calendar: calendar
+            ),
+            "2026-12-23"
+        )
+        XCTAssertEqual(
+            KshiftDate.isoString(
+                from: PlannerCalendarProjection.shift(selected, presentation: .list, by: 1, calendar: calendar),
+                calendar: calendar
+            ),
+            "2026-12-30"
+        )
+        XCTAssertEqual(
+            KshiftDate.isoString(
+                from: PlannerCalendarProjection.shift(selected, presentation: .month, by: 1, calendar: calendar),
+                calendar: calendar
+            ),
+            "2027-01-16"
+        )
+    }
+
+    func testCalendarListGroupsCoveredNaturalDaysAndPreservesTaskOrder() throws {
+        let calendar = self.calendar
+        let selected = try XCTUnwrap(KshiftDate.date(from: "2026-12-16", calendar: calendar))
+        let days = PlannerCalendarProjection.days(for: .list, selectedDate: selected, calendar: calendar)
+        let spanning = TaskItem(
+            id: "spanning",
+            projectID: Fixture.focus.id,
+            title: "Spanning",
+            notes: "",
+            status: .inProgress,
+            priority: .high,
+            assigneeIDs: ["person-mia"],
+            dueDate: "2026-12-18",
+            startsOn: "2026-12-16",
+            tags: [],
+            parentID: nil,
+            dependencyTaskIDs: [],
+            position: 1_024,
+            version: 1,
+            updatedAt: "2026-12-16T00:00:00Z",
+            updatedBy: "person-mia",
+            history: []
+        )
+        let second = TaskItem(
+            id: "second",
+            projectID: Fixture.focus.id,
+            title: "Second",
+            notes: "",
+            status: .todo,
+            priority: .medium,
+            assigneeIDs: [],
+            dueDate: "2026-12-17",
+            startsOn: nil,
+            tags: [],
+            parentID: nil,
+            dependencyTaskIDs: [],
+            position: 2_048,
+            version: 1,
+            updatedAt: "2026-12-16T00:00:00Z",
+            updatedBy: "person-mia",
+            history: []
+        )
+        let later = TaskItem(
+            id: "later",
+            projectID: Fixture.focus.id,
+            title: "Later",
+            notes: "",
+            status: .blocked,
+            priority: .low,
+            assigneeIDs: ["person-noah"],
+            dueDate: "2026-12-19",
+            startsOn: nil,
+            tags: [],
+            parentID: nil,
+            dependencyTaskIDs: [],
+            position: 3_072,
+            version: 1,
+            updatedAt: "2026-12-16T00:00:00Z",
+            updatedBy: "person-mia",
+            history: []
+        )
+        let sections = PlannerCalendarProjection.listSections(
+            for: [spanning, second, later],
+            days: days,
+            calendar: calendar
+        )
+        XCTAssertEqual(sections.map(\.dayKey), [
+            "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19",
+        ])
+        XCTAssertEqual(sections[0].tasks.map(\.id), ["spanning"])
+        XCTAssertEqual(sections[1].tasks.map(\.id), ["spanning", "second"])
+        XCTAssertEqual(sections[2].tasks.map(\.id), ["spanning"])
+        XCTAssertEqual(sections[3].tasks.map(\.id), ["later"])
+    }
+
+    func testCalendarPresentationPreferencesRoundTripAndDefaultCompatibly() throws {
+        let encoded = try JSONEncoder().encode(
+            PlannerViewPreferences(viewMode: .calendar, calendarPresentation: .threeDay)
+        )
+        let decoded = try JSONDecoder().decode(PlannerViewPreferences.self, from: encoded)
+        XCTAssertEqual(decoded.viewMode, .calendar)
+        XCTAssertEqual(decoded.calendarPresentation, .threeDay)
+
+        let legacy = try JSONDecoder().decode(
+            PlannerViewPreferences.self,
+            from: Data(#"{"viewMode":"calendar"}"#.utf8)
+        )
+        XCTAssertEqual(legacy.viewMode, .calendar)
+        XCTAssertEqual(legacy.calendarPresentation, .week)
+    }
+
+    func testCalendarPresentationPersistsPerProjectSession() async throws {
+        let suite = "CalendarPresentationPersist.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PlannerViewPreferencesStore(defaults: defaults)
+        let now = { try! XCTUnwrap(KshiftDate.date(from: "2026-12-19", calendar: self.calendar)) }
+
+        let first = AppModel(
+            client: Fixture.client(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            now: now,
+            preferencesStore: store
+        )
+        await first.bootstrap()
+        first.viewMode = .calendar
+        first.calendarPresentation = .threeDay
+
+        let restored = AppModel(
+            client: Fixture.client(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            now: now,
+            preferencesStore: store
+        )
+        await restored.bootstrap()
+        XCTAssertEqual(restored.viewMode, .calendar)
+        XCTAssertEqual(restored.calendarPresentation, .threeDay)
+    }
+
     func testCalendarProjectsSpanningTaskOnEveryCoveredNaturalDay() throws {
         let task = TaskItem(
             id: "spanning-task",
