@@ -761,7 +761,9 @@ final class ToolbarCompositionTests: XCTestCase {
     let calendar = try source("Sources/KshiftUI/CalendarView.swift")
     for marker in [
       "struct CalendarView: View",
-      "case .day, .threeDay, .week:",
+      "case .day:",
+      "PlannerCalendarDayWorkspace(model: model)",
+      "case .threeDay, .week:",
       "PlannerCalendarTimelineView",
       "PlannerCalendarMonthView",
       "PlannerCalendarListView",
@@ -828,6 +830,46 @@ final class ToolbarCompositionTests: XCTestCase {
       try source("Sources/KshiftUI/RuntimeEnvironment.swift").contains("KSHIFT_INITIAL_CALENDAR_PRESENTATION"),
       "Calendar presentation must be selectable for deterministic evidence fixtures"
     )
+  }
+
+  func testAppleCalendarDayWorkspaceUsesTimelineInspectorAndMiniMonth() throws {
+    let inspector = try source("Sources/KshiftUI/CalendarDayInspector.swift")
+    for marker in [
+      "struct PlannerCalendarDayWorkspace",
+      "presentation: .day",
+      "opensDetailsOnTap: false",
+      "onSelectTask:",
+      "struct PlannerCalendarDayInspector",
+      "calendar-day-inspector",
+      "calendar-day-mini-month",
+      "calendar-day-inspector-empty",
+      "未选择事项",
+      "calendar-day-inspector-event",
+      "calendar-day-inspector-open-detail",
+      "calendar-day-inspector-edit",
+      "PlannerCalendarDayInspectorSheet",
+      "compactInspectorBinding",
+    ] {
+      XCTAssertTrue(inspector.contains(marker), "Missing Apple Calendar day inspector marker: \(marker)")
+    }
+
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    for marker in [
+      "opensDetailsOnTap",
+      "onSelectTask",
+      "if presentation == .day",
+      "private func selectOnly()",
+      "TapGesture(count: 2)",
+    ] {
+      XCTAssertTrue(timeline.contains(marker), "Missing Apple Calendar day timeline marker: \(marker)")
+    }
+
+    let calendar = try source("Sources/KshiftUI/CalendarView.swift")
+    XCTAssertTrue(calendar.contains("case .day:\n                PlannerCalendarDayWorkspace(model: model)"))
+
+    let peopleSchedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleCalendarView.swift")
+    XCTAssertTrue(peopleSchedule.contains("case .day:\n                PlannerCalendarDayWorkspace(model: model)"))
+    XCTAssertTrue(peopleSchedule.contains("case .week, .multiDay:\n                PeopleScheduleDayColumnsView("))
   }
 
   func testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites() throws {
