@@ -141,7 +141,7 @@ Demo 明确排除：圆角细节、阴影细节、色板、品牌视觉、字号
 | Demo 评审准入 | `PASS` | 15 个视图模板 + 2 个 Drawer 模板齐全；关键路径与 URL 恢复可用；Slot 命名通过校验 |
 | Demo 交接准出 | `PASS（自动项） / PENDING` | 无内联样式依赖；六态与 Empty / Error 注释完整；待 PM / UI / FE 人工确认边界 |
 | 基础视觉验收准入 | `READY` | 27 个 Slot 静态填充与 desktop / compact / mobile 核心断点夹具已提供；待 UI 执行框架层基础视觉验收 |
-| Coding 验收准入 | `NOT RUN` | 替换 Wireframe 辅助线、接入 Design Token、覆盖全量边界态与埋点由正式 Coding 执行 |
+| Coding 验收准入 | `NOT RUN` | 替换全部辅助线、接入真实 Token、覆盖全量边界态、接入埋点上报由正式 Coding 执行 |
 
 治理规则：
 
@@ -173,7 +173,7 @@ Demo 明确排除：圆角细节、阴影细节、色板、品牌视觉、字号
 
 ## 实现摘要
 
-- `docs/design/kshift-interaction-demo.html`：1772 行静态 HTML（生成后），无外部依赖。
+- `docs/design/kshift-interaction-demo.html`：1773 行静态 HTML（生成后），无外部依赖。
 - 固定壳层：Header / Sidebar / Main / Drawer / Mobile Bottom Nav / FAB。
 - 结构模板：15 个 Scenario / View 模板 + 2 个 Drawer 模板，共 17 个 `<template>`。
 - 静态 Slot 节点：105 个。
