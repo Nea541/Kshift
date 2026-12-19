@@ -1,0 +1,47 @@
+Issue #493 verification summary
+Date: 2026-12-19
+Branch: issue/493-people-schedule-calendar-views
+Base: f3f3df7391d40c19e96002e19e166a80186f327c
+
+PASS KSHIFT_CARGO_OFFLINE=1 make swift-test
+  KshiftCoreTests: 265 executed, 13 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 6 executed, 0 failures
+  Swift Testing: 7 tests in 2 suites passed
+PASS KSHIFT_CARGO_OFFLINE=1 make mac-build
+  ** BUILD SUCCEEDED **
+PASS KSHIFT_CARGO_OFFLINE=1 make ios-build
+  ** BUILD SUCCEEDED **
+PASS ./scripts/check-r0.sh
+PASS python3 scripts/check_spec_governance.py
+  Active specs 8, unique rule IDs 647, unique rule texts 647
+PASS python3 scripts/check_docs.py
+  255 Markdown files, 18 JSON files, 252 unique slugs
+PASS ./scripts/check-platform-boundaries.sh
+PASS python3 scripts/check_ui_capability_boundaries.py
+  UI capability boundary check passed: 2 platforms, 79 mappings, 15 exceptions
+PASS python3 scripts/test_check_ui_capability_boundaries.py (26 tests)
+PASS python3 scripts/check_platform_capabilities.py
+  Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions
+PASS python3 scripts/test_check_platform_capabilities.py (11 tests)
+PASS python3 scripts/check_capability_catalog.py
+  78 capabilities, 54 RPCs
+PASS python3 scripts/check_reverse_coverage.py
+PASS bash scripts/test-cli-contract.sh
+PASS external AX audit for all 9 People Schedule presentations (0 issues, 0 duplicate identifiers)
+  timeline: 302 elements
+  matrix: 325 elements
+  year: 812 elements
+  month: 379 elements
+  week: 327 elements
+  day: 291 elements
+  agenda: 317 elements
+  multi-day: 312 elements
+  multi-week: 345 elements
+
+BASELINE BLOCKED make check-build-governance
+  Same failure is present on clean main at f3f3df73:
+  - docs/evidence/issue-416-rich-text-live-preview/README.md:95
+  - docs/evidence/project-tabs/README.md:75
+  - docs/evidence/source-reader/README.md:78
+  - scripts/live-ui-mcp-scenario.sh:93
+  These files are outside issue #493 scope.

@@ -1,0 +1,11 @@
+{
+  "actual_ax_size": {
+    "height": 752,
+    "width": 1180
+  },
+  "output": "docs/evidence/issue-493-people-schedule-calendar-views/before/timeline.png",
+  "png_height": 1738,
+  "png_width": 2584,
+  "provenance": "merged-main Debug app /Users/wyz/repo/Kshift/build/DerivedData/Build/Products/Debug/Kshift-macOS.app, 1180x800 requested window",
+  "sha256": "4a2a5940d16a779c1b85f6e0d5c89362dd62631d124b7cd6c10191eff3d47402"
+}

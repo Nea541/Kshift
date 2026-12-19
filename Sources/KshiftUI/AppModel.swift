@@ -48,23 +48,54 @@ public enum SchedulePeriod: String, Codable, CaseIterable, Identifiable, Hashabl
 }
 
 public enum PeopleSchedulePresentation: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
-    case matrix
     case timeline
+    case matrix
+    case year
+    case month
+    case week
+    case day
+    case agenda
+    case multiDay
+    case multiWeek
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .matrix: "负荷矩阵"
         case .timeline: "时间轴"
+        case .matrix: "负荷矩阵"
+        case .year: "年"
+        case .month: "月"
+        case .week: "周"
+        case .day: "日"
+        case .agenda: "日程"
+        case .multiDay: "多日"
+        case .multiWeek: "多周"
         }
     }
 
     public var symbol: String {
         switch self {
-        case .matrix: "square.grid.3x3.fill"
         case .timeline: "calendar.day.timeline.left"
+        case .matrix: "square.grid.3x3.fill"
+        case .year: "calendar"
+        case .month: "calendar"
+        case .week: "calendar.day.timeline.left"
+        case .day: "sun.max"
+        case .agenda: "list.bullet"
+        case .multiDay: "rectangle.split.3x1"
+        case .multiWeek: "square.grid.3x3"
         }
+    }
+
+    /// The legacy people-schedule presentations keep their explicit week/month
+    /// period switch. Calendar-style modes own their range and navigation step.
+    public var usesSchedulePeriod: Bool {
+        self == .timeline || self == .matrix
+    }
+
+    public var isCalendarStyle: Bool {
+        !usesSchedulePeriod
     }
 }
 
@@ -397,20 +428,48 @@ public final class AppModel: ObservableObject {
     }
 
     public var scheduleRangeStart: Date {
-        switch schedulePeriod {
-        case .week:
-            return PeopleScheduleLayout.weekStart(for: selectedDate, calendar: scheduleCalendar)
-        case .month:
-            let calendar = projectCalendar
+        let calendar = projectCalendar
+        switch schedulePresentation {
+        case .timeline, .matrix:
+            switch schedulePeriod {
+            case .week:
+                return PeopleScheduleLayout.weekStart(for: selectedDate, calendar: scheduleCalendar)
+            case .month:
+                let start = calendar.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
+                return calendar.startOfDay(for: start)
+            }
+        case .year:
+            let start = calendar.dateInterval(of: .year, for: selectedDate)?.start ?? selectedDate
+            return calendar.startOfDay(for: start)
+        case .month, .agenda:
             let start = calendar.dateInterval(of: .month, for: selectedDate)?.start ?? selectedDate
             return calendar.startOfDay(for: start)
+        case .week, .multiWeek:
+            return PeopleScheduleLayout.weekStart(for: selectedDate, calendar: scheduleCalendar)
+        case .day, .multiDay:
+            return calendar.startOfDay(for: selectedDate)
         }
     }
 
     private func scheduleDayCount(startingAt start: Date, calendar: Calendar) -> Int {
-        switch schedulePeriod {
-        case .week: 7
-        case .month: calendar.range(of: .day, in: .month, for: start)?.count ?? 30
+        switch schedulePresentation {
+        case .timeline, .matrix:
+            switch schedulePeriod {
+            case .week: 7
+            case .month: calendar.range(of: .day, in: .month, for: start)?.count ?? 30
+            }
+        case .year:
+            calendar.range(of: .day, in: .year, for: start)?.count ?? 365
+        case .month, .agenda:
+            calendar.range(of: .day, in: .month, for: start)?.count ?? 30
+        case .week:
+            7
+        case .day:
+            1
+        case .multiDay:
+            3
+        case .multiWeek:
+            28
         }
     }
 
@@ -428,15 +487,40 @@ public final class AppModel: ObservableObject {
         return (0..<count).compactMap { PeopleScheduleLayout.dayStart(start, offsetBy: $0, calendar: calendar) }
     }
 
+    public var scheduleVisibleTaskCount: Int {
+        PeopleScheduleLayout.slices(
+            for: filteredTasks,
+            days: scheduleDays,
+            calendar: projectCalendar
+        ).count
+    }
+
     public var scheduleRangeTitle: String {
-        switch schedulePeriod {
-        case .week:
-            let end = scheduleDays.last ?? scheduleRangeEnd
-            return "\(formattedScheduleDate(scheduleRangeStart, includeYear: true)) – \(formattedScheduleDate(end))"
-        case .month:
-            return scheduleRangeStart.formatted(
+        let start = scheduleRangeStart
+        let end = scheduleDays.last ?? scheduleRangeEnd
+        switch schedulePresentation {
+        case .timeline, .matrix:
+            switch schedulePeriod {
+            case .week:
+                return "\(formattedScheduleDate(start, includeYear: true)) – \(formattedScheduleDate(end))"
+            case .month:
+                return start.formatted(
+                    Date.FormatStyle(timeZone: projectTimeZone).year().month(.wide)
+                )
+            }
+        case .year:
+            return "\(projectCalendar.component(.year, from: start))年"
+        case .month, .agenda:
+            return start.formatted(
                 Date.FormatStyle(timeZone: projectTimeZone).year().month(.wide)
             )
+        case .week, .multiDay, .multiWeek:
+            return "\(formattedScheduleDate(start, includeYear: true)) – \(formattedScheduleDate(end))"
+        case .day:
+            let weekday = start.formatted(
+                Date.FormatStyle(timeZone: projectTimeZone).weekday(.abbreviated)
+            )
+            return "\(formattedScheduleDate(start, includeYear: true)) \(weekday)"
         }
     }
 
@@ -668,21 +752,65 @@ public final class AppModel: ObservableObject {
     }
 
     public func moveSchedulePeriod(_ amount: Int) {
-        let component: Calendar.Component = schedulePeriod == .week ? .weekOfYear : .month
-        let nextDate = projectCalendar.date(
+        let calendar = projectCalendar
+        let component: Calendar.Component
+        let value: Int
+        switch schedulePresentation {
+        case .timeline, .matrix:
+            component = schedulePeriod == .week ? .weekOfYear : .month
+            value = amount
+        case .year:
+            component = .year
+            value = amount
+        case .month, .agenda:
+            component = .month
+            value = amount
+        case .week:
+            component = .weekOfYear
+            value = amount
+        case .day:
+            component = .day
+            value = amount
+        case .multiDay:
+            component = .day
+            value = amount * 3
+        case .multiWeek:
+            component = .day
+            value = amount * 28
+        }
+        let nextDate = calendar.date(
             byAdding: component,
-            value: amount,
+            value: value,
             to: selectedDate
         ) ?? selectedDate
-        selectedDate = KshiftDate.startOfDay(nextDate, calendar: projectCalendar)
+        selectedDate = KshiftDate.startOfDay(nextDate, calendar: calendar)
+        scheduleScrollAnchorDayID = KshiftDate.isoString(
+            from: scheduleRangeStart,
+            calendar: calendar
+        )
+    }
+
+    public func selectScheduleToday() {
+        selectToday()
+    }
+
+    public func setSchedulePresentation(_ presentation: PeopleSchedulePresentation) {
+        guard schedulePresentation != presentation else { return }
+        schedulePresentation = presentation
         scheduleScrollAnchorDayID = KshiftDate.isoString(
             from: scheduleRangeStart,
             calendar: projectCalendar
         )
     }
 
-    public func selectScheduleToday() {
-        selectToday()
+    public func openScheduleDay(_ date: Date) {
+        selectDate(date)
+        setSchedulePresentation(.day)
+    }
+
+    public func openScheduleMonth(_ date: Date) {
+        selectDate(date)
+        setSchedulePresentation(.month)
     }
 
     public func setScheduleScrollAnchor(_ date: Date) {

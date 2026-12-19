@@ -41,7 +41,11 @@ struct PeopleScheduleView: View {
             Divider().opacity(0.5)
 
             if horizontalSizeClass == .compact {
-                compactSchedule
+                if model.schedulePresentation.isCalendarStyle {
+                    PeopleScheduleCalendarContentView(model: model)
+                } else {
+                    compactSchedule
+                }
             } else {
                 regularScheduleContent
             }
@@ -56,7 +60,9 @@ struct PeopleScheduleView: View {
 
     private var regularScheduleContent: some View {
         Group {
-            if model.schedulePresentation == .matrix {
+            if model.schedulePresentation.isCalendarStyle {
+                PeopleScheduleCalendarContentView(model: model)
+            } else if model.schedulePresentation == .matrix {
                 scheduleLoadMatrix
             } else {
                 GeometryReader { proxy in
@@ -405,6 +411,7 @@ struct PeopleScheduleView: View {
                 namespace: toolbarGlassNamespace
             ) {
                 HStack(spacing: 0) {
+                    compactSchedulePresentationMenu
                     sortControl
                     filterControl
                     compactOverflowMenu
@@ -484,12 +491,14 @@ struct PeopleScheduleView: View {
                     .accessibilityIdentifier("schedule-project-audit")
             }
 
-            Picker("周期", selection: Binding(
-                get: { model.schedulePeriod },
-                set: { model.setSchedulePeriod($0) }
-            )) {
-                ForEach(SchedulePeriod.allCases) { period in
-                    Text(period.title).tag(period)
+            if model.schedulePresentation.usesSchedulePeriod {
+                Picker("周期", selection: Binding(
+                    get: { model.schedulePeriod },
+                    set: { model.setSchedulePeriod($0) }
+                )) {
+                    ForEach(SchedulePeriod.allCases) { period in
+                        Text(period.title).tag(period)
+                    }
                 }
             }
 
@@ -638,7 +647,9 @@ struct PeopleScheduleView: View {
             ) {
                 HStack(spacing: 0) {
                     schedulePresentationMenu
-                    schedulePeriodMenu
+                    if model.schedulePresentation.usesSchedulePeriod {
+                        schedulePeriodMenu
+                    }
                     scheduleDensityMenu
                 }
             }
@@ -650,28 +661,21 @@ struct PeopleScheduleView: View {
                 namespace: toolbarGlassNamespace
             ) {
                 HStack(spacing: 8) {
-                    Picker("人员排期展示", selection: $model.schedulePresentation) {
-                        ForEach(PeopleSchedulePresentation.allCases) { presentation in
-                            Label(presentation.title, systemImage: presentation.symbol)
-                                .tag(presentation)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 156)
-                    .accessibilityIdentifier("schedule-presentation")
+                    plainSchedulePresentationMenu
 
-                    Picker("周期", selection: Binding(
-                        get: { model.schedulePeriod },
-                        set: { model.setSchedulePeriod($0) }
-                    )) {
-                        ForEach(SchedulePeriod.allCases) { period in
-                            Text(period.title).tag(period)
+                    if model.schedulePresentation.usesSchedulePeriod {
+                        Picker("周期", selection: Binding(
+                            get: { model.schedulePeriod },
+                            set: { model.setSchedulePeriod($0) }
+                        )) {
+                            ForEach(SchedulePeriod.allCases) { period in
+                                Text(period.title).tag(period)
+                            }
                         }
+                        .pickerStyle(.segmented)
+                        .frame(width: 132)
+                        .accessibilityIdentifier("schedule-period")
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: 132)
-                    .accessibilityIdentifier("schedule-period")
 
                     Picker("密度", selection: $model.scheduleDensity) {
                         ForEach(ScheduleDensity.allCases) { density in
@@ -689,18 +693,7 @@ struct PeopleScheduleView: View {
 
     private var schedulePresentationMenu: some View {
         Menu {
-            ForEach(PeopleSchedulePresentation.allCases) { presentation in
-                Button {
-                    model.schedulePresentation = presentation
-                } label: {
-                    HStack {
-                        Label(presentation.title, systemImage: presentation.symbol)
-                        if model.schedulePresentation == presentation {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
-            }
+            presentationMenuContent
         } label: {
             scheduleMenuLabel(
                 model.schedulePresentation.title,
@@ -709,9 +702,78 @@ struct PeopleScheduleView: View {
         }
         .menuStyle(.button)
         .buttonStyle(KshiftCompactGlassButtonStyle())
-        .accessibilityLabel("人员排期展示")
+        .accessibilityLabel("排期视图")
         .accessibilityValue(model.schedulePresentation.title)
         .accessibilityIdentifier("schedule-presentation")
+    }
+
+    private var plainSchedulePresentationMenu: some View {
+        Menu {
+            presentationMenuContent
+        } label: {
+            scheduleMenuLabel(
+                model.schedulePresentation.title,
+                symbol: model.schedulePresentation.symbol
+            )
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel("排期视图")
+        .accessibilityValue(model.schedulePresentation.title)
+        .accessibilityIdentifier("schedule-presentation")
+    }
+
+    private var compactSchedulePresentationMenu: some View {
+        Menu {
+            presentationMenuContent
+        } label: {
+            HStack(spacing: 2) {
+                Image(systemName: model.schedulePresentation.symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 30, height: 30)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .accessibilityLabel("排期视图")
+        .accessibilityValue(model.schedulePresentation.title)
+        .accessibilityIdentifier("schedule-presentation")
+    }
+
+    @ViewBuilder
+    private var presentationMenuContent: some View {
+        Section("人员排期") {
+            ForEach(PeopleSchedulePresentation.allCases.filter(\.usesSchedulePeriod)) { presentation in
+                Toggle(isOn: Binding(
+                    get: { model.schedulePresentation == presentation },
+                    set: { isSelected in
+                        if isSelected {
+                            model.setSchedulePresentation(presentation)
+                        }
+                    }
+                )) {
+                    Label(presentation.title, systemImage: presentation.symbol)
+                }
+            }
+        }
+
+        Section("日历视图") {
+            ForEach(PeopleSchedulePresentation.allCases.filter(\.isCalendarStyle)) { presentation in
+                Toggle(isOn: Binding(
+                    get: { model.schedulePresentation == presentation },
+                    set: { isSelected in
+                        if isSelected {
+                            model.setSchedulePresentation(presentation)
+                        }
+                    }
+                )) {
+                    Label(presentation.title, systemImage: presentation.symbol)
+                }
+            }
+        }
     }
 
     private var schedulePeriodMenu: some View {
@@ -778,13 +840,16 @@ struct PeopleScheduleView: View {
     }
 
     private var scheduleCountLabel: some View {
-        Text("\(model.filteredTasks.count) 项任务 · \(rows.count) 人")
+        let text = model.schedulePresentation.isCalendarStyle
+            ? "\(model.scheduleRangeTitle) · \(model.scheduleVisibleTaskCount) 项"
+            : "\(model.filteredTasks.count) 项任务 · \(rows.count) 人"
+        return Text(text)
             .font(.caption.weight(.medium))
             .foregroundStyle(strongTextColor)
             .lineLimit(1)
             .frame(minWidth: 108, alignment: .leading)
             .padding(.horizontal, 2)
-            .accessibilityLabel("\(model.filteredTasks.count) 项任务，\(rows.count) 人")
+            .accessibilityLabel(text)
     }
 
     private var scheduleUtilityGroup: some View {

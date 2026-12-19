@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 750,
+    "width" : 1180
+  },
+  "ocr_text" : "Launch Room x\n个人空间个人・所有者\n固定导航\n60人员排期\n工作列表\n品0口 看板\n日历\n田\n表格\n当前团队\nMia Chen\nNoah Li\nQ 搜索任务\n① R8 1\/3\n+ 新建任务\n890人员\n2026\/12\/19\nSun\n13\n口 时间轴～\ne 饰选\n↑↓\nMon\n14\nTue\n15\nWed\n16\n6 项任务・2人\nThu\n17\nFri\n18\nMia Chen\n编辑者\n：3011\nNoah Li\n编辑者\n=201\n） Review window 3天\n● P1\nSat\n19\nSchedule la...\n） Ship brief\n） Done item\nVoiceOver\n收藏\n① 项目审计\n。。 交付链路样例\nMia Chen",
+  "output" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-493-people-schedule-calendar-views\/docs\/evidence\/issue-493-people-schedule-calendar-views\/after\/timeline.png",
+  "pid" : 83834,
+  "png_height" : 1724,
+  "png_width" : 2584,
+  "requested" : {
+    "height" : 800,
+    "width" : 1180
+  },
+  "sha256" : "6124fa5da1b95854ff76357d2fa351985010d3645596bafe5d3e25ba8012fed6",
+  "window_number" : 45025
+}

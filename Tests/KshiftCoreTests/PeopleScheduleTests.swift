@@ -76,6 +76,254 @@ final class PeopleScheduleTests: XCTestCase {
         XCTAssertEqual(decoded.schedulePresentation, .timeline)
     }
 
+    func testLegacyMonthPeriodPreferencesStillDefaultToTimeline() throws {
+        let decoded = try JSONDecoder().decode(
+            PlannerViewPreferences.self,
+            from: Data(#"{"schedulePeriod":"month"}"#.utf8)
+        )
+        XCTAssertEqual(decoded.schedulePresentation, .timeline)
+        XCTAssertEqual(decoded.schedulePeriod, .month)
+    }
+
+    func testCalendarPresentationRangeAndNavigationSteps() async throws {
+        let context = try makeContext()
+        defer { context.cleanup() }
+        let model = AppModel(
+            client: Fixture.client(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            now: { FixtureDate.date(from: self.fixtureDate, calendar: self.projectCalendar) ?? .now },
+            scheduleFirstWeekday: 2,
+            preferencesStore: PlannerViewPreferencesStore(defaults: context.defaults)
+        )
+        await model.bootstrap()
+        let calendar = model.projectCalendar
+        let fixtureDay = try XCTUnwrap(FixtureDate.date(from: fixtureDate, calendar: calendar))
+
+        func resetAndSelect(_ presentation: PeopleSchedulePresentation) {
+            model.selectDate(fixtureDay)
+            model.setSchedulePresentation(presentation)
+        }
+        func iso(_ date: Date) -> String {
+            KshiftDate.isoString(from: date, calendar: calendar)
+        }
+
+        resetAndSelect(.day)
+        XCTAssertEqual(model.scheduleDays.count, 1)
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-11-13")
+        XCTAssertEqual(iso(model.scheduleRangeEnd), "2026-11-13")
+        model.moveSchedulePeriod(1)
+        XCTAssertEqual(model.selectedDateString, "2026-11-14")
+
+        resetAndSelect(.week)
+        XCTAssertEqual(model.scheduleDays.count, 7)
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-11-09")
+        XCTAssertEqual(iso(model.scheduleRangeEnd), "2026-11-15")
+        model.moveSchedulePeriod(1)
+        XCTAssertEqual(model.selectedDateString, "2026-11-20")
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-11-16")
+
+        resetAndSelect(.month)
+        XCTAssertEqual(model.scheduleDays.count, 30)
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-11-01")
+        XCTAssertEqual(iso(model.scheduleRangeEnd), "2026-11-30")
+        model.moveSchedulePeriod(1)
+        XCTAssertEqual(model.selectedDateString, "2026-12-13")
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-12-01")
+
+        resetAndSelect(.agenda)
+        XCTAssertEqual(model.scheduleDays.count, 30)
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-11-01")
+        model.moveSchedulePeriod(1)
+        XCTAssertEqual(model.selectedDateString, "2026-12-13")
+
+        resetAndSelect(.year)
+        XCTAssertEqual(model.scheduleDays.count, 365)
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-01-01")
+        XCTAssertEqual(iso(model.scheduleRangeEnd), "2026-12-31")
+        XCTAssertTrue(model.scheduleRangeTitle.contains("2026"))
+        model.moveSchedulePeriod(1)
+        XCTAssertEqual(model.selectedDateString, "2027-11-13")
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2027-01-01")
+
+        resetAndSelect(.multiDay)
+        XCTAssertEqual(model.scheduleDays.count, 3)
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-11-13")
+        XCTAssertEqual(iso(model.scheduleRangeEnd), "2026-11-15")
+        model.moveSchedulePeriod(1)
+        XCTAssertEqual(model.selectedDateString, "2026-11-16")
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-11-16")
+
+        resetAndSelect(.multiWeek)
+        XCTAssertEqual(model.scheduleDays.count, 28)
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-11-09")
+        XCTAssertEqual(iso(model.scheduleRangeEnd), "2026-12-06")
+        model.moveSchedulePeriod(1)
+        XCTAssertEqual(model.selectedDateString, "2026-12-11")
+        XCTAssertEqual(iso(model.scheduleRangeStart), "2026-12-07")
+        XCTAssertEqual(iso(model.scheduleRangeEnd), "2027-01-03")
+
+        model.selectDate(fixtureDay)
+        model.openScheduleMonth(fixtureDay)
+        XCTAssertEqual(model.schedulePresentation, .month)
+        XCTAssertEqual(model.selectedDateString, fixtureDate)
+        model.openScheduleDay(fixtureDay)
+        XCTAssertEqual(model.schedulePresentation, .day)
+        XCTAssertEqual(model.selectedDateString, fixtureDate)
+    }
+
+    func testCalendarProjectionAggregatesSpanningTasksAndAgendaSections() throws {
+        var calendar = projectCalendar
+        calendar.firstWeekday = 2
+        let days = makeDays(start: "2026-11-09", count: 7, calendar: calendar)
+        let tasks = [
+            task(id: "span", title: "Span", start: "2026-11-10", due: "2026-11-12"),
+            task(id: "single", title: "Single", start: "2026-11-11", due: "2026-11-11"),
+            task(id: "outside", title: "Outside", start: "2026-11-20", due: "2026-11-20"),
+        ]
+
+        let buckets = PeopleScheduleCalendarLayout.tasksByDay(
+            for: tasks,
+            days: days,
+            calendar: calendar
+        )
+        XCTAssertEqual(buckets.map(\.count), [0, 1, 2, 1, 0, 0, 0])
+        XCTAssertEqual(Set(buckets[1].map(\.id)), ["span"])
+        XCTAssertEqual(Set(buckets[2].map(\.id)), ["span", "single"])
+        XCTAssertEqual(Set(buckets[3].map(\.id)), ["span"])
+
+        let agenda = PeopleScheduleCalendarLayout.agendaSections(
+            for: tasks,
+            days: days,
+            calendar: calendar
+        )
+        XCTAssertEqual(agenda.map { KshiftDate.isoString(from: $0.date, calendar: calendar) }, [
+            "2026-11-10", "2026-11-11", "2026-11-12",
+        ])
+        XCTAssertEqual(agenda.map(\.tasks.count), [1, 2, 1])
+
+        let monthGrid = PeopleScheduleCalendarLayout.monthGridDays(
+            for: try XCTUnwrap(KshiftDate.date(from: "2026-12-13", calendar: calendar)),
+            calendar: calendar
+        )
+        XCTAssertEqual(monthGrid.count, 42)
+        XCTAssertEqual(
+            KshiftDate.isoString(from: try XCTUnwrap(monthGrid.first?.date), calendar: calendar),
+            "2026-11-30"
+        )
+        XCTAssertEqual(
+            KshiftDate.isoString(from: try XCTUnwrap(monthGrid.last?.date), calendar: calendar),
+            "2027-01-10"
+        )
+        XCTAssertEqual(
+            PeopleScheduleCalendarLayout.monthStarts(
+                inYearContaining: try XCTUnwrap(KshiftDate.date(from: "2026-12-13", calendar: calendar)),
+                calendar: calendar
+            ).count,
+            12
+        )
+        XCTAssertEqual(
+            PeopleScheduleCalendarLayout.multiWeekDays(
+                startingAt: try XCTUnwrap(KshiftDate.date(from: "2026-11-13", calendar: calendar)),
+                calendar: calendar
+            ).count,
+            28
+        )
+
+        let preferredOrder = [
+            task(id: "normal", title: "Normal", start: "2026-11-11", due: "2026-11-11", priority: .low),
+            task(id: "urgent", title: "Urgent", start: "2026-11-11", due: "2026-11-11", priority: .urgent),
+        ]
+        let reordered = PeopleScheduleCalendarLayout.tasksByDay(
+            for: preferredOrder,
+            days: [try XCTUnwrap(KshiftDate.date(from: "2026-11-11", calendar: calendar))],
+            calendar: calendar
+        )
+        XCTAssertEqual(reordered.first?.map(\.id), ["normal", "urgent"])
+    }
+
+    func testCalendarRangesKeepCivilDaysAcrossDST() async throws {
+        let context = try makeContext()
+        defer { context.cleanup() }
+        let timeZone = "America/New_York"
+        let project = ProjectSummary(
+            id: Fixture.focus.id,
+            name: "DST schedule",
+            code: "DST",
+            colorHex: "#0A84FF",
+            timeZone: timeZone,
+            memberIDs: Fixture.people.map(\.id),
+            revision: 1
+        )
+        let snapshot = ProjectSnapshot(
+            project: project,
+            people: Fixture.people,
+            tasks: [],
+            audit: []
+        )
+        let model = AppModel(
+            client: FakeKshiftClient(
+                projects: [project],
+                snapshots: [project.id: snapshot]
+            ),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            now: { FixtureDate.date(from: "2026-03-08", calendar: self.projectCalendar) ?? .now },
+            scheduleFirstWeekday: 2,
+            preferencesStore: PlannerViewPreferencesStore(defaults: context.defaults)
+        )
+        await model.bootstrap()
+        let calendar = model.projectCalendar
+        let springForward = try XCTUnwrap(
+            KshiftDate.date(from: "2026-03-08", calendar: calendar)
+        )
+        model.selectDate(springForward)
+        model.setSchedulePresentation(.multiDay)
+
+        XCTAssertEqual(
+            model.scheduleDays.map { KshiftDate.isoString(from: $0, calendar: calendar) },
+            ["2026-03-08", "2026-03-09", "2026-03-10"]
+        )
+        XCTAssertTrue(model.scheduleDays.allSatisfy { $0 == calendar.startOfDay(for: $0) })
+
+        model.setSchedulePresentation(.month)
+        XCTAssertEqual(model.scheduleDays.count, 31)
+        let ids = model.scheduleDays.map { KshiftDate.isoString(from: $0, calendar: calendar) }
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertEqual(ids.first, "2026-03-01")
+        XCTAssertEqual(ids.last, "2026-03-31")
+    }
+
+    func testCalendarPresentationPersistsPerProject() async throws {
+        let context = try makeContext()
+        defer { context.cleanup() }
+
+        let first = context.model()
+        await first.bootstrap()
+        first.schedulePresentation = .multiWeek
+
+        let restored = context.model()
+        await restored.bootstrap()
+        XCTAssertEqual(restored.schedulePresentation, .multiWeek)
+
+        await restored.selectProject(Fixture.customer.id)
+        XCTAssertEqual(restored.schedulePresentation, .timeline)
+    }
+
+    func testCalendarVisibleTaskLimitAndColumnMetricsTrackDensity() {
+        XCTAssertEqual(ScheduleCalendarMetrics.visibleTaskLimit(for: .compact), 2)
+        XCTAssertEqual(ScheduleCalendarMetrics.visibleTaskLimit(for: .standard), 2)
+        XCTAssertEqual(ScheduleCalendarMetrics.visibleTaskLimit(for: .comfortable), 3)
+        XCTAssertEqual(
+            ScheduleCalendarMetrics.dayColumnMinimumWidth(for: .week, accessibility: false),
+            868
+        )
+        XCTAssertEqual(
+            ScheduleCalendarMetrics.dayColumnMinimumWidth(for: .week, accessibility: true),
+            1_120
+        )
+        XCTAssertEqual(ScheduleCalendarMetrics.monthCellHeight(accessibility: false), 104)
+        XCTAssertEqual(ScheduleCalendarMetrics.monthCellHeight(accessibility: true), 148)
+    }
+
     func testRegularTimelineTaskBarUsesDayAlignedRoundedGeometry() {
         XCTAssertEqual(ScheduleTaskMetrics.cornerRadius, 10)
         XCTAssertEqual(ScheduleTaskMetrics.visualHeight, 36)

@@ -66,6 +66,71 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(schedule.contains(".pickerStyle(.segmented)"))
   }
 
+  func testPeopleScheduleCalendarModesShareProjectionAndInteractionContract() throws {
+    let calendarView = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleCalendarView.swift")
+    for marker in [
+      "struct PeopleScheduleCalendarContentView",
+      "PeopleScheduleYearView",
+      "PeopleScheduleMonthView",
+      "PeopleScheduleDayColumnsView",
+      "PeopleScheduleAgendaView",
+      "PeopleScheduleMultiWeekView",
+      #"schedule-\(presentation.rawValue)-view"#,
+      "TapGesture(count: 2)",
+      "model.openScheduleDay(day.date)",
+      "model.openScheduleMonth(monthStart)",
+      "TaskEditorView(model: model, initialDraft: draft, presentation: .popover)",
+      "model.moveTask(",
+      "model.moveScheduleTask(",
+      ".dropDestination(for: String.self)",
+      ".draggable(task.id)",
+      "ScheduleCalendarMetrics.visibleTaskLimit",
+      "ScheduleTaskHoverPreviewModifier",
+      "RuntimeTaskOrdering.sorted(",
+      "accessibilityIdentifier",
+    ] {
+      XCTAssertTrue(calendarView.contains(marker), "Missing People Schedule calendar marker: \(marker)")
+    }
+
+    let layout = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleCalendarLayout.swift")
+    for marker in [
+      "struct PeopleScheduleCalendarDay",
+      "struct PeopleScheduleAgendaSection",
+      "monthGridDays(",
+      "monthStarts(",
+      "multiWeekDays(",
+      "tasksByDay(",
+      "agendaSections(",
+    ] {
+      XCTAssertTrue(layout.contains(marker), "Missing People Schedule calendar layout marker: \(marker)")
+    }
+
+    let model = try source("Sources/KshiftUI/AppModel.swift")
+    for marker in [
+      "case year",
+      "case multiDay",
+      "case multiWeek",
+      "func setSchedulePresentation",
+      "func openScheduleDay",
+      "func openScheduleMonth",
+      "var isCalendarStyle",
+      "var scheduleVisibleTaskCount",
+    ] {
+      XCTAssertTrue(model.contains(marker), "Missing People Schedule calendar model marker: \(marker)")
+    }
+
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    for marker in [
+      "presentationMenuContent",
+      "compactSchedulePresentationMenu",
+      "plainSchedulePresentationMenu",
+      "model.schedulePresentation.usesSchedulePeriod",
+      "PeopleScheduleCalendarContentView(model: model)",
+    ] {
+      XCTAssertTrue(schedule.contains(marker), "Missing People Schedule calendar toolbar marker: \(marker)")
+    }
+  }
+
   func testScheduleMatrixUsesDensityMetricsAndOverflowAccess() throws {
     let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
     for marker in [
