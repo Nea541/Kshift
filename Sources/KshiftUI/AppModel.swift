@@ -170,6 +170,8 @@ public struct TaskDraft: Identifiable {
     public var assigneeIDs: [String]
     public var startDate: Date?
     public var dueDate: Date
+    public var plannedDate: Date?
+    public var timeBlock: TaskTimeBlock?
     public var tags: [String]
     public var parentTaskID: String?
     public var dependencyTaskIDs: [String]
@@ -186,6 +188,8 @@ public struct TaskDraft: Identifiable {
         assigneeIDs: [String],
         startDate: Date? = nil,
         dueDate: Date,
+        plannedDate: Date? = nil,
+        timeBlock: TaskTimeBlock? = nil,
         tags: [String] = [],
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String] = [],
@@ -201,6 +205,8 @@ public struct TaskDraft: Identifiable {
         self.assigneeIDs = assigneeIDs
         self.startDate = startDate
         self.dueDate = dueDate
+        self.plannedDate = plannedDate
+        self.timeBlock = timeBlock
         self.tags = tags
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
@@ -416,6 +422,11 @@ public final class AppModel: ObservableObject {
 
     public var projectToday: Date {
         KshiftDate.startOfDay(nowProvider(), calendar: projectCalendar)
+    }
+
+    public var currentProjectMinuteOfDay: Int {
+        let components = projectCalendar.dateComponents([.hour, .minute], from: nowProvider())
+        return (components.hour ?? 0) * 60 + (components.minute ?? 0)
     }
 
     public var calendarDays: [Date] {
@@ -767,7 +778,11 @@ public final class AppModel: ObservableObject {
         }
     }
 
-    public func newTaskDraft(assigneeIDs: [String], date: Date? = nil) -> TaskDraft? {
+    public func newTaskDraft(
+        assigneeIDs: [String],
+        date: Date? = nil,
+        timeBlock: TaskTimeBlock? = nil
+    ) -> TaskDraft? {
         guard let projectID = selectedProject?.id else { return nil }
         let targetDate = KshiftDate.startOfDay(date ?? selectedDate, calendar: projectCalendar)
         let position = selectedDateTasks
@@ -784,12 +799,22 @@ public final class AppModel: ObservableObject {
             assigneeIDs: assigneeIDs,
             startDate: targetDate,
             dueDate: targetDate,
+            plannedDate: targetDate,
+            timeBlock: timeBlock,
             position: position
         )
     }
 
-    public func presentNewTask(assigneeIDs: [String], date: Date? = nil) {
-        editorDraft = newTaskDraft(assigneeIDs: assigneeIDs, date: date)
+    public func presentNewTask(
+        assigneeIDs: [String],
+        date: Date? = nil,
+        timeBlock: TaskTimeBlock? = nil
+    ) {
+        editorDraft = newTaskDraft(
+            assigneeIDs: assigneeIDs,
+            date: date,
+            timeBlock: timeBlock
+        )
     }
 
     public func selectDate(_ date: Date) {
@@ -938,6 +963,12 @@ public final class AppModel: ObservableObject {
         let startDate = draft.startDate.map {
             KshiftDate.isoString(from: $0, calendar: projectCalendar)
         }
+        let plannedDate = KshiftDate.isoString(
+            from: draft.plannedDate ?? draft.startDate ?? draft.dueDate,
+            calendar: projectCalendar
+        )
+        let existingTask = task(withID: draft.taskID)
+        let clearTimeBlock = draft.timeBlock == nil && existingTask?.timeBlock != nil
         let command: TaskCommand
         if let taskID = draft.taskID {
             command = .update(
@@ -952,9 +983,12 @@ public final class AppModel: ObservableObject {
                     dueDate: dueDate,
                     position: draft.position,
                     startDate: startDate,
+                    plannedDate: plannedDate,
                     tags: draft.tags,
                     parentTaskID: draft.parentTaskID,
-                    dependencyTaskIDs: draft.dependencyTaskIDs
+                    dependencyTaskIDs: draft.dependencyTaskIDs,
+                    timeBlock: draft.timeBlock,
+                    clearTimeBlock: clearTimeBlock
                 )
             )
         } else {
@@ -968,9 +1002,11 @@ public final class AppModel: ObservableObject {
                     dueDate: dueDate,
                     position: draft.position,
                     startDate: startDate,
+                    plannedDate: plannedDate,
                     tags: draft.tags,
                     parentTaskID: draft.parentTaskID,
-                    dependencyTaskIDs: draft.dependencyTaskIDs
+                    dependencyTaskIDs: draft.dependencyTaskIDs,
+                    timeBlock: draft.timeBlock
                 )
             )
         }
@@ -1035,6 +1071,143 @@ public final class AppModel: ObservableObject {
                 )
             )
         )
+    }
+
+    @discardableResult
+    public func clearTimeBlock(taskID: String) async -> Bool {
+        guard let task = task(withID: taskID) else { return false }
+        let anchor = KshiftDate.date(from: task.timeBlockDate, calendar: projectCalendar)
+            ?? selectedDate
+        return await updateTaskTimeBlock(
+            task,
+            targetDate: anchor,
+            timeBlock: nil,
+            clear: true
+        )
+    }
+
+    @discardableResult
+    public func moveTimeBlock(
+        taskID: String,
+        toDate: Date,
+        startMinute: Int
+    ) async -> Bool {
+        guard let task = task(withID: taskID),
+              let duration = task.timeBlock?.durationMinutes
+        else { return false }
+        return await updateTaskTimeBlock(
+            task,
+            targetDate: toDate,
+            timeBlock: TaskTimeBlock(
+                startMinute: startMinute,
+                durationMinutes: duration
+            ),
+            clear: false
+        )
+    }
+
+    @discardableResult
+    public func resizeTimeBlock(
+        taskID: String,
+        startMinute: Int,
+        durationMinutes: Int
+    ) async -> Bool {
+        guard let task = task(withID: taskID) else { return false }
+        let anchor = KshiftDate.date(from: task.timeBlockDate, calendar: projectCalendar)
+            ?? selectedDate
+        return await updateTaskTimeBlock(
+            task,
+            targetDate: anchor,
+            timeBlock: TaskTimeBlock(
+                startMinute: startMinute,
+                durationMinutes: durationMinutes
+            ),
+            clear: false
+        )
+    }
+
+    @discardableResult
+    public func setTimeBlock(
+        taskID: String,
+        toDate: Date,
+        startMinute: Int,
+        durationMinutes: Int
+    ) async -> Bool {
+        guard let task = task(withID: taskID) else { return false }
+        return await updateTaskTimeBlock(
+            task,
+            targetDate: toDate,
+            timeBlock: TaskTimeBlock(
+                startMinute: startMinute,
+                durationMinutes: durationMinutes
+            ),
+            clear: false
+        )
+    }
+
+    public func moveCalendarTask(taskID: String, toDate: Date) async {
+        guard let task = task(withID: taskID) else { return }
+        if let block = task.timeBlock {
+            _ = await moveTimeBlock(
+                taskID: taskID,
+                toDate: toDate,
+                startMinute: block.startMinute
+            )
+        } else {
+            await moveTask(
+                taskID: taskID,
+                assigneeIDs: task.assigneeIDs,
+                date: toDate,
+                position: task.position
+            )
+        }
+    }
+
+    private func updateTaskTimeBlock(
+        _ task: TaskItem,
+        targetDate: Date,
+        timeBlock: TaskTimeBlock?,
+        clear: Bool
+    ) async -> Bool {
+        let calendar = projectCalendar
+        let currentAnchor = KshiftDate.date(from: task.timeBlockDate, calendar: calendar)
+            ?? KshiftDate.startOfDay(selectedDate, calendar: calendar)
+        let currentDue = KshiftDate.date(from: task.dueDate, calendar: calendar)
+            ?? currentAnchor
+        let targetDay = KshiftDate.startOfDay(targetDate, calendar: calendar)
+        let delta = calendar.dateComponents(
+            [.day],
+            from: KshiftDate.startOfDay(currentAnchor, calendar: calendar),
+            to: targetDay
+        ).day ?? 0
+        let nextStart = task.startsOn
+            .flatMap { KshiftDate.date(from: $0, calendar: calendar) }
+            .map { KshiftDate.addingDays(delta, to: $0, calendar: calendar) }
+        let nextDue = KshiftDate.addingDays(delta, to: currentDue, calendar: calendar)
+        let command = TaskCommand.update(
+            UpdateTaskCommand(
+                taskID: task.id,
+                expectedTaskVersion: task.version,
+                title: task.title,
+                notes: task.notes,
+                status: task.status,
+                priority: task.priority,
+                assigneeIDs: task.assigneeIDs,
+                dueDate: KshiftDate.isoString(from: nextDue, calendar: calendar),
+                position: task.position,
+                startDate: nextStart.map {
+                    KshiftDate.isoString(from: $0, calendar: calendar)
+                },
+                plannedDate: KshiftDate.isoString(from: targetDay, calendar: calendar),
+                tags: task.tags,
+                parentTaskID: task.parentID,
+                dependencyTaskIDs: task.dependencyTaskIDs,
+                timeBlock: clear ? nil : timeBlock,
+                clearTimeBlock: clear
+            )
+        )
+        guard let response = await send(command) else { return false }
+        return response.ok
     }
 
     public func moveScheduleTask(
@@ -1269,6 +1442,11 @@ public final class AppModel: ObservableObject {
             assigneeIDs: task.assigneeIDs,
             startDate: task.startsOn.flatMap { KshiftDate.date(from: $0, calendar: projectCalendar) },
             dueDate: KshiftDate.date(from: task.dueDate, calendar: projectCalendar) ?? selectedDate,
+            plannedDate: KshiftDate.date(
+                from: task.plannedOn ?? task.timeBlockDate,
+                calendar: projectCalendar
+            ),
+            timeBlock: task.timeBlock,
             tags: task.tags,
             parentTaskID: task.parentID,
             dependencyTaskIDs: task.dependencyTaskIDs,

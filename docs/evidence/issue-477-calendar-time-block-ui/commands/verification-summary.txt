@@ -1,0 +1,48 @@
+# Issue #477 verification summary (2026-12-19)
+
+$ KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test
+PASS — KshiftFFITests: 5 passed; KshiftCoreTests: 284 passed, 13 skipped, 0 failed; KshiftAdapterBoundaryTests: 6 passed; Swift Testing: 7 passed.
+
+$ KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter CalendarTimeBlockTests
+PASS — 8 passed, 0 failed.
+
+$ KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter ToolbarCompositionTests
+PASS — 20 passed, 0 failed.
+
+$ KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS — BUILD SUCCEEDED.
+
+$ KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS — BUILD SUCCEEDED.
+
+$ ./scripts/test-cli-contract.sh
+PASS — CLI contract checks passed.
+
+$ ./scripts/check-r0.sh
+PASS — R0 checks passed.
+- Spec-first governance: OK; Active specs: 8; Unique rule IDs: 671; Unique rule texts: 671.
+- UI capability boundary check passed: 2 platforms, 81 mappings, 15 exceptions.
+- Platform boundary check passed.
+- Capability catalog check passed: 78 capabilities, 54 RPCs.
+- Reverse coverage check passed: 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities.
+
+$ python3 scripts/check_capability_catalog.py && shasum -a 256 capabilities/catalog.v1.json
+PASS — 0ea580b9d1f5076809e9c4c57e1f4afd64b02b0c61b070779a84839072e6b01d  capabilities/catalog.v1.json
+
+$ python3 scripts/check_spec_governance.py
+PASS — Active specs: 8; Unique rule IDs: 671; Unique rule texts: 671.
+
+$ python3 scripts/check_docs.py
+PASS — docs: 259 Markdown files checked; json: 18 JSON files parsed; slugs: 256 unique slugs.
+
+$ ./scripts/check-platform-boundaries.sh
+PASS — UI capability boundary + platform boundary checks passed (81 mappings, 15 exceptions).
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS — 2 platforms, 81 mappings, 15 exceptions.
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 477
+PASS — 1 subject, 0 errors, 0 warnings.
+
+$ /tmp/kshift-477/audit-macos-accessibility <pid> <ax-*.json> <expected-ids>
+PASS — live-server Debug App: day 303 elements, three_day 309, week 318, month 355, list 277, week/Accessibility 3 318; all audit_passed=true, issue_count=0, duplicate_identifiers=[].

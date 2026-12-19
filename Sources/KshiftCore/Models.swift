@@ -272,6 +272,8 @@ public struct TaskTimeBlock: Codable, Hashable, Sendable {
         self.durationMinutes = durationMinutes
     }
 
+    public var endMinute: Int { startMinute + durationMinutes }
+
     enum CodingKeys: String, CodingKey {
         case startMinute = "start_minute"
         case durationMinutes = "duration_minutes"
@@ -288,6 +290,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
     public let assigneeIDs: [String]
     public let dueDate: String
     public let startsOn: String?
+    public let plannedOn: String?
     public let tags: [String]
     public let parentID: String?
     public let dependencyTaskIDs: [String]
@@ -308,6 +311,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         assigneeIDs: [String],
         dueDate: String,
         startsOn: String? = nil,
+        plannedOn: String? = nil,
         tags: [String] = [],
         parentID: String? = nil,
         dependencyTaskIDs: [String] = [],
@@ -327,6 +331,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         self.assigneeIDs = assigneeIDs
         self.dueDate = dueDate
         self.startsOn = startsOn
+        self.plannedOn = plannedOn
         self.tags = tags
         self.parentID = parentID
         self.dependencyTaskIDs = dependencyTaskIDs
@@ -348,6 +353,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         case assigneeIDs = "assignee_ids"
         case dueDate = "due_date"
         case startsOn = "starts_on"
+        case plannedOn = "planned_on"
         case tags
         case parentID = "parent_task_id"
         case dependencyTaskIDs = "dependency_task_ids"
@@ -361,9 +367,11 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
 
     public var descriptionMarkdown: String { notes }
 
-    public var scheduleStartDate: String { startsOn ?? dueDate }
+    public var scheduleStartDate: String { startsOn ?? plannedOn ?? dueDate }
 
     public var scheduleEndDate: String { dueDate }
+
+    public var timeBlockDate: String { plannedOn ?? scheduleStartDate }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -376,6 +384,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         assigneeIDs = try container.decode([String].self, forKey: .assigneeIDs)
         dueDate = try container.decode(String.self, forKey: .dueDate)
         startsOn = try container.decodeIfPresent(String.self, forKey: .startsOn)
+        plannedOn = try container.decodeIfPresent(String.self, forKey: .plannedOn)
         tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
         parentID = try container.decodeIfPresent(String.self, forKey: .parentID)
         dependencyTaskIDs = try container.decodeIfPresent([String].self, forKey: .dependencyTaskIDs) ?? []
@@ -431,6 +440,7 @@ public struct CreateTaskCommand: Sendable {
     public let dueDate: String
     public let position: Int64?
     public let startDate: String?
+    public let plannedDate: String?
     public let tags: [String]
     public let parentTaskID: String?
     public let dependencyTaskIDs: [String]
@@ -445,6 +455,7 @@ public struct CreateTaskCommand: Sendable {
         dueDate: String,
         position: Int64? = nil,
         startDate: String? = nil,
+        plannedDate: String? = nil,
         tags: [String] = [],
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String] = [],
@@ -458,6 +469,7 @@ public struct CreateTaskCommand: Sendable {
         self.dueDate = dueDate
         self.position = position
         self.startDate = startDate
+        self.plannedDate = plannedDate
         self.tags = tags
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
@@ -476,6 +488,7 @@ public struct UpdateTaskCommand: Sendable {
     public let dueDate: String
     public let position: Int64
     public let startDate: String?
+    public let plannedDate: String?
     public let tags: [String]?
     public let parentTaskID: String?
     public let dependencyTaskIDs: [String]?
@@ -493,6 +506,7 @@ public struct UpdateTaskCommand: Sendable {
         dueDate: String,
         position: Int64,
         startDate: String? = nil,
+        plannedDate: String? = nil,
         tags: [String]? = nil,
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String]? = nil,
@@ -509,6 +523,7 @@ public struct UpdateTaskCommand: Sendable {
         self.dueDate = dueDate
         self.position = position
         self.startDate = startDate
+        self.plannedDate = plannedDate
         self.tags = tags
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
@@ -607,6 +622,7 @@ extension TaskCommand: Encodable {
         case assigneeIDs = "assignee_ids"
         case dueDate = "due_date"
         case startDate = "start_date"
+        case plannedDate = "planned_date"
         case tags
         case position
         case items
@@ -625,6 +641,7 @@ extension TaskCommand: Encodable {
             try container.encode(command.assigneeIDs, forKey: .assigneeIDs)
             try container.encode(command.dueDate, forKey: .dueDate)
             try container.encodeIfPresent(command.startDate, forKey: .startDate)
+            try container.encodeIfPresent(command.plannedDate, forKey: .plannedDate)
             try container.encode(command.tags, forKey: .tags)
             try container.encodeIfPresent(command.position, forKey: .position)
             try container.encodeIfPresent(command.timeBlock, forKey: .timeBlock)
@@ -639,6 +656,7 @@ extension TaskCommand: Encodable {
             try container.encode(command.assigneeIDs, forKey: .assigneeIDs)
             try container.encode(command.dueDate, forKey: .dueDate)
             try container.encodeIfPresent(command.startDate, forKey: .startDate)
+            try container.encodeIfPresent(command.plannedDate, forKey: .plannedDate)
             try container.encodeIfPresent(command.tags, forKey: .tags)
             try container.encode(command.position, forKey: .position)
             if command.clearTimeBlock {

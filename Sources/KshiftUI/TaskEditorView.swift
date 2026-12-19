@@ -85,6 +85,7 @@ struct TaskEditorView: View {
     @State private var durationUnit: TaskDurationUnit = .days
     @State private var isShowingHistory = false
     @State private var isDuplicating = false
+    @State private var rememberedTimeBlock: TaskTimeBlock?
     private let presentation: TaskEditorPresentation
 
     init(
@@ -96,6 +97,7 @@ struct TaskEditorView: View {
         self.presentation = presentation
         _draft = State(initialValue: initialDraft)
         _markdownMode = State(initialValue: .livePreview)
+        _rememberedTimeBlock = State(initialValue: initialDraft.timeBlock)
     }
 
     var body: some View {
@@ -238,6 +240,7 @@ struct TaskEditorView: View {
                 } else {
                     scheduleDurationRow
                 }
+                timeBlockFormRow
             }
 
             Section("标签") {
@@ -524,6 +527,184 @@ struct TaskEditorView: View {
         )
     }
 
+    private var timeBlockFormRow: some View {
+        LabeledContent("时间块") {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 10) {
+                    timeBlockModeControl
+                    if draft.timeBlock != nil {
+                        timeBlockDatePicker
+                        timeBlockStartPicker
+                        timeBlockDurationControl
+                    }
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    timeBlockModeControl
+                    if draft.timeBlock != nil {
+                        HStack(spacing: 10) {
+                            timeBlockDatePicker
+                            timeBlockStartPicker
+                        }
+                        timeBlockDurationControl
+                    }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("task-time-block-row")
+        }
+    }
+
+    private var timeBlockModeControl: some View {
+        Picker("时间块模式", selection: timeBlockModeBinding) {
+            Text("全天").tag(false)
+            Text("时间块").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .accessibilityLabel("时间块模式")
+        .accessibilityValue(draft.timeBlock == nil ? "全天" : "时间块")
+        .accessibilityIdentifier("task-time-block-mode")
+    }
+
+    private var timeBlockModeBinding: Binding<Bool> {
+        Binding(
+            get: { draft.timeBlock != nil },
+            set: { isTimed in
+                if isTimed {
+                    let day = draft.plannedDate ?? draft.startDate ?? draft.dueDate
+                    draft.plannedDate = day
+                    draft.timeBlock = rememberedTimeBlock
+                        ?? TaskTimeBlock(startMinute: 540, durationMinutes: 60)
+                } else {
+                    rememberedTimeBlock = draft.timeBlock
+                    draft.timeBlock = nil
+                }
+            }
+        )
+    }
+
+    private var timeBlockDatePicker: some View {
+        DatePicker(
+            "时间块日期",
+            selection: timeBlockDateBinding,
+            displayedComponents: .date
+        )
+        .labelsHidden()
+        .datePickerStyle(.compact)
+        .modifier(ProjectDatePickerPresentation(
+            date: timeBlockDate,
+            calendar: model.projectCalendar,
+            usesMacProjectCalendar: model.platformCapabilities.platform == .macOS
+        ))
+        .accessibilityLabel("时间块日期")
+        .accessibilityIdentifier("task-time-block-date")
+    }
+
+    private var timeBlockDate: Date {
+        draft.plannedDate ?? draft.startDate ?? draft.dueDate
+    }
+
+    private var timeBlockDateBinding: Binding<Date> {
+        Binding(
+            get: { timeBlockDate },
+            set: { newValue in
+                let day = KshiftDate.startOfDay(newValue, calendar: model.projectCalendar)
+                draft.plannedDate = day
+                if let start = draft.startDate, day < start {
+                    draft.startDate = day
+                }
+                if day > draft.dueDate {
+                    draft.dueDate = day
+                }
+            }
+        )
+    }
+
+    private var timeBlockStartPicker: some View {
+        DatePicker(
+            "开始时间",
+            selection: timeBlockStartBinding,
+            displayedComponents: .hourAndMinute
+        )
+        .labelsHidden()
+        .datePickerStyle(.compact)
+        .environment(\.calendar, model.projectCalendar)
+        .environment(\.timeZone, model.projectTimeZone)
+        .accessibilityLabel("时间块开始时间")
+        .accessibilityIdentifier("task-time-block-start")
+    }
+
+    private var timeBlockStartBinding: Binding<Date> {
+        Binding(
+            get: { timeBlockStartDate },
+            set: { newValue in
+                let components = model.projectCalendar.dateComponents(
+                    [.hour, .minute],
+                    from: newValue
+                )
+                let rawMinute = (components.hour ?? 9) * 60 + (components.minute ?? 0)
+                let snapped = min(max(((rawMinute + 7) / 15) * 15, 0), 23 * 60 + 45)
+                if draft.timeBlock == nil {
+                    draft.timeBlock = TaskTimeBlock(
+                        startMinute: snapped,
+                        durationMinutes: 60
+                    )
+                } else {
+                    draft.timeBlock?.startMinute = snapped
+                }
+            }
+        )
+    }
+
+    private var timeBlockStartDate: Date {
+        let day = timeBlockDate
+        let minute = draft.timeBlock?.startMinute ?? 540
+        var components = model.projectCalendar.dateComponents([.year, .month, .day], from: day)
+        components.hour = minute / 60
+        components.minute = minute % 60
+        return model.projectCalendar.date(from: components) ?? day
+    }
+
+    private var timeBlockDurationWidth: CGFloat {
+        dynamicTypeSize.isAccessibilitySize ? 220 : 160
+    }
+
+    private var timeBlockDurationControl: some View {
+        Stepper(value: timeBlockDurationBinding, in: 15...1440, step: 15) {
+            Text(timeBlockDurationText)
+                .font(.callout.monospacedDigit())
+                .frame(minWidth: 96, alignment: .leading)
+        }
+        .frame(width: timeBlockDurationWidth, alignment: .leading)
+        .accessibilityLabel("时间块时长")
+        .accessibilityValue(timeBlockDurationText)
+        .accessibilityIdentifier("task-time-block-duration")
+    }
+
+    private var timeBlockDurationBinding: Binding<Int> {
+        Binding(
+            get: { draft.timeBlock?.durationMinutes ?? 60 },
+            set: { newValue in
+                let snapped = min(max(((newValue + 7) / 15) * 15, 15), 1440)
+                if draft.timeBlock == nil {
+                    draft.timeBlock = TaskTimeBlock(
+                        startMinute: 540,
+                        durationMinutes: snapped
+                    )
+                } else {
+                    draft.timeBlock?.durationMinutes = snapped
+                }
+            }
+        )
+    }
+
+    private var timeBlockDurationText: String {
+        PlannerCalendarTimeLayout.durationLabel(
+            minutes: draft.timeBlock?.durationMinutes ?? 60
+        )
+    }
+
     private var selectedAssignees: [Person] {
         draft.assigneeIDs.compactMap { id in
             model.people.first(where: { $0.id == id })
@@ -754,6 +935,8 @@ struct TaskEditorView: View {
             assigneeIDs: draft.assigneeIDs,
             startDate: draft.startDate,
             dueDate: draft.dueDate,
+            plannedDate: draft.plannedDate,
+            timeBlock: draft.timeBlock,
             tags: draft.tags,
             position: draft.position
         )
@@ -924,6 +1107,28 @@ struct TaskEditorView: View {
         if let startDate = draft.startDate, startDate > draft.dueDate {
             validationMessage = "开始日期不能晚于截止日期。"
             return
+        }
+        if let block = draft.timeBlock {
+            let planned = draft.plannedDate ?? draft.startDate ?? draft.dueDate
+            if let start = draft.startDate, planned < start {
+                validationMessage = "时间块日期不能早于开始日期。"
+                return
+            }
+            if planned > draft.dueDate {
+                validationMessage = "时间块日期不能晚于截止日期。"
+                return
+            }
+            let validStart = block.startMinute >= 0
+                && block.startMinute < 1_440
+                && block.startMinute % 15 == 0
+            let validDuration = (15...1_440).contains(block.durationMinutes)
+                && block.durationMinutes % 15 == 0
+            if !validStart
+                || !validDuration
+                || block.startMinute + block.durationMinutes > 2_880 {
+                validationMessage = "时间块必须使用 15 分钟步进，时长 15 分钟至 24 小时。"
+                return
+            }
         }
         validationMessage = nil
         isSaving = true

@@ -74,7 +74,7 @@ struct CalendarView: View {
         Group {
             switch model.calendarPresentation {
             case .day, .threeDay, .week:
-                PlannerCalendarNaturalDaysView(
+                PlannerCalendarTimelineView(
                     model: model,
                     presentation: model.calendarPresentation
                 )
@@ -154,7 +154,7 @@ private struct PlannerCalendarMonthView: View {
         _ day: PlannerCalendarGridDay,
         rowHeight: CGFloat
     ) -> some View {
-        let tasks = PlannerCalendarLayout.tasks(
+        let occurrences = PlannerCalendarTimeLayout.occurrences(
             on: day.date,
             from: model.filteredTasks,
             calendar: calendar
@@ -164,11 +164,11 @@ private struct PlannerCalendarMonthView: View {
         let isToday = calendar.isDate(day.date, inSameDayAs: model.projectToday)
         let eventHeight = max(rowHeight - 42, 24)
         let fullCapacity = max(1, Int(eventHeight / 25))
-        let maximumVisibleTasks = tasks.count <= fullCapacity
+        let maximumVisibleTasks = occurrences.count <= fullCapacity
             ? fullCapacity
             : max(1, min(3, Int((eventHeight - 26) / 25)))
-        let visibleTasks = Array(tasks.prefix(maximumVisibleTasks))
-        let hiddenCount = tasks.count - visibleTasks.count
+        let visibleOccurrences = Array(occurrences.prefix(maximumVisibleTasks))
+        let hiddenCount = occurrences.count - visibleOccurrences.count
 
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
@@ -188,14 +188,14 @@ private struct PlannerCalendarMonthView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(dayAccessibilityLabel(day.date, taskCount: tasks.count, isToday: isToday))
+                .accessibilityLabel(dayAccessibilityLabel(day.date, taskCount: occurrences.count, isToday: isToday))
                 .accessibilityValue(isSelected ? "已选择" : "未选择")
                 .accessibilityIdentifier("calendar-day-\(dayKey)")
 
                 Spacer(minLength: 0)
 
-                if tasks.count > 0 {
-                    Text("\(tasks.count) 项")
+                if occurrences.count > 0 {
+                    Text("\(occurrences.count) 项")
                         .font(.system(size: 9, weight: .medium).monospacedDigit())
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -203,17 +203,20 @@ private struct PlannerCalendarMonthView: View {
                 }
             }
 
-            ForEach(visibleTasks) { task in
-                taskChip(task, dayKey: dayKey)
+            ForEach(visibleOccurrences) { occurrence in
+                taskChip(occurrence, dayKey: dayKey)
             }
 
             if hiddenCount > 0 {
                 Menu {
-                    ForEach(Array(tasks.dropFirst(maximumVisibleTasks))) { task in
+                    ForEach(Array(occurrences.dropFirst(maximumVisibleTasks))) { occurrence in
                         Button {
-                            model.presentDetails(task)
+                            model.presentDetails(occurrence.task)
                         } label: {
-                            Label(task.title, systemImage: task.status.symbol)
+                            Label(
+                                monthOverflowTitle(occurrence),
+                                systemImage: occurrence.task.status.symbol
+                            )
                         }
                     }
                 } label: {
@@ -240,47 +243,58 @@ private struct PlannerCalendarMonthView: View {
         .onTapGesture { model.selectDate(day.date) }
         .dropDestination(for: String.self) { taskIDs, _ in
             guard let taskID = taskIDs.first,
-                  let task = model.task(withID: taskID)
+                  model.task(withID: taskID) != nil
             else { return false }
             Swift.Task {
-                await model.moveTask(
-                    taskID: task.id,
-                    assigneeIDs: task.assigneeIDs,
-                    date: day.date,
-                    position: task.position
-                )
+                await model.moveCalendarTask(taskID: taskID, toDate: day.date)
             }
             return true
         }
         .accessibilityElement(children: .contain)
     }
 
-    private func taskChip(_ task: TaskItem, dayKey: String) -> some View {
-        Button {
+    private func taskChip(
+        _ occurrence: PlannerCalendarOccurrence,
+        dayKey: String
+    ) -> some View {
+        let task = occurrence.task
+        let timePrefix = occurrence.startMinute.map {
+            PlannerCalendarTimeLayout.clockLabel($0)
+        }
+        let timeLabel = monthTimeLabel(occurrence)
+
+        return Button {
             model.presentDetails(task)
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: task.status.symbol)
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(task.status.tint)
-                    .accessibilityHidden(true)
-
-                Text(task.title)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-
-                Spacer(minLength: 0)
-
-                if task.priority == .urgent || task.priority == .high {
-                    Text(task.priority.code)
-                        .font(.system(size: 8, weight: .bold).monospaced())
-                        .foregroundStyle(task.priority.tint)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    chipStatusIcon(task)
+                    if let timePrefix {
+                        chipTimePrefix(timePrefix)
+                    }
+                    chipTitle(task)
+                    Spacer(minLength: 0)
+                    chipPriority(task)
+                }
+                HStack(spacing: 4) {
+                    chipStatusIcon(task)
+                    if let timePrefix {
+                        chipTimePrefix(timePrefix)
+                    }
+                    chipTitle(task)
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 4) {
+                    chipStatusIcon(task)
+                    chipTitle(task)
                 }
             }
             .padding(.horizontal, 5)
             .frame(maxWidth: .infinity, minHeight: 21, alignment: .leading)
-            .background(task.status.tint.opacity(task.status == .todo ? 0.09 : 0.14), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .background(
+                task.status.tint.opacity(task.status == .todo ? 0.09 : 0.14),
+                in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+            )
             .overlay(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
                     .fill(task.status.tint)
@@ -292,11 +306,65 @@ private struct PlannerCalendarMonthView: View {
         .buttonStyle(.plain)
         .draggable(task.id)
         .accessibilityLabel(
-            "\(task.title)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
+            "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
         )
         .accessibilityHint("打开任务详情。拖拽到其他日期可改期。")
-        .help("\(task.title) · \(task.status.title) · \(model.assigneeNames(for: task))")
+        .help("\(task.title) · \(timeLabel) · \(task.status.title)")
         .accessibilityIdentifier("calendar-month-task-\(dayKey)-\(task.id)")
+    }
+
+    private func chipStatusIcon(_ task: TaskItem) -> some View {
+        Image(systemName: task.status.symbol)
+            .font(.system(size: 8, weight: .bold))
+            .foregroundStyle(task.status.tint)
+            .accessibilityHidden(true)
+    }
+
+    private func chipTimePrefix(_ time: String) -> some View {
+        Text(time)
+            .font(.system(size: 8, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+
+    private func chipTitle(_ task: TaskItem) -> some View {
+        Text(task.title)
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private func chipPriority(_ task: TaskItem) -> some View {
+        if task.priority == .urgent || task.priority == .high {
+            Text(task.priority.code)
+                .font(.system(size: 8, weight: .bold).monospaced())
+                .foregroundStyle(task.priority.tint)
+        }
+    }
+
+    private func monthTimeLabel(_ occurrence: PlannerCalendarOccurrence) -> String {
+        if let start = occurrence.startMinute, let visibleDuration = occurrence.durationMinutes {
+            let duration = occurrence.isContinuation
+                ? visibleDuration
+                : (occurrence.fullDurationMinutes ?? visibleDuration)
+            let range = PlannerCalendarTimeLayout.timeRangeLabel(
+                startMinute: start,
+                durationMinutes: duration
+            )
+            return occurrence.isContinuation ? "\(range)（续）" : range
+        }
+        if let span = PlannerCalendarProjection.taskSpanLabel(
+            for: occurrence.task,
+            calendar: calendar
+        ) {
+            return "全天 · \(span)"
+        }
+        return "全天"
+    }
+
+    private func monthOverflowTitle(_ occurrence: PlannerCalendarOccurrence) -> String {
+        "\(monthTimeLabel(occurrence)) · \(occurrence.task.title)"
     }
 
     private func cellBackground(
@@ -338,271 +406,14 @@ private struct PlannerCalendarMonthView: View {
     }
 }
 
-private struct PlannerCalendarNaturalDaysView: View {
-    @ObservedObject var model: AppModel
-    let presentation: CalendarPresentation
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
-
-    private var calendar: Calendar { model.projectCalendar }
-    private var days: [Date] { model.calendarDays }
-    private var projections: [PlannerCalendarDayProjection] {
-        PlannerCalendarProjection.dayProjections(
-            for: model.filteredTasks,
-            days: days,
-            calendar: calendar
-        )
-    }
-
-    var body: some View {
-        GeometryReader { proxy in
-            let accessible = dynamicTypeSize.isAccessibilitySize
-            let minimumWidth = PlannerCalendarMetrics.minimumColumnWidth(
-                for: presentation,
-                accessibility: accessible
-            )
-            let contentWidth = max(proxy.size.width, minimumWidth)
-            let columnWidth = contentWidth / CGFloat(max(projections.count, 1))
-
-            ScrollViewReader { scrollProxy in
-                ScrollView([.horizontal, .vertical]) {
-                    HStack(alignment: .top, spacing: 0) {
-                        ForEach(projections) { projection in
-                            dayColumn(projection)
-                                .frame(width: columnWidth)
-                                .id(projection.dayKey)
-                        }
-                    }
-                    .frame(width: contentWidth)
-                    .frame(minHeight: proxy.size.height, alignment: .topLeading)
-                }
-                .scrollIndicators(.visible)
-                .onAppear { scrollToSelectedDay(scrollProxy) }
-                .onChange(of: model.selectedDate) { _, _ in scrollToSelectedDay(scrollProxy) }
-                .onChange(of: presentation) { _, _ in scrollToSelectedDay(scrollProxy) }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("calendar-\(presentation.rawValue)-view")
-    }
-
-    private func scrollToSelectedDay(_ proxy: ScrollViewProxy) {
-        let key = KshiftDate.isoString(from: model.selectedDate, calendar: calendar)
-        guard projections.contains(where: { $0.dayKey == key }) else { return }
-        proxy.scrollTo(key, anchor: UnitPoint(x: 0.5, y: 0))
-    }
-
-    private func dayColumn(_ projection: PlannerCalendarDayProjection) -> some View {
-        let isSelected = calendar.isDate(projection.date, inSameDayAs: model.selectedDate)
-        let isToday = calendar.isDate(projection.date, inSameDayAs: model.projectToday)
-
-        return VStack(alignment: .leading, spacing: 0) {
-            dayHeader(projection, isSelected: isSelected, isToday: isToday)
-            Divider().opacity(0.55)
-
-            if projection.tasks.isEmpty {
-                emptyDay(projection.date)
-            } else {
-                LazyVStack(alignment: .leading, spacing: 6) {
-                    ForEach(projection.tasks) { task in
-                        taskCard(task, dayKey: projection.dayKey)
-                    }
-                }
-                .padding(8)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(
-            isSelected
-                ? Color.accentColor.opacity(0.055)
-                : (isToday ? Color.accentColor.opacity(0.025) : Color.clear)
-        )
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(.separator.opacity(0.5)).frame(width: 0.5)
-        }
-        .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first,
-                  let task = model.task(withID: taskID)
-            else { return false }
-            Swift.Task {
-                await model.moveTask(
-                    taskID: task.id,
-                    assigneeIDs: task.assigneeIDs,
-                    date: projection.date,
-                    position: task.position
-                )
-            }
-            return true
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("calendar-column-\(projection.dayKey)")
-    }
-
-    private func dayHeader(
-        _ projection: PlannerCalendarDayProjection,
-        isSelected: Bool,
-        isToday: Bool
-    ) -> some View {
-        Button {
-            model.selectDate(projection.date)
-        } label: {
-            VStack(spacing: 2) {
-                Text(weekdayLabel(projection.date))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
-                    .lineLimit(1)
-                HStack(spacing: 4) {
-                    Text(dayLabel(projection.date))
-                        .font(.callout.monospacedDigit().weight(isSelected || isToday ? .bold : .medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    if isToday {
-                        Text("今天")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
-                            .lineLimit(1)
-                    }
-                }
-                if projection.tasks.count > 0 {
-                    Text("\(projection.tasks.count) 项")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .center)
-            .padding(.horizontal, 4)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(dayAccessibilityLabel(projection, isToday: isToday, isSelected: isSelected))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("calendar-day-\(projection.dayKey)")
-    }
-
-    private func emptyDay(_ date: Date) -> some View {
-        VStack(spacing: 6) {
-            Text("暂无任务")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Button("新建任务") {
-                model.presentNewTask(assigneeIDs: [], date: date)
-            }
-            .buttonStyle(.plain)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Color.accentColor)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .accessibilityIdentifier(
-                "calendar-empty-new-task-\(KshiftDate.isoString(from: date, calendar: calendar))"
-            )
-        }
-        .frame(maxWidth: .infinity, minHeight: dynamicTypeSize.isAccessibilitySize ? 120 : 72)
-        .padding(.horizontal, 8)
-    }
-
-    private func taskCard(_ task: TaskItem, dayKey: String) -> some View {
-        Button {
-            model.presentDetails(task)
-        } label: {
-            HStack(alignment: .top, spacing: 7) {
-                Image(systemName: task.status.symbol)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(task.status.tint)
-                    .frame(width: 16, height: 18)
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(task.title)
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    taskMetadata(task, font: .caption2)
-                }
-
-                Spacer(minLength: 0)
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-            .background(
-                task.status.tint.opacity(
-                    reduceTransparency || forceReduceTransparency
-                        ? 0.10
-                        : (colorScheme == .dark ? 0.16 : 0.09)
-                ),
-                in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-            )
-            .overlay(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(task.status.tint)
-                    .frame(width: 2.5)
-                    .padding(.vertical, 6)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .draggable(task.id)
-        .accessibilityLabel(
-            "\(task.title)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
-        )
-        .accessibilityHint("打开任务详情。拖拽到其他日期列可改期。")
-        .accessibilityIdentifier("calendar-\(presentation.rawValue)-task-\(dayKey)-\(task.id)")
-    }
-
-    private func taskMetadata(_ task: TaskItem, font: Font) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 5) {
-                Text(task.status.title)
-                    .lineLimit(1)
-                Text(task.priority.code)
-                    .foregroundStyle(task.priority.tint)
-                    .lineLimit(1)
-            }
-            Text(task.status.title)
-                .lineLimit(1)
-        }
-        .font(font)
-        .foregroundStyle(.secondary)
-    }
-
-    private func weekdayLabel(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).weekday(.wide))
-    }
-
-    private func dayLabel(_ date: Date) -> String {
-        date.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day())
-    }
-
-    private func dayAccessibilityLabel(
-        _ projection: PlannerCalendarDayProjection,
-        isToday: Bool,
-        isSelected: Bool
-    ) -> String {
-        let formatted = projection.date.formatted(
-            Date.FormatStyle(timeZone: model.projectTimeZone).year().month().day().weekday(.wide)
-        )
-        var parts = ["\(formatted)", "\(projection.tasks.count) 项任务"]
-        if isToday { parts.append("今天") }
-        if isSelected { parts.append("已选择") }
-        return parts.joined(separator: "，")
-    }
-}
-
 private struct PlannerCalendarListView: View {
     @ObservedObject var model: AppModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var calendar: Calendar { model.projectCalendar }
     private var days: [Date] { model.calendarDays }
-    private var sections: [PlannerCalendarDayProjection] {
-        PlannerCalendarProjection.listSections(
+    private var sections: [PlannerCalendarTimeListSection] {
+        PlannerCalendarTimeLayout.listSections(
             for: model.filteredTasks,
             days: days,
             calendar: calendar
@@ -645,7 +456,7 @@ private struct PlannerCalendarListView: View {
         .accessibilityIdentifier("calendar-list-empty")
     }
 
-    private func listSection(_ section: PlannerCalendarDayProjection) -> some View {
+    private func listSection(_ section: PlannerCalendarTimeListSection) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(sectionTitle(section.date))
@@ -659,7 +470,7 @@ private struct PlannerCalendarListView: View {
                         .foregroundStyle(Color.accentColor)
                 }
                 Spacer(minLength: 8)
-                Text("\(section.tasks.count) 项")
+                Text("\(section.entries.count) 项")
                     .font(.caption.monospacedDigit().weight(.medium))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -669,9 +480,9 @@ private struct PlannerCalendarListView: View {
 
             Divider()
 
-            ForEach(Array(section.tasks.enumerated()), id: \.offset) { index, task in
-                listRow(task, dayKey: section.dayKey)
-                if index < section.tasks.count - 1 {
+            ForEach(Array(section.entries.enumerated()), id: \.offset) { index, entry in
+                listRow(entry, dayKey: section.dayKey)
+                if index < section.entries.count - 1 {
                     Divider().padding(.leading, 44)
                 }
             }
@@ -683,15 +494,10 @@ private struct PlannerCalendarListView: View {
         }
         .dropDestination(for: String.self) { taskIDs, _ in
             guard let taskID = taskIDs.first,
-                  let task = model.task(withID: taskID)
+                  model.task(withID: taskID) != nil
             else { return false }
             Swift.Task {
-                await model.moveTask(
-                    taskID: task.id,
-                    assigneeIDs: task.assigneeIDs,
-                    date: section.date,
-                    position: task.position
-                )
+                await model.moveCalendarTask(taskID: taskID, toDate: section.date)
             }
             return true
         }
@@ -699,8 +505,14 @@ private struct PlannerCalendarListView: View {
         .accessibilityIdentifier("calendar-list-section-\(section.dayKey)")
     }
 
-    private func listRow(_ task: TaskItem, dayKey: String) -> some View {
-        Button {
+    private func listRow(
+        _ entry: PlannerCalendarTimeListEntry,
+        dayKey: String
+    ) -> some View {
+        let task = entry.task
+        let timeLabel = listTimeLabel(entry)
+
+        return Button {
             model.presentDetails(task)
         } label: {
             HStack(alignment: .top, spacing: 10) {
@@ -717,7 +529,7 @@ private struct PlannerCalendarListView: View {
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    taskMetadata(task, font: .caption)
+                    listTimeMetadata(entry, font: .caption)
 
                     Text(model.assigneeNames(for: task))
                         .font(.caption)
@@ -741,28 +553,52 @@ private struct PlannerCalendarListView: View {
         .buttonStyle(.plain)
         .draggable(task.id)
         .accessibilityLabel(
-            "\(task.title)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
+            "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
         )
         .accessibilityHint("打开任务详情。拖拽到其他日期分组可改期。")
         .accessibilityIdentifier("calendar-list-task-\(dayKey)-\(task.id)")
     }
 
-    private func taskMetadata(_ task: TaskItem, font: Font) -> some View {
-        ViewThatFits(in: .horizontal) {
+    private func listTimeLabel(_ entry: PlannerCalendarTimeListEntry) -> String {
+        if let start = entry.startMinute, let duration = entry.durationMinutes {
+            return "\(PlannerCalendarTimeLayout.timeRangeLabel(startMinute: start, durationMinutes: duration)) · \(PlannerCalendarTimeLayout.durationLabel(minutes: duration))"
+        }
+        if let span = PlannerCalendarProjection.taskSpanLabel(
+            for: entry.task,
+            calendar: calendar
+        ) {
+            return "全天 · \(span)"
+        }
+        return "全天"
+    }
+
+    private func shortListTimeLabel(_ entry: PlannerCalendarTimeListEntry) -> String {
+        if let start = entry.startMinute {
+            return PlannerCalendarTimeLayout.clockLabel(start)
+        }
+        return "全天"
+    }
+
+    private func listTimeMetadata(
+        _ entry: PlannerCalendarTimeListEntry,
+        font: Font
+    ) -> some View {
+        let task = entry.task
+        return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
+                Text(listTimeLabel(entry)).lineLimit(1)
                 Text(task.status.title).lineLimit(1)
                 Text(task.priority.code)
                     .foregroundStyle(task.priority.tint)
                     .lineLimit(1)
-                if let span = PlannerCalendarProjection.taskSpanLabel(for: task, calendar: calendar) {
-                    Text(span).lineLimit(1)
-                }
             }
             HStack(spacing: 6) {
+                Text(listTimeLabel(entry)).lineLimit(1)
                 Text(task.status.title).lineLimit(1)
-                Text(task.priority.code)
-                    .foregroundStyle(task.priority.tint)
-                    .lineLimit(1)
+            }
+            HStack(spacing: 6) {
+                Text(shortListTimeLabel(entry)).lineLimit(1)
+                Text(task.status.title).lineLimit(1)
             }
             Text(task.status.title).lineLimit(1)
         }

@@ -1,0 +1,29 @@
+$ kshift-cli call task.get (after UI +15m save)
+{
+  "ok": true,
+  "task": {
+    "id": "3d4b3100-7d37-4478-a6c3-1b66d0b0d09a",
+    "title": "Ship brief",
+    "planned_on": "2026-12-19",
+    "time_block": {
+      "duration_minutes": 105,
+      "start_minute": 540
+    },
+    "version": 4
+  }
+}
+
+$ kshift-cli call task.get (after UI -15m restore save)
+{
+  "ok": true,
+  "task": {
+    "id": "3d4b3100-7d37-4478-a6c3-1b66d0b0d09a",
+    "title": "Ship brief",
+    "planned_on": "2026-12-19",
+    "time_block": {
+      "duration_minutes": 90,
+      "start_minute": 540
+    },
+    "version": 5
+  }
+}

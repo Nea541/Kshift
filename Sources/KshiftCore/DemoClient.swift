@@ -362,6 +362,7 @@ public actor DemoKshiftClient:
                 assigneeIDs: command.assigneeIDs,
                 dueDate: command.dueDate,
                 startsOn: command.startDate,
+                plannedOn: command.plannedDate ?? command.startDate ?? command.dueDate,
                 tags: command.tags,
                 parentID: command.parentTaskID,
                 dependencyTaskIDs: command.dependencyTaskIDs,
@@ -387,6 +388,7 @@ public actor DemoKshiftClient:
                     assigneeIDs: command.assigneeIDs,
                     dueDate: command.dueDate,
                     startsOn: command.startDate,
+                    plannedOn: command.plannedDate ?? command.startDate ?? command.dueDate,
                     tags: command.tags ?? task.tags,
                     parentID: command.parentTaskID ?? task.parentID,
                     dependencyTaskIDs: command.dependencyTaskIDs ?? task.dependencyTaskIDs,
@@ -420,6 +422,7 @@ public actor DemoKshiftClient:
                     assigneeIDs: command.assigneeIDs,
                     dueDate: command.dueDate,
                     startsOn: command.startDate,
+                    plannedOn: command.startDate ?? command.dueDate,
                     tags: task.tags,
                     parentID: task.parentID,
                     dependencyTaskIDs: task.dependencyTaskIDs,
@@ -446,6 +449,7 @@ public actor DemoKshiftClient:
                     assigneeIDs: assigneeIDs,
                     dueDate: task.dueDate,
                     startsOn: task.startsOn,
+                    plannedOn: task.plannedOn,
                     tags: task.tags,
                     parentID: task.parentID,
                     dependencyTaskIDs: task.dependencyTaskIDs,
@@ -473,6 +477,7 @@ public actor DemoKshiftClient:
                     assigneeIDs: task.assigneeIDs,
                     dueDate: task.dueDate,
                     startsOn: task.startsOn,
+                    plannedOn: task.plannedOn,
                     tags: task.tags,
                     parentID: task.parentID,
                     dependencyTaskIDs: task.dependencyTaskIDs,
@@ -967,12 +972,13 @@ public actor DemoKshiftClient:
 
                 **负责人：** Mia
                 """,
-                tags: ["launch"]
+                tags: ["launch"],
+                timeBlock: TaskTimeBlock(startMinute: 540, durationMinutes: 90)
             ),
-            task(id: "task-voiceover", projectID: focus.id, title: "VoiceOver", status: .blocked, assigneeIDs: ["person-noah"], date: today, startsOn: today, position: 2_048, tags: ["review"], parentID: "task-launch-brief", dependencyTaskIDs: ["task-schedule"]),
-            task(id: "task-done", projectID: focus.id, title: "Done item", status: .done, date: today, position: 3_072, tags: ["launch"]),
+            task(id: "task-voiceover", projectID: focus.id, title: "VoiceOver", status: .blocked, assigneeIDs: ["person-noah"], date: today, startsOn: today, position: 2_048, tags: ["review"], parentID: "task-launch-brief", dependencyTaskIDs: ["task-schedule"], timeBlock: TaskTimeBlock(startMinute: 615, durationMinutes: 75)),
+            task(id: "task-done", projectID: focus.id, title: "Done item", status: .done, date: today, position: 3_072, tags: ["launch"], timeBlock: TaskTimeBlock(startMinute: 840, durationMinutes: 60)),
             task(id: "task-tomorrow", projectID: focus.id, title: "Tomorrow", assigneeIDs: [], date: tomorrow),
-            task(id: "task-schedule", projectID: focus.id, title: "Schedule launch window", status: .inProgress, priority: .urgent, date: threeDaysLater, startsOn: today, position: 4_096, tags: ["launch", "schedule"]),
+            task(id: "task-schedule", projectID: focus.id, title: "Schedule launch window", status: .inProgress, priority: .urgent, date: threeDaysLater, startsOn: today, position: 4_096, tags: ["launch", "schedule"], timeBlock: TaskTimeBlock(startMinute: 1_380, durationMinutes: 150)),
             task(id: "task-review-window", projectID: focus.id, title: "Review window", status: .inProgress, priority: .high, assigneeIDs: ["person-noah"], date: yesterday, startsOn: threeDaysEarlier, position: 5_120, tags: ["review"], parentID: "task-launch-brief"),
         ]
         let customerTasks = [
@@ -1084,7 +1090,9 @@ public actor DemoKshiftClient:
         notes: String = "",
         tags: [String] = [],
         parentID: String? = nil,
-        dependencyTaskIDs: [String] = []
+        dependencyTaskIDs: [String] = [],
+        plannedOn: String? = nil,
+        timeBlock: TaskTimeBlock? = nil
     ) -> TaskItem {
         TaskItem(
             id: id,
@@ -1096,6 +1104,7 @@ public actor DemoKshiftClient:
             assigneeIDs: assigneeIDs,
             dueDate: date,
             startsOn: startsOn,
+            plannedOn: plannedOn ?? startsOn ?? date,
             tags: tags,
             parentID: parentID,
             dependencyTaskIDs: dependencyTaskIDs,
@@ -1103,7 +1112,8 @@ public actor DemoKshiftClient:
             version: 1,
             updatedAt: timestamp,
             updatedBy: "person-mia",
-            history: []
+            history: [],
+            timeBlock: timeBlock
         )
     }
 }

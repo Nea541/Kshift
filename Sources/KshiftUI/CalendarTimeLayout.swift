@@ -1,0 +1,369 @@
+import Foundation
+import KshiftCore
+
+enum PlannerTimelineResizeEdge: Equatable {
+    case start
+    case end
+}
+
+struct PlannerTimedSegment: Identifiable, Hashable, Sendable {
+    let id: String
+    let task: TaskItem
+    let date: Date
+    let dayKey: String
+    let visibleStartMinute: Int
+    let visibleEndMinute: Int
+    let isContinuation: Bool
+    let fullDurationMinutes: Int
+}
+
+struct PlannerSegmentLayout: Identifiable, Hashable, Sendable {
+    let segment: PlannerTimedSegment
+    let lane: Int
+    let laneCount: Int
+
+    var id: String { segment.id }
+}
+
+struct PlannerCalendarOccurrence: Identifiable, Hashable, Sendable {
+    let id: String
+    let task: TaskItem
+    let date: Date
+    let dayKey: String
+    let startMinute: Int?
+    let durationMinutes: Int?
+    let isContinuation: Bool
+    let isTimed: Bool
+    let fullDurationMinutes: Int?
+}
+
+struct PlannerCalendarTimeListEntry: Identifiable, Hashable, Sendable {
+    let id: String
+    let task: TaskItem
+    let date: Date
+    let dayKey: String
+    let startMinute: Int?
+    let durationMinutes: Int?
+    var isAllDay: Bool { startMinute == nil }
+}
+
+struct PlannerCalendarTimeListSection: Identifiable, Hashable, Sendable {
+    let date: Date
+    let dayKey: String
+    let entries: [PlannerCalendarTimeListEntry]
+
+    var id: String { dayKey }
+}
+
+enum PlannerCalendarTimeLayout {
+    static let minutesPerDay = 1_440
+    static let snapSize = 15
+
+    static func snapStartMinute(_ rawMinute: Double) -> Int {
+        let snapped = Int((rawMinute / Double(snapSize)).rounded()) * snapSize
+        return min(max(snapped, 0), 23 * 60 + 45)
+    }
+
+    static func snapBoundaryMinute(_ rawMinute: Double) -> Int {
+        let snapped = Int((rawMinute / Double(snapSize)).rounded()) * snapSize
+        return min(max(snapped, 0), minutesPerDay)
+    }
+
+    static func resizedValues(
+        visibleStartMinute: Int,
+        fullDurationMinutes: Int,
+        edge: PlannerTimelineResizeEdge,
+        translationMinutes: Double
+    ) -> (startMinute: Int, durationMinutes: Int) {
+        let snappedDelta = Int((translationMinutes / Double(snapSize)).rounded()) * snapSize
+        let originalEnd = visibleStartMinute + fullDurationMinutes
+
+        switch edge {
+        case .start:
+            let minimumStart = max(0, originalEnd - 1_440)
+            let maximumStart = min(23 * 60 + 45, originalEnd - 15)
+            let newStart = min(
+                max(visibleStartMinute + snappedDelta, minimumStart),
+                maximumStart
+            )
+            let duration = min(max(originalEnd - newStart, 15), 1_440)
+            return (newStart, duration)
+        case .end:
+            let proposedEnd = Int(
+                ((Double(originalEnd) + translationMinutes) / Double(snapSize)).rounded()
+            ) * snapSize
+            let maximumEnd = min(visibleStartMinute + 1_440, 2_880)
+            let newEnd = min(
+                max(proposedEnd, visibleStartMinute + 15),
+                maximumEnd
+            )
+            let duration = min(max(newEnd - visibleStartMinute, 15), 1_440)
+            return (visibleStartMinute, duration)
+        }
+    }
+
+    static func timedSegments(
+        for tasks: [TaskItem],
+        on day: Date,
+        calendar: Calendar
+    ) -> [PlannerTimedSegment] {
+        let targetDay = calendar.startOfDay(for: day)
+        let targetKey = dayKey(for: targetDay, calendar: calendar)
+        var segments: [PlannerTimedSegment] = []
+
+        for task in tasks {
+            guard let block = task.timeBlock,
+                  let anchor = KshiftDate.date(from: task.timeBlockDate, calendar: calendar)
+            else { continue }
+            let anchorDay = calendar.startOfDay(for: anchor)
+            let totalEnd = block.startMinute + block.durationMinutes
+
+            if calendar.isDate(anchorDay, inSameDayAs: targetDay) {
+                let visibleEnd = min(totalEnd, minutesPerDay)
+                guard visibleEnd > block.startMinute else { continue }
+                segments.append(
+                    PlannerTimedSegment(
+                        id: "\(task.id)-\(targetKey)-\(block.startMinute)-\(visibleEnd)",
+                        task: task,
+                        date: targetDay,
+                        dayKey: targetKey,
+                        visibleStartMinute: block.startMinute,
+                        visibleEndMinute: visibleEnd,
+                        isContinuation: false,
+                        fullDurationMinutes: block.durationMinutes
+                    )
+                )
+            } else if totalEnd > minutesPerDay,
+                      let nextDay = calendar.date(byAdding: .day, value: 1, to: anchorDay),
+                      calendar.isDate(nextDay, inSameDayAs: targetDay) {
+                let visibleEnd = totalEnd - minutesPerDay
+                guard visibleEnd > 0 else { continue }
+                segments.append(
+                    PlannerTimedSegment(
+                        id: "\(task.id)-\(targetKey)-0-\(visibleEnd)-continuation",
+                        task: task,
+                        date: targetDay,
+                        dayKey: targetKey,
+                        visibleStartMinute: 0,
+                        visibleEndMinute: visibleEnd,
+                        isContinuation: true,
+                        fullDurationMinutes: block.durationMinutes
+                    )
+                )
+            }
+        }
+
+        return segments.sorted { lhs, rhs in
+            if lhs.visibleStartMinute != rhs.visibleStartMinute {
+                return lhs.visibleStartMinute < rhs.visibleStartMinute
+            }
+            if lhs.visibleEndMinute != rhs.visibleEndMinute {
+                return lhs.visibleEndMinute < rhs.visibleEndMinute
+            }
+            if lhs.task.position != rhs.task.position {
+                return lhs.task.position < rhs.task.position
+            }
+            return lhs.task.id < rhs.task.id
+        }
+    }
+
+    static func allDayTasks(
+        for tasks: [TaskItem],
+        on day: Date,
+        calendar: Calendar
+    ) -> [TaskItem] {
+        let targetDay = calendar.startOfDay(for: day)
+        return tasks.filter { task in
+            guard task.timeBlock == nil,
+                  let range = naturalRange(for: task, calendar: calendar)
+            else { return false }
+            return targetDay >= range.start && targetDay <= range.end
+        }
+    }
+
+    static func overlapLayout(
+        for segments: [PlannerTimedSegment]
+    ) -> [PlannerSegmentLayout] {
+        let sorted = segments.sorted { lhs, rhs in
+            if lhs.visibleStartMinute != rhs.visibleStartMinute {
+                return lhs.visibleStartMinute < rhs.visibleStartMinute
+            }
+            if lhs.visibleEndMinute != rhs.visibleEndMinute {
+                return lhs.visibleEndMinute < rhs.visibleEndMinute
+            }
+            if lhs.task.position != rhs.task.position {
+                return lhs.task.position < rhs.task.position
+            }
+            return lhs.task.id < rhs.task.id
+        }
+
+        var layouts: [PlannerSegmentLayout] = []
+        var index = 0
+        while index < sorted.count {
+            var cluster = [sorted[index]]
+            var clusterEnd = sorted[index].visibleEndMinute
+            var nextIndex = index + 1
+            while nextIndex < sorted.count,
+                  sorted[nextIndex].visibleStartMinute < clusterEnd {
+                cluster.append(sorted[nextIndex])
+                clusterEnd = max(clusterEnd, sorted[nextIndex].visibleEndMinute)
+                nextIndex += 1
+            }
+
+            var laneEnds: [Int] = []
+            var assignments: [(PlannerTimedSegment, Int)] = []
+            for segment in cluster {
+                if let lane = laneEnds.firstIndex(where: { $0 <= segment.visibleStartMinute }) {
+                    laneEnds[lane] = segment.visibleEndMinute
+                    assignments.append((segment, lane))
+                } else {
+                    assignments.append((segment, laneEnds.count))
+                    laneEnds.append(segment.visibleEndMinute)
+                }
+            }
+            let laneCount = max(laneEnds.count, 1)
+            for (segment, lane) in assignments {
+                layouts.append(
+                    PlannerSegmentLayout(
+                        segment: segment,
+                        lane: lane,
+                        laneCount: laneCount
+                    )
+                )
+            }
+            index = nextIndex
+        }
+        return layouts
+    }
+
+    static func occurrences(
+        on day: Date,
+        from tasks: [TaskItem],
+        calendar: Calendar
+    ) -> [PlannerCalendarOccurrence] {
+        let targetDay = calendar.startOfDay(for: day)
+        let key = dayKey(for: targetDay, calendar: calendar)
+        let allDay = allDayTasks(for: tasks, on: targetDay, calendar: calendar).map { task in
+            PlannerCalendarOccurrence(
+                id: "\(task.id)-\(key)-all-day",
+                task: task,
+                date: targetDay,
+                dayKey: key,
+                startMinute: nil,
+                durationMinutes: nil,
+                isContinuation: false,
+                isTimed: false,
+                fullDurationMinutes: nil
+            )
+        }
+        let timed = timedSegments(for: tasks, on: targetDay, calendar: calendar).map { segment in
+            PlannerCalendarOccurrence(
+                id: segment.id,
+                task: segment.task,
+                date: targetDay,
+                dayKey: key,
+                startMinute: segment.visibleStartMinute,
+                durationMinutes: segment.visibleEndMinute - segment.visibleStartMinute,
+                isContinuation: segment.isContinuation,
+                isTimed: true,
+                fullDurationMinutes: segment.fullDurationMinutes
+            )
+        }
+        return allDay + timed
+    }
+
+    static func listSections(
+        for tasks: [TaskItem],
+        days: [Date],
+        calendar: Calendar
+    ) -> [PlannerCalendarTimeListSection] {
+        let orderedDays = days.map { calendar.startOfDay(for: $0) }
+        let allowedKeys = Set(orderedDays.map { dayKey(for: $0, calendar: calendar) })
+        var grouped: [String: (date: Date, entries: [PlannerCalendarTimeListEntry])] = [:]
+
+        for task in tasks {
+            let anchorString = task.timeBlock == nil
+                ? (task.startsOn ?? task.plannedOn ?? task.dueDate)
+                : task.timeBlockDate
+            guard let anchor = KshiftDate.date(from: anchorString, calendar: calendar) else { continue }
+            let anchorDay = calendar.startOfDay(for: anchor)
+            let key = dayKey(for: anchorDay, calendar: calendar)
+            guard allowedKeys.contains(key) else { continue }
+
+            let entry = PlannerCalendarTimeListEntry(
+                id: "\(task.id)-\(key)",
+                task: task,
+                date: anchorDay,
+                dayKey: key,
+                startMinute: task.timeBlock?.startMinute,
+                durationMinutes: task.timeBlock?.durationMinutes
+            )
+            var bucket = grouped[key] ?? (date: anchorDay, entries: [])
+            bucket.entries.append(entry)
+            grouped[key] = bucket
+        }
+
+        return orderedDays.compactMap { day in
+            let key = dayKey(for: day, calendar: calendar)
+            guard var bucket = grouped[key], !bucket.entries.isEmpty else { return nil }
+            bucket.entries.sort { lhs, rhs in
+                if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
+                let lhsStart = lhs.startMinute ?? 0
+                let rhsStart = rhs.startMinute ?? 0
+                if lhsStart != rhsStart { return lhsStart < rhsStart }
+                if lhs.task.position != rhs.task.position {
+                    return lhs.task.position < rhs.task.position
+                }
+                return lhs.task.id < rhs.task.id
+            }
+            return PlannerCalendarTimeListSection(
+                date: day,
+                dayKey: key,
+                entries: bucket.entries
+            )
+        }
+    }
+
+    static func clockLabel(_ minute: Int) -> String {
+        if minute == minutesPerDay { return "24:00" }
+        let normalized = max(minute, 0)
+        let dayOffset = normalized / minutesPerDay
+        let inDay = normalized % minutesPerDay
+        let base = String(format: "%02d:%02d", inDay / 60, inDay % 60)
+        return dayOffset > 0 ? "次日 \(base)" : base
+    }
+
+    static func timeRangeLabel(startMinute: Int, durationMinutes: Int) -> String {
+        "\(clockLabel(startMinute))–\(clockLabel(startMinute + durationMinutes))"
+    }
+
+    static func durationLabel(minutes: Int) -> String {
+        let hours = minutes / 60
+        let remainder = minutes % 60
+        if hours > 0 && remainder > 0 {
+            return "\(hours) 小时 \(remainder) 分钟"
+        }
+        if hours > 0 {
+            return "\(hours) 小时"
+        }
+        return "\(remainder) 分钟"
+    }
+
+    static func dayKey(for date: Date, calendar: Calendar) -> String {
+        KshiftDate.isoString(from: date, calendar: calendar)
+    }
+
+    static func naturalRange(
+        for task: TaskItem,
+        calendar: Calendar
+    ) -> (start: Date, end: Date)? {
+        let startString = task.startsOn ?? task.plannedOn ?? task.dueDate
+        guard let start = KshiftDate.date(from: startString, calendar: calendar),
+              let end = KshiftDate.date(from: task.scheduleEndDate, calendar: calendar)
+        else { return nil }
+        return (
+            calendar.startOfDay(for: min(start, end)),
+            calendar.startOfDay(for: max(start, end))
+        )
+    }
+}
