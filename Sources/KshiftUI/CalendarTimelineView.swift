@@ -1,0 +1,1134 @@
+import KshiftCore
+import SwiftUI
+
+private struct PlannerTimelineManipulation: Equatable {
+    enum Kind: Equatable {
+        case move
+        case resize(PlannerTimelineResizeEdge)
+    }
+
+    let segmentID: String
+    let taskID: String
+    let targetDayIndex: Int
+    let startMinute: Int
+    let durationMinutes: Int
+    let kind: Kind
+}
+
+private struct PlannerPositionedSegment: Identifiable {
+    let dayIndex: Int
+    let layout: PlannerSegmentLayout
+
+    var id: String { layout.id }
+}
+
+struct PlannerCalendarTimelineView: View {
+    @ObservedObject var model: AppModel
+    let presentation: CalendarPresentation
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+    @State private var manipulation: PlannerTimelineManipulation?
+    @State private var selectedSegmentID: String?
+
+    private var calendar: Calendar { model.projectCalendar }
+    private var days: [Date] { model.calendarDays }
+    private var hourHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 64 : 52 }
+    private var pointsPerMinute: CGFloat { hourHeight / 60 }
+    private var gutterWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 60 : 50 }
+    private var allDayHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 76 : 58 }
+    private var totalHeight: CGFloat { 24 * hourHeight }
+    private var timeSpaceName: String { "calendar-timeline-\(presentation.rawValue)" }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let days = self.days
+            let minimumWidth = PlannerCalendarMetrics.minimumColumnWidth(
+                for: presentation,
+                accessibility: dynamicTypeSize.isAccessibilitySize
+            )
+            let contentWidth = max(proxy.size.width, minimumWidth)
+            let daysWidth = max(contentWidth - gutterWidth, 1)
+            let columnWidth = daysWidth / CGFloat(max(days.count, 1))
+
+            ScrollViewReader { horizontalProxy in
+                ScrollView(.horizontal) {
+                    VStack(spacing: 0) {
+                        timelineHeader(
+                            days: days,
+                            daysWidth: daysWidth,
+                            columnWidth: columnWidth
+                        )
+                        Divider().opacity(0.55)
+                        allDayBand(
+                            days: days,
+                            daysWidth: daysWidth,
+                            columnWidth: columnWidth
+                        )
+                        Divider().opacity(0.55)
+                        timelineBody(
+                            days: days,
+                            daysWidth: daysWidth,
+                            columnWidth: columnWidth
+                        )
+                    }
+                    .frame(width: contentWidth, height: proxy.size.height, alignment: .topLeading)
+                }
+                .scrollIndicators(.visible)
+                .onAppear {
+                    Swift.Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(80))
+                        scrollToSelectedDay(horizontalProxy, days: days)
+                    }
+                }
+                .onChange(of: model.selectedDate) { _, _ in
+                    Swift.Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(80))
+                        scrollToSelectedDay(horizontalProxy, days: days)
+                    }
+                }
+                .onChange(of: presentation) { _, _ in
+                    Swift.Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(80))
+                        scrollToSelectedDay(horizontalProxy, days: days)
+                    }
+                }
+            }
+        }
+        .background(.background)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("calendar-\(presentation.rawValue)-view")
+        .accessibilityLabel("\(presentation.title)时间轴，\(model.calendarRangeTitle)")
+    }
+
+    private func timelineHeader(
+        days: [Date],
+        daysWidth: CGFloat,
+        columnWidth: CGFloat
+    ) -> some View {
+        HStack(spacing: 0) {
+            Text(model.projectTimeZone.abbreviation(for: Date()) ?? model.projectTimeZone.identifier)
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: gutterWidth, height: 58, alignment: .center)
+
+            ForEach(days, id: \.self) { day in
+                dayHeader(day, columnWidth: columnWidth)
+                    .frame(width: columnWidth)
+                    .id("timeline-day-\(dayKey(day))")
+            }
+        }
+        .frame(width: gutterWidth + daysWidth, height: 58, alignment: .leading)
+    }
+
+    private func dayHeader(_ day: Date, columnWidth: CGFloat) -> some View {
+        let isSelected = calendar.isDate(day, inSameDayAs: model.selectedDate)
+        let isToday = calendar.isDate(day, inSameDayAs: model.projectToday)
+        let occurrences = PlannerCalendarTimeLayout.occurrences(
+            on: day,
+            from: model.filteredTasks,
+            calendar: calendar
+        )
+
+        return Button {
+            model.selectDate(day)
+        } label: {
+            VStack(spacing: 2) {
+                Text(day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).weekday(.abbreviated)))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
+                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()))
+                        .font(.callout.monospacedDigit().weight(isSelected || isToday ? .bold : .medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    if isToday {
+                        Text("今天")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(Color.accentColor)
+                            .lineLimit(1)
+                    }
+                }
+                Text(occurrences.isEmpty ? "暂无任务" : "\(occurrences.count) 项")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .center)
+            .padding(.horizontal, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(dayAccessibilityLabel(day, occurrences: occurrences, isToday: isToday, isSelected: isSelected))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("calendar-day-\(dayKey(day))")
+    }
+
+    private func allDayBand(
+        days: [Date],
+        daysWidth: CGFloat,
+        columnWidth: CGFloat
+    ) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            Text("全天")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: gutterWidth, height: allDayHeight, alignment: .center)
+
+            ForEach(days.indices, id: \.self) { index in
+                allDayColumn(
+                    day: days[index],
+                    columnWidth: columnWidth
+                )
+                .frame(width: columnWidth, height: allDayHeight, alignment: .topLeading)
+            }
+        }
+        .frame(width: gutterWidth + daysWidth, height: allDayHeight, alignment: .topLeading)
+    }
+
+    private func allDayColumn(day: Date, columnWidth: CGFloat) -> some View {
+        let tasks = PlannerCalendarTimeLayout.allDayTasks(
+            for: model.filteredTasks,
+            on: day,
+            calendar: calendar
+        )
+        let limit = dynamicTypeSize.isAccessibilitySize ? 2 : 2
+        let visible = Array(tasks.prefix(limit))
+        let hidden = Array(tasks.dropFirst(limit))
+        let key = dayKey(day)
+
+        return VStack(alignment: .leading, spacing: 3) {
+            ForEach(visible) { task in
+                allDayChip(task, dayKey: key)
+            }
+            if !hidden.isEmpty {
+                Menu {
+                    ForEach(hidden) { task in
+                        Button {
+                            model.presentDetails(task)
+                        } label: {
+                            Label(task.title, systemImage: task.status.symbol)
+                        }
+                    }
+                } label: {
+                    Text("+\(hidden.count)")
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .frame(minWidth: 28, minHeight: 24, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .accessibilityLabel("另有 \(hidden.count) 项全天任务")
+                .accessibilityIdentifier("calendar-all-day-overflow-\(key)")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 4)
+        .background(Color.primary.opacity(0.015))
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(.separator.opacity(0.45)).frame(width: 0.5)
+        }
+        .contentShape(Rectangle())
+        .dropDestination(for: String.self) { taskIDs, _ in
+            guard let taskID = taskIDs.first,
+                  model.task(withID: taskID) != nil
+            else { return false }
+            Swift.Task {
+                await model.moveCalendarTask(taskID: taskID, toDate: day)
+            }
+            return true
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("calendar-all-day-column-\(key)")
+    }
+
+    private func allDayChip(_ task: TaskItem, dayKey: String) -> some View {
+        Button {
+            model.presentDetails(task)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: task.status.symbol)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(task.status.tint)
+                    .accessibilityHidden(true)
+                Text(task.title)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(task.priority.code)
+                    .font(.caption2.monospaced().weight(.semibold))
+                    .foregroundStyle(task.priority.tint)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+            .background(
+                task.status.tint.opacity(
+                    reduceTransparency || forceReduceTransparency
+                        ? 0.10
+                        : (colorScheme == .dark ? 0.16 : 0.09)
+                ),
+                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+            )
+            .overlay(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(task.status.tint)
+                    .frame(width: 2.5)
+                    .padding(.vertical, 4)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .draggable(task.id)
+        .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))")
+        .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))")
+        .accessibilityHint("打开任务详情。拖拽到其他日期或时间轴时段可改期。")
+        .accessibilityIdentifier("calendar-all-day-task-\(dayKey)-\(task.id)")
+    }
+
+    private func timelineBody(
+        days: [Date],
+        daysWidth: CGFloat,
+        columnWidth: CGFloat
+    ) -> some View {
+        ScrollViewReader { verticalProxy in
+            ScrollView(.vertical) {
+                HStack(spacing: 0) {
+                    hourGutter
+                    daysGrid(days: days, daysWidth: daysWidth, columnWidth: columnWidth)
+                        .frame(width: daysWidth, height: totalHeight)
+                }
+                .frame(height: totalHeight, alignment: .topLeading)
+            }
+            .scrollIndicators(.visible)
+            .accessibilityIdentifier("calendar-timeline-scroll")
+            .onAppear {
+                Swift.Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(80))
+                    scrollToInitialHour(verticalProxy, days: days)
+                }
+            }
+            .onChange(of: model.selectedDate) { _, _ in
+                Swift.Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(80))
+                    scrollToInitialHour(verticalProxy, days: days)
+                }
+            }
+        }
+    }
+
+    private var hourGutter: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<24, id: \.self) { hour in
+                Text(String(format: "%02d:00", hour))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 6)
+                    .frame(
+                        width: gutterWidth,
+                        height: hourHeight,
+                        alignment: .topTrailing
+                    )
+            }
+        }
+        .frame(width: gutterWidth, height: totalHeight, alignment: .top)
+    }
+
+    private func daysGrid(
+        days: [Date],
+        daysWidth: CGFloat,
+        columnWidth: CGFloat
+    ) -> some View {
+        let positioned = positionedSegments(days: days, columnWidth: columnWidth)
+
+        return ZStack(alignment: .topLeading) {
+            gridLines(days: days, daysWidth: daysWidth, columnWidth: columnWidth)
+            scrollAnchors()
+            blankSlotLayer(days: days, columnWidth: columnWidth)
+
+            ForEach(positioned) { item in
+                timeBlock(item, days: days, columnWidth: columnWidth)
+            }
+
+            if let manipulation {
+                manipulationPreview(manipulation, columnWidth: columnWidth)
+            }
+
+            currentTimeIndicator(days: days, columnWidth: columnWidth)
+
+            if model.filteredTasks.isEmpty, !model.isLoading {
+                emptyTimelineState
+                    .frame(width: min(daysWidth - 20, 320))
+                    .position(x: daysWidth / 2, y: totalHeight / 2)
+            }
+        }
+        .frame(width: daysWidth, height: totalHeight, alignment: .topLeading)
+        .coordinateSpace(name: timeSpaceName)
+        .dropDestination(for: String.self) { taskIDs, location in
+            handleTimedDrop(
+                taskIDs,
+                location: location,
+                days: days,
+                columnWidth: columnWidth
+            )
+        }
+    }
+
+    private func gridLines(
+        days: [Date],
+        daysWidth: CGFloat,
+        columnWidth: CGFloat
+    ) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(0...24, id: \.self) { hour in
+                Rectangle()
+                    .fill(.separator.opacity(hour % 6 == 0 ? 0.55 : 0.26))
+                    .frame(width: daysWidth, height: 0.5)
+                    .offset(y: CGFloat(hour) * hourHeight)
+            }
+            ForEach(0...days.count, id: \.self) { index in
+                Rectangle()
+                    .fill(.separator.opacity(0.42))
+                    .frame(width: 0.5, height: totalHeight)
+                    .offset(x: CGFloat(index) * columnWidth)
+            }
+        }
+    }
+
+    private func scrollAnchors() -> some View {
+        VStack(spacing: 0) {
+            ForEach(0..<24, id: \.self) { hour in
+                Color.clear
+                    .frame(height: hourHeight)
+                    .id("timeline-hour-\(hour)")
+            }
+        }
+        .frame(height: totalHeight, alignment: .top)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func blankSlotLayer(days: [Date], columnWidth: CGFloat) -> some View {
+        Color.clear
+            .frame(width: max(columnWidth * CGFloat(days.count), 1), height: totalHeight)
+            .contentShape(Rectangle())
+            .gesture(
+                SpatialTapGesture(coordinateSpace: .named(timeSpaceName))
+                    .onEnded { value in
+                        guard !days.isEmpty else { return }
+                        let dayIndex = min(
+                            max(Int(value.location.x / max(columnWidth, 1)), 0),
+                            days.count - 1
+                        )
+                        let minute = PlannerCalendarTimeLayout.snapStartMinute(
+                            Double(value.location.y / pointsPerMinute)
+                        )
+                        model.presentNewTask(
+                            assigneeIDs: [],
+                            date: days[dayIndex],
+                            timeBlock: TaskTimeBlock(
+                                startMinute: minute,
+                                durationMinutes: 60
+                            )
+                        )
+                    }
+            )
+            .accessibilityHidden(true)
+    }
+
+    private func positionedSegments(
+        days: [Date],
+        columnWidth: CGFloat
+    ) -> [PlannerPositionedSegment] {
+        days.enumerated().flatMap { index, day in
+            PlannerCalendarTimeLayout.overlapLayout(
+                for: PlannerCalendarTimeLayout.timedSegments(
+                    for: model.filteredTasks,
+                    on: day,
+                    calendar: calendar
+                )
+            ).map { layout in
+                PlannerPositionedSegment(dayIndex: index, layout: layout)
+            }
+        }
+    }
+
+    private func timeBlock(
+        _ item: PlannerPositionedSegment,
+        days: [Date],
+        columnWidth: CGFloat
+    ) -> some View {
+        let segment = item.layout.segment
+        let laneWidth = columnWidth / CGFloat(max(item.layout.laneCount, 1))
+        let blockWidth = max(laneWidth - 4, 20)
+        let blockHeight = max(
+            CGFloat(segment.visibleEndMinute - segment.visibleStartMinute) * pointsPerMinute - 2,
+            22
+        )
+        let x = CGFloat(item.dayIndex) * columnWidth
+            + CGFloat(item.layout.lane) * laneWidth
+            + 2
+        let y = CGFloat(segment.visibleStartMinute) * pointsPerMinute
+
+        return PlannerCalendarTimeBlock(
+            model: model,
+            segment: segment,
+            blockWidth: blockWidth,
+            blockHeight: blockHeight,
+            isHovered: selectedSegmentID == segment.id,
+            isDimmed: manipulation?.segmentID == segment.id,
+            onSelected: { selectedSegmentID = segment.id },
+            onMoveChanged: { translation in
+                updateMovePreview(
+                    segment: segment,
+                    sourceDayIndex: item.dayIndex,
+                    translation: translation,
+                    dayCount: days.count,
+                    columnWidth: columnWidth
+                )
+            },
+            onMoveEnded: { translation in
+                finishMove(
+                    segment: segment,
+                    sourceDayIndex: item.dayIndex,
+                    translation: translation,
+                    days: days,
+                    columnWidth: columnWidth
+                )
+            },
+            onResizeChanged: { edge, translation in
+                updateResizePreview(
+                    segment: segment,
+                    sourceDayIndex: item.dayIndex,
+                    edge: edge,
+                    translation: translation
+                )
+            },
+            onResizeEnded: { edge, translation in
+                finishResize(
+                    segment: segment,
+                    sourceDayIndex: item.dayIndex,
+                    edge: edge,
+                    translation: translation
+                )
+            }
+        )
+        .frame(width: blockWidth, height: blockHeight)
+        .offset(x: x, y: y)
+    }
+
+    private func manipulationPreview(
+        _ manipulation: PlannerTimelineManipulation,
+        columnWidth: CGFloat
+    ) -> some View {
+        let visibleStart = min(max(manipulation.startMinute, 0), 23 * 60 + 45)
+        let visibleEnd = min(
+            max(manipulation.startMinute + manipulation.durationMinutes, visibleStart + 15),
+            24 * 60
+        )
+        let height = max(
+            CGFloat(visibleEnd - visibleStart) * pointsPerMinute - 2,
+            22
+        )
+        let width = max(columnWidth - 8, 20)
+        let x = CGFloat(manipulation.targetDayIndex) * columnWidth + 4
+        let y = CGFloat(visibleStart) * pointsPerMinute
+        let task = model.task(withID: manipulation.taskID)
+
+        return VStack(alignment: .leading, spacing: 1) {
+            Text(task?.title ?? "时间块")
+                .font(.caption.weight(.semibold))
+                .lineLimit(2)
+            if height >= 34 {
+                Text(
+                    PlannerCalendarTimeLayout.timeRangeLabel(
+                        startMinute: manipulation.startMinute,
+                        durationMinutes: manipulation.durationMinutes
+                    )
+                )
+                .font(.caption2.monospacedDigit())
+                .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .frame(width: width, height: height, alignment: .topLeading)
+        .background(Color.accentColor.opacity(0.24), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(Color.accentColor, lineWidth: 1)
+        }
+        .offset(x: x, y: y)
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func currentTimeIndicator(
+        days: [Date],
+        columnWidth: CGFloat
+    ) -> some View {
+        TimelineView(.periodic(from: .now, by: 60)) { _ in
+            if let index = days.firstIndex(where: { calendar.isDate($0, inSameDayAs: model.projectToday) }) {
+                let minute = model.currentProjectMinuteOfDay
+                let y = CGFloat(minute) * pointsPerMinute
+                Rectangle()
+                    .fill(Color.red)
+                    .frame(width: max(columnWidth - 8, 1), height: 1)
+                    .overlay(alignment: .leading) {
+                        Circle()
+                            .fill(Color.red)
+                            .frame(width: 6, height: 6)
+                    }
+                    .offset(
+                        x: CGFloat(index) * columnWidth + 4,
+                        y: y
+                    )
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private var emptyTimelineState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "calendar.badge.plus")
+                .font(.title2)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            Text("暂无已排期任务")
+                .font(.headline.weight(.semibold))
+            Text("点击空白时段新建时间块，拖拽可改期或调整时长。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("新建任务") {
+                model.presentNewTask(assigneeIDs: [], date: model.selectedDate)
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("calendar-timeline-empty-new-task")
+        }
+        .padding(16)
+        .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(.separator.opacity(0.6), lineWidth: 0.5)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("calendar-timeline-empty")
+    }
+
+    private func updateMovePreview(
+        segment: PlannerTimedSegment,
+        sourceDayIndex: Int,
+        translation: CGSize,
+        dayCount: Int,
+        columnWidth: CGFloat
+    ) {
+        guard !segment.isContinuation else { return }
+        let target = targetPosition(
+            segment: segment,
+            sourceDayIndex: sourceDayIndex,
+            translation: translation,
+            dayCount: dayCount,
+            columnWidth: columnWidth
+        )
+        manipulation = PlannerTimelineManipulation(
+            segmentID: segment.id,
+            taskID: segment.task.id,
+            targetDayIndex: target.dayIndex,
+            startMinute: target.startMinute,
+            durationMinutes: segment.fullDurationMinutes,
+            kind: .move
+        )
+    }
+
+    private func finishMove(
+        segment: PlannerTimedSegment,
+        sourceDayIndex: Int,
+        translation: CGSize,
+        days: [Date],
+        columnWidth: CGFloat
+    ) {
+        guard !segment.isContinuation else {
+            manipulation = nil
+            return
+        }
+        let target = targetPosition(
+            segment: segment,
+            sourceDayIndex: sourceDayIndex,
+            translation: translation,
+            dayCount: days.count,
+            columnWidth: columnWidth
+        )
+        manipulation = nil
+        guard target.dayIndex != sourceDayIndex
+                || target.startMinute != segment.visibleStartMinute
+        else { return }
+
+        let targetDate = days[target.dayIndex]
+        Swift.Task {
+            _ = await model.moveTimeBlock(
+                taskID: segment.task.id,
+                toDate: targetDate,
+                startMinute: target.startMinute
+            )
+        }
+    }
+
+    private func targetPosition(
+        segment: PlannerTimedSegment,
+        sourceDayIndex: Int,
+        translation: CGSize,
+        dayCount: Int,
+        columnWidth: CGFloat
+    ) -> (dayIndex: Int, startMinute: Int) {
+        let dayDelta = Int((translation.width / max(columnWidth, 1)).rounded())
+        let targetDayIndex = min(max(sourceDayIndex + dayDelta, 0), max(dayCount - 1, 0))
+        let minuteDelta = Double(translation.height / pointsPerMinute)
+        let targetStart = PlannerCalendarTimeLayout.snapStartMinute(
+            Double(segment.visibleStartMinute) + minuteDelta
+        )
+        return (targetDayIndex, targetStart)
+    }
+
+    private func updateResizePreview(
+        segment: PlannerTimedSegment,
+        sourceDayIndex: Int,
+        edge: PlannerTimelineResizeEdge,
+        translation: CGSize
+    ) {
+        guard !segment.isContinuation else { return }
+        let values = resizedValues(segment: segment, edge: edge, translation: translation)
+        manipulation = PlannerTimelineManipulation(
+            segmentID: segment.id,
+            taskID: segment.task.id,
+            targetDayIndex: sourceDayIndex,
+            startMinute: values.startMinute,
+            durationMinutes: values.durationMinutes,
+            kind: .resize(edge)
+        )
+    }
+
+    private func finishResize(
+        segment: PlannerTimedSegment,
+        sourceDayIndex: Int,
+        edge: PlannerTimelineResizeEdge,
+        translation: CGSize
+    ) {
+        guard !segment.isContinuation else {
+            manipulation = nil
+            return
+        }
+        let values = resizedValues(segment: segment, edge: edge, translation: translation)
+        manipulation = nil
+        guard values.startMinute != segment.visibleStartMinute
+                || values.durationMinutes != segment.fullDurationMinutes
+        else { return }
+
+        Swift.Task {
+            _ = await model.resizeTimeBlock(
+                taskID: segment.task.id,
+                startMinute: values.startMinute,
+                durationMinutes: values.durationMinutes
+            )
+        }
+    }
+
+    private func resizedValues(
+        segment: PlannerTimedSegment,
+        edge: PlannerTimelineResizeEdge,
+        translation: CGSize
+    ) -> (startMinute: Int, durationMinutes: Int) {
+        PlannerCalendarTimeLayout.resizedValues(
+            visibleStartMinute: segment.visibleStartMinute,
+            fullDurationMinutes: segment.fullDurationMinutes,
+            edge: edge,
+            translationMinutes: Double(translation.height / pointsPerMinute)
+        )
+    }
+
+    private func handleTimedDrop(
+        _ taskIDs: [String],
+        location: CGPoint,
+        days: [Date],
+        columnWidth: CGFloat
+    ) -> Bool {
+        guard let taskID = taskIDs.first,
+              let task = model.task(withID: taskID),
+              !days.isEmpty
+        else { return false }
+        let dayIndex = min(
+            max(Int(location.x / max(columnWidth, 1)), 0),
+            days.count - 1
+        )
+        let minute = PlannerCalendarTimeLayout.snapStartMinute(
+            Double(location.y / pointsPerMinute)
+        )
+        let duration = task.timeBlock?.durationMinutes ?? 60
+        let targetDate = days[dayIndex]
+        Swift.Task {
+            _ = await model.setTimeBlock(
+                taskID: task.id,
+                toDate: targetDate,
+                startMinute: minute,
+                durationMinutes: duration
+            )
+        }
+        return true
+    }
+
+    private func scrollToInitialHour(_ proxy: ScrollViewProxy, days: [Date]) {
+        let hasToday = days.contains { calendar.isDate($0, inSameDayAs: model.projectToday) }
+        let targetHour = hasToday
+            ? max(0, model.currentProjectMinuteOfDay / 60 - 1)
+            : 8
+        let target = "timeline-hour-\(min(max(targetHour, 0), 23))"
+        proxy.scrollTo(target, anchor: .top)
+    }
+
+    private func scrollToSelectedDay(
+        _ proxy: ScrollViewProxy,
+        days: [Date]
+    ) {
+        guard !days.isEmpty else { return }
+        let key = dayKey(model.selectedDate)
+        let target = days.contains(where: { dayKey($0) == key }) ? key : dayKey(days[0])
+        proxy.scrollTo("timeline-day-\(target)", anchor: UnitPoint(x: 0.5, y: 0))
+    }
+
+    private func dayKey(_ date: Date) -> String {
+        KshiftDate.isoString(from: date, calendar: calendar)
+    }
+
+    private func dayAccessibilityLabel(
+        _ date: Date,
+        occurrences: [PlannerCalendarOccurrence],
+        isToday: Bool,
+        isSelected: Bool
+    ) -> String {
+        let formatted = date.formatted(
+            Date.FormatStyle(timeZone: model.projectTimeZone)
+                .year()
+                .month()
+                .day()
+                .weekday(.wide)
+        )
+        var parts = ["\(formatted)", "\(occurrences.count) 项任务"]
+        if isToday { parts.append("今天") }
+        if isSelected { parts.append("已选择") }
+        return parts.joined(separator: "，")
+    }
+}
+
+private struct PlannerCalendarTimeBlock: View {
+    @ObservedObject var model: AppModel
+    let segment: PlannerTimedSegment
+    let blockWidth: CGFloat
+    let blockHeight: CGFloat
+    let isHovered: Bool
+    let isDimmed: Bool
+    let onSelected: () -> Void
+    let onMoveChanged: (CGSize) -> Void
+    let onMoveEnded: (CGSize) -> Void
+    let onResizeChanged: (PlannerTimelineResizeEdge, CGSize) -> Void
+    let onResizeEnded: (PlannerTimelineResizeEdge, CGSize) -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+    @State private var isSelected = false
+    @State private var isPointerHovering = false
+
+    private var task: TaskItem { segment.task }
+
+    private var fillOpacity: Double {
+        if reduceTransparency || forceReduceTransparency {
+            return task.status == .todo ? 0.12 : 0.17
+        }
+        return task.status == .todo
+            ? (colorScheme == .dark ? 0.12 : 0.07)
+            : (colorScheme == .dark ? 0.19 : 0.11)
+    }
+
+    private var timeLabel: String {
+        let range = PlannerCalendarTimeLayout.timeRangeLabel(
+            startMinute: segment.visibleStartMinute,
+            durationMinutes: segment.visibleEndMinute - segment.visibleStartMinute
+        )
+        return segment.isContinuation ? "\(range)（续）" : range
+    }
+
+    private var compactTimeLabel: String {
+        let clock = PlannerCalendarTimeLayout.clockLabel(segment.visibleStartMinute)
+        return segment.isContinuation ? "\(clock) 续" : clock
+    }
+
+    private var fullTimeLabel: String {
+        PlannerCalendarTimeLayout.timeRangeLabel(
+            startMinute: segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute,
+            durationMinutes: segment.fullDurationMinutes
+        )
+    }
+
+    private var durationText: String {
+        PlannerCalendarTimeLayout.durationLabel(minutes: segment.fullDurationMinutes)
+    }
+
+    private var accessibilityText: String {
+        let dateText = segment.date.formatted(
+            Date.FormatStyle(timeZone: model.projectTimeZone)
+                .year()
+                .month()
+                .day()
+                .weekday(.wide)
+        )
+        var parts = [
+            task.title,
+            dateText,
+            fullTimeLabel,
+            durationText,
+            task.status.title,
+            task.priority.code,
+            model.assigneeNames(for: task),
+        ]
+        if segment.isContinuation {
+            parts.append("续段")
+        }
+        return parts.joined(separator: "，")
+    }
+
+    var body: some View {
+        blockLabel
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .onTapGesture {
+                openDetails()
+            }
+            .gesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { value in
+                        guard !segment.isContinuation else { return }
+                        onMoveChanged(value.translation)
+                    }
+                    .onEnded { value in
+                        guard !segment.isContinuation else { return }
+                        onMoveEnded(value.translation)
+                    }
+            )
+            .overlay {
+                if !segment.isContinuation {
+                    resizeHandles
+                }
+            }
+            .opacity(isDimmed ? 0.22 : 1)
+            .onHover { isPointerHovering = $0 }
+            .focusable()
+            .onKeyPress(.return) {
+                openDetails()
+                return .handled
+            }
+            .onKeyPress(.space) {
+                openDetails()
+                return .handled
+            }
+            .contextMenu {
+                Button("打开详情") {
+                    model.presentDetails(task)
+                }
+                Button("编辑时间块") {
+                    model.presentEdit(task)
+                }
+                Button("设为全天") {
+                    Swift.Task { _ = await model.clearTimeBlock(taskID: task.id) }
+                }
+            }
+            .help("\(task.title) · \(timeLabel) · \(task.status.title)")
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(accessibilityText)
+            .accessibilityHint("打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。")
+            .accessibilityIdentifier("calendar-time-block-\(segment.dayKey)-\(task.id)-\(segment.visibleStartMinute)")
+            .accessibilityAction {
+                openDetails()
+            }
+            .accessibilityAction(named: Text("编辑时间块")) {
+                model.presentEdit(task)
+            }
+            .accessibilityAction(named: Text("提前 15 分钟")) {
+                moveBy(-15)
+            }
+            .accessibilityAction(named: Text("延后 15 分钟")) {
+                moveBy(15)
+            }
+            .accessibilityAction(named: Text("延长 15 分钟")) {
+                resizeBy(15)
+            }
+            .accessibilityAction(named: Text("缩短 15 分钟")) {
+                resizeBy(-15)
+            }
+    }
+
+    private func openDetails() {
+        isSelected = true
+        onSelected()
+        model.presentDetails(task)
+    }
+
+    @ViewBuilder
+    private var blockLabel: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 1) {
+                titleRow
+                timeLabelView
+                    .font(.caption2.monospacedDigit().weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            titleRow
+            titleText
+        }
+        .padding(.horizontal, 5)
+        .padding(.vertical, 3)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(
+            task.status.tint.opacity(fillOpacity),
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                .fill(task.status.tint)
+                .frame(width: 3)
+                .padding(.vertical, 3)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(
+                    contrast == .increased
+                        ? AnyShapeStyle(.primary)
+                        : AnyShapeStyle(task.status.tint.opacity(isHovered || isPointerHovering || isSelected ? 0.52 : 0.28)),
+                    lineWidth: contrast == .increased ? 1.5 : 0.75
+                )
+        }
+    }
+
+    @ViewBuilder
+    private var timeLabelView: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                Text(timeLabel)
+                    .fixedSize(horizontal: true, vertical: false)
+                Text(compactTimeLabel)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+        } else {
+            Text(timeLabel)
+        }
+    }
+
+    private var titleRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                titleIcon
+                titleText
+            }
+            titleText
+        }
+    }
+
+    private var titleIcon: some View {
+        Image(systemName: segment.isContinuation ? "arrow.turn.down.right" : task.status.symbol)
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(task.status.tint)
+            .accessibilityHidden(true)
+    }
+
+    private var titleText: some View {
+        let isNarrow = blockWidth < 110
+        return Text(task.title)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.primary)
+            .lineLimit(isNarrow ? 1 : 2)
+            .minimumScaleFactor(isNarrow ? 0.62 : 0.8)
+            .allowsTightening(true)
+    }
+
+    private var resizeHandles: some View {
+        let handleHeight = min(14, max(blockHeight * 0.25, 6))
+        return VStack(spacing: 0) {
+            resizeHandle(.start, height: handleHeight)
+            Spacer(minLength: 0)
+            resizeHandle(.end, height: handleHeight)
+        }
+    }
+
+    private func resizeHandle(
+        _ edge: PlannerTimelineResizeEdge,
+        height: CGFloat
+    ) -> some View {
+        Rectangle()
+            .fill(.clear)
+            .frame(width: blockWidth, height: height)
+            .contentShape(Rectangle())
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 4)
+                    .onChanged { value in
+                        onResizeChanged(edge, value.translation)
+                    }
+                    .onEnded { value in
+                        onResizeEnded(edge, value.translation)
+                    }
+            )
+            .overlay(alignment: edge == .start ? .top : .bottom) {
+                if isHovered || isPointerHovering || isSelected {
+                    Capsule()
+                        .fill(.primary.opacity(0.35))
+                        .frame(width: min(24, max(blockWidth * 0.35, 8)), height: 2)
+                        .padding(.vertical, 2)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    private func moveBy(_ minutes: Int) {
+        let baseStart = segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute
+        let target = PlannerCalendarTimeLayout.snapStartMinute(
+            Double(baseStart + minutes)
+        )
+        let anchor = task.timeBlockDate
+        guard let anchorDate = KshiftDate.date(from: anchor, calendar: model.projectCalendar) else { return }
+        Swift.Task {
+            _ = await model.moveTimeBlock(
+                taskID: task.id,
+                toDate: anchorDate,
+                startMinute: target
+            )
+        }
+    }
+
+    private func resizeBy(_ delta: Int) {
+        let start = segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute
+        let duration = min(
+            max(segment.fullDurationMinutes + delta, 15),
+            1_440
+        )
+        Swift.Task {
+            _ = await model.resizeTimeBlock(
+                taskID: task.id,
+                startMinute: start,
+                durationMinutes: duration
+            )
+        }
+    }
+}

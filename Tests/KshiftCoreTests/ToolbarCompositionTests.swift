@@ -325,6 +325,14 @@ final class ToolbarCompositionTests: XCTestCase {
       "isCompactWidth || dynamicTypeSize.isAccessibilitySize",
       "priorityStatusRow",
       "scheduleDurationRow",
+      "private var timeBlockFormRow: some View",
+      "task-time-block-mode",
+      "task-time-block-date",
+      "task-time-block-start",
+      "task-time-block-duration",
+      "draft.timeBlock",
+      "draft.plannedDate",
+      "rememberedTimeBlock",
       "classicInlineField(\"优先级\", labelWidth: formPrimaryLabelWidth)",
       "classicInlineField(\"状态\", labelWidth: formShortLabelWidth)",
       "classicInlineField(\"开始日期\", labelWidth: formPrimaryLabelWidth)",
@@ -754,15 +762,14 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "struct CalendarView: View",
       "case .day, .threeDay, .week:",
-      "PlannerCalendarNaturalDaysView",
+      "PlannerCalendarTimelineView",
       "PlannerCalendarMonthView",
       "PlannerCalendarListView",
-      #"calendar-\(presentation.rawValue)-view"#,
       #"calendar-month-task-\(dayKey)-\(task.id)"#,
       #"calendar-list-task-\(dayKey)-\(task.id)"#,
       "calendar-empty-new-task",
       "model.presentDetails(task)",
-      "model.moveTask(",
+      "model.moveCalendarTask(",
       ".dropDestination(for: String.self)",
       ".draggable(task.id)",
     ] {
@@ -821,6 +828,87 @@ final class ToolbarCompositionTests: XCTestCase {
       try source("Sources/KshiftUI/RuntimeEnvironment.swift").contains("KSHIFT_INITIAL_CALENDAR_PRESENTATION"),
       "Calendar presentation must be selectable for deterministic evidence fixtures"
     )
+  }
+
+  func testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites() throws {
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    for marker in [
+      "struct PlannerCalendarTimelineView",
+      "PlannerCalendarTimeLayout.timedSegments",
+      "PlannerCalendarTimeLayout.overlapLayout",
+      "SpatialTapGesture(coordinateSpace: .named(timeSpaceName))",
+      "DragGesture(minimumDistance: 6)",
+      "highPriorityGesture",
+      "TimelineView(.periodic(from: .now, by: 60))",
+      "allDayTasks",
+      "model.moveTimeBlock(",
+      "model.resizeTimeBlock(",
+      "model.setTimeBlock(",
+      "model.clearTimeBlock(",
+      "calendar-time-block-",
+      "calendar-all-day-task-",
+      "calendar-timeline-empty",
+      "compactTimeLabel",
+      "timeLabelView",
+    ] {
+      XCTAssertTrue(timeline.contains(marker), "Missing time-block timeline marker: \(marker)")
+    }
+
+    let layout = try source("Sources/KshiftUI/CalendarTimeLayout.swift")
+    for marker in [
+      "struct PlannerTimedSegment",
+      "struct PlannerSegmentLayout",
+      "struct PlannerCalendarTimeListEntry",
+      "static func overlapLayout",
+      "static func timedSegments",
+      "static func allDayTasks",
+      "static func listSections",
+      "static func timeRangeLabel",
+      "static func durationLabel",
+    ] {
+      XCTAssertTrue(layout.contains(marker), "Missing time-block layout marker: \(marker)")
+    }
+
+    let calendar = try source("Sources/KshiftUI/CalendarView.swift")
+    for marker in [
+      "PlannerCalendarTimelineView(",
+      "PlannerCalendarTimeLayout.occurrences(",
+      "PlannerCalendarTimeLayout.listSections(",
+      "model.moveCalendarTask(",
+      "calendar-month-task-",
+      "calendar-list-task-",
+    ] {
+      XCTAssertTrue(calendar.contains(marker), "Missing calendar time-block integration marker: \(marker)")
+    }
+
+    let model = try source("Sources/KshiftUI/AppModel.swift")
+    for marker in [
+      "public func moveTimeBlock(",
+      "public func resizeTimeBlock(",
+      "public func clearTimeBlock(",
+      "public func setTimeBlock(",
+      "public func moveCalendarTask(",
+      "currentProjectMinuteOfDay",
+      "clearTimeBlock: clearTimeBlock",
+      "plannedDate: KshiftDate.isoString",
+    ] {
+      XCTAssertTrue(model.contains(marker), "Missing AppModel time-block marker: \(marker)")
+    }
+
+    let coreModels = try source("Sources/KshiftCore/Models.swift")
+    for marker in [
+      "public var endMinute",
+      "public let plannedOn: String?",
+      "public var timeBlockDate",
+      "public let plannedDate: String?",
+      "case plannedDate = \"planned_date\"",
+    ] {
+      XCTAssertTrue(coreModels.contains(marker), "Missing Swift Core time-block marker: \(marker)")
+    }
+
+    let rustClient = try source("Sources/KshiftCore/RustClient.swift")
+    XCTAssertTrue(rustClient.contains("value.plannedDate ?? value.startDate ?? value.dueDate"))
+    XCTAssertTrue(rustClient.contains("plannedOn: task.plannedOn"))
   }
 
   private func source(_ relativePath: String) throws -> String {
