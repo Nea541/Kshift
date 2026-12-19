@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docs/design/**"
+      - "sandbox/layout-check/**"
       - ".github/workflows/interaction-demo-pages.yml"
   workflow_dispatch:
 
@@ -28,9 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - name: Assemble static review site
+        run: |
+          mkdir -p _site/sandbox/layout-check
+          cp -R docs/design/. _site/
+          cp -R sandbox/layout-check/. _site/sandbox/layout-check/
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
-          path: docs/design
+          path: _site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

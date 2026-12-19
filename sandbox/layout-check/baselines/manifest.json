@@ -1,0 +1,53 @@
+{
+  "fixtureVersion": "layout-check/v1",
+  "baselines": [
+    {
+      "id": "desktop-light",
+      "file": "baselines/desktop-light.png",
+      "viewport": "desktop",
+      "theme": "light",
+      "sidebar": "expanded",
+      "drawer": "open",
+      "dataset": "standard",
+      "width": 1320,
+      "height": 761,
+      "sha256": "aa5c64bf6fbfd75f7498ef03bc78b66289fd4e0a5bf2be6b4a01ede7cccef227"
+    },
+    {
+      "id": "desktop-dark",
+      "file": "baselines/desktop-dark.png",
+      "viewport": "desktop",
+      "theme": "dark",
+      "sidebar": "expanded",
+      "drawer": "open",
+      "dataset": "standard",
+      "width": 1320,
+      "height": 761,
+      "sha256": "90e945b328f41856922a743f624a4a0de4da4d41992de1e60bc2dd03ce3b033e"
+    },
+    {
+      "id": "compact-collapsed",
+      "file": "baselines/compact-collapsed.png",
+      "viewport": "compact",
+      "theme": "light",
+      "sidebar": "collapsed",
+      "drawer": "closed",
+      "dataset": "standard",
+      "width": 960,
+      "height": 761,
+      "sha256": "6f5021adf715ea05016b005f196a3fc09ebcb379ff9fe24b8b4244d79672d6be"
+    },
+    {
+      "id": "mobile-long-content",
+      "file": "baselines/mobile-long-content.png",
+      "viewport": "mobile",
+      "theme": "light",
+      "sidebar": "collapsed",
+      "drawer": "open",
+      "dataset": "long",
+      "width": 390,
+      "height": 1323,
+      "sha256": "376fd7b84704315a19ec623f8602cae5c2dea1e934a5e807d2236642af20d74b"
+    }
+  ]
+}

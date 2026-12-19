@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Kshift Layout Check — 内容层验证夹具</title>
+  <link rel="stylesheet" href="layout-check.css">
+</head>
+<body>
+  <header class="check-header">
+    <div class="check-header-inner">
+      <div>
+        <h1>Kshift Layout Check — 内容层验证夹具</h1>
+        <p>基础视觉验收层 · 独立于业务 Coding，使用静态填充内容验证壳层断点、长文案截断、折叠态对齐与基础主题切换。</p>
+      </div>
+      <p class="check-header-note">本页不是产品页面，也不是 Demo 样式来源。夹具只消费 Slot 契约与静态填充数据，不反向导入业务代码。</p>
+    </div>
+    <div class="check-controls">
+      <label for="check-viewport">Viewport（断点）
+        <select id="check-viewport">
+          <option value="desktop">desktop（≥ 1200px）</option>
+          <option value="compact">compact（760–1199px）</option>
+          <option value="mobile">mobile（&lt; 760px）</option>
+        </select>
+      </label>
+      <label for="check-theme">Theme（基础主题）
+        <select id="check-theme">
+          <option value="light">light</option>
+          <option value="dark">dark</option>
+        </select>
+      </label>
+      <label for="check-sidebar">Sidebar（折叠）
+        <select id="check-sidebar">
+          <option value="expanded">expanded</option>
+          <option value="collapsed">collapsed</option>
+        </select>
+      </label>
+      <label for="check-drawer">Drawer（开合）
+        <select id="check-drawer">
+          <option value="open">open</option>
+          <option value="closed">closed</option>
+        </select>
+      </label>
+      <label for="check-dataset">Dataset（静态内容压力）
+        <select id="check-dataset">
+          <option value="standard">standard</option>
+          <option value="long">long content</option>
+        </select>
+      </label>
+    </div>
+    <div class="check-presets">
+      <strong>Baseline 对照</strong>
+      <button type="button" data-check-preset data-viewport="desktop" data-theme="light" data-sidebar="expanded" data-drawer="open" data-dataset="standard">Desktop · Light</button>
+      <button type="button" data-check-preset data-viewport="desktop" data-theme="dark" data-sidebar="expanded" data-drawer="open" data-dataset="standard">Desktop · Dark</button>
+      <button type="button" data-check-preset data-viewport="compact" data-theme="light" data-sidebar="collapsed" data-drawer="closed" data-dataset="standard">Compact · Collapsed</button>
+      <button type="button" data-check-preset data-viewport="mobile" data-theme="light" data-sidebar="collapsed" data-drawer="open" data-dataset="long">Mobile · Long Content</button>
+    </div>
+  </header>
+
+  <main class="check-page">
+    <section class="check-status" aria-live="polite">
+      <div class="check-status-head">
+        <strong>Fixture checks</strong>
+        <span id="check-overall">PENDING</span>
+      </div>
+      <div class="check-chip-row">
+        <span class="check-status-chip" id="check-status-slots">slots: pending</span>
+        <span class="check-status-chip" id="check-status-overflow">overflow: pending</span>
+        <span class="check-status-chip" id="check-status-truncation">truncation: pending</span>
+        <span class="check-status-chip" id="check-status-collapsed">collapsed alignment: pending</span>
+        <span class="check-status-chip" id="check-status-theme">theme: pending</span>
+        <span class="check-status-chip" id="check-status-breakpoint">breakpoint: pending</span>
+      </div>
+      <p class="check-detail" id="check-detail">正在加载静态填充数据…</p>
+    </section>
+
+    <section class="check-stage">
+      <article class="check-shell" id="layout-check-shell" data-slot="app.root" data-viewport="desktop" data-sidebar="expanded" data-drawer="open" data-dataset="standard">
+        <header class="check-topbar" data-slot="app.header" data-layout-region="header">
+          <div class="check-header-leading" data-slot="header.leading">
+            <button class="icon-btn" type="button" title="导航入口">≡</button>
+          </div>
+          <div class="check-header-context" data-slot="header.context">
+            <span class="check-brand">K</span>
+            <div class="min-w-0">
+              <div class="check-workspace fixture-truncate" id="fixture-workspace" title="Kshift 发布室">Kshift 发布室</div>
+              <div class="check-breadcrumb fixture-truncate" id="fixture-breadcrumb" title="工作区 / 发布计划 / 交付看板">工作区 / 发布计划 / 交付看板</div>
+            </div>
+          </div>
+          <div class="check-header-actions" data-slot="header.actions">
+            <span class="check-action-pill" id="fixture-action-secondary">邀请</span>
+            <span class="check-action-pill check-action-pill--strong" id="fixture-action-primary">同步</span>
+            <span class="check-user-chip"><span class="fixture-avatar">M</span><span class="fixture-truncate">Mia Chen</span></span>
+          </div>
+        </header>
+
+        <aside class="check-sidebar" data-slot="app.sidebar" data-layout-region="sidebar">
+          <div class="check-workspace-switcher" data-slot="sidebar.workspace">
+            <span class="fixture-mark">K</span>
+            <span class="nav-copy">
+              <span class="fixture-truncate" id="fixture-workspace-switcher" title="Kshift 发布室">Kshift 发布室</span>
+              <span class="fixture-muted fixture-truncate" id="fixture-project" title="2026 冬季发布计划">2026 冬季发布计划</span>
+            </span>
+            <span class="fixture-chevron">⌄</span>
+          </div>
+          <nav class="check-nav" data-slot="sidebar.nav" id="fixture-nav" aria-label="侧边导航"></nav>
+          <div class="check-sidebar-footer" data-slot="sidebar.footer">
+            <span class="fixture-avatar">M</span>
+            <span class="sidebar-footer-copy">
+              <span class="fixture-truncate" id="fixture-footer-name">Mia Chen</span>
+              <span class="fixture-truncate" id="fixture-footer-role">发布负责人</span>
+            </span>
+          </div>
+        </aside>
+
+        <nav class="check-mobile-sidebar" data-slot="mobile.sidebar-drawer" aria-label="移动导航入口">
+          <span class="check-mobile-item" aria-current="page"><span class="nav-icon">S</span><span class="fixture-truncate">排期</span></span>
+          <span class="check-mobile-item"><span class="nav-icon">P</span><span class="fixture-truncate">人员</span></span>
+          <span class="check-mobile-item"><span class="nav-icon">I</span><span class="fixture-truncate">工单</span></span>
+          <span class="check-mobile-item"><span class="nav-icon">W</span><span class="fixture-truncate">交付</span></span>
+        </nav>
+
+        <main class="check-main" data-slot="app.main" data-layout-region="main">
+          <div class="check-toolbar" data-slot="main.toolbar">
+            <div class="check-toolbar-title" data-slot="toolbar.title">
+              <span class="check-eyebrow">发布计划</span>
+              <h2 class="fixture-clamp" id="fixture-page-title">发布准备与风险收敛</h2>
+              <p class="fixture-truncate" id="fixture-page-subtitle">所有关键路径、阻塞项与验收动作</p>
+            </div>
+            <div class="check-view-switch" data-slot="toolbar.view-switcher" id="fixture-view-switch" aria-label="视图切换"></div>
+            <div class="check-toolbar-actions" data-slot="toolbar.actions">
+              <span class="check-search fixture-truncate">搜索任务</span>
+              <span class="check-button" id="fixture-filter">筛选</span>
+              <span class="check-button check-button--primary" id="fixture-create">新建任务</span>
+            </div>
+          </div>
+
+          <section class="check-content" data-slot="main.content">
+            <section class="check-view" data-slot="view.issues.list">
+              <div class="check-summary" id="fixture-summary"></div>
+              <div class="check-list-surface">
+                <div class="check-list-head">
+                  <span>任务</span><span>状态</span><span>优先级</span><span>负责人</span><span>日期</span>
+                </div>
+                <div class="check-groups" data-slot="issues.list.rows" id="fixture-groups"></div>
+                <footer class="check-statusbar" data-slot="issues.list.statusbar">
+                  <span class="fixture-truncate">静态内容填充 · 6 项任务 · 3 人</span>
+                  <span>已完成 2 / 6</span>
+                </footer>
+              </div>
+            </section>
+          </section>
+        </main>
+
+        <aside class="check-drawer" data-slot="app.drawer" data-layout-region="drawer">
+          <header class="check-drawer-header" data-slot="drawer.header">
+            <div class="min-w-0">
+              <span class="check-eyebrow">任务详情</span>
+              <h2 class="fixture-clamp" id="fixture-drawer-title">确认发布候选构建的验收责任人与回滚窗口</h2>
+            </div>
+            <button class="icon-btn" type="button" title="关闭抽屉">×</button>
+          </header>
+          <div class="check-drawer-body" data-slot="drawer.body">
+            <section class="check-drawer-sections" data-slot="drawer.detail.sections">
+              <dl id="fixture-drawer-fields"></dl>
+              <p class="check-drawer-description fixture-clamp-4" id="fixture-drawer-description">静态内容层夹具：仅用于验证壳层在长文案、折叠态、断点与主题切换下的基础表现，不代表真实业务数据。</p>
+            </section>
+          </div>
+          <footer class="check-drawer-footer" data-slot="drawer.footer">
+            <span class="check-button">取消</span>
+            <span class="check-button check-button--primary">保存更改</span>
+          </footer>
+        </aside>
+
+        <div class="check-fab" data-slot="app.fab" data-layout-region="mobile-fab" title="新建任务">+</div>
+        <nav class="check-bottom-nav" data-slot="app.bottom-nav" data-layout-region="mobile-bottom-nav">
+          <div class="check-bottom-items" data-slot="mobile.bottom-nav.items" id="fixture-bottom-nav"></div>
+        </nav>
+      </article>
+    </section>
+  </main>
+
+  <script defer src="layout-check.js"></script>
+</body>
+</html>
