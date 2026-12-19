@@ -1,132 +1,171 @@
 ---
 slug: /evidence/issue-479-demo-calendar-quadrant
-title: Issue #479 — HTML Demo 结构骨架与 Slot 契约
+title: Issue #479 — HTML Demo 边界契约与 Slot 骨架
 type: evidence
 status: review
 updated: "2026-12-19"
 owner: "@wyz541"
 keywords:
   - Interaction Demo
-  - Skeleton
-  - Layout
-  - Slot Contract
+  - Information Architecture
+  - Slot Manifest
+  - Component Map
+  - State Matrix
+  - Handoff Contract
   - Responsive Grid
-  - Apple HIG
-description: 记录将 Kshift HTML Demo 从高保真视觉原型重写为结构骨架、响应式布局分区与 Slot 契约的 Before/After、结构校验和边界模型证据。
+description: 记录 Kshift HTML Demo 的边界模型、Slot Manifest、Component Map、State Matrix、流程门禁、防劣化治理、Before/After 与实际校验证据。
 ---
 
-# Issue #479 — HTML Demo 结构骨架与 Slot 契约
+# Issue #479 — HTML Demo 边界契约与 Slot 骨架
 
-## 结论
-
-PASS（本地静态 Demo 的结构校验与浏览器 Smoke 通过，等待用户验收）。本次按最新边界重写 HTML Demo：
-
-- HTML Demo 只做**骨架、布局分区、组件插槽（Slot）**，不提前锁定视觉细节和组件样式。
-- Demo 负责：页面结构、Header / Sidebar / Main / Drawer、响应式栅格、状态切换粗粒度占位、组件命名、挂载点契约（`data-slot`、`id`、注释契约）。
-- Demo 不负责：圆角、阴影、色板、字号微调、字体系统、图标库选型、动效曲线、组件内部样式细节、高保真视觉 polish。
-- 正式 Coding 负责：Design Token、组件库封装、可访问性（ARIA / Accessibility）、Empty / Loading / Error 边界态、真实数据绑定与生产交互。
-- 本次只修改 HTML Demo、设计说明与证据，不修改 Swift、Rust、Proto、FFI 或生产服务。
+- Issue：[#479](https://github.com/Nea541/Kshift/issues/479)
+- PR：[#480](https://github.com/Nea541/Kshift/pull/480)
+- 交付分支：`issue/479-demo-calendar-quadrant`
+- Worktree：`/Users/wyz/repo/_worktrees/Kshift/issue-479-demo-calendar-quadrant`
+- 交付文档：[docs/design/interaction-demo.md](../../design/interaction-demo.md)
+- 实现文件：[docs/design/kshift-interaction-demo.html](../../design/kshift-interaction-demo.html)
+- 本地验收 URL：`http://127.0.0.1:8766/docs/design/kshift-interaction-demo.html`
 
 ## Before / After
 
-Before 是上一轮高保真视觉 Demo（commit `bf659cd`），After 是当前结构骨架 Demo。
+所有 Before 图片是上一版高保真视觉 Demo，After 图片是本次“信息架构与交互骨架载体”边界版本。HTML Demo 不作为最终视觉验收基准；视觉稿与 Design Token 由 UI 设计单独提供。
 
-| Before：高保真 macOS 周视图 | After：桌面结构骨架 |
-| --- | --- |
-| ![Before rich desktop](before/rich-demo-desktop-week.png) | ![After skeleton desktop](after/skeleton-desktop-personal-day.png) |
-
-| Before：高保真 iPhone 周视图 | After：移动端骨架（纵向结构流） |
-| --- | --- |
-| ![Before rich mobile week](before/rich-demo-mobile-week.png) | ![After skeleton mobile week](after/skeleton-mobile-personal-week.png) |
-
-| Before：高保真 iPhone 四象限 | After：移动端四象限 2×2 Slot + Drawer |
-| --- | --- |
-| ![Before rich mobile quadrant](before/rich-demo-mobile-quadrant.png) | ![After skeleton mobile quadrant](after/skeleton-mobile-issues-quadrant-detail.png) |
-
-其他结构证据：
-
-| 桌面四象限 + Editor Drawer | 粗粒度 State Placeholder |
-| --- | --- |
-| ![Desktop quadrant editor](after/skeleton-desktop-issues-quadrant-editor.png) | ![State loading](after/skeleton-state-loading.png) |
-
-| Demo 边界说明 | Active Slot Registry |
-| --- | --- |
-| ![Boundary rules](after/skeleton-boundary-rules.png) | ![Slot registry](after/skeleton-slot-registry.png) |
-
-## Demo 边界模型
-
-| 范围 | 负责方 | 具体内容 |
+| 场景 | Before（高保真原型） | After（结构骨架与 Slot 契约） |
 | --- | --- | --- |
-| Demo | HTML Demo | 页面骨架、Header / Sidebar / Main / Drawer、移动端 Bottom Nav / FAB、响应式栅格、粗粒度状态占位、Slot 命名与挂载点契约 |
-| Demo 明确不负责 | HTML Demo | 圆角、阴影、色板、字号微调、字体系统、图标库、动效曲线、组件内部样式、视觉 polish |
-| 正式 Coding | 生产实现 | Design Token、组件库封装、ARIA / Accessibility、Empty / Loading / Error 边界组件、真实数据绑定、生产交互状态 |
+| 桌面个人日视图 | ![Before desktop week](before/rich-demo-desktop-week.png) | ![After desktop personal day](after/skeleton-desktop-personal-day.png) |
+| 桌面需求四象限 + 编辑 Drawer | - | ![After desktop quadrant editor](after/skeleton-desktop-issues-quadrant-editor.png) |
+| 移动个人周视图 | ![Before mobile week](before/rich-demo-mobile-week.png) | ![After mobile personal week](after/skeleton-mobile-personal-week.png) |
+| 移动需求四象限 + 详情 Drawer | ![Before mobile quadrant](before/rich-demo-mobile-quadrant.png) | ![After mobile quadrant detail](after/skeleton-mobile-issues-quadrant-detail.png) |
+
+## 边界模型与角色分工
+
+| 范围 | 负责方 | 本次交付 |
+| --- | --- | --- |
+| Demo 产出方（PM / 交互 / FE 占位） | Demo | 页面壳层、响应式栅格与断点声明、状态粗粒度占位、语义命名、Slot 挂载点契约、最小评审链路 |
+| UI 设计 | UI | 视觉稿与 Design Token；不以 HTML Demo 作为视觉验收基准 |
+| QA 测试 | QA | 基于状态矩阵编写用例；不基于 Demo 临时样式提 UI Bug |
+| 正式 Coding（FE 研发） | FE | Design Token、组件库、ARIA / 键盘导航、完整六态、真实数据绑定、性能与埋点 |
+
+Demo 明确排除：圆角、阴影、色板、品牌视觉、字号与行高微调、图标库最终选型、动效曲线、组件内部私有样式、生产级业务逻辑与接口联调。
+
+![Boundary roles and exclusions](after/skeleton-boundary-rules.png)
+
+### 响应式断点声明
+
+- `viewport=desktop`（结构画布 ≥ 1200px）：Header 52px；Sidebar 220px + Main 自适应 + Drawer 320px（打开时）。
+- `760px–1199px`：Sidebar 可折叠，Main 占满剩余宽度；Drawer 浮层化由正式 Coding 落地。
+- `< 760px` 或 `viewport=mobile`：单列结构流 Header → Sidebar 入口 → Main → Drawer → Bottom Nav；FAB 不遮挡 Bottom Nav。
+
+## 交接契约
+
+### Slot Manifest
+
+页面底部 `Slot Manifest` 自动读取全部结构模板并生成：
+
+- `data-slot`
+- `data-component`
+- `layout-region`
+- `kind`
+- `collapsible`
+- `hideable`
+- `min-size`
+- `max-size`
+- `repeat`
+- 结构职责契约
+
+### Component Map
+
+`Component Map` 将 `data-component` 映射到覆盖 Slot、目标组件库占位和核心职责。目标组件库列固定为 `TBD — 正式 Coding 接入组件库后锁定`，不提前锁定组件库或视觉实现；职责文本不包含 CSS。
+
+### State Matrix
+
+每个唯一 Slot 都声明六态：`Initial / Loading / Empty / Error / NoPermission / PartialData`，并附 `data-slot-empty-note` 与 `data-slot-error-note`。Demo 只显示 `main.state-outlet` 的粗粒度占位文本，不实现业务状态。
+
+![Handoff manifest and component map](after/skeleton-handoff-manifest.png)
+
+![State matrix](after/skeleton-state-matrix.png)
+
+![State placeholder loading](after/skeleton-state-loading.png)
+
+## 流程门禁与防劣化治理
+
+| Gate | 当前状态 | 检查内容 |
+| --- | --- | --- |
+| Demo 评审准入 | `PASS` | 15 个视图模板 + 2 个 Drawer 模板齐全；关键路径与 URL 恢复可用；Slot 命名通过校验 |
+| Demo 交接准出 | `PASS（自动项） / PENDING` | 无内联样式依赖；六态与 Empty / Error 注释完整；待 PM / UI / FE 人工确认边界 |
+| Coding 验收准入 | `NOT RUN` | 替换 Wireframe 辅助线、接入 Design Token、覆盖全量边界态与埋点由正式 Coding 执行 |
+
+治理规则：
+
+- Demo 仅在评审期有效；上线后即归档，不维护双份代码。
+- 独立目录或原型分支存放；禁止直接 `copy-paste` 到业务工程。
+- 交互变更先更新契约说明；视觉变更只走 UI 设计稿 + Design Token 通道。
+
+![Gates](after/skeleton-gates.png)
+
+![Governance](after/skeleton-governance.png)
 
 ## 实现摘要
 
-- 重写 `docs/design/kshift-interaction-demo.html`（785 行，替换此前约 1.2 万行的高保真原型）。
-- 仅使用中性线框 CSS：1px 实线/虚线边框、灰度填充、结构网格；没有圆角、阴影、渐变、毛玻璃、图标库、字体系统、动画或过渡。
-- 固定的壳层 Slot：
-  - `app.root`、`app.header`、`app.sidebar`、`app.main`、`app.drawer`、`app.bottom-nav`、`app.fab`
-  - `header.leading / context / actions`
-  - `sidebar.workspace / nav / footer`、`mobile.sidebar-drawer`
-  - `main.toolbar / state-outlet / content`
-  - `toolbar.title / view-switcher / actions`
-  - `drawer.header / body / footer`
-  - `mobile.bottom-nav.items`
-- 模板 Slot（15 个结构模板）：
-  - Personal：日 / 三日 / 周 / 月 / 列表
-  - People：负荷矩阵 / 时间轴
-  - Issues：列表 / 看板 / 日历 / 四象限 / 表格
-  - Source Reader / 统一交付工作流 / 统一工单流水线
-  - Drawer：detail / editor
-- 每个 Slot 都包含：
-  - `data-slot`：`<area>[.<group>].<name>`
-  - `id="slot-..."`：稳定挂载点 ID
-  - `data-slot-kind`：`region | slot | overlay`
-  - `data-slot-owner="coding"`
-  - `data-slot-contract`：一行结构职责
-  - `data-slot-repeat`（按需）：`1 | 3 | 7 | 6x7 | per-row | per-date-group ...`
-  - 前置 HTML 注释契约
-- 页面底部自动生成 **Active Slot Registry**，列出当前活动 DOM 中每个 Slot 的 `data-slot / id / kind / owner / contract`，并在 `window.__kshiftSlotAudit` 暴露结构校验结果。
-- Demo 控件支持 `viewport / scenario / view / drawer / state` 切换与 URL 参数恢复；`state=loading|empty|error` 只显示粗粒度挂载点文本，不实现边界态视觉组件。
-- `docs/design/interaction-demo.md` 同步重写为 Demo 边界模型、模板表、Slot 契约与验收流程。
+- `docs/design/kshift-interaction-demo.html`：1207 行静态 HTML（生成后），无外部依赖。
+- 固定壳层：Header / Sidebar / Main / Drawer / Mobile Bottom Nav / FAB。
+- 结构模板：15 个 Scenario / View 模板 + 2 个 Drawer 模板，共 17 个 `<template>`。
+- 静态 Slot 节点：105 个。
+- 唯一 `data-slot`：80 个。
+- 唯一 `data-component`：77 个。
+- HTML 内唯一 `id`：136 个，无重复。
+- 默认活动 DOM Slot：33 个（`personal/day`、`drawer=closed`、`state=normal`）。
+- 每个 Slot 具备：`data-slot`、`data-component`、`id`、`data-layout-region`、`data-slot-kind`、`data-slot-owner`、`data-slot-contract`、`data-slot-collapsible`、`data-slot-hideable`、`data-slot-min-size`、`data-slot-max-size`、`data-slot-states`、`data-slot-empty-note`、`data-slot-error-note`、匹配的 HTML 注释契约。
+- 所有 105 个 Slot 均声明 `Initial,Loading,Empty,Error,NoPermission,PartialData`。
+- Demo 控件支持 `viewport / scenario / view / drawer / state` 五参数与 URL 参数恢复；四条评审快捷路径可一键切换。
+- 页面底部自动生成 Slot Manifest、Component Map、State Matrix，并暴露 `window.__kshiftSlotAudit`。
 
-## 结构验证
-
-### 静态结构审计
-
-- HTMLParser：PASS。
-- 全文件静态 Slot 元素：105 个；全部具备 `slot-*` ID、允许的 `data-slot-kind`、`owner=coding`、非空 `data-slot-contract` 和匹配的前置注释契约。
-- 静态 ID：131 个，全部唯一（含全部模板；活动 DOM 内也无重复 ID）。
-- 禁止视觉属性检查：`border-radius`、`box-shadow`、`text-shadow`、`gradient`、`backdrop-filter`、`transition`、`animation` 均未出现。
-- 外部依赖检查：无 `<svg>` / `<img>` / `<link>` / `http(s)://` / CDN / 外部字体 / 外部脚本。
-- 内联脚本：`node --check` PASS。
-
-### 浏览器 Smoke
+## 静态结构审计
 
 | 检查 | 实际结果 |
 | --- | --- |
-| 15 个 Scenario / View 模板 | PASS — 15/15，活动模板根节点与 Scenario/View 一一对应 |
-| Active Slot Registry | PASS — 默认活动 DOM 33 个 Slot；所有模板组合 `window.__kshiftSlotAudit.ok === true` |
-| Drawer `closed / detail / editor` | PASS — detail 挂载 `drawer.detail.sections`，editor 挂载 `drawer.editor.form`，closed 无正文 Slot |
-| State `normal / loading / empty / error` | PASS — normal 显示模板；loading/empty/error 只显示粗粒度 State Outlet 占位并隐藏模板 |
-| Viewport `desktop / mobile` | PASS — desktop 1320px 结构栅格；mobile 390px 纵向结构流；Bottom Nav / FAB 仅移动视口显示 |
-| URL 参数恢复 | PASS — `viewport/scenario/view/drawer/state` 五参数同步恢复并重新通过 Slot audit |
-| 窄屏 `390×844` | PASS — 文档宽度 390 = viewport 宽度，无横向溢出 |
-| 页面运行错误 | PASS — 无 pageerror、无控制台错误 |
+| HTMLParser 解析 | PASS |
+| Slot 必需属性完整 | PASS — 105/105，缺失 0 |
+| 唯一 `id` | PASS — 136 个，重复 0 |
+| Slot 前置注释匹配 | PASS — 105/105 |
+| 六态声明覆盖 | PASS — 105/105 |
+| `data-component` 映射 | PASS — 80/80 Slot 名称覆盖，77/77 组件非空 |
+| Slot 跨模板契约冲突 | PASS — 0 |
+| 禁止视觉属性词汇 | PASS — `border-radius` / `box-shadow` / `text-shadow` / `gradient` / `backdrop-filter` / `transition` / `animation` 均未出现 |
+| 内联 `style` 属性 | PASS — 0 |
+| 外部依赖 | PASS — 无 `<svg>` / `<img>` / `<link>` / `<script src>` / `http(s)://` |
+| 内联脚本 `node --check` | PASS |
+
+## 浏览器 Smoke
+
+| 检查 | 实际结果 |
+| --- | --- |
+| 15 个 Scenario / View 模板 | PASS — 15/15，活动根 Slot 与模板一一对应 |
+| `window.__kshiftSlotAudit.ok` | PASS — 每次视图 / 状态 / Viewport 切换后均为 `true` |
+| 状态占位 `initial / loading / empty / error / no-permission / partial-data` | PASS — 6/6，非 `normal` 时视图模板不挂载，仅显示 `main.state-outlet` 粗粒度占位 |
+| Drawer `closed / detail / editor` | PASS — 3/3，detail 挂载 `drawer.detail.sections`，editor 挂载 `drawer.editor.form` |
+| 最小评审链路预设 | PASS — 4/4，点击后五个控件与 URL 同步更新 |
+| URL 参数恢复 | PASS — `viewport / scenario / view / drawer / state` 五参数恢复成功 |
+| 390px 窄屏 | PASS — `documentElement.scrollWidth = 390 = innerWidth`；`frame.scrollWidth = 356 = clientWidth`，无横向溢出 |
+| 页面运行错误 | PASS — 0 个 `pageerror`；Playwright 路由拦截静态服务器自动 `/favicon.ico` 404 后无控制台错误 |
+| 门禁状态 | PASS — Entry gate `pass`；Exit gate `automated-pass-pending-signoff`；Coding gate `not-run` |
 
 ## 执行检查
 
 | 检查 | 实际结果 |
 | --- | --- |
-| HTMLParser + 静态 Slot 契约审计 | PASS |
-| 内联脚本 `node --check` | PASS |
+| `node --check`（抽取内联脚本） | PASS |
 | `git diff --check` | PASS |
 | `./scripts/check-r0.sh` | PASS — `R0 checks passed` |
 | Issue 关系审计（#479） | PASS — 0 errors / 0 warnings |
+| Worktree 审计 | PASS — 当前 worktree clean、无未推送 commit、分支可审计 |
+| 平台边界检查 | PASS |
+| Capability catalog 检查 | PASS — catalog 未变化，PR 使用 N/A + 既有 snapshot |
+| Reverse coverage 检查 | PASS |
 
 ## 证据边界
 
-- 本证据只证明 HTML Demo 的结构分区与 Slot 契约，不证明最终视觉、组件样式、可访问性或生产实现。
-- 圆角、阴影、色板、字号、图标、动效、组件内部样式、ARIA、Empty / Loading / Error 与真实数据绑定均由正式 Coding 负责，不在本 Demo 中提前锁定。
-- 生产数据模型与实现继续由 #474 / #476 / #477 / #478 跟踪。
+- 本证据只证明信息架构、布局分区、Slot 契约、粗粒度状态占位和最小评审链路。
+- 不证明最终视觉、圆角、阴影、色板、字号、图标库、动效或组件内部样式。
+- 不证明 ARIA / 键盘导航、业务状态机、真实数据绑定、异常兜底、性能指标或埋点。
+- 不以 HTML Demo 替代 Local App、真机、VoiceOver 或生产服务验收。

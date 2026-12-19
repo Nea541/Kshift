@@ -15,9 +15,12 @@
     .demo-boundary { padding: 12px 16px; border-bottom: 1px solid #888; background: #f2f2f2; }
     .demo-boundary h1 { margin: 0 0 4px; font-size: 16px; }
     .demo-boundary p { margin: 0 0 8px; max-width: 1220px; color: #555; font-size: 12px; line-height: 1.5; }
-    .demo-boundary .demo-boundary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 1220px; margin-top: 8px; }
-    .demo-boundary .demo-boundary-grid > div { border: 1px solid #aaa; padding: 8px; background: #fff; color: #333; font-size: 12px; line-height: 1.5; }
-    .demo-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-width: 1220px; margin-top: 10px; }
+    .demo-role-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 1320px; margin-top: 8px; }
+    .demo-role-grid > section { padding: 8px; border: 1px solid #aaa; background: #fff; color: #333; font-size: 12px; line-height: 1.5; }
+    .demo-role-grid h2 { margin: 0 0 6px; font-size: 12px; }
+    .demo-role-grid ul { margin: 0; padding-left: 18px; }
+    .demo-exclusions { margin-top: 8px; padding-top: 8px; border-top: 1px solid #bbb; max-width: 1320px; color: #333; font-size: 12px; }
+    .demo-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-width: 1320px; margin-top: 10px; }
     .demo-controls label { display: grid; gap: 3px; min-width: 0; color: #333; font-size: 12px; }
     .demo-controls select { width: 100%; min-width: 0; min-height: 28px; padding: 3px 6px; border: 1px solid #777; background: #fff; color: #111; font: inherit; }
     .demo-stage { padding: 16px; overflow: auto; }
@@ -32,7 +35,6 @@
     .main-content[hidden] { display: none; }
     .app-drawer { grid-area: drawer; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; min-width: 0; min-height: 0; padding: 8px; border-left: 1px solid #999; overflow: auto; }
     .app-frame[data-drawer="closed"] .app-drawer { display: none; }
-    .app-frame[data-viewport="mobile"][data-drawer="closed"] .app-drawer { display: none; }
     .app-bottom-nav, .app-fab, .mobile-only { display: none; }
     .region { min-width: 0; min-height: 0; padding: 8px; border: 1px solid #999; overflow: auto; background: #fff; }
     .slot { min-width: 0; min-height: 44px; padding: 8px; border: 1px dashed #888; overflow: auto; background: #fff; color: #333; font-size: 12px; line-height: 1.4; }
@@ -52,22 +54,29 @@
     .wire-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
     .wire-tab { display: grid; place-items: center; min-height: 28px; border: 1px solid #bbb; font-family: monospace; font-size: 10px; color: #666; }
     .desktop-only { display: block; }
-    .demo-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1320px; margin: 16px auto 0; }
-    .demo-rules > section { padding: 10px; border: 1px solid #999; background: #fff; }
-    .demo-rules h2 { margin: 0 0 6px; font-size: 13px; }
-    .demo-rules ul { margin: 0; padding-left: 18px; color: #333; font-size: 12px; line-height: 1.55; }
-    .demo-registry { max-width: 1320px; margin: 16px auto 0; padding: 12px; border: 1px solid #999; background: #fff; overflow-x: auto; }
-    .demo-registry h2 { margin: 0 0 6px; font-size: 14px; }
-    .demo-registry p { margin: 0 0 8px; color: #555; font-size: 12px; }
-    #slot-registry-status { font-family: monospace; }
-    .demo-registry table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    .demo-registry th, .demo-registry td { padding: 4px 6px; border: 1px solid #bbb; text-align: left; vertical-align: top; }
-    .demo-registry th { background: #f2f2f2; color: #111; }
-    .demo-registry td { color: #444; }
-    .demo-registry code { font-family: monospace; color: #111; }
+    .demo-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; color: #333; font-size: 12px; }
+    .demo-presets > span { flex-basis: 100%; color: #111; font-weight: 600; }
+    .demo-presets button { padding: 4px 8px; border: 1px solid #777; background: #fff; color: #111; font: inherit; font-size: 11px; cursor: pointer; }
+    .demo-presets button:hover, .demo-presets button:focus-visible { background: #f2f2f2; }
+    .handoff-note { margin: 0 0 8px; color: #444; font-size: 11px; line-height: 1.5; }
+    .state-placeholder { padding: 8px; border: 1px dashed #888; background: #fafafa; color: #333; font-size: 12px; line-height: 1.5; }
+    .demo-gates, .demo-governance, .demo-handoff { max-width: 1320px; margin: 16px auto 0; padding: 12px; border: 1px solid #999; background: #fff; }
+    .demo-gates h2, .demo-governance h2, .demo-handoff h2 { margin: 0 0 8px; font-size: 14px; }
+    .demo-gates-grid, .demo-governance-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .demo-gates-grid > section, .demo-governance-grid > section { padding: 10px; border: 1px solid #999; background: #fff; }
+    .demo-gates h3, .demo-governance h3 { margin: 0 0 6px; font-size: 12px; }
+    .demo-gates ul, .demo-governance ul { margin: 0; padding-left: 18px; color: #333; font-size: 12px; line-height: 1.55; }
+    .handoff-status { margin: 0 0 10px; color: #111; font-family: monospace; font-size: 11px; }
+    .handoff-section { margin-top: 14px; }
+    .handoff-section h3 { margin: 0 0 6px; font-size: 12px; }
+    .table-scroll { overflow: auto; max-height: 360px; border: 1px solid #bbb; }
+    .demo-handoff table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    .demo-handoff th, .demo-handoff td { padding: 4px 6px; border: 1px solid #bbb; text-align: left; vertical-align: top; }
+    .demo-handoff th { background: #f2f2f2; color: #111; }
+    .demo-handoff td { color: #444; }
+    .demo-handoff code { font-family: monospace; color: #111; }
     @media (max-width: 760px) {
-      .demo-boundary .demo-boundary-grid { grid-template-columns: 1fr; }
-      .demo-rules { grid-template-columns: 1fr; }
+      .demo-role-grid, .demo-gates-grid, .demo-governance-grid { grid-template-columns: 1fr; }
       .app-frame { width: 100%; height: auto; min-height: 640px; }
     }
     /* Structural mobile reflow for the simulated mobile viewport */
@@ -76,61 +85,100 @@
       height: auto;
       min-height: 760px;
       grid-template-columns: 1fr;
-      grid-template-rows: 52px auto auto auto auto;
+      grid-template-rows: auto auto auto auto auto;
       grid-template-areas: "header" "sidebar" "main" "drawer" "bottom-nav";
     }
     .app-frame[data-viewport="mobile"] .app-main,
     .app-frame[data-viewport="mobile"] .main-content,
     .app-frame[data-viewport="mobile"] .app-drawer { overflow: visible; }
-    .app-frame[data-viewport="mobile"] .app-header { grid-template-columns: 64px minmax(0, 1fr) 82px; padding: 4px; gap: 4px; }
+    .app-frame[data-viewport="mobile"] .app-header { min-height: 52px; grid-template-columns: 64px minmax(0, 1fr) 82px; padding: 4px; gap: 4px; }
     .app-frame[data-viewport="mobile"] .app-sidebar { padding: 4px 8px; border-right: 0; border-bottom: 1px solid #999; overflow: hidden; }
     .app-frame[data-viewport="mobile"] .app-sidebar .desktop-only { display: none; }
     .app-frame[data-viewport="mobile"] .app-sidebar .mobile-only { display: block; }
     .app-frame[data-viewport="mobile"] .app-toolbar { grid-template-columns: 1fr 1fr; }
     .app-frame[data-viewport="mobile"] .app-toolbar > :last-child { grid-column: 1 / -1; }
     .app-frame[data-viewport="mobile"] .app-drawer { border-left: 0; border-top: 1px solid #999; }
+    .app-frame[data-viewport="mobile"][data-drawer="closed"] .app-drawer { display: none; }
     .app-frame[data-viewport="mobile"] #slot-app-bottom-nav { display: grid; grid-area: bottom-nav; padding: 4px 6px; border-top: 1px solid #999; }
-    .app-frame[data-viewport="mobile"] .app-fab { position: absolute; right: 12px; bottom: 56px; display: grid; place-items: center; min-width: 64px; min-height: 32px; padding: 4px 6px; border: 1px dashed #888; background: #fff; color: #333; font-family: monospace; font-size: 10px; }
+    .app-frame[data-viewport="mobile"] .app-fab { position: absolute; right: 12px; bottom: 88px; display: grid; place-items: center; min-width: 64px; min-height: 32px; padding: 4px 6px; border: 1px dashed #888; background: #fff; color: #333; font-family: monospace; font-size: 10px; }
     .app-frame[data-viewport="mobile"] .layout-split { grid-template-columns: 1fr; height: auto; }
     .app-frame[data-viewport="mobile"] .layout-split > * { overflow: visible; }
     .app-frame[data-viewport="mobile"] .wire-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .app-frame[data-viewport="mobile"] .wire-column { min-height: 100px; }
+    @media (max-width: 760px) {
+      .app-frame, .app-frame[data-drawer] {
+        width: 100%;
+        height: auto;
+        min-height: 760px;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto auto;
+        grid-template-areas: "header" "sidebar" "main" "drawer" "bottom-nav";
+      }
+      .app-frame .app-main,
+      .app-frame .main-content,
+      .app-frame .app-drawer { overflow: visible; }
+      .app-frame .app-header { min-height: 52px; grid-template-columns: 64px minmax(0, 1fr) 82px; padding: 4px; gap: 4px; }
+      .app-frame .app-sidebar { padding: 4px 8px; border-right: 0; border-bottom: 1px solid #999; overflow: hidden; }
+      .app-frame .app-sidebar .desktop-only { display: none; }
+      .app-frame .app-sidebar .mobile-only { display: block; }
+      .app-frame .app-toolbar { grid-template-columns: 1fr 1fr; }
+      .app-frame .app-toolbar > :last-child { grid-column: 1 / -1; }
+      .app-frame .app-drawer { border-left: 0; border-top: 1px solid #999; }
+      .app-frame[data-drawer="closed"] .app-drawer { display: none; }
+      .app-frame #slot-app-bottom-nav { display: grid; grid-area: bottom-nav; padding: 4px 6px; border-top: 1px solid #999; }
+      .app-frame .app-fab { position: absolute; right: 12px; bottom: 88px; display: grid; place-items: center; min-width: 64px; min-height: 32px; padding: 4px 6px; border: 1px dashed #888; background: #fff; color: #333; font-family: monospace; font-size: 10px; }
+      .app-frame .layout-split { grid-template-columns: 1fr; height: auto; }
+      .app-frame .layout-split > * { overflow: visible; }
+      .app-frame .wire-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .app-frame .wire-column { min-height: 100px; }
+    }
   </style>
 </head>
 <body>
 
-  <!--
-    KSHIFT HTML DEMO — STRUCTURAL SKELETON + SLOT CONTRACTS
-    ============================================================================
-    DEMO OWNS
-      - Page structure, Header, Sidebar, Main, Drawer, responsive grid
-      - Coarse-grained state switching placeholders
-      - Component naming and mount-point contracts
-      - data-slot, stable id, and comment contracts
-    DEMO DOES NOT OWN
-      - Radii, shadows, color palette, fine typography, icon library choice,
-        motion curves, component internal styles
-    FORMAL CODING OWNS
-      - Design Token, component library encapsulation, ARIA/focus architecture,
-        Empty / Loading / Error boundary components, real data binding
-    SLOT CONVENTION
-      data-slot="<area>[.<group>].<name>"
-      id="slot-<kebab-name>"
-      data-slot-kind="region | slot | overlay"
-      data-slot-owner="coding"
-      data-slot-contract="single-line structural responsibility"
-      data-slot-repeat="optional repeat contract (1 | 3 | 7 | 6x7 | per-row ...)"
-    Every slot below is intentionally a neutral wireframe placeholder. Do not treat
-    its border, text, or spacing as a component design specification.
-  -->
   <header class="demo-boundary" data-demo-only>
-    <h1>Kshift HTML Demo — 结构骨架与 Slot 契约</h1>
-    <p><strong>本 Demo 只做骨架、布局分区和组件插槽（Slot），不提前锁定视觉细节和组件样式。</strong> 用于对齐交互、对齐信息架构，并避免正式编码被过时 Demo 样式反噬。</p>
-    <div class="demo-boundary-grid">
-      <div><strong>Demo 负责</strong><br>页面结构、Header / Sidebar / Main / Drawer、响应式栅格、状态切换粗粒度占位、组件命名、挂载点契约（data-slot / id / 注释契约）。</div>
-      <div><strong>正式 Coding 负责</strong><br>Design Token、组件库封装、可访问性（ARIA）、边界态 Empty / Loading / Error、真实数据绑定。</div>
+    <h1>Kshift HTML Demo — 信息架构、布局分区与 Slot 契约</h1>
+    <p><strong>本 Demo 是信息架构与交互骨架载体，只做布局分区、组件插槽（Slot）契约和粗粒度状态占位；不承担视觉设计定稿，也不承担业务状态与样式实现。</strong> 目标是前置暴露交互断点与信息层级问题、降低评审到研发的理解偏差、防止过时 Demo 样式反污染正式代码，并支持前端并行开发与组件库解耦。</p>
+    <div class="demo-role-grid">
+      <section>
+        <h2>Demo 产出方（PM / 交互 / FE 占位）</h2>
+        <ul>
+          <li>页面壳层结构：Header / Sidebar / Main / Drawer</li>
+          <li>响应式栅格与断点声明</li>
+          <li>状态切换粗粒度占位</li>
+          <li>组件语义命名</li>
+          <li>插槽与挂载点契约：<code>data-slot</code>、<code>data-component</code>、<code>id</code>、注释契约</li>
+          <li>最小可交互链路（仅用于评审走查）</li>
+        </ul>
+      </section>
+      <section>
+        <h2>UI 设计</h2>
+        <ul>
+          <li>输出视觉稿与 Design Token</li>
+          <li>不以 HTML Demo 作为视觉验收基准</li>
+        </ul>
+      </section>
+      <section>
+        <h2>QA 测试</h2>
+        <ul>
+          <li>基于状态契约编写用例</li>
+          <li>不基于 Demo 临时样式提 UI Bug</li>
+        </ul>
+      </section>
+      <section>
+        <h2>正式 Coding（FE 研发）</h2>
+        <ul>
+          <li>Design Token 接入</li>
+          <li>组件库复用与二次封装</li>
+          <li>可访问性（ARIA / 键盘导航）</li>
+          <li>完整状态机：Initial / Loading / Empty / Error / NoPermission / PartialData</li>
+          <li>真实数据绑定与异常兜底</li>
+          <li>性能指标与埋点上报</li>
+          <li>视觉还原度自查（对齐 UI 设计稿）</li>
+        </ul>
+      </section>
     </div>
-    <p><strong>Demo 不负责：</strong>圆角、阴影、色板、字号微调、图标库选型、动效曲线、组件内部样式细节。</p>
+    <p class="demo-exclusions"><strong>Demo 明确排除项（禁止过度投入）：</strong>圆角与阴影细节、色板与品牌视觉、字号与行高微调、图标库最终选型、动效曲线与过渡时长、组件内部私有样式、生产级业务逻辑与接口联调。</p>
     <div class="demo-controls">
       <label for="demo-viewport">Viewport（结构视口）
         <select id="demo-viewport">
@@ -158,12 +206,15 @@
           <option value="editor">editor（编辑）</option>
         </select>
       </label>
-      <label for="demo-state">State placeholder（粗粒度占位）
+      <label for="demo-state">State placeholder（粗粒度状态占位）
         <select id="demo-state">
           <option value="normal">normal（结构可见）</option>
-          <option value="loading">loading（仅挂载点占位）</option>
-          <option value="empty">empty（仅挂载点占位）</option>
-          <option value="error">error（仅挂载点占位）</option>
+          <option value="initial">Initial（初始态占位）</option>
+          <option value="loading">Loading（粗粒度占位）</option>
+          <option value="empty">Empty（粗粒度占位）</option>
+          <option value="error">Error（粗粒度占位）</option>
+          <option value="no-permission">NoPermission（粗粒度占位）</option>
+          <option value="partial-data">PartialData（粗粒度占位）</option>
         </select>
       </label>
     </div>
@@ -171,387 +222,463 @@
 
   <main class="demo-stage">
     <!-- app.root is the only top-level structural frame; all product slots live inside it. -->
-    <!-- slot contract | data-slot=app.root | id=slot-app-root | kind=region | owner=coding -->
-    <section class="app-frame" id="slot-app-root" data-slot="app.root" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="应用最外层结构容器；承载 Header、Sidebar、Main、Drawer、移动端底部导航与 FAB 插槽。" data-slot-repeat="viewport=desktop|mobile" data-viewport="desktop" data-drawer="closed">
-            <!-- slot contract | data-slot=app.header | id=slot-app-header | kind=region | owner=coding -->
-      <header class="app-header" id="slot-app-header" data-slot="app.header" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="持久顶部 Header；承载上下文、导航触发与全局动作。">
-                <!-- slot contract | data-slot=header.leading | id=slot-header-leading | kind=slot | owner=coding -->
-        <div class="slot" id="slot-header-leading" data-slot="header.leading" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="Header 前导挂载点；返回/菜单/导航入口由 Coding 填充。">[Header leading slot]</div>
-                <!-- slot contract | data-slot=header.context | id=slot-header-context | kind=slot | owner=coding -->
-        <div class="slot" id="slot-header-context" data-slot="header.context" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="Header 上下文挂载点；workspace、项目或对象身份由 Coding 填充。">[Header context slot]</div>
-                <!-- slot contract | data-slot=header.actions | id=slot-header-actions | kind=slot | owner=coding -->
-        <div class="slot" id="slot-header-actions" data-slot="header.actions" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="Header 全局动作挂载点；动作数量与溢出策略由 Coding 负责。">[Header actions slot]</div>
+    <!-- slot contract | data-slot=app.root | data-component=AppShell | id=slot-app-root | kind=region | region=shell | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <section class="app-frame" id="slot-app-root" data-slot="app.root" data-component="AppShell" data-layout-region="shell" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="应用最外层结构容器；承载 Header、Sidebar、Main、Drawer、移动端底部导航与 FAB 插槽。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="结构区域不承载空态；由内部 content slot 覆盖 Empty。" data-slot-error-note="结构区域保持壳层；错误由内部 content slot / state outlet 接管。" data-slot-repeat="viewport=desktop|mobile" data-viewport="desktop" data-drawer="closed">
+            <!-- slot contract | data-slot=app.header | data-component=AppHeader | id=slot-app-header | kind=region | region=header | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <header class="app-header" id="slot-app-header" data-slot="app.header" data-component="AppHeader" data-layout-region="header" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="持久顶部 Header；承载上下文、导航触发与全局动作。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="44px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="结构区域不承载空态；由内部 content slot 覆盖 Empty。" data-slot-error-note="结构区域保持壳层；错误由内部 content slot / state outlet 接管。">
+                <!-- slot contract | data-slot=header.leading | data-component=HeaderLeadingSlot | id=slot-header-leading | kind=slot | region=header | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-header-leading" data-slot="header.leading" data-component="HeaderLeadingSlot" data-layout-region="header" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="Header 前导挂载点；返回/菜单/导航入口由 Coding 填充。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Header leading slot]</div>
+                <!-- slot contract | data-slot=header.context | data-component=HeaderContextSlot | id=slot-header-context | kind=slot | region=header | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-header-context" data-slot="header.context" data-component="HeaderContextSlot" data-layout-region="header" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="Header 上下文挂载点；workspace、项目或对象身份由 Coding 填充。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Header context slot]</div>
+                <!-- slot contract | data-slot=header.actions | data-component=HeaderActionsSlot | id=slot-header-actions | kind=slot | region=header | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-header-actions" data-slot="header.actions" data-component="HeaderActionsSlot" data-layout-region="header" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="Header 全局动作挂载点；动作数量与溢出策略由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Header actions slot]</div>
       </header>
 
-            <!-- slot contract | data-slot=app.sidebar | id=slot-app-sidebar | kind=region | owner=coding -->
-      <aside class="app-sidebar" id="slot-app-sidebar" data-slot="app.sidebar" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="持久左侧 Sidebar；移动视口下折叠为导航抽屉入口。">
+            <!-- slot contract | data-slot=app.sidebar | data-component=AppSidebar | id=slot-app-sidebar | kind=region | region=sidebar | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <aside class="app-sidebar" id="slot-app-sidebar" data-slot="app.sidebar" data-component="AppSidebar" data-layout-region="sidebar" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="持久左侧 Sidebar；移动视口下折叠为导航抽屉入口。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="180px" data-slot-max-size="280px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="结构区域不承载空态；由内部 content slot 覆盖 Empty。" data-slot-error-note="结构区域保持壳层；错误由内部 content slot / state outlet 接管。">
         <div class="desktop-only layout-stack">
-                    <!-- slot contract | data-slot=sidebar.workspace | id=slot-sidebar-workspace | kind=slot | owner=coding -->
-          <div class="slot" id="slot-sidebar-workspace" data-slot="sidebar.workspace" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="工作区/项目上下文挂载点；最终 switcher 组件由 Coding 负责。">[Workspace context slot]</div>
-                    <!-- slot contract | data-slot=sidebar.nav | id=slot-sidebar-nav | kind=slot | owner=coding -->
-          <div class="slot" id="slot-sidebar-nav" data-slot="sidebar.nav" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="固定导航/收藏导航列表挂载点；导航项组件由 Coding 负责。">[Sidebar navigation slot]<div class="wire-row">nav item placeholder</div><div class="wire-row">nav item placeholder</div><div class="wire-row">nav item placeholder</div></div>
-                    <!-- slot contract | data-slot=sidebar.footer | id=slot-sidebar-footer | kind=slot | owner=coding -->
-          <div class="slot" id="slot-sidebar-footer" data-slot="sidebar.footer" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="Sidebar 底部用户/设置区域挂载点。">[Sidebar footer slot]</div>
+                    <!-- slot contract | data-slot=sidebar.workspace | data-component=WorkspaceContextSlot | id=slot-sidebar-workspace | kind=slot | region=sidebar | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+          <div class="slot" id="slot-sidebar-workspace" data-slot="sidebar.workspace" data-component="WorkspaceContextSlot" data-layout-region="sidebar" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="工作区/项目上下文挂载点；最终 switcher 组件由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="180px" data-slot-max-size="280px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Workspace context slot]</div>
+                    <!-- slot contract | data-slot=sidebar.nav | data-component=SidebarNavigationSlot | id=slot-sidebar-nav | kind=slot | region=sidebar | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+          <div class="slot" id="slot-sidebar-nav" data-slot="sidebar.nav" data-component="SidebarNavigationSlot" data-layout-region="sidebar" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="固定导航/收藏导航列表挂载点；导航项组件由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="180px" data-slot-max-size="280px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Sidebar navigation slot]<br><div class="wire-row">nav item placeholder</div><div class="wire-row">nav item placeholder</div><div class="wire-row">nav item placeholder</div></div>
+                    <!-- slot contract | data-slot=sidebar.footer | data-component=SidebarFooterSlot | id=slot-sidebar-footer | kind=slot | region=sidebar | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+          <div class="slot" id="slot-sidebar-footer" data-slot="sidebar.footer" data-component="SidebarFooterSlot" data-layout-region="sidebar" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="Sidebar 底部用户/设置区域挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="180px" data-slot-max-size="280px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Sidebar footer slot]</div>
         </div>
-                <!-- slot contract | data-slot=mobile.sidebar-drawer | id=slot-mobile-sidebar-drawer | kind=slot | owner=coding -->
-        <div class="slot mobile-only" id="slot-mobile-sidebar-drawer" data-slot="mobile.sidebar-drawer" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="移动视口下的导航抽屉/侧边栏折叠入口；展开方式由 Coding 负责。">[Mobile sidebar / navigation drawer slot]</div>
+                <!-- slot contract | data-slot=mobile.sidebar-drawer | data-component=MobileSidebarDrawerSlot | id=slot-mobile-sidebar-drawer | kind=slot | region=sidebar | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot mobile-only" id="slot-mobile-sidebar-drawer" data-slot="mobile.sidebar-drawer" data-component="MobileSidebarDrawerSlot" data-layout-region="sidebar" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="移动视口下的导航抽屉/侧边栏折叠入口；展开方式由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Mobile sidebar / navigation drawer slot]</div>
       </aside>
 
-            <!-- slot contract | data-slot=app.main | id=slot-app-main | kind=region | owner=coding -->
-      <section class="app-main" id="slot-app-main" data-slot="app.main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="主工作区；承载视图工具栏、粗粒度状态出口与当前视图模板。">
-                <!-- slot contract | data-slot=main.toolbar | id=slot-main-toolbar | kind=region | owner=coding -->
-        <div class="app-toolbar" id="slot-main-toolbar" data-slot="main.toolbar" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="当前视图工具栏区域；标题、视图切换与动作按结构分区挂载。">
-                    <!-- slot contract | data-slot=toolbar.title | id=slot-toolbar-title | kind=slot | owner=coding -->
-          <div class="slot" id="slot-toolbar-title" data-slot="toolbar.title" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="页面标题/上下文挂载点；最终标题排版由 Coding 负责。">[Page title slot]</div>
-                    <!-- slot contract | data-slot=toolbar.view-switcher | id=slot-toolbar-view-switcher | kind=slot | owner=coding -->
-          <div class="slot" id="slot-toolbar-view-switcher" data-slot="toolbar.view-switcher" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="视图切换/日期导航/筛选控制挂载点；具体控件由 Coding 负责。">[View switcher / date navigation slot]</div>
-                    <!-- slot contract | data-slot=toolbar.actions | id=slot-toolbar-actions | kind=slot | owner=coding -->
-          <div class="slot" id="slot-toolbar-actions" data-slot="toolbar.actions" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前视图主操作与次级操作挂载点；溢出规则由 Coding 负责。">[Toolbar actions slot]</div>
+            <!-- slot contract | data-slot=app.main | data-component=AppMain | id=slot-app-main | kind=region | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <section class="app-main" id="slot-app-main" data-slot="app.main" data-component="AppMain" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="主工作区；承载视图工具栏、粗粒度状态出口与当前视图模板。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="320px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="结构区域不承载空态；由内部 content slot 覆盖 Empty。" data-slot-error-note="结构区域保持壳层；错误由内部 content slot / state outlet 接管。">
+                <!-- slot contract | data-slot=main.toolbar | data-component=PageToolbar | id=slot-main-toolbar | kind=region | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="app-toolbar" id="slot-main-toolbar" data-slot="main.toolbar" data-component="PageToolbar" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="当前视图工具栏区域；标题、视图切换与动作按结构分区挂载。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="44px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="结构区域不承载空态；由内部 content slot 覆盖 Empty。" data-slot-error-note="结构区域保持壳层；错误由内部 content slot / state outlet 接管。">
+                    <!-- slot contract | data-slot=toolbar.title | data-component=PageTitleSlot | id=slot-toolbar-title | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+          <div class="slot" id="slot-toolbar-title" data-slot="toolbar.title" data-component="PageTitleSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="页面标题/上下文挂载点；最终标题排版由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Page title slot]</div>
+                    <!-- slot contract | data-slot=toolbar.view-switcher | data-component=ViewSwitcherSlot | id=slot-toolbar-view-switcher | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+          <div class="slot" id="slot-toolbar-view-switcher" data-slot="toolbar.view-switcher" data-component="ViewSwitcherSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="视图切换/日期导航/筛选控制挂载点；具体控件由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[View switcher / date navigation slot]</div>
+                    <!-- slot contract | data-slot=toolbar.actions | data-component=ToolbarActionsSlot | id=slot-toolbar-actions | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+          <div class="slot" id="slot-toolbar-actions" data-slot="toolbar.actions" data-component="ToolbarActionsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前视图主操作与次级操作挂载点；溢出规则由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Toolbar actions slot]</div>
         </div>
-                <!-- slot contract | data-slot=main.state-outlet | id=slot-main-state-outlet | kind=slot | owner=coding -->
-        <div class="slot" id="slot-main-state-outlet" data-slot="main.state-outlet" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="状态粗粒度占位出口；标记 normal/loading/empty/error 的结构挂载位置，不定义边界态组件。">[State outlet slot]<strong id="demo-state-title">[State outlet: normal]</strong><br><span id="demo-state-copy">粗粒度状态占位；Empty / Loading / Error 组件与视觉由正式 Coding 负责。</span></div>
-                <!-- slot contract | data-slot=main.content | id=slot-main-content | kind=region | owner=coding -->
-        <div class="main-content" id="slot-main-content" data-slot="main.content" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="当前场景/视图模板挂载点；由 Demo JS 克隆对应 template 骨架。">
+                <!-- slot contract | data-slot=main.state-outlet | data-component=StateOutlet | id=slot-main-state-outlet | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-main-state-outlet" data-slot="main.state-outlet" data-component="StateOutlet" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="状态粗粒度占位出口；声明 Initial / Loading / Empty / Error / NoPermission / PartialData 的挂载位置，不实现边界态组件。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[State outlet slot]<br><strong id="demo-state-title">[State outlet: normal]</strong><br><span id="demo-state-copy">粗粒度状态占位；边界态组件、视觉与可访问性由正式 Coding 负责。</span></div>
+                <!-- slot contract | data-slot=main.content | data-component=ViewContentOutlet | id=slot-main-content | kind=region | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="main-content" id="slot-main-content" data-slot="main.content" data-component="ViewContentOutlet" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="当前场景/视图模板挂载点；由 Demo JS 克隆对应 template 骨架；非 normal 状态仅显示粗粒度出口占位。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
           <!-- Active template clone is inserted by demo JS. -->
         </div>
       </section>
 
-            <!-- slot contract | data-slot=app.drawer | id=slot-app-drawer | kind=overlay | owner=coding -->
-      <aside class="app-drawer" id="slot-app-drawer" data-slot="app.drawer" data-slot-kind="overlay" data-slot-owner="coding" data-slot-contract="右侧详情/编辑抽屉结构；移动视口下按响应式栅格转为底部区域。">
-                <!-- slot contract | data-slot=drawer.header | id=slot-drawer-header | kind=slot | owner=coding -->
-        <div class="slot" id="slot-drawer-header" data-slot="drawer.header" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="抽屉标题/关闭/更多动作挂载点；最终组件由 Coding 负责。">[Drawer header slot]</div>
-                <!-- slot contract | data-slot=drawer.body | id=slot-drawer-body | kind=region | owner=coding -->
-        <div class="region layout-stack" id="slot-drawer-body" data-slot="drawer.body" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="抽屉正文区域；Demo 在 detail/editor 模板之间切换，最终内容与状态由 Coding 负责。">
+            <!-- slot contract | data-slot=app.drawer | data-component=AppDrawer | id=slot-app-drawer | kind=overlay | region=drawer | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <aside class="app-drawer" id="slot-app-drawer" data-slot="app.drawer" data-component="AppDrawer" data-layout-region="drawer" data-slot-kind="overlay" data-slot-owner="coding" data-slot-contract="右侧详情/编辑抽屉结构；移动视口下按响应式栅格转为底部区域。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="280px" data-slot-max-size="420px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="Overlay 壳层不展示空态；内部 content slot 负责 Empty。" data-slot-error-note="Overlay 保持壳层；错误由内部 content slot / state outlet 接管。">
+                <!-- slot contract | data-slot=drawer.header | data-component=DrawerHeaderSlot | id=slot-drawer-header | kind=slot | region=drawer | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-drawer-header" data-slot="drawer.header" data-component="DrawerHeaderSlot" data-layout-region="drawer" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="抽屉标题/关闭/更多动作挂载点；最终组件由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="280px" data-slot-max-size="420px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Drawer header slot]</div>
+                <!-- slot contract | data-slot=drawer.body | data-component=DrawerBodyOutlet | id=slot-drawer-body | kind=region | region=drawer | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="region layout-stack" id="slot-drawer-body" data-slot="drawer.body" data-component="DrawerBodyOutlet" data-layout-region="drawer" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="抽屉正文区域；Demo 在 detail/editor 模板之间切换，最终内容与状态由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="280px" data-slot-max-size="420px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="结构区域不承载空态；由内部 content slot 覆盖 Empty。" data-slot-error-note="结构区域保持壳层；错误由内部 content slot / state outlet 接管。">
           <div class="wire-row">Drawer closed. Select Detail or Editor in demo controls to mount drawer body slots.</div>
         </div>
-                <!-- slot contract | data-slot=drawer.footer | id=slot-drawer-footer | kind=slot | owner=coding -->
-        <div class="slot" id="slot-drawer-footer" data-slot="drawer.footer" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="抽屉底部动作区挂载点；保存/取消/确认逻辑由 Coding 负责。">[Drawer footer actions slot]</div>
+                <!-- slot contract | data-slot=drawer.footer | data-component=DrawerFooterSlot | id=slot-drawer-footer | kind=slot | region=drawer | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-drawer-footer" data-slot="drawer.footer" data-component="DrawerFooterSlot" data-layout-region="drawer" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="抽屉底部动作区挂载点；保存/取消/确认逻辑由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="280px" data-slot-max-size="420px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Drawer footer actions slot]</div>
       </aside>
 
-            <!-- slot contract | data-slot=app.bottom-nav | id=slot-app-bottom-nav | kind=region | owner=coding -->
-      <nav class="app-bottom-nav" id="slot-app-bottom-nav" data-slot="app.bottom-nav" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="移动端底部顶层导航槽位；桌面不显示，移动端占满底部区域。">
-                <!-- slot contract | data-slot=mobile.bottom-nav.items | id=slot-mobile-bottom-nav-items | kind=slot | owner=coding -->
-        <div class="slot" id="slot-mobile-bottom-nav-items" data-slot="mobile.bottom-nav.items" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="底部导航项容器挂载点；5 个顶层入口的标签、图标与选中态由 Coding 负责。">[Bottom navigation items slot]<div class="wire-tabs"><span class="wire-tab">tab 1</span><span class="wire-tab">tab 2</span><span class="wire-tab">tab 3</span><span class="wire-tab">tab 4</span><span class="wire-tab">tab 5</span></div></div>
+            <!-- slot contract | data-slot=app.bottom-nav | data-component=MobileBottomNav | id=slot-app-bottom-nav | kind=region | region=mobile-bottom-nav | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <nav class="app-bottom-nav" id="slot-app-bottom-nav" data-slot="app.bottom-nav" data-component="MobileBottomNav" data-layout-region="mobile-bottom-nav" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="移动端底部顶层导航槽位；桌面不显示，移动端占满底部区域。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="44px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="结构区域不承载空态；由内部 content slot 覆盖 Empty。" data-slot-error-note="结构区域保持壳层；错误由内部 content slot / state outlet 接管。">
+                <!-- slot contract | data-slot=mobile.bottom-nav.items | data-component=MobileBottomNavItemsSlot | id=slot-mobile-bottom-nav-items | kind=slot | region=mobile-bottom-nav | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-mobile-bottom-nav-items" data-slot="mobile.bottom-nav.items" data-component="MobileBottomNavItemsSlot" data-layout-region="mobile-bottom-nav" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="底部导航项容器挂载点；5 个顶层入口的标签、图标与选中态由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="44px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Bottom navigation items slot]<br><div class="wire-tabs"><span class="wire-tab">tab 1</span><span class="wire-tab">tab 2</span><span class="wire-tab">tab 3</span><span class="wire-tab">tab 4</span><span class="wire-tab">tab 5</span></div></div>
       </nav>
-            <!-- slot contract | data-slot=app.fab | id=slot-app-fab | kind=overlay | owner=coding -->
-      <div class="app-fab slot" id="slot-app-fab" data-slot="app.fab" data-slot-kind="overlay" data-slot-owner="coding" data-slot-contract="移动端 FAB 结构槽位；具体形状、图标、位置微调与动作由 Coding 负责。">[FAB slot]</div>
+            <!-- slot contract | data-slot=app.fab | data-component=MobileFabSlot | id=slot-app-fab | kind=overlay | region=mobile-fab | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="app-fab slot" id="slot-app-fab" data-slot="app.fab" data-component="MobileFabSlot" data-layout-region="mobile-fab" data-slot-kind="overlay" data-slot-owner="coding" data-slot-contract="移动端 FAB 结构槽位；具体形状、图标、位置微调与动作由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="44px" data-slot-max-size="64px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="Overlay 壳层不展示空态；内部 content slot 负责 Empty。" data-slot-error-note="Overlay 保持壳层；错误由内部 content slot / state outlet 接管。">[FAB slot]</div>
     </section>
 
-    <section class="demo-rules" data-demo-only>
-      <section>
-        <h2>Demo 负责</h2>
-        <ul>
-          <li>页面结构</li>
-          <li>Header / Sidebar / Main / Drawer</li>
-          <li>响应式栅格（桌面 / 移动结构切换）</li>
-          <li>状态切换粗粒度占位</li>
-          <li>组件命名</li>
-          <li>挂载点契约：<code>data-slot</code>、<code>id</code>、注释契约</li>
-        </ul>
-      </section>
-      <section>
-        <h2>Demo 不负责</h2>
-        <ul>
-          <li>圆角、阴影、色板</li>
-          <li>字号微调、字体系统</li>
-          <li>图标库选型</li>
-          <li>动效曲线与过渡</li>
-          <li>组件内部样式细节</li>
-          <li>视觉 polish 与高保真验收</li>
-        </ul>
-      </section>
-      <section>
-        <h2>正式 Coding 负责</h2>
-        <ul>
-          <li>Design Token</li>
-          <li>组件库封装</li>
-          <li>可访问性（ARIA）与焦点管理</li>
-          <li>边界态：Empty / Loading / Error</li>
-          <li>真实数据绑定与交互状态</li>
-          <li>生产平台与性能实现</li>
-        </ul>
-      </section>
+    <section class="demo-handoff" data-demo-only>
+      <h2>交付与交接契约 — Slot Manifest / Component Map / State Matrix</h2>
+      <p class="handoff-status" id="slot-registry-status">初始化中…</p>
+      <p class="handoff-note">下表由活动 DOM 与全部结构模板自动生成。状态字段是交给正式 Coding 的覆盖契约，不代表本 Demo 已实现业务状态；组件库映射在正式 Coding 接入后锁定。</p>
+
+      <div class="handoff-section">
+        <h3>响应式栅格与断点声明</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>结构条件</th><th>壳层布局</th><th>Slot 行为契约</th></tr></thead>
+            <tbody>
+              <tr><td><code>viewport = desktop</code>（结构画布 ≥ 1200px）</td><td>Header 52px；Sidebar 220px + Main 自适应 + Drawer 320px（打开时）。</td><td>Sidebar / Drawer 可折叠、可隐藏；Inspector 可折叠、可隐藏。</td></tr>
+              <tr><td><code>760px–1199px</code>（桌面紧凑）</td><td>Sidebar 保持可折叠；Main 占满剩余宽度；Drawer 由正式 Coding 按浮层承载。</td><td>低优先级动作由 Coding 定义溢出规则；Slot 挂载点与命名不变。</td></tr>
+              <tr><td><code>&lt; 760px</code> / <code>viewport = mobile</code></td><td>单列结构流：Header → Sidebar 入口 → Main → Drawer → Bottom Nav；FAB 为浮层。</td><td>Bottom Nav 与 Drawer 可隐藏；FAB 最小触控 44px；路由与 Slot 契约不变。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="handoff-section">
+        <h3>Slot Manifest（全量静态 Slot 定义，按 data-slot 去重）</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>slot 名称</th><th>data-component</th><th>布局区域</th><th>kind</th><th>可折叠</th><th>可隐藏</th><th>最小尺寸</th><th>最大尺寸</th><th>repeat</th><th>结构职责契约</th></tr></thead>
+            <tbody id="slot-manifest-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="handoff-section">
+        <h3>Component Map（data-component → 目标组件库占位 → 核心职责，不含 CSS）</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>data-component</th><th>覆盖 Slot</th><th>目标组件库映射</th><th>核心职责</th></tr></thead>
+            <tbody id="component-map-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="handoff-section">
+        <h3>State Matrix（每个 Slot 的边界态覆盖契约）</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>slot 名称</th><th>需覆盖边界态</th><th>空态占位注释</th><th>错误态占位注释</th><th>边界</th></tr></thead>
+            <tbody id="state-matrix-body"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
-    <section class="demo-registry" data-demo-only>
-      <h2>Active Slot Registry</h2>
-      <p id="slot-registry-status">初始化中…</p>
-      <table>
-        <thead><tr><th>data-slot</th><th>id</th><th>kind</th><th>owner</th><th>contract</th></tr></thead>
-        <tbody id="slot-registry-body"></tbody>
-      </table>
+    <section class="demo-gates" data-demo-only>
+      <h2>流程门禁（Entry / Exit / Coding Acceptance）</h2>
+      <div class="demo-gates-grid">
+        <section>
+          <h3>Demo 评审准入 Gate</h3>
+          <p class="handoff-status" id="entry-gate-status">初始化中…</p>
+          <ul>
+            <li>主流程页面齐全：15 个 Scenario / View 模板 + 2 个 Drawer 模板</li>
+            <li>关键操作路径可走通：Viewport / Scenario / View / Drawer / State 与 URL 参数恢复</li>
+            <li>Slot 命名无歧义：静态定义与活动 DOM 均通过属性 / ID / 注释校验</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Demo 交接准出 Gate</h3>
+          <p class="handoff-status" id="exit-gate-status">初始化中…</p>
+          <ul>
+            <li>移除临时内联样式依赖：禁止在 Slot / 组件节点上写 <code>style</code> 属性</li>
+            <li>关键状态注释已补全：所有 Slot 声明六态并补充 Empty / Error 占位注释</li>
+            <li>PM / UI / FE 三方确认边界：人工签核，不由 Demo JS 代替</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Coding 验收准入 Gate</h3>
+          <p class="handoff-status" id="coding-gate-status">初始化中…</p>
+          <ul>
+            <li>已替换全部 Wireframe 辅助线</li>
+            <li>已接入真实 Design Token</li>
+            <li>已覆盖全量边界态与埋点</li>
+          </ul>
+          <p class="handoff-note">当前处于 Demo 阶段；以上项目由正式 Coding 在目标平台实测，不在 Demo 中宣称通过。</p>
+        </section>
+      </div>
+      <div class="demo-presets">
+        <span>最小可交互评审链路（仅用于走查；点击后同步写入 URL 参数）</span>
+        <button type="button" data-demo-preset data-viewport="desktop" data-scenario="personal" data-view="week" data-drawer="closed" data-state="normal">桌面 · 个人周视图</button>
+        <button type="button" data-demo-preset data-viewport="desktop" data-scenario="issues" data-view="quadrant" data-drawer="editor" data-state="normal">桌面 · 需求四象限 + Editor</button>
+        <button type="button" data-demo-preset data-viewport="mobile" data-scenario="personal" data-view="week" data-drawer="detail" data-state="normal">移动 · 个人周视图 + Detail</button>
+        <button type="button" data-demo-preset data-viewport="desktop" data-scenario="issues" data-view="board" data-drawer="closed" data-state="empty">边界态占位 · Empty</button>
+      </div>
+    </section>
+
+    <section class="demo-governance" data-demo-only>
+      <h2>防劣化与治理</h2>
+      <div class="demo-governance-grid">
+        <section>
+          <h3>生命周期限制</h3>
+          <ul>
+            <li>Demo 仅在评审期有效</li>
+            <li>上线后即归档，不维护双份代码</li>
+            <li>正式 Coding 只消费契约，不复制 Demo 标记结构</li>
+          </ul>
+        </section>
+        <section>
+          <h3>命名与隔离</h3>
+          <ul>
+            <li>存放在独立目录或原型分支</li>
+            <li>禁止直接 copy-paste 到业务工程</li>
+            <li>Slot / Component / State 命名保持稳定</li>
+          </ul>
+        </section>
+        <section>
+          <h3>变更同步</h3>
+          <ul>
+            <li>交互变更先更新契约说明</li>
+            <li>视觉变更只走 UI 设计稿 + Design Token 通道</li>
+            <li>契约更新后重新执行 Slot 审计与评审走查</li>
+          </ul>
+        </section>
+      </div>
     </section>
   </main>
 <!-- ===== TEMPLATE: tpl-personal-day | view.personal.day | structure only ===== -->
 <template id="tpl-personal-day">
-  <!-- slot contract | data-slot=view.personal.day | id=slot-view-personal-day | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-personal-day" data-slot="view.personal.day" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块 单日 视图布局根节点：主时间轴区域 + 右侧 Inspector 区域。">
+  <!-- slot contract | data-slot=view.personal.day | data-component=PersonalDayView | id=slot-view-personal-day | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-personal-day" data-slot="view.personal.day" data-component="PersonalDayView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块 单日 视图布局根节点：主时间轴区域 + 右侧 Inspector 区域。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
     <div class="layout-stack">
-      <!-- slot contract | data-slot=personal.timeline | id=slot-personal-day-timeline | kind=region | owner=coding -->
-      <div class="region layout-rail-grid" id="slot-personal-day-timeline" data-slot="personal.timeline" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="时间轴区域：左侧时间刻度 gutter，右侧日期列、时间块挂载点与当前时间标记。">
-        <!-- slot contract | data-slot=personal.timeline.time-gutter | id=slot-personal-day-time-gutter | kind=slot | owner=coding -->
-        <div class="slot rail-slot" id="slot-personal-day-time-gutter" data-slot="personal.timeline.time-gutter" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间刻度 gutter 挂载点；具体刻度、排版和滚动行为由 Coding 负责。">[Time gutter slot]</div>
-        <!-- slot contract | data-slot=personal.timeline.day-columns | id=slot-personal-day-day-columns | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-day-day-columns" data-slot="personal.timeline.day-columns" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="日期列挂载点；结构契约要求至少容纳 1 个日期列，具体列内容由 Coding 渲染。" data-slot-repeat="1">[Day columns slot ×1]</div>
-        <!-- slot contract | data-slot=personal.timeline.block-outlet | id=slot-personal-day-block-outlet | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-day-block-outlet" data-slot="personal.timeline.block-outlet" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块挂载点；动态块数量、拖拽和冲突反馈由 Coding 负责。">[Time block outlet slot]</div>
-        <!-- slot contract | data-slot=personal.timeline.now-line | id=slot-personal-day-now-line | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-day-now-line" data-slot="personal.timeline.now-line" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前时间线标记挂载点；是否显示与位置计算由 Coding 负责。">[Current-time marker slot]</div>
+      <!-- slot contract | data-slot=personal.timeline | data-component=PersonalTimelineRegion | id=slot-personal-day-timeline | kind=region | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="region layout-rail-grid" id="slot-personal-day-timeline" data-slot="personal.timeline" data-component="PersonalTimelineRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="时间轴区域：左侧时间刻度 gutter，右侧日期列、时间块挂载点与当前时间标记。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+        <!-- slot contract | data-slot=personal.timeline.time-gutter | data-component=TimelineTimeGutterSlot | id=slot-personal-day-time-gutter | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot rail-slot" id="slot-personal-day-time-gutter" data-slot="personal.timeline.time-gutter" data-component="TimelineTimeGutterSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间刻度 gutter 挂载点；具体刻度、排版和滚动行为由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="64px" data-slot-max-size="96px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Time gutter slot]</div>
+        <!-- slot contract | data-slot=personal.timeline.day-columns | data-component=TimelineDayColumnsSlot | id=slot-personal-day-day-columns | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-day-day-columns" data-slot="personal.timeline.day-columns" data-component="TimelineDayColumnsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="日期列挂载点；结构契约要求至少容纳 1 个日期列，具体列内容由 Coding 渲染。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="240px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="1">[Day columns slot ×1]</div>
+        <!-- slot contract | data-slot=personal.timeline.block-outlet | data-component=TimelineBlockOutlet | id=slot-personal-day-block-outlet | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-day-block-outlet" data-slot="personal.timeline.block-outlet" data-component="TimelineBlockOutlet" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块挂载点；动态块数量、拖拽和冲突反馈由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="120px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Time block outlet slot]</div>
+        <!-- slot contract | data-slot=personal.timeline.now-line | data-component=TimelineNowMarkerSlot | id=slot-personal-day-now-line | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-day-now-line" data-slot="personal.timeline.now-line" data-component="TimelineNowMarkerSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前时间线标记挂载点；是否显示与位置计算由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="2px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Current-time marker slot]</div>
       </div>
     </div>
-    <!-- slot contract | data-slot=personal.inspector | id=slot-personal-day-inspector | kind=region | owner=coding -->
-    <aside class="region layout-stack" id="slot-personal-day-inspector" data-slot="personal.inspector" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="Inspector 区域：排期统计与选中时间块详情的结构挂载点。">
-      <!-- slot contract | data-slot=personal.inspector.stats | id=slot-personal-day-stats | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-day-stats" data-slot="personal.inspector.stats" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点；统计模块内部结构和视觉由 Coding 负责。">[Stats slot]</div>
-      <!-- slot contract | data-slot=personal.inspector.detail | id=slot-personal-day-detail | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-day-detail" data-slot="personal.inspector.detail" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块详情区域挂载点；详情字段、编辑状态和可访问性由 Coding 负责。">[Detail slot]</div>
+    <!-- slot contract | data-slot=personal.inspector | data-component=PersonalInspectorRegion | id=slot-personal-day-inspector | kind=region | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <aside class="region layout-stack" id="slot-personal-day-inspector" data-slot="personal.inspector" data-component="PersonalInspectorRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="Inspector 区域：排期统计与选中时间块详情的结构挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+      <!-- slot contract | data-slot=personal.inspector.stats | data-component=PersonalStatsSlot | id=slot-personal-day-stats | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-day-stats" data-slot="personal.inspector.stats" data-component="PersonalStatsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点；统计模块内部结构和视觉由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Stats slot]</div>
+      <!-- slot contract | data-slot=personal.inspector.detail | data-component=PersonalDetailSlot | id=slot-personal-day-detail | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-day-detail" data-slot="personal.inspector.detail" data-component="PersonalDetailSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块详情区域挂载点；详情字段、编辑状态和可访问性由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Detail slot]</div>
     </aside>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-personal-three-day | view.personal.threeDay | structure only ===== -->
 <template id="tpl-personal-three-day">
-  <!-- slot contract | data-slot=view.personal.threeDay | id=slot-view-personal-three-day | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-personal-three-day" data-slot="view.personal.threeDay" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块 三日 视图布局根节点：主时间轴区域 + 右侧 Inspector 区域。">
+  <!-- slot contract | data-slot=view.personal.threeDay | data-component=PersonalThreeDayView | id=slot-view-personal-three-day | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-personal-three-day" data-slot="view.personal.threeDay" data-component="PersonalThreeDayView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块 三日 视图布局根节点：主时间轴区域 + 右侧 Inspector 区域。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
     <div class="layout-stack">
-      <!-- slot contract | data-slot=personal.timeline | id=slot-personal-three-day-timeline | kind=region | owner=coding -->
-      <div class="region layout-rail-grid" id="slot-personal-three-day-timeline" data-slot="personal.timeline" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="时间轴区域：左侧时间刻度 gutter，右侧日期列、时间块挂载点与当前时间标记。">
-        <!-- slot contract | data-slot=personal.timeline.time-gutter | id=slot-personal-three-day-time-gutter | kind=slot | owner=coding -->
-        <div class="slot rail-slot" id="slot-personal-three-day-time-gutter" data-slot="personal.timeline.time-gutter" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间刻度 gutter 挂载点；具体刻度、排版和滚动行为由 Coding 负责。">[Time gutter slot]</div>
-        <!-- slot contract | data-slot=personal.timeline.day-columns | id=slot-personal-three-day-day-columns | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-three-day-day-columns" data-slot="personal.timeline.day-columns" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="日期列挂载点；结构契约要求至少容纳 3 个日期列，具体列内容由 Coding 渲染。" data-slot-repeat="3">[Day columns slot ×3]</div>
-        <!-- slot contract | data-slot=personal.timeline.block-outlet | id=slot-personal-three-day-block-outlet | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-three-day-block-outlet" data-slot="personal.timeline.block-outlet" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块挂载点；动态块数量、拖拽和冲突反馈由 Coding 负责。">[Time block outlet slot]</div>
-        <!-- slot contract | data-slot=personal.timeline.now-line | id=slot-personal-three-day-now-line | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-three-day-now-line" data-slot="personal.timeline.now-line" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前时间线标记挂载点；是否显示与位置计算由 Coding 负责。">[Current-time marker slot]</div>
+      <!-- slot contract | data-slot=personal.timeline | data-component=PersonalTimelineRegion | id=slot-personal-three-day-timeline | kind=region | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="region layout-rail-grid" id="slot-personal-three-day-timeline" data-slot="personal.timeline" data-component="PersonalTimelineRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="时间轴区域：左侧时间刻度 gutter，右侧日期列、时间块挂载点与当前时间标记。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+        <!-- slot contract | data-slot=personal.timeline.time-gutter | data-component=TimelineTimeGutterSlot | id=slot-personal-three-day-time-gutter | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot rail-slot" id="slot-personal-three-day-time-gutter" data-slot="personal.timeline.time-gutter" data-component="TimelineTimeGutterSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间刻度 gutter 挂载点；具体刻度、排版和滚动行为由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="64px" data-slot-max-size="96px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Time gutter slot]</div>
+        <!-- slot contract | data-slot=personal.timeline.day-columns | data-component=TimelineDayColumnsSlot | id=slot-personal-three-day-day-columns | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-three-day-day-columns" data-slot="personal.timeline.day-columns" data-component="TimelineDayColumnsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="日期列挂载点；结构契约要求至少容纳 3 个日期列，具体列内容由 Coding 渲染。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="240px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="3">[Day columns slot ×3]</div>
+        <!-- slot contract | data-slot=personal.timeline.block-outlet | data-component=TimelineBlockOutlet | id=slot-personal-three-day-block-outlet | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-three-day-block-outlet" data-slot="personal.timeline.block-outlet" data-component="TimelineBlockOutlet" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块挂载点；动态块数量、拖拽和冲突反馈由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="120px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Time block outlet slot]</div>
+        <!-- slot contract | data-slot=personal.timeline.now-line | data-component=TimelineNowMarkerSlot | id=slot-personal-three-day-now-line | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-three-day-now-line" data-slot="personal.timeline.now-line" data-component="TimelineNowMarkerSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前时间线标记挂载点；是否显示与位置计算由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="2px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Current-time marker slot]</div>
       </div>
     </div>
-    <!-- slot contract | data-slot=personal.inspector | id=slot-personal-three-day-inspector | kind=region | owner=coding -->
-    <aside class="region layout-stack" id="slot-personal-three-day-inspector" data-slot="personal.inspector" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="Inspector 区域：排期统计与选中时间块详情的结构挂载点。">
-      <!-- slot contract | data-slot=personal.inspector.stats | id=slot-personal-three-day-stats | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-three-day-stats" data-slot="personal.inspector.stats" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点；统计模块内部结构和视觉由 Coding 负责。">[Stats slot]</div>
-      <!-- slot contract | data-slot=personal.inspector.detail | id=slot-personal-three-day-detail | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-three-day-detail" data-slot="personal.inspector.detail" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块详情区域挂载点；详情字段、编辑状态和可访问性由 Coding 负责。">[Detail slot]</div>
+    <!-- slot contract | data-slot=personal.inspector | data-component=PersonalInspectorRegion | id=slot-personal-three-day-inspector | kind=region | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <aside class="region layout-stack" id="slot-personal-three-day-inspector" data-slot="personal.inspector" data-component="PersonalInspectorRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="Inspector 区域：排期统计与选中时间块详情的结构挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+      <!-- slot contract | data-slot=personal.inspector.stats | data-component=PersonalStatsSlot | id=slot-personal-three-day-stats | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-three-day-stats" data-slot="personal.inspector.stats" data-component="PersonalStatsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点；统计模块内部结构和视觉由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Stats slot]</div>
+      <!-- slot contract | data-slot=personal.inspector.detail | data-component=PersonalDetailSlot | id=slot-personal-three-day-detail | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-three-day-detail" data-slot="personal.inspector.detail" data-component="PersonalDetailSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块详情区域挂载点；详情字段、编辑状态和可访问性由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Detail slot]</div>
     </aside>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-personal-week | view.personal.week | structure only ===== -->
 <template id="tpl-personal-week">
-  <!-- slot contract | data-slot=view.personal.week | id=slot-view-personal-week | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-personal-week" data-slot="view.personal.week" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块 周 视图布局根节点：主时间轴区域 + 右侧 Inspector 区域。">
+  <!-- slot contract | data-slot=view.personal.week | data-component=PersonalWeekView | id=slot-view-personal-week | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-personal-week" data-slot="view.personal.week" data-component="PersonalWeekView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块 周 视图布局根节点：主时间轴区域 + 右侧 Inspector 区域。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
     <div class="layout-stack">
-      <!-- slot contract | data-slot=personal.timeline | id=slot-personal-week-timeline | kind=region | owner=coding -->
-      <div class="region layout-rail-grid" id="slot-personal-week-timeline" data-slot="personal.timeline" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="时间轴区域：左侧时间刻度 gutter，右侧日期列、时间块挂载点与当前时间标记。">
-        <!-- slot contract | data-slot=personal.timeline.time-gutter | id=slot-personal-week-time-gutter | kind=slot | owner=coding -->
-        <div class="slot rail-slot" id="slot-personal-week-time-gutter" data-slot="personal.timeline.time-gutter" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间刻度 gutter 挂载点；具体刻度、排版和滚动行为由 Coding 负责。">[Time gutter slot]</div>
-        <!-- slot contract | data-slot=personal.timeline.day-columns | id=slot-personal-week-day-columns | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-week-day-columns" data-slot="personal.timeline.day-columns" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="日期列挂载点；结构契约要求至少容纳 7 个日期列，具体列内容由 Coding 渲染。" data-slot-repeat="7">[Day columns slot ×7]</div>
-        <!-- slot contract | data-slot=personal.timeline.block-outlet | id=slot-personal-week-block-outlet | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-week-block-outlet" data-slot="personal.timeline.block-outlet" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块挂载点；动态块数量、拖拽和冲突反馈由 Coding 负责。">[Time block outlet slot]</div>
-        <!-- slot contract | data-slot=personal.timeline.now-line | id=slot-personal-week-now-line | kind=slot | owner=coding -->
-        <div class="slot" id="slot-personal-week-now-line" data-slot="personal.timeline.now-line" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前时间线标记挂载点；是否显示与位置计算由 Coding 负责。">[Current-time marker slot]</div>
+      <!-- slot contract | data-slot=personal.timeline | data-component=PersonalTimelineRegion | id=slot-personal-week-timeline | kind=region | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="region layout-rail-grid" id="slot-personal-week-timeline" data-slot="personal.timeline" data-component="PersonalTimelineRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="时间轴区域：左侧时间刻度 gutter，右侧日期列、时间块挂载点与当前时间标记。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+        <!-- slot contract | data-slot=personal.timeline.time-gutter | data-component=TimelineTimeGutterSlot | id=slot-personal-week-time-gutter | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot rail-slot" id="slot-personal-week-time-gutter" data-slot="personal.timeline.time-gutter" data-component="TimelineTimeGutterSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间刻度 gutter 挂载点；具体刻度、排版和滚动行为由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="64px" data-slot-max-size="96px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Time gutter slot]</div>
+        <!-- slot contract | data-slot=personal.timeline.day-columns | data-component=TimelineDayColumnsSlot | id=slot-personal-week-day-columns | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-week-day-columns" data-slot="personal.timeline.day-columns" data-component="TimelineDayColumnsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="日期列挂载点；结构契约要求至少容纳 7 个日期列，具体列内容由 Coding 渲染。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="240px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="7">[Day columns slot ×7]</div>
+        <!-- slot contract | data-slot=personal.timeline.block-outlet | data-component=TimelineBlockOutlet | id=slot-personal-week-block-outlet | kind=slot | region=main | collapsible=false | hideable=false | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-week-block-outlet" data-slot="personal.timeline.block-outlet" data-component="TimelineBlockOutlet" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块挂载点；动态块数量、拖拽和冲突反馈由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="false" data-slot-min-size="120px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Time block outlet slot]</div>
+        <!-- slot contract | data-slot=personal.timeline.now-line | data-component=TimelineNowMarkerSlot | id=slot-personal-week-now-line | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+        <div class="slot" id="slot-personal-week-now-line" data-slot="personal.timeline.now-line" data-component="TimelineNowMarkerSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前时间线标记挂载点；是否显示与位置计算由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="2px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Current-time marker slot]</div>
       </div>
     </div>
-    <!-- slot contract | data-slot=personal.inspector | id=slot-personal-week-inspector | kind=region | owner=coding -->
-    <aside class="region layout-stack" id="slot-personal-week-inspector" data-slot="personal.inspector" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="Inspector 区域：排期统计与选中时间块详情的结构挂载点。">
-      <!-- slot contract | data-slot=personal.inspector.stats | id=slot-personal-week-stats | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-week-stats" data-slot="personal.inspector.stats" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点；统计模块内部结构和视觉由 Coding 负责。">[Stats slot]</div>
-      <!-- slot contract | data-slot=personal.inspector.detail | id=slot-personal-week-detail | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-week-detail" data-slot="personal.inspector.detail" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块详情区域挂载点；详情字段、编辑状态和可访问性由 Coding 负责。">[Detail slot]</div>
+    <!-- slot contract | data-slot=personal.inspector | data-component=PersonalInspectorRegion | id=slot-personal-week-inspector | kind=region | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <aside class="region layout-stack" id="slot-personal-week-inspector" data-slot="personal.inspector" data-component="PersonalInspectorRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="Inspector 区域：排期统计与选中时间块详情的结构挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+      <!-- slot contract | data-slot=personal.inspector.stats | data-component=PersonalStatsSlot | id=slot-personal-week-stats | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-week-stats" data-slot="personal.inspector.stats" data-component="PersonalStatsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点；统计模块内部结构和视觉由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Stats slot]</div>
+      <!-- slot contract | data-slot=personal.inspector.detail | data-component=PersonalDetailSlot | id=slot-personal-week-detail | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-week-detail" data-slot="personal.inspector.detail" data-component="PersonalDetailSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间块详情区域挂载点；详情字段、编辑状态和可访问性由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Detail slot]</div>
     </aside>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-personal-month | view.personal.month | structure only ===== -->
 <template id="tpl-personal-month">
-  <!-- slot contract | data-slot=view.personal.month | id=slot-view-personal-month | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-personal-month" data-slot="view.personal.month" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块月视图布局根节点：月历网格区域 + Inspector 区域。">
-    <!-- slot contract | data-slot=personal.month.grid | id=slot-personal-month-grid | kind=slot | owner=coding -->
-    <div class="slot" id="slot-personal-month-grid" data-slot="personal.month.grid" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="月历网格挂载点；结构契约要求 6 个周行 × 7 个日单元格，具体日期与事件渲染由 Coding 负责。" data-slot-repeat="6x7">[Month grid slot: 6 week rows × 7 day cells]<div class="wire-grid-7"><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span></div></div>
-    <!-- slot contract | data-slot=personal.inspector | id=slot-personal-month-inspector | kind=region | owner=coding -->
-    <aside class="region layout-stack" id="slot-personal-month-inspector" data-slot="personal.inspector" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人月视图 Inspector：统计与选中日期详情挂载点。">
-      <!-- slot contract | data-slot=personal.inspector.stats | id=slot-personal-month-stats | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-month-stats" data-slot="personal.inspector.stats" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点。">[Stats slot]</div>
-      <!-- slot contract | data-slot=personal.inspector.detail | id=slot-personal-month-detail | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-month-detail" data-slot="personal.inspector.detail" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="选中日期/选中时间块详情挂载点。">[Detail slot]</div>
+  <!-- slot contract | data-slot=view.personal.month | data-component=PersonalMonthView | id=slot-view-personal-month | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-personal-month" data-slot="view.personal.month" data-component="PersonalMonthView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块月视图布局根节点：月历网格区域 + Inspector 区域。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=personal.month.grid | data-component=PersonalMonthGridSlot | id=slot-personal-month-grid | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-personal-month-grid" data-slot="personal.month.grid" data-component="PersonalMonthGridSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="月历网格挂载点；结构契约要求 6 个周行 × 7 个日单元格，具体日期与事件渲染由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="6x7">[Month grid slot: 6 week rows × 7 day cells]<br><div class="wire-grid-7"><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span></div></div>
+    <!-- slot contract | data-slot=personal.inspector | data-component=PersonalInspectorRegion | id=slot-personal-month-inspector | kind=region | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <aside class="region layout-stack" id="slot-personal-month-inspector" data-slot="personal.inspector" data-component="PersonalInspectorRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人月视图 Inspector：统计与选中日期详情挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+      <!-- slot contract | data-slot=personal.inspector.stats | data-component=PersonalStatsSlot | id=slot-personal-month-stats | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-month-stats" data-slot="personal.inspector.stats" data-component="PersonalStatsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Stats slot]</div>
+      <!-- slot contract | data-slot=personal.inspector.detail | data-component=PersonalDetailSlot | id=slot-personal-month-detail | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-month-detail" data-slot="personal.inspector.detail" data-component="PersonalDetailSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="选中日期/选中时间块详情挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Detail slot]</div>
     </aside>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-personal-list | view.personal.list | structure only ===== -->
 <template id="tpl-personal-list">
-  <!-- slot contract | data-slot=view.personal.list | id=slot-view-personal-list | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-personal-list" data-slot="view.personal.list" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块列表视图布局根节点：按日期分组列表 + Inspector 区域。">
-    <!-- slot contract | data-slot=personal.list.groups | id=slot-personal-list-groups | kind=slot | owner=coding -->
-    <div class="slot" id="slot-personal-list-groups" data-slot="personal.list.groups" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="列表分组挂载点；结构契约要求按日期分组并可承载多个 Row slot，行间距与分隔线由 Coding 决定。" data-slot-repeat="per-date-group">[List groups slot]<div class="layout-stack"><div class="wire-date-group"><div class="wire-row">date header slot 1</div><div class="wire-row">row slot 1.1</div><div class="wire-row">row slot 1.2</div></div><div class="wire-date-group"><div class="wire-row">date header slot 2</div><div class="wire-row">row slot 2.1</div><div class="wire-row">row slot 2.2</div></div><div class="wire-date-group"><div class="wire-row">date header slot 3</div><div class="wire-row">row slot 3.1</div><div class="wire-row">row slot 3.2</div></div></div></div>
-    <!-- slot contract | data-slot=personal.inspector | id=slot-personal-list-inspector | kind=region | owner=coding -->
-    <aside class="region layout-stack" id="slot-personal-list-inspector" data-slot="personal.inspector" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人列表视图 Inspector：统计与选中时间块详情挂载点。">
-      <!-- slot contract | data-slot=personal.inspector.stats | id=slot-personal-list-stats | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-list-stats" data-slot="personal.inspector.stats" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点。">[Stats slot]</div>
-      <!-- slot contract | data-slot=personal.inspector.detail | id=slot-personal-list-detail | kind=slot | owner=coding -->
-      <div class="slot" id="slot-personal-list-detail" data-slot="personal.inspector.detail" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="选中时间块详情挂载点。">[Detail slot]</div>
+  <!-- slot contract | data-slot=view.personal.list | data-component=PersonalListView | id=slot-view-personal-list | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-personal-list" data-slot="view.personal.list" data-component="PersonalListView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人时间块列表视图布局根节点：按日期分组列表 + Inspector 区域。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=personal.list.groups | data-component=PersonalListGroupsSlot | id=slot-personal-list-groups | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-personal-list-groups" data-slot="personal.list.groups" data-component="PersonalListGroupsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="列表分组挂载点；结构契约要求按日期分组并可承载多个 Row slot，行间距与分隔线由 Coding 决定。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="per-date-group">[List groups slot]<br><div class="layout-stack"><div class="wire-date-group"><div class="wire-row">date header slot 1</div><div class="wire-row">row slot 1.1</div><div class="wire-row">row slot 1.2</div></div><div class="wire-date-group"><div class="wire-row">date header slot 2</div><div class="wire-row">row slot 2.1</div><div class="wire-row">row slot 2.2</div></div><div class="wire-date-group"><div class="wire-row">date header slot 3</div><div class="wire-row">row slot 3.1</div><div class="wire-row">row slot 3.2</div></div></div></div>
+    <!-- slot contract | data-slot=personal.inspector | data-component=PersonalInspectorRegion | id=slot-personal-list-inspector | kind=region | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <aside class="region layout-stack" id="slot-personal-list-inspector" data-slot="personal.inspector" data-component="PersonalInspectorRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="个人列表视图 Inspector：统计与选中时间块详情挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+      <!-- slot contract | data-slot=personal.inspector.stats | data-component=PersonalStatsSlot | id=slot-personal-list-stats | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-list-stats" data-slot="personal.inspector.stats" data-component="PersonalStatsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="排期统计区域挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Stats slot]</div>
+      <!-- slot contract | data-slot=personal.inspector.detail | data-component=PersonalDetailSlot | id=slot-personal-list-detail | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-personal-list-detail" data-slot="personal.inspector.detail" data-component="PersonalDetailSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="选中时间块详情挂载点。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Detail slot]</div>
     </aside>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-people-matrix | view.people.matrix | structure only ===== -->
 <template id="tpl-people-matrix">
-  <!-- slot contract | data-slot=view.people.matrix | id=slot-view-people-matrix | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-people-matrix" data-slot="view.people.matrix" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="人员排期负荷矩阵根节点：负荷矩阵 + 待排池/图例侧区。">
-    <!-- slot contract | data-slot=people.schedule.matrix | id=slot-people-schedule-matrix | kind=slot | owner=coding -->
-    <div class="slot" id="slot-people-schedule-matrix" data-slot="people.schedule.matrix" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="成员 × 日期负荷矩阵挂载点；行列结构与排期单元格由 Coding 负责。" data-slot-repeat="member×date">[Schedule matrix slot]<div class="wire-columns"><div class="wire-column">matrix column 1<br>component slot</div><div class="wire-column">matrix column 2<br>component slot</div><div class="wire-column">matrix column 3<br>component slot</div></div></div>
+  <!-- slot contract | data-slot=view.people.matrix | data-component=PeopleMatrixView | id=slot-view-people-matrix | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-people-matrix" data-slot="view.people.matrix" data-component="PeopleMatrixView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="人员排期负荷矩阵根节点：负荷矩阵 + 待排池/图例侧区。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=people.schedule.matrix | data-component=PeopleScheduleMatrixSlot | id=slot-people-schedule-matrix | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-people-schedule-matrix" data-slot="people.schedule.matrix" data-component="PeopleScheduleMatrixSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="成员 × 日期负荷矩阵挂载点；行列结构与排期单元格由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="member×date">[Schedule matrix slot]<br><div class="wire-columns"><div class="wire-column">matrix column 1<br>component slot</div><div class="wire-column">matrix column 2<br>component slot</div><div class="wire-column">matrix column 3<br>component slot</div></div></div>
     <aside class="region layout-stack">
-      <!-- slot contract | data-slot=people.schedule.pool | id=slot-people-schedule-pool | kind=slot | owner=coding -->
-      <div class="slot" id="slot-people-schedule-pool" data-slot="people.schedule.pool" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="待排池挂载点，承载尚未排期的任务。">[Unscheduled pool slot]<div class="wire-row">pool item placeholder</div></div>
-      <!-- slot contract | data-slot=people.schedule.legend | id=slot-people-schedule-legend | kind=slot | owner=coding -->
-      <div class="slot" id="slot-people-schedule-legend" data-slot="people.schedule.legend" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="成员/日期/密度控制与图例挂载点。">[Controls / legend slot]</div>
+      <!-- slot contract | data-slot=people.schedule.pool | data-component=PeopleSchedulePoolSlot | id=slot-people-schedule-pool | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-people-schedule-pool" data-slot="people.schedule.pool" data-component="PeopleSchedulePoolSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="待排池挂载点，承载尚未排期的任务。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Unscheduled pool slot]<br><div class="wire-row">pool item placeholder</div></div>
+      <!-- slot contract | data-slot=people.schedule.legend | data-component=PeopleScheduleControlsSlot | id=slot-people-schedule-legend | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-people-schedule-legend" data-slot="people.schedule.legend" data-component="PeopleScheduleControlsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="成员/日期/密度控制与图例挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Controls / legend slot]</div>
     </aside>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-people-timeline | view.people.timeline | structure only ===== -->
 <template id="tpl-people-timeline">
-  <!-- slot contract | data-slot=view.people.timeline | id=slot-view-people-timeline | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-people-timeline" data-slot="view.people.timeline" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="人员排期时间轴根节点：连续时间轴画布 + Inspector。">
-    <!-- slot contract | data-slot=people.timeline.canvas | id=slot-people-timeline-canvas | kind=slot | owner=coding -->
-    <div class="slot" id="slot-people-timeline-canvas" data-slot="people.timeline.canvas" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间轴画布挂载点；日期刻度、泳道和排期块由 Coding 负责。">[Timeline canvas slot]<div class="wire-row">timeline lane 1 placeholder</div><div class="wire-row">timeline lane 2 placeholder</div><div class="wire-row">timeline lane 3 placeholder</div></div>
-    <!-- slot contract | data-slot=people.timeline.inspector | id=slot-people-timeline-inspector | kind=slot | owner=coding -->
-    <div class="slot" id="slot-people-timeline-inspector" data-slot="people.timeline.inspector" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间轴 Inspector 挂载点；选中排期项上下文由 Coding 负责。">[Timeline inspector slot]</div>
+  <!-- slot contract | data-slot=view.people.timeline | data-component=PeopleTimelineView | id=slot-view-people-timeline | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-people-timeline" data-slot="view.people.timeline" data-component="PeopleTimelineView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="人员排期时间轴根节点：连续时间轴画布 + Inspector。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=people.timeline.canvas | data-component=PeopleTimelineCanvasSlot | id=slot-people-timeline-canvas | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-people-timeline-canvas" data-slot="people.timeline.canvas" data-component="PeopleTimelineCanvasSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间轴画布挂载点；日期刻度、泳道和排期块由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Timeline canvas slot]<br><div class="wire-row">timeline lane 1 placeholder</div><div class="wire-row">timeline lane 2 placeholder</div><div class="wire-row">timeline lane 3 placeholder</div></div>
+    <!-- slot contract | data-slot=people.timeline.inspector | data-component=PeopleTimelineInspectorSlot | id=slot-people-timeline-inspector | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-people-timeline-inspector" data-slot="people.timeline.inspector" data-component="PeopleTimelineInspectorSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="时间轴 Inspector 挂载点；选中排期项上下文由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Timeline inspector slot]</div>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-issues-list | view.issues.list | structure only ===== -->
 <template id="tpl-issues-list">
-  <!-- slot contract | data-slot=view.issues.list | id=slot-view-issues-list | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-issues-list" data-slot="view.issues.list" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单列表视图根节点：主列表 + 状态栏 + 详情 Inspector。">
+  <!-- slot contract | data-slot=view.issues.list | data-component=IssuesListView | id=slot-view-issues-list | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-issues-list" data-slot="view.issues.list" data-component="IssuesListView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单列表视图根节点：主列表 + 状态栏 + 详情 Inspector。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
     <div class="layout-stack">
-      <!-- slot contract | data-slot=issues.list.rows | id=slot-issues-list-rows | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-list-rows" data-slot="issues.list.rows" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="工单列表行挂载点；行结构与虚拟滚动由 Coding 负责。" data-slot-repeat="per-task">[List rows slot]<div class="wire-row">issue row 1 placeholder</div><div class="wire-row">issue row 2 placeholder</div><div class="wire-row">issue row 3 placeholder</div><div class="wire-row">issue row 4 placeholder</div></div>
-      <!-- slot contract | data-slot=issues.list.statusbar | id=slot-issues-list-statusbar | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-list-statusbar" data-slot="issues.list.statusbar" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="列表底部只读状态摘要挂载点；是否显示与布局由 Coding 负责。">[List statusbar slot]</div>
+      <!-- slot contract | data-slot=issues.list.rows | data-component=IssuesListRowsSlot | id=slot-issues-list-rows | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-list-rows" data-slot="issues.list.rows" data-component="IssuesListRowsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="工单列表行挂载点；行结构与虚拟滚动由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="per-task">[List rows slot]<br><div class="wire-row">issue row 1 placeholder</div><div class="wire-row">issue row 2 placeholder</div><div class="wire-row">issue row 3 placeholder</div><div class="wire-row">issue row 4 placeholder</div></div>
+      <!-- slot contract | data-slot=issues.list.statusbar | data-component=IssuesListStatusBarSlot | id=slot-issues-list-statusbar | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-list-statusbar" data-slot="issues.list.statusbar" data-component="IssuesListStatusBarSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="列表底部只读状态摘要挂载点；是否显示与布局由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[List statusbar slot]</div>
     </div>
-    <!-- slot contract | data-slot=issues.list.inspector | id=slot-issues-list-inspector | kind=slot | owner=coding -->
-    <div class="slot" id="slot-issues-list-inspector" data-slot="issues.list.inspector" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="工单详情 Inspector 挂载点；详情抽屉/面板由 Coding 负责。">[Issue inspector slot]</div>
+    <!-- slot contract | data-slot=issues.list.inspector | data-component=IssuesListInspectorSlot | id=slot-issues-list-inspector | kind=slot | region=main | collapsible=true | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-issues-list-inspector" data-slot="issues.list.inspector" data-component="IssuesListInspectorSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="工单详情 Inspector 挂载点；详情抽屉/面板由 Coding 负责。" data-slot-collapsible="true" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="320px" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Issue inspector slot]</div>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-issues-board | view.issues.board | structure only ===== -->
 <template id="tpl-issues-board">
-  <!-- slot contract | data-slot=view.issues.board | id=slot-view-issues-board | kind=region | owner=coding -->
-  <section class="template-layout layout-stack" id="slot-view-issues-board" data-slot="view.issues.board" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单看板视图根节点：列容器 + 列挂载点。">
-    <!-- slot contract | data-slot=issues.board.columns | id=slot-issues-board-columns | kind=region | owner=coding -->
-    <div class="region wire-columns" id="slot-issues-board-columns" data-slot="issues.board.columns" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="看板列容器挂载点；列数量按状态流转配置，当前结构为多列槽位。" data-slot-repeat="per-status-column">
-      <!-- slot contract | data-slot=issues.board.column | id=slot-issues-board-column-1 | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-board-column-1" data-slot="issues.board.column" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="第 1 个看板状态列挂载点；列数、列标题与卡片由 Coding 负责。">[Board column 1 slot]</div>
-      <!-- slot contract | data-slot=issues.board.column | id=slot-issues-board-column-2 | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-board-column-2" data-slot="issues.board.column" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="第 2 个看板状态列挂载点；列数、列标题与卡片由 Coding 负责。">[Board column 2 slot]</div>
-      <!-- slot contract | data-slot=issues.board.column | id=slot-issues-board-column-3 | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-board-column-3" data-slot="issues.board.column" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="第 3 个看板状态列挂载点；列数、列标题与卡片由 Coding 负责。">[Board column 3 slot]</div>
-      <!-- slot contract | data-slot=issues.board.column | id=slot-issues-board-column-4 | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-board-column-4" data-slot="issues.board.column" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="第 4 个看板状态列挂载点；列数、列标题与卡片由 Coding 负责。">[Board column 4 slot]</div>
+  <!-- slot contract | data-slot=view.issues.board | data-component=IssuesBoardView | id=slot-view-issues-board | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-stack" id="slot-view-issues-board" data-slot="view.issues.board" data-component="IssuesBoardView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单看板视图根节点：列容器 + 列挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=issues.board.columns | data-component=IssuesBoardColumnsRegion | id=slot-issues-board-columns | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="region wire-columns" id="slot-issues-board-columns" data-slot="issues.board.columns" data-component="IssuesBoardColumnsRegion" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="看板列容器挂载点；列数量按状态流转配置，当前结构为多列槽位。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="200px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="结构区域不承载空态；由内部 content slot 覆盖 Empty。" data-slot-error-note="结构区域保持壳层；错误由内部 content slot / state outlet 接管。" data-slot-repeat="per-status-column">
+      <!-- slot contract | data-slot=issues.board.column | data-component=IssuesBoardColumnSlot | id=slot-issues-board-column-1 | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-board-column-1" data-slot="issues.board.column" data-component="IssuesBoardColumnSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="第 1 个看板状态列挂载点；列数、列标题与卡片由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="200px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="per-status-column">[Board column 1 slot]</div>
+      <!-- slot contract | data-slot=issues.board.column | data-component=IssuesBoardColumnSlot | id=slot-issues-board-column-2 | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-board-column-2" data-slot="issues.board.column" data-component="IssuesBoardColumnSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="第 2 个看板状态列挂载点；列数、列标题与卡片由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="200px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="per-status-column">[Board column 2 slot]</div>
+      <!-- slot contract | data-slot=issues.board.column | data-component=IssuesBoardColumnSlot | id=slot-issues-board-column-3 | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-board-column-3" data-slot="issues.board.column" data-component="IssuesBoardColumnSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="第 3 个看板状态列挂载点；列数、列标题与卡片由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="200px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="per-status-column">[Board column 3 slot]</div>
+      <!-- slot contract | data-slot=issues.board.column | data-component=IssuesBoardColumnSlot | id=slot-issues-board-column-4 | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-board-column-4" data-slot="issues.board.column" data-component="IssuesBoardColumnSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="第 4 个看板状态列挂载点；列数、列标题与卡片由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="200px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="per-status-column">[Board column 4 slot]</div>
     </div>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-issues-calendar | view.issues.calendar | structure only ===== -->
 <template id="tpl-issues-calendar">
-  <!-- slot contract | data-slot=view.issues.calendar | id=slot-view-issues-calendar | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-issues-calendar" data-slot="view.issues.calendar" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单日历视图根节点：月历网格 + 选中日期议程侧区。">
-    <!-- slot contract | data-slot=issues.calendar.month-grid | id=slot-issues-calendar-month-grid | kind=slot | owner=coding -->
-    <div class="slot" id="slot-issues-calendar-month-grid" data-slot="issues.calendar.month-grid" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="月历网格挂载点；周行、日单元格和工单落点由 Coding 负责。" data-slot-repeat="6x7">[Calendar month grid slot]<div class="wire-grid-7"><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span></div></div>
-    <!-- slot contract | data-slot=issues.calendar.agenda | id=slot-issues-calendar-agenda | kind=slot | owner=coding -->
-    <div class="slot" id="slot-issues-calendar-agenda" data-slot="issues.calendar.agenda" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="选中日期议程挂载点；列表行与日期上下文由 Coding 负责。">[Selected-day agenda slot]<div class="wire-row">agenda row 1 placeholder</div><div class="wire-row">agenda row 2 placeholder</div><div class="wire-row">agenda row 3 placeholder</div></div>
+  <!-- slot contract | data-slot=view.issues.calendar | data-component=IssuesCalendarView | id=slot-view-issues-calendar | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-issues-calendar" data-slot="view.issues.calendar" data-component="IssuesCalendarView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单日历视图根节点：月历网格 + 选中日期议程侧区。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=issues.calendar.month-grid | data-component=IssuesCalendarMonthGridSlot | id=slot-issues-calendar-month-grid | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-issues-calendar-month-grid" data-slot="issues.calendar.month-grid" data-component="IssuesCalendarMonthGridSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="月历网格挂载点；周行、日单元格和工单落点由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="6x7">[Calendar month grid slot]<br><div class="wire-grid-7"><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span><span class="wire-cell">cell</span></div></div>
+    <!-- slot contract | data-slot=issues.calendar.agenda | data-component=IssuesCalendarAgendaSlot | id=slot-issues-calendar-agenda | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-issues-calendar-agenda" data-slot="issues.calendar.agenda" data-component="IssuesCalendarAgendaSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="选中日期议程挂载点；列表行与日期上下文由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Selected-day agenda slot]<br><div class="wire-row">agenda row 1 placeholder</div><div class="wire-row">agenda row 2 placeholder</div><div class="wire-row">agenda row 3 placeholder</div></div>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-issues-quadrant | view.issues.quadrant | structure only ===== -->
 <template id="tpl-issues-quadrant">
-  <!-- slot contract | data-slot=view.issues.quadrant | id=slot-view-issues-quadrant | kind=region | owner=coding -->
-  <section class="template-layout layout-stack" id="slot-view-issues-quadrant" data-slot="view.issues.quadrant" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单四象限 Review 根节点：摘要/规则 + 2×2 象限槽位。">
+  <!-- slot contract | data-slot=view.issues.quadrant | data-component=IssuesQuadrantView | id=slot-view-issues-quadrant | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-stack" id="slot-view-issues-quadrant" data-slot="view.issues.quadrant" data-component="IssuesQuadrantView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单四象限 Review 根节点：摘要/规则 + 2×2 象限槽位。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
     <div class="layout-split">
-      <!-- slot contract | data-slot=issues.quadrant.summary | id=slot-issues-quadrant-summary | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-quadrant-summary" data-slot="issues.quadrant.summary" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="象限摘要挂载点；未完成/已完成等摘要由 Coding 填入。">[Quadrant summary slot]</div>
-      <!-- slot contract | data-slot=issues.quadrant.rules | id=slot-issues-quadrant-rules | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-quadrant-rules" data-slot="issues.quadrant.rules" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="象限规则说明挂载点；规则文案与展开方式由 Coding 负责。">[Quadrant rules slot]</div>
+      <!-- slot contract | data-slot=issues.quadrant.summary | data-component=QuadrantSummarySlot | id=slot-issues-quadrant-summary | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-quadrant-summary" data-slot="issues.quadrant.summary" data-component="QuadrantSummarySlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="象限摘要挂载点；未完成/已完成等摘要由 Coding 填入。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Quadrant summary slot]</div>
+      <!-- slot contract | data-slot=issues.quadrant.rules | data-component=QuadrantRulesSlot | id=slot-issues-quadrant-rules | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-quadrant-rules" data-slot="issues.quadrant.rules" data-component="QuadrantRulesSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="象限规则说明挂载点；规则文案与展开方式由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Quadrant rules slot]</div>
     </div>
     <div class="wire-matrix-2">
-      <!-- slot contract | data-slot=issues.quadrant.q1 | id=slot-issues-quadrant-q1 | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-quadrant-q1" data-slot="issues.quadrant.q1" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="四象限 Q1（重要且紧急）区域挂载点；任务行与排序由 Coding 负责。">[重要且紧急 quadrant slot]</div>
-      <!-- slot contract | data-slot=issues.quadrant.q2 | id=slot-issues-quadrant-q2 | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-quadrant-q2" data-slot="issues.quadrant.q2" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="四象限 Q2（重要不紧急）区域挂载点；任务行与排序由 Coding 负责。">[重要不紧急 quadrant slot]</div>
-      <!-- slot contract | data-slot=issues.quadrant.q3 | id=slot-issues-quadrant-q3 | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-quadrant-q3" data-slot="issues.quadrant.q3" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="四象限 Q3（紧急不重要）区域挂载点；任务行与排序由 Coding 负责。">[紧急不重要 quadrant slot]</div>
-      <!-- slot contract | data-slot=issues.quadrant.q4 | id=slot-issues-quadrant-q4 | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-quadrant-q4" data-slot="issues.quadrant.q4" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="四象限 Q4（不紧急不重要）区域挂载点；任务行与排序由 Coding 负责。">[不紧急不重要 quadrant slot]</div>
+      <!-- slot contract | data-slot=issues.quadrant.q1 | data-component=QuadrantCell | id=slot-issues-quadrant-q1 | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-quadrant-q1" data-slot="issues.quadrant.q1" data-component="QuadrantCell" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="四象限 Q1（重要且紧急）区域挂载点；任务行与排序由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[重要且紧急 quadrant slot]</div>
+      <!-- slot contract | data-slot=issues.quadrant.q2 | data-component=QuadrantCell | id=slot-issues-quadrant-q2 | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-quadrant-q2" data-slot="issues.quadrant.q2" data-component="QuadrantCell" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="四象限 Q2（重要不紧急）区域挂载点；任务行与排序由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[重要不紧急 quadrant slot]</div>
+      <!-- slot contract | data-slot=issues.quadrant.q3 | data-component=QuadrantCell | id=slot-issues-quadrant-q3 | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-quadrant-q3" data-slot="issues.quadrant.q3" data-component="QuadrantCell" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="四象限 Q3（紧急不重要）区域挂载点；任务行与排序由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[紧急不重要 quadrant slot]</div>
+      <!-- slot contract | data-slot=issues.quadrant.q4 | data-component=QuadrantCell | id=slot-issues-quadrant-q4 | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-quadrant-q4" data-slot="issues.quadrant.q4" data-component="QuadrantCell" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="四象限 Q4（不紧急不重要）区域挂载点；任务行与排序由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[不紧急不重要 quadrant slot]</div>
     </div>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-issues-table | view.issues.table | structure only ===== -->
 <template id="tpl-issues-table">
-  <!-- slot contract | data-slot=view.issues.table | id=slot-view-issues-table | kind=region | owner=coding -->
-  <section class="template-layout layout-stack" id="slot-view-issues-table" data-slot="view.issues.table" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单表格视图根节点：表头、行列容器与状态栏。">
+  <!-- slot contract | data-slot=view.issues.table | data-component=IssuesTableView | id=slot-view-issues-table | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-stack" id="slot-view-issues-table" data-slot="view.issues.table" data-component="IssuesTableView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="需求工单表格视图根节点：表头、行列容器与状态栏。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
     <div class="layout-split">
-      <!-- slot contract | data-slot=issues.table.header | id=slot-issues-table-header | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-table-header" data-slot="issues.table.header" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="表格列头/表头工具挂载点。">[Table header slot]</div>
-      <!-- slot contract | data-slot=issues.table.toolbar | id=slot-issues-table-toolbar | kind=slot | owner=coding -->
-      <div class="slot" id="slot-issues-table-toolbar" data-slot="issues.table.toolbar" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="表格工具/检索挂载点。">[Table toolbar slot]</div>
+      <!-- slot contract | data-slot=issues.table.header | data-component=IssuesTableHeaderSlot | id=slot-issues-table-header | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-table-header" data-slot="issues.table.header" data-component="IssuesTableHeaderSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="表格列头/表头工具挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Table header slot]</div>
+      <!-- slot contract | data-slot=issues.table.toolbar | data-component=IssuesTableToolbarSlot | id=slot-issues-table-toolbar | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-issues-table-toolbar" data-slot="issues.table.toolbar" data-component="IssuesTableToolbarSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="表格工具/检索挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Table toolbar slot]</div>
     </div>
-    <!-- slot contract | data-slot=issues.table.rows | id=slot-issues-table-rows | kind=slot | owner=coding -->
-    <div class="slot" id="slot-issues-table-rows" data-slot="issues.table.rows" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="表格数据行挂载点；列数量、可排序列与虚拟化由 Coding 负责。" data-slot-repeat="per-row">[Table rows slot]<div class="wire-row">table row 1 placeholder</div><div class="wire-row">table row 2 placeholder</div><div class="wire-row">table row 3 placeholder</div><div class="wire-row">table row 4 placeholder</div></div>
-    <!-- slot contract | data-slot=issues.table.footer | id=slot-issues-table-footer | kind=slot | owner=coding -->
-    <div class="slot" id="slot-issues-table-footer" data-slot="issues.table.footer" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="表格底部状态/分页挂载点。">[Table footer slot]</div>
+    <!-- slot contract | data-slot=issues.table.rows | data-component=IssuesTableRowsSlot | id=slot-issues-table-rows | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-issues-table-rows" data-slot="issues.table.rows" data-component="IssuesTableRowsSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="表格数据行挂载点；列数量、可排序列与虚拟化由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。" data-slot-repeat="per-row">[Table rows slot]<br><div class="wire-row">table row 1 placeholder</div><div class="wire-row">table row 2 placeholder</div><div class="wire-row">table row 3 placeholder</div><div class="wire-row">table row 4 placeholder</div></div>
+    <!-- slot contract | data-slot=issues.table.footer | data-component=IssuesTableFooterSlot | id=slot-issues-table-footer | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-issues-table-footer" data-slot="issues.table.footer" data-component="IssuesTableFooterSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="表格底部状态/分页挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Table footer slot]</div>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-source-reader | view.source.reader | structure only ===== -->
 <template id="tpl-source-reader">
-  <!-- slot contract | data-slot=view.source.reader | id=slot-view-source-reader | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-source-reader" data-slot="view.source.reader" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="Source Reader 根节点：来源正文区 + Kshift 上下文侧区。">
-    <!-- slot contract | data-slot=source.document | id=slot-source-document | kind=slot | owner=coding -->
-    <div class="slot" id="slot-source-document" data-slot="source.document" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="GitHub 原文/来源文档挂载点；只读内容与评论加载由 Coding 负责。">[Source document slot]<div class="wire-row">source block 1 placeholder</div><div class="wire-row">source block 2 placeholder</div><div class="wire-row">source block 3 placeholder</div><div class="wire-row">source block 4 placeholder</div></div>
-    <!-- slot contract | data-slot=source.context | id=slot-source-context | kind=slot | owner=coding -->
-    <div class="slot" id="slot-source-context" data-slot="source.context" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="来源状态、Kshift 派生上下文与刷新动作挂载点。">[Source context slot]</div>
+  <!-- slot contract | data-slot=view.source.reader | data-component=SourceReaderView | id=slot-view-source-reader | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-source-reader" data-slot="view.source.reader" data-component="SourceReaderView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="Source Reader 根节点：来源正文区 + Kshift 上下文侧区。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=source.document | data-component=SourceDocumentSlot | id=slot-source-document | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-source-document" data-slot="source.document" data-component="SourceDocumentSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="GitHub 原文/来源文档挂载点；只读内容与评论加载由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Source document slot]<br><div class="wire-row">source block 1 placeholder</div><div class="wire-row">source block 2 placeholder</div><div class="wire-row">source block 3 placeholder</div><div class="wire-row">source block 4 placeholder</div></div>
+    <!-- slot contract | data-slot=source.context | data-component=SourceContextSlot | id=slot-source-context | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-source-context" data-slot="source.context" data-component="SourceContextSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="来源状态、Kshift 派生上下文与刷新动作挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Source context slot]</div>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-workflow-stages | view.workflow.stages | structure only ===== -->
 <template id="tpl-workflow-stages">
-  <!-- slot contract | data-slot=view.workflow.stages | id=slot-view-workflow-stages | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-workflow-stages" data-slot="view.workflow.stages" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="统一交付工作流根节点：阶段链 + 当前阶段详情区。">
-    <!-- slot contract | data-slot=workflow.steps | id=slot-workflow-steps | kind=slot | owner=coding -->
-    <div class="slot" id="slot-workflow-steps" data-slot="workflow.steps" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="工作流阶段链挂载点；阶段数量、状态与确认动作由 Coding 负责。">[Workflow stage chain slot]<div class="wire-row">stage 1 placeholder</div><div class="wire-row">stage 2 placeholder</div><div class="wire-row">stage 3 placeholder</div><div class="wire-row">stage 4 placeholder</div><div class="wire-row">stage 5 placeholder</div></div>
-    <!-- slot contract | data-slot=workflow.detail | id=slot-workflow-detail | kind=slot | owner=coding -->
-    <div class="slot" id="slot-workflow-detail" data-slot="workflow.detail" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前阶段详情、回执与恢复动作挂载点。">[Workflow detail slot]</div>
+  <!-- slot contract | data-slot=view.workflow.stages | data-component=WorkflowView | id=slot-view-workflow-stages | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-workflow-stages" data-slot="view.workflow.stages" data-component="WorkflowView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="统一交付工作流根节点：阶段链 + 当前阶段详情区。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=workflow.steps | data-component=WorkflowStagesSlot | id=slot-workflow-steps | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-workflow-steps" data-slot="workflow.steps" data-component="WorkflowStagesSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="工作流阶段链挂载点；阶段数量、状态与确认动作由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Workflow stage chain slot]<br><div class="wire-row">stage 1 placeholder</div><div class="wire-row">stage 2 placeholder</div><div class="wire-row">stage 3 placeholder</div><div class="wire-row">stage 4 placeholder</div><div class="wire-row">stage 5 placeholder</div></div>
+    <!-- slot contract | data-slot=workflow.detail | data-component=WorkflowDetailSlot | id=slot-workflow-detail | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-workflow-detail" data-slot="workflow.detail" data-component="WorkflowDetailSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前阶段详情、回执与恢复动作挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Workflow detail slot]</div>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-pipeline-pipeline | view.pipeline.pipeline | structure only ===== -->
 <template id="tpl-pipeline-pipeline">
-  <!-- slot contract | data-slot=view.pipeline.pipeline | id=slot-view-pipeline-pipeline | kind=region | owner=coding -->
-  <section class="template-layout layout-split" id="slot-view-pipeline-pipeline" data-slot="view.pipeline.pipeline" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="统一工单流水线根节点：阶段链 + 当前节点详情/等待区。">
-    <!-- slot contract | data-slot=pipeline.chain | id=slot-pipeline-chain | kind=slot | owner=coding -->
-    <div class="slot" id="slot-pipeline-chain" data-slot="pipeline.chain" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="流水线阶段链挂载点；阶段节点与流转状态由 Coding 负责。">[Pipeline chain slot]<div class="wire-row">pipeline stage 1 placeholder</div><div class="wire-row">pipeline stage 2 placeholder</div><div class="wire-row">pipeline stage 3 placeholder</div><div class="wire-row">pipeline stage 4 placeholder</div></div>
+  <!-- slot contract | data-slot=view.pipeline.pipeline | data-component=PipelineView | id=slot-view-pipeline-pipeline | kind=region | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <section class="template-layout layout-split" id="slot-view-pipeline-pipeline" data-slot="view.pipeline.pipeline" data-component="PipelineView" data-layout-region="main" data-slot-kind="region" data-slot-owner="coding" data-slot-contract="统一工单流水线根节点：阶段链 + 当前节点详情/等待区。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">
+    <!-- slot contract | data-slot=pipeline.chain | data-component=PipelineChainSlot | id=slot-pipeline-chain | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+    <div class="slot" id="slot-pipeline-chain" data-slot="pipeline.chain" data-component="PipelineChainSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="流水线阶段链挂载点；阶段节点与流转状态由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Pipeline chain slot]<br><div class="wire-row">pipeline stage 1 placeholder</div><div class="wire-row">pipeline stage 2 placeholder</div><div class="wire-row">pipeline stage 3 placeholder</div><div class="wire-row">pipeline stage 4 placeholder</div></div>
     <aside class="layout-stack">
-      <!-- slot contract | data-slot=pipeline.node-detail | id=slot-pipeline-node-detail | kind=slot | owner=coding -->
-      <div class="slot" id="slot-pipeline-node-detail" data-slot="pipeline.node-detail" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前阶段详情与字段矩阵挂载点。">[Pipeline node detail slot]</div>
-      <!-- slot contract | data-slot=pipeline.waiting | id=slot-pipeline-waiting | kind=slot | owner=coding -->
-      <div class="slot" id="slot-pipeline-waiting" data-slot="pipeline.waiting" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前等待项与下一步条件挂载点。">[Pipeline waiting slot]</div>
+      <!-- slot contract | data-slot=pipeline.node-detail | data-component=PipelineNodeDetailSlot | id=slot-pipeline-node-detail | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-pipeline-node-detail" data-slot="pipeline.node-detail" data-component="PipelineNodeDetailSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前阶段详情与字段矩阵挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Pipeline node detail slot]</div>
+      <!-- slot contract | data-slot=pipeline.waiting | data-component=PipelineWaitingSlot | id=slot-pipeline-waiting | kind=slot | region=main | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+      <div class="slot" id="slot-pipeline-waiting" data-slot="pipeline.waiting" data-component="PipelineWaitingSlot" data-layout-region="main" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="当前等待项与下一步条件挂载点。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Pipeline waiting slot]</div>
     </aside>
   </section>
 </template>
 
 <!-- ===== TEMPLATE: tpl-drawer-detail | drawer.detail | structure only ===== -->
 <template id="tpl-drawer-detail">
-  <!-- slot contract | data-slot=drawer.detail.sections | id=slot-drawer-detail-sections | kind=slot | owner=coding -->
-  <div class="slot" id="slot-drawer-detail-sections" data-slot="drawer.detail.sections" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="通用详情抽屉正文挂载点；字段分组、阅读顺序与可访问性由 Coding 负责。">[Detail sections slot]<div class="wire-row">detail section 1 placeholder</div><div class="wire-row">detail section 2 placeholder</div><div class="wire-row">detail section 3 placeholder</div></div>
+  <!-- slot contract | data-slot=drawer.detail.sections | data-component=DrawerDetailSections | id=slot-drawer-detail-sections | kind=slot | region=drawer | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <div class="slot" id="slot-drawer-detail-sections" data-slot="drawer.detail.sections" data-component="DrawerDetailSections" data-layout-region="drawer" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="通用详情抽屉正文挂载点；字段分组、阅读顺序与可访问性由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Detail sections slot]<br><div class="wire-row">detail section 1 placeholder</div><div class="wire-row">detail section 2 placeholder</div><div class="wire-row">detail section 3 placeholder</div></div>
 </template>
 
 <!-- ===== TEMPLATE: tpl-drawer-editor | drawer.editor | structure only ===== -->
 <template id="tpl-drawer-editor">
-  <!-- slot contract | data-slot=drawer.editor.form | id=slot-drawer-editor-form | kind=slot | owner=coding -->
-  <div class="slot" id="slot-drawer-editor-form" data-slot="drawer.editor.form" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="通用编辑表单挂载点；字段、校验、保存状态与焦点管理由 Coding 负责。">[Editor form slot]<div class="wire-row">form group 1 placeholder</div><div class="wire-row">form group 2 placeholder</div><div class="wire-row">form group 3 placeholder</div></div>
+  <!-- slot contract | data-slot=drawer.editor.form | data-component=DrawerEditorForm | id=slot-drawer-editor-form | kind=slot | region=drawer | collapsible=false | hideable=true | states=Initial,Loading,Empty,Error,NoPermission,PartialData | owner=coding -->
+  <div class="slot" id="slot-drawer-editor-form" data-slot="drawer.editor.form" data-component="DrawerEditorForm" data-layout-region="drawer" data-slot-kind="slot" data-slot-owner="coding" data-slot-contract="通用编辑表单挂载点；字段、校验、保存状态与焦点管理由 Coding 负责。" data-slot-collapsible="false" data-slot-hideable="true" data-slot-min-size="0px" data-slot-max-size="none" data-slot-states="Initial,Loading,Empty,Error,NoPermission,PartialData" data-slot-empty-note="由正式 Coding 在该 Slot 内渲染 Empty 组件、空态文案与恢复入口。" data-slot-error-note="由正式 Coding 在该 Slot 内渲染 Error、重试与异常兜底。">[Editor form slot]<br><div class="wire-row">form group 1 placeholder</div><div class="wire-row">form group 2 placeholder</div><div class="wire-row">form group 3 placeholder</div></div>
 </template>
   <script>
 
@@ -569,50 +696,101 @@
       const stateOutlet = document.querySelector('[data-slot="main.state-outlet"]');
       const stateTitle = document.getElementById("demo-state-title");
       const stateCopy = document.getElementById("demo-state-copy");
-      const registryBody = document.getElementById("slot-registry-body");
       const registryStatus = document.getElementById("slot-registry-status");
+      const manifestBody = document.getElementById("slot-manifest-body");
+      const componentMapBody = document.getElementById("component-map-body");
+      const stateMatrixBody = document.getElementById("state-matrix-body");
+      const entryGateStatus = document.getElementById("entry-gate-status");
+      const exitGateStatus = document.getElementById("exit-gate-status");
+      const codingGateStatus = document.getElementById("coding-gate-status");
+      const presetButtons = Array.from(document.querySelectorAll("[data-demo-preset]"));
+
+      const REQUIRED_STATES = ["Initial", "Loading", "Empty", "Error", "NoPermission", "PartialData"];
+      const REQUIRED_STATES_VALUE = REQUIRED_STATES.join(",");
+      const STATE_SELECT_VALUES = ["normal", "initial", "loading", "empty", "error", "no-permission", "partial-data"];
+      const DRAWER_VALUES = ["closed", "detail", "editor"];
+      const VIEWPORT_VALUES = ["desktop", "mobile"];
+
+      const STATE_PLACEHOLDERS = {
+        normal: {
+          summary: "结构占位：当前视图模板已挂载到 main.content；未实现真实业务数据或组件样式。"
+        },
+        initial: {
+          summary: "Initial 占位：数据源尚未绑定。正式 Coding 负责初始态、焦点与可访问语义；当前视图模板已隐藏。"
+        },
+        loading: {
+          summary: "Loading 占位：正式 Coding 负责加载组件、进度反馈与无障碍播报；当前视图模板已隐藏。"
+        },
+        empty: {
+          summary: "Empty 占位：正式 Coding 负责空态组件、说明文案与恢复入口；当前视图模板已隐藏。"
+        },
+        error: {
+          summary: "Error 占位：正式 Coding 负责错误态、重试与异常兜底；当前视图模板已隐藏。"
+        },
+        "no-permission": {
+          summary: "NoPermission 占位：正式 Coding 负责权限说明与可用下一步；当前视图模板已隐藏。"
+        },
+        "partial-data": {
+          summary: "PartialData 占位：正式 Coding 负责可用数据子集、降级提示与同步/重试路径；当前视图模板已隐藏。"
+        }
+      };
 
       const scenarios = {
         personal: {
           label: "个人时间块",
           views: [
-            { id: "day", label: "日", template: "tpl-personal-day" },
-            { id: "threeDay", label: "三日", template: "tpl-personal-three-day" },
-            { id: "week", label: "周", template: "tpl-personal-week" },
-            { id: "month", label: "月", template: "tpl-personal-month" },
-            { id: "list", label: "列表", template: "tpl-personal-list" }
+            { id: "day", label: "日", template: "tpl-personal-day", rootSlot: "view.personal.day" },
+            { id: "threeDay", label: "三日", template: "tpl-personal-three-day", rootSlot: "view.personal.threeDay" },
+            { id: "week", label: "周", template: "tpl-personal-week", rootSlot: "view.personal.week" },
+            { id: "month", label: "月", template: "tpl-personal-month", rootSlot: "view.personal.month" },
+            { id: "list", label: "列表", template: "tpl-personal-list", rootSlot: "view.personal.list" }
           ]
         },
         people: {
           label: "人员排期",
           views: [
-            { id: "matrix", label: "负荷矩阵", template: "tpl-people-matrix" },
-            { id: "timeline", label: "时间轴", template: "tpl-people-timeline" }
+            { id: "matrix", label: "负荷矩阵", template: "tpl-people-matrix", rootSlot: "view.people.matrix" },
+            { id: "timeline", label: "时间轴", template: "tpl-people-timeline", rootSlot: "view.people.timeline" }
           ]
         },
         issues: {
           label: "需求工单",
           views: [
-            { id: "list", label: "列表", template: "tpl-issues-list" },
-            { id: "board", label: "看板", template: "tpl-issues-board" },
-            { id: "calendar", label: "日历", template: "tpl-issues-calendar" },
-            { id: "quadrant", label: "四象限", template: "tpl-issues-quadrant" },
-            { id: "table", label: "表格", template: "tpl-issues-table" }
+            { id: "list", label: "列表", template: "tpl-issues-list", rootSlot: "view.issues.list" },
+            { id: "board", label: "看板", template: "tpl-issues-board", rootSlot: "view.issues.board" },
+            { id: "calendar", label: "日历", template: "tpl-issues-calendar", rootSlot: "view.issues.calendar" },
+            { id: "quadrant", label: "四象限", template: "tpl-issues-quadrant", rootSlot: "view.issues.quadrant" },
+            { id: "table", label: "表格", template: "tpl-issues-table", rootSlot: "view.issues.table" }
           ]
         },
         source: {
           label: "Source Reader",
-          views: [{ id: "reader", label: "来源阅读", template: "tpl-source-reader" }]
+          views: [{ id: "reader", label: "来源阅读", template: "tpl-source-reader", rootSlot: "view.source.reader" }]
         },
         workflow: {
           label: "统一交付工作流",
-          views: [{ id: "stages", label: "阶段工作流", template: "tpl-workflow-stages" }]
+          views: [{ id: "stages", label: "阶段工作流", template: "tpl-workflow-stages", rootSlot: "view.workflow.stages" }]
         },
         pipeline: {
           label: "统一工单流水线",
-          views: [{ id: "pipeline", label: "流水线", template: "tpl-pipeline-pipeline" }]
+          views: [{ id: "pipeline", label: "流水线", template: "tpl-pipeline-pipeline", rootSlot: "view.pipeline.pipeline" }]
         }
       };
+
+      const ALL_VIEW_CONFIGS = Object.values(scenarios).flatMap((scenario) => scenario.views);
+      const DRAWER_TEMPLATE_IDS = ["tpl-drawer-detail", "tpl-drawer-editor"];
+
+      function collectActiveSlots() {
+        return Array.from(document.querySelectorAll("[data-slot]"));
+      }
+
+      const shellSlots = collectActiveSlots();
+      const templateElements = Array.from(document.querySelectorAll("template"));
+      const templateSlots = [];
+      for (const template of templateElements) {
+        templateSlots.push(...template.content.querySelectorAll("[data-slot]"));
+      }
+      const definitionSlots = [...shellSlots, ...templateSlots];
 
       function escapeHTML(value) {
         return String(value ?? "")
@@ -641,19 +819,39 @@
         return scenario.views.find((view) => view.id === viewSelect.value) || scenario.views[0];
       }
 
+      function renderStatePlaceholder() {
+        const state = stateSelect.value;
+        const placeholder = STATE_PLACEHOLDERS[state] || STATE_PLACEHOLDERS.normal;
+        stateOutlet.dataset.state = state;
+        stateOutlet.classList.toggle("state-placeholder", state !== "normal");
+        stateTitle.textContent = `[State outlet: ${state}]`;
+        stateCopy.textContent = placeholder.summary;
+      }
+
       function renderActiveTemplate() {
         const scenarioKey = scenarioSelect.value;
         const scenario = scenarios[scenarioKey] || scenarios.personal;
         const view = currentViewConfig();
+        appRoot.dataset.demoScenario = scenarioKey;
+        appRoot.dataset.demoView = view.id;
+        appRoot.dataset.demoScenarioLabel = scenario.label;
+        appRoot.dataset.demoViewLabel = view.label;
+        appRoot.dataset.demoState = stateSelect.value;
+
+        if (stateSelect.value !== "normal") {
+          mainContent.replaceChildren();
+          const note = document.createElement("div");
+          note.className = "wire-row";
+          note.textContent = `[main.content placeholder: ${stateSelect.value}] Template slots stay unmounted until normal; formal Coding renders this boundary state.`;
+          mainContent.appendChild(note);
+          return;
+        }
+
         const template = document.getElementById(view.template);
         if (!template) {
           mainContent.replaceChildren();
           return;
         }
-        appRoot.dataset.demoScenario = scenarioKey;
-        appRoot.dataset.demoView = view.id;
-        appRoot.dataset.demoScenarioLabel = scenario.label;
-        appRoot.dataset.demoViewLabel = view.label;
         mainContent.replaceChildren(template.content.cloneNode(true));
       }
 
@@ -673,55 +871,228 @@
         drawerBody.replaceChildren(template ? template.content.cloneNode(true) : "");
       }
 
-      function renderStatePlaceholder() {
-        const state = stateSelect.value;
-        stateOutlet.dataset.state = state;
-        mainContent.hidden = state !== "normal";
-        if (state === "normal") {
-          stateTitle.textContent = "[State outlet: normal]";
-          stateCopy.textContent = "粗粒度状态占位；当前视图模板的 Slot 结构显示在下方。";
-        } else {
-          stateTitle.textContent = `[State outlet: ${state}]`;
-          stateCopy.textContent = "粗粒度挂载点占位。Empty / Loading / Error 组件、视觉与可访问性由正式 Coding 负责；当前视图结构已隐藏。";
-        }
-      }
-
-      function collectSlots() {
-        return [appRoot, ...appRoot.querySelectorAll("[data-slot]")];
-      }
-
-      function updateRegistry() {
-        const elements = collectSlots();
-        const rows = elements.map((element) => ({
-          slot: element.dataset.slot || "",
+      function rowFromElement(element) {
+        const data = element.dataset;
+        return {
+          slot: data.slot || "",
           id: element.id || "",
-          kind: element.dataset.slotKind || "",
-          owner: element.dataset.slotOwner || "",
-          contract: element.dataset.slotContract || ""
-        }));
-        const idCounts = new Map();
-        for (const row of rows) {
-          const key = row.id || "(missing-id)";
-          idCounts.set(key, (idCounts.get(key) || 0) + 1);
-        }
-        const duplicateIds = [...idCounts.entries()].filter(([, count]) => count > 1).map(([id]) => id);
-        const missing = rows.filter((row) => !row.id || !row.slot || !row.kind || !row.owner || !row.contract);
-        const ok = missing.length === 0 && duplicateIds.length === 0;
+          component: data.component || "",
+          region: data.layoutRegion || "",
+          kind: data.slotKind || "",
+          owner: data.slotOwner || "",
+          contract: data.slotContract || "",
+          collapsible: data.slotCollapsible || "",
+          hideable: data.slotHideable || "",
+          minSize: data.slotMinSize || "",
+          maxSize: data.slotMaxSize || "",
+          states: data.slotStates || "",
+          emptyNote: data.slotEmptyNote || "",
+          errorNote: data.slotErrorNote || "",
+          repeat: data.slotRepeat || ""
+        };
+      }
 
-        registryBody.innerHTML = rows.map((row) => `
+      function missingFieldsFor(row) {
+        const fields = [];
+        const plainFields = [
+          "id", "slot", "component", "region", "kind", "owner", "contract",
+          "minSize", "maxSize", "emptyNote", "errorNote"
+        ];
+        for (const field of plainFields) {
+          if (!row[field]) fields.push(field);
+        }
+        for (const field of ["collapsible", "hideable"]) {
+          if (!["true", "false"].includes(row[field])) fields.push(field);
+        }
+        if (row.states !== REQUIRED_STATES_VALUE) fields.push("states");
+        return fields;
+      }
+
+      function duplicateValues(values) {
+        const counts = new Map();
+        for (const value of values) {
+          if (!value) continue;
+          counts.set(value, (counts.get(value) || 0) + 1);
+        }
+        return [...counts.entries()].filter(([, count]) => count > 1).map(([value]) => value);
+      }
+
+      function slotDefinitionConflicts(rows) {
+        const bySlot = new Map();
+        const conflicts = new Set();
+        for (const row of rows) {
+          const baseline = bySlot.get(row.slot);
+          if (!baseline) {
+            bySlot.set(row.slot, row);
+            continue;
+          }
+          if (baseline.component !== row.component || baseline.region !== row.region || baseline.kind !== row.kind) {
+            conflicts.add(row.slot);
+          }
+        }
+        return [...conflicts].sort();
+      }
+
+      function mergeSlotDefinitions(rows) {
+        const bySlot = new Map();
+        for (const row of rows) {
+          const existing = bySlot.get(row.slot);
+          if (!existing) {
+            bySlot.set(row.slot, {
+              ...row,
+              repeats: new Set(row.repeat ? [row.repeat] : []),
+              sourceIds: new Set(row.id ? [row.id] : [])
+            });
+            continue;
+          }
+          if (row.repeat) existing.repeats.add(row.repeat);
+          if (row.id) existing.sourceIds.add(row.id);
+        }
+        return [...bySlot.values()]
+          .map((row) => ({
+            ...row,
+            repeat: row.repeats.size ? [...row.repeats].join(" / ") : "1",
+            sourceIds: [...row.sourceIds]
+          }))
+          .sort((a, b) => a.slot.localeCompare(b.slot));
+      }
+
+      function buildComponentMap(manifestRows) {
+        const byComponent = new Map();
+        for (const row of manifestRows) {
+          if (!byComponent.has(row.component)) {
+            byComponent.set(row.component, { component: row.component, slots: [], contracts: [] });
+          }
+          const entry = byComponent.get(row.component);
+          if (!entry.slots.includes(row.slot)) entry.slots.push(row.slot);
+          if (!entry.contracts.includes(row.contract)) entry.contracts.push(row.contract);
+        }
+        return [...byComponent.values()].sort((a, b) => a.component.localeCompare(b.component));
+      }
+
+      function hasContractComment(element) {
+        let node = element.previousSibling;
+        while (node && node.nodeType === Node.TEXT_NODE && !node.nodeValue.trim()) {
+          node = node.previousSibling;
+        }
+        if (!node || node.nodeType !== Node.COMMENT_NODE) return false;
+        const comment = node.nodeValue;
+        return comment.includes("slot contract")
+          && comment.includes(`data-slot=${element.dataset.slot}`)
+          && comment.includes(`data-component=${element.dataset.component}`)
+          && comment.includes(`id=${element.id}`)
+          && comment.includes(`kind=${element.dataset.slotKind}`)
+          && comment.includes(`region=${element.dataset.layoutRegion}`)
+          && comment.includes("owner=coding");
+      }
+
+      function renderManifest(rows) {
+        manifestBody.innerHTML = rows.map((row) => `
           <tr>
             <td><code>${escapeHTML(row.slot)}</code></td>
-            <td><code>${escapeHTML(row.id)}</code></td>
+            <td><code>${escapeHTML(row.component)}</code></td>
+            <td>${escapeHTML(row.region)}</td>
             <td>${escapeHTML(row.kind)}</td>
-            <td>${escapeHTML(row.owner)}</td>
+            <td>${escapeHTML(row.collapsible)}</td>
+            <td>${escapeHTML(row.hideable)}</td>
+            <td>${escapeHTML(row.minSize)}</td>
+            <td>${escapeHTML(row.maxSize)}</td>
+            <td>${escapeHTML(row.repeat)}</td>
             <td>${escapeHTML(row.contract)}</td>
           </tr>
         `).join("");
+      }
+
+      function renderComponentMap(rows) {
+        componentMapBody.innerHTML = rows.map((row) => `
+          <tr>
+            <td><code>${escapeHTML(row.component)}</code></td>
+            <td>${row.slots.map((slot) => `<code>${escapeHTML(slot)}</code>`).join("<br>")}</td>
+            <td>TBD — 正式 Coding 接入组件库后锁定</td>
+            <td>${row.contracts.map((contract) => escapeHTML(contract)).join("<br>")}</td>
+          </tr>
+        `).join("");
+      }
+
+      function renderStateMatrix(rows) {
+        stateMatrixBody.innerHTML = rows.map((row) => `
+          <tr>
+            <td><code>${escapeHTML(row.slot)}</code></td>
+            <td>${row.states.split(",").map((state) => `<code>${escapeHTML(state)}</code>`).join(" · ")}</td>
+            <td>${escapeHTML(row.emptyNote)}</td>
+            <td>${escapeHTML(row.errorNote)}</td>
+            <td>六态契约已声明；业务状态由正式 Coding 实现</td>
+          </tr>
+        `).join("");
+      }
+
+      function updateRegistry() {
+        const activeRows = collectActiveSlots().map(rowFromElement);
+        const definitionRows = definitionSlots.map(rowFromElement);
+        const manifestRows = mergeSlotDefinitions(definitionRows);
+        const componentMapRows = buildComponentMap(manifestRows);
+        const stateMatrixRows = manifestRows.map((row) => ({
+          slot: row.slot,
+          states: row.states,
+          emptyNote: row.emptyNote,
+          errorNote: row.errorNote
+        }));
+
+        const missing = [];
+        for (const row of definitionRows) {
+          for (const field of missingFieldsFor(row)) {
+            missing.push(`${row.slot || row.id || "unknown"}:${field}`);
+          }
+        }
+        const attributesComplete = missing.length === 0;
+        const commentsComplete = definitionSlots.every(hasContractComment);
+        const activeDuplicateIds = duplicateValues(activeRows.map((row) => row.id));
+        const staticDuplicateIds = duplicateValues(definitionRows.map((row) => row.id));
+        const repeatedSlotNames = duplicateValues(activeRows.map((row) => row.slot));
+        const unmappedComponents = manifestRows.filter((row) => !row.component).map((row) => row.slot);
+        const slotConflicts = slotDefinitionConflicts(definitionRows);
+        const componentCoverage = {
+          total: componentMapRows.length,
+          mapped: componentMapRows.filter((row) => row.component).length,
+          unmapped: unmappedComponents
+        };
+        const viewTemplateCount = ALL_VIEW_CONFIGS.filter((view) => Boolean(document.getElementById(view.template))).length;
+        const drawerTemplateCount = DRAWER_TEMPLATE_IDS.filter((id) => Boolean(document.getElementById(id))).length;
+        const styledNodes = new Set([
+          ...document.querySelectorAll("[style]"),
+          ...definitionSlots.filter((element) => element.hasAttribute("style"))
+        ]);
+        const inlineStyleCount = styledNodes.size;
+        const externalDependencyCount = document.querySelectorAll("link,img,svg,iframe,script[src],object,embed").length;
+        const mainFlowsPresent = viewTemplateCount === ALL_VIEW_CONFIGS.length && drawerTemplateCount === DRAWER_TEMPLATE_IDS.length;
+        const keyPathsWalkable = Boolean(scenarioSelect && viewSelect && viewportSelect && drawerSelect && stateSelect && presetButtons.length >= 4);
+        const slotNamingUnambiguous = staticDuplicateIds.length === 0
+          && activeDuplicateIds.length === 0
+          && slotConflicts.length === 0
+          && attributesComplete
+          && commentsComplete;
+        const entryGatePassed = mainFlowsPresent && keyPathsWalkable && slotNamingUnambiguous;
+        const inlineStylesRemoved = inlineStyleCount === 0 && externalDependencyCount === 0;
+        const stateCommentsComplete = attributesComplete && commentsComplete;
+        const exitAutomatedPassed = inlineStylesRemoved && stateCommentsComplete;
+        const ok = entryGatePassed && exitAutomatedPassed;
+
+        renderManifest(manifestRows);
+        renderComponentMap(componentMapRows);
+        renderStateMatrix(stateMatrixRows);
 
         registryStatus.textContent = ok
-          ? `PASS — ${rows.length} active slots; ids/contracts complete; duplicate ids: 0.`
-          : `FAIL — missing contracts/ids: ${missing.length}; duplicate ids: ${duplicateIds.join(", ") || "none"}.`;
+          ? `PASS — ${definitionRows.length} 个静态 Slot 定义 / ${manifestRows.length} 个唯一 Slot / ${componentMapRows.length} 个组件；活动 DOM ${activeRows.length} 个 Slot；缺失字段 0，重复 ID 0，注释完整。`
+          : `FAIL — 缺失字段 ${missing.length}；活动重复 ID ${activeDuplicateIds.length}；静态重复 ID ${staticDuplicateIds.length}；Slot 契约冲突 ${slotConflicts.length}；注释完整=${commentsComplete}。`;
+        entryGateStatus.textContent = entryGatePassed
+          ? "PASS — 自动准入检查通过。"
+          : `FAIL — ${[mainFlowsPresent ? "" : "模板不齐", keyPathsWalkable ? "" : "交互链路不完整", slotNamingUnambiguous ? "" : "Slot 契约不完整"].filter(Boolean).join("；")}`;
+        exitGateStatus.textContent = exitAutomatedPassed
+          ? "PASS（自动项） / PENDING — 待 PM / UI / FE 人工确认边界。"
+          : `FAIL — ${[inlineStylesRemoved ? "" : "存在内联样式或外部依赖", stateCommentsComplete ? "" : "状态注释不完整"].filter(Boolean).join("；")}`;
+        codingGateStatus.textContent = "NOT RUN — 正式 Coding 验收阶段执行；Demo 不宣称通过。";
 
+        const activeTemplate = mainContent.querySelector("[data-slot]");
         window.__kshiftSlotAudit = {
           ok,
           viewport: appRoot.dataset.viewport,
@@ -729,9 +1100,48 @@
           view: appRoot.dataset.demoView || viewSelect.value,
           drawer: appRoot.dataset.drawer,
           state: stateOutlet.dataset.state,
-          slotCount: rows.length,
-          missing: missing.map((row) => row.id || row.slot),
-          duplicateIds
+          activeTemplate: activeTemplate ? activeTemplate.dataset.slot : null,
+          slotCount: activeRows.length,
+          activeSlotCount: activeRows.length,
+          definedSlotCount: definitionRows.length,
+          uniqueSlotCount: manifestRows.length,
+          manifestRowCount: manifestRows.length,
+          componentMapRowCount: componentMapRows.length,
+          stateMatrixRowCount: stateMatrixRows.length,
+          viewTemplateCount,
+          drawerTemplateCount,
+          attributesComplete,
+          commentsComplete,
+          componentCoverage,
+          missing,
+          duplicateIds: activeDuplicateIds,
+          staticDuplicateIds,
+          repeatedSlotNames,
+          slotConflicts,
+          inlineStyleCount,
+          externalDependencyCount,
+          manifestRows,
+          componentMapRows,
+          stateMatrixRows,
+          breakpoints: [
+            { id: "desktop", condition: ">= 1200px or viewport=desktop", shell: "sidebar 220 / main flex / drawer 320" },
+            { id: "desktop-compact", condition: "760px–1199px", shell: "collapsible sidebar / main flex / drawer overlay in coding" },
+            { id: "mobile", condition: "< 760px or viewport=mobile", shell: "single-column flow with bottom nav and FAB" }
+          ],
+          gates: {
+            entry: {
+              status: entryGatePassed ? "pass" : "fail",
+              checks: { mainFlowsPresent, keyPathsWalkable, slotNamingUnambiguous }
+            },
+            exit: {
+              status: exitAutomatedPassed ? "automated-pass-pending-signoff" : "fail",
+              checks: { inlineStylesRemoved, stateCommentsComplete, crossRoleSignoff: false }
+            },
+            codingAcceptance: {
+              status: "not-run",
+              checks: { wireframesReplaced: null, designTokensIntegrated: null, statesAndAnalyticsCovered: null }
+            }
+          }
         };
       }
 
@@ -748,9 +1158,10 @@
 
       function applyAll({ updateUrl = true } = {}) {
         appRoot.dataset.viewport = viewportSelect.value;
+        appRoot.dataset.demoState = stateSelect.value;
+        renderStatePlaceholder();
         renderActiveTemplate();
         renderDrawer();
-        renderStatePlaceholder();
         updateRegistry();
         if (updateUrl) syncUrl();
       }
@@ -761,11 +1172,20 @@
         const scenario = params.get("scenario");
         const drawer = params.get("drawer");
         const state = params.get("state");
-        if (["desktop", "mobile"].includes(viewport)) viewportSelect.value = viewport;
+        if (VIEWPORT_VALUES.includes(viewport)) viewportSelect.value = viewport;
         if (scenarios[scenario]) scenarioSelect.value = scenario;
         populateViews(params.get("view"));
-        if (["closed", "detail", "editor"].includes(drawer)) drawerSelect.value = drawer;
-        if (["normal", "loading", "empty", "error"].includes(state)) stateSelect.value = state;
+        if (DRAWER_VALUES.includes(drawer)) drawerSelect.value = drawer;
+        if (STATE_SELECT_VALUES.includes(state)) stateSelect.value = state;
+      }
+
+      function applyPreset(button) {
+        viewportSelect.value = button.dataset.viewport || viewportSelect.value;
+        scenarioSelect.value = button.dataset.scenario || scenarioSelect.value;
+        populateViews(button.dataset.view);
+        drawerSelect.value = button.dataset.drawer || drawerSelect.value;
+        stateSelect.value = button.dataset.state || stateSelect.value;
+        applyAll();
       }
 
       scenarioSelect.addEventListener("change", () => {
@@ -774,6 +1194,9 @@
       });
       [viewSelect, viewportSelect, drawerSelect, stateSelect].forEach((control) => {
         control.addEventListener("change", () => applyAll());
+      });
+      presetButtons.forEach((button) => {
+        button.addEventListener("click", () => applyPreset(button));
       });
 
       applyQueryParams();
