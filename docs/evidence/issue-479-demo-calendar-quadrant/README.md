@@ -130,6 +130,7 @@ Before 截取自 `origin/main@46abf6ef`；After 截取自 Issue #479 工作树�
 - iPhone 底部五指 Tab Bar 支持点击和 `←` / `→` 切换；搜索作为尾部 Tab 打开材质搜索面板并能跳转到详情；详情/统计页隐藏 FAB。
 - 平台在 macOS / iPhone 之间切换时，个人时间轴与四象限会重新布局并使用正确行列偏移；Windows 预览无文档级溢出。
 - 布局检查覆盖 `1440×900`、`1440×1120`、`1280×800`、`760×800`、`390×844`、亮色、暗色、`text=xxxl` 与 `platform=macos|iphone|windows`；文档与设备框均无横向或纵向溢出。
+- iPhone 设备基准：iPhone 18 Pro `1206×2622px @3x = 402×874pt`；`device-frame` 外尺寸 `416×888px`（含 7px bezel），内部内容视口 `402×874px`。
 
 ## 执行检查
 
@@ -139,6 +140,7 @@ Before 截取自 `origin/main@46abf6ef`；After 截取自 Issue #479 工作树�
 | 内联脚本语法（`node --check`） | PASS |
 | Playwright 交互回归（桌面 / iPhone、五粒度、菜单、Tab Bar、拖拽、防重叠、边界、四象限 Modal） | PASS |
 | Playwright 布局与溢出检查（桌面 / 暗色 / iPhone / Windows / XXXL） | PASS |
+| Chrome iPhone 设备尺寸实测（`1440×1000` / `1440×900` / `1280×800` / `390×844`） | PASS — `clientWidth=402`、`clientHeight=874`、外框 `416×888`；页面无文档级溢出，空间不足时仅 `.lab-stage` 内部滚动 |
 | `./scripts/check-r0.sh` | PASS — `R0 checks passed` |
 | Issue 关系审计（#479） | PASS — 0 errors / 0 warnings |
 | `git diff --check` | PASS |

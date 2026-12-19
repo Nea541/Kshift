@@ -145,7 +145,8 @@
     }
 
     .lab-shell {
-      min-height: 100vh;
+      height: 100vh;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
     }
@@ -4817,10 +4818,14 @@
     }
 
     [data-platform="iphone"] .device-frame {
-      width: 406px;
-      height: min(820px, calc(100vh - 100px));
-      min-height: 660px;
-      border-width: 7px;
+      /* iPhone 18 Pro logical viewport: 1206x2622 px @3x = 402x874 pt. */
+      --iphone-screen-width: 402px;
+      --iphone-screen-height: 874px;
+      --iphone-bezel-width: 7px;
+      width: calc(var(--iphone-screen-width) + var(--iphone-bezel-width) * 2);
+      height: calc(var(--iphone-screen-height) + var(--iphone-bezel-width) * 2);
+      min-height: 0;
+      border-width: var(--iphone-bezel-width);
       border-color: #17191d;
       border-radius: 38px;
       background: #17191d;
@@ -5031,7 +5036,6 @@
       .lab-controls { overflow-x: auto; }
       .lab-stage { padding: 6px 8px; }
       .device-frame { width: calc(100vw - 16px); height: calc(100vh - 100px); min-height: 0; }
-      [data-platform="iphone"] .device-frame { width: min(406px, calc(100vw - 16px)); height: calc(100vh - 100px); min-height: 0; }
       .global-banner { flex-wrap: wrap; }
       .toolbar-line { flex-wrap: wrap; row-gap: 7px; }
       .toolbar-line .search-box { flex: 1 1 260px; }
@@ -5047,7 +5051,6 @@
       .scenario-strip { padding: 4px 8px; }
       .window-titlebar { grid-template-columns: 72px 1fr 72px; }
       .device-frame { min-height: 0; height: calc(100vh - 100px); }
-      [data-platform="iphone"] .device-frame { width: min(406px, calc(100vw - 16px)); }
       .metric-row { display: flex; }
       .metric-lead { flex: 1 1 100%; border-right: 0; border-bottom: 1px solid var(--app-border); padding-bottom: 6px; }
       .metric-breakdown { flex: 1 1 100%; padding-top: 6px; }
