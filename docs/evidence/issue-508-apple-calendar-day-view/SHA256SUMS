@@ -1,0 +1,12 @@
+5985d2291e33d22d9bc22c60bdbc4d67cd2c8f513ff3da68ba2ea75f653c4d69  ./README.md
+03bca1020fa33292877efdeb482a6e9f219546be990f2915161226a0ba507de5  ./after/calendar-day-ax3.png
+aee4309d0ab85fb5cf9c6509443f277f41225ef2672e5972ab859f88562f9173  ./after/calendar-day-dark.png
+976730b509c05c1744a932c5ddfb9bef83372207151b2a6ff3acd9b99abd152a  ./after/calendar-day-light.png
+52646ece62da65602ec4d00c9793da6cd56e01787bc18e790085a03ef659af5b  ./after/people-day-light.png
+57002959d9f8ca57cddd10d32a7b82d02d5be27faf222f4e11a71993513cecef  ./after/people-day-selected-dark.png
+07bc54b7a96dc45261f3330ef6c2b5131788d18d5549ece96f4475151c6af1c0  ./ax/calendar-day-ax3.json
+93a13168d7eeb3dec43481c47fe8037c3957d70ca99e4d1fb802ad9ada0caf65  ./ax/calendar-day.json
+a942b71259767f6e3ac3193557051ecf23c995d56ca2aca6269ebdc6627e1fcd  ./ax/people-day.json
+620e4cabfc225eab3591b7f2b459ae96cf98fdd74b422bcbcad52378f578981c  ./before/calendar-day-before.png
+13b350c54efef710630895b679aeb9581ed0a5b2915208d92bd187267418fbd5  ./before/people-day-before.png
+b494859b5cb521b33e96050f89cbb3cebf3dedce36d4591a2aa50815551f4cb3  ./commands/verification-summary.txt

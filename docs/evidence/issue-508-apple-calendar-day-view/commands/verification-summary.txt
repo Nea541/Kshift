@@ -1,0 +1,36 @@
+# Issue #508 verification summary (2026-12-19)
+
+$ KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter 'ToolbarCompositionTests|CalendarTimeBlockTests'
+PASS — 29 passed, 0 failed.
+- ToolbarCompositionTests: 21 passed.
+- CalendarTimeBlockTests: 8 passed.
+
+$ KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test
+PASS — KshiftCoreTests 285 passed / 13 skipped / 0 failed; FFI 5 passed; Adapter 6 passed; Swift Testing 7 passed.
+
+$ KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS — BUILD SUCCEEDED.
+
+$ KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS — BUILD SUCCEEDED.
+
+$ ./scripts/check-r0.sh
+PASS — R0 checks passed (catalog, UI boundaries, platform boundaries, reverse coverage).
+
+$ python3 scripts/check_spec_governance.py
+PASS — 8 Active Specs; 703 unique rule IDs; 703 unique rule texts.
+
+$ python3 scripts/check_docs.py
+PASS — 263 Markdown files; 18 JSON files; 260 unique slugs.
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 508
+PASS — 1 subject, 0 errors, 0 warnings.
+
+$ /tmp/kshift-477/audit-macos-accessibility <pid> /tmp/kshift-508/ax/calendar-day.json calendar-presentation,calendar-today,toolbar-add-task
+PASS — 352 elements, 0 issues, 0 duplicate identifiers.
+
+$ /tmp/kshift-477/audit-macos-accessibility <pid> /tmp/kshift-508/ax/people-day.json schedule-previous,schedule-next,schedule-today,schedule-presentation,toolbar-add-task
+PASS — 361 elements, 0 issues, 0 duplicate identifiers.
+
+$ /tmp/kshift-477/audit-macos-accessibility <pid> /tmp/kshift-508/ax/calendar-day-ax3.json calendar-previous,calendar-next,calendar-today,calendar-presentation,add-task
+PASS — 352 elements, 0 issues, 0 duplicate identifiers.

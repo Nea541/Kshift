@@ -54,7 +54,9 @@ struct PeopleScheduleCalendarContentView: View {
                 PeopleScheduleYearView(model: model)
             case .month:
                 PeopleScheduleMonthView(model: model)
-            case .week, .day, .multiDay:
+            case .day:
+                PlannerCalendarDayWorkspace(model: model)
+            case .week, .multiDay:
                 PeopleScheduleDayColumnsView(
                     model: model,
                     presentation: model.schedulePresentation

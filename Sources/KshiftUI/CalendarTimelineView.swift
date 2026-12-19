@@ -25,6 +25,20 @@ private struct PlannerPositionedSegment: Identifiable {
 struct PlannerCalendarTimelineView: View {
     @ObservedObject var model: AppModel
     let presentation: CalendarPresentation
+    let opensDetailsOnTap: Bool
+    let onSelectTask: ((TaskItem) -> Void)?
+
+    init(
+        model: AppModel,
+        presentation: CalendarPresentation,
+        opensDetailsOnTap: Bool = true,
+        onSelectTask: ((TaskItem) -> Void)? = nil
+    ) {
+        self._model = ObservedObject(wrappedValue: model)
+        self.presentation = presentation
+        self.opensDetailsOnTap = opensDetailsOnTap
+        self.onSelectTask = onSelectTask
+    }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
@@ -34,7 +48,24 @@ struct PlannerCalendarTimelineView: View {
     @State private var selectedSegmentID: String?
 
     private var calendar: Calendar { model.projectCalendar }
-    private var days: [Date] { model.calendarDays }
+    private var days: [Date] {
+        if presentation == .day {
+            return [KshiftDate.startOfDay(model.selectedDate, calendar: calendar)]
+        }
+        return model.calendarDays
+    }
+    private var rangeAccessibilityTitle: String {
+        if presentation == .day, let day = days.first {
+            return day.formatted(
+                Date.FormatStyle(timeZone: model.projectTimeZone)
+                    .year()
+                    .month()
+                    .day()
+                    .weekday(.wide)
+            )
+        }
+        return model.calendarRangeTitle
+    }
     private var hourHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 64 : 52 }
     private var pointsPerMinute: CGFloat { hourHeight / 60 }
     private var gutterWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 60 : 50 }
@@ -100,7 +131,7 @@ struct PlannerCalendarTimelineView: View {
         .background(.background)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("calendar-\(presentation.rawValue)-view")
-        .accessibilityLabel("\(presentation.title)时间轴，\(model.calendarRangeTitle)")
+        .accessibilityLabel("\(presentation.title)时间轴，\(rangeAccessibilityTitle)")
     }
 
     private func timelineHeader(
@@ -205,7 +236,7 @@ struct PlannerCalendarTimelineView: View {
 
         return VStack(alignment: .leading, spacing: 3) {
             ForEach(visible) { task in
-                allDayChip(task, dayKey: key)
+                allDayChip(task, dayKey: key, isSelected: selectedSegmentID == "all-day-\(task.id)")
             }
             if !hidden.isEmpty {
                 Menu {
@@ -252,9 +283,14 @@ struct PlannerCalendarTimelineView: View {
         .accessibilityIdentifier("calendar-all-day-column-\(key)")
     }
 
-    private func allDayChip(_ task: TaskItem, dayKey: String) -> some View {
+    private func allDayChip(_ task: TaskItem, dayKey: String, isSelected: Bool) -> some View {
         Button {
-            model.presentDetails(task)
+            if opensDetailsOnTap {
+                model.presentDetails(task)
+            } else {
+                selectedSegmentID = "all-day-\(task.id)"
+                onSelectTask?(task)
+            }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: task.status.symbol)
@@ -286,13 +322,25 @@ struct PlannerCalendarTimelineView: View {
                     .frame(width: 2.5)
                     .padding(.vertical, 4)
             }
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(Color.accentColor.opacity(0.65), lineWidth: 1)
+                }
+            }
             .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(
+            TapGesture(count: 2).onEnded {
+                if !opensDetailsOnTap { model.presentDetails(task) }
+            }
+        )
         .draggable(task.id)
         .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))")
         .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))")
-        .accessibilityHint("打开任务详情。拖拽到其他日期或时间轴时段可改期。")
+        .accessibilityHint(opensDetailsOnTap ? "打开任务详情。拖拽到其他日期或时间轴时段可改期。" : "选择事项并在右侧预览。拖拽到其他日期或时间轴时段可改期。")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("calendar-all-day-task-\(dayKey)-\(task.id)")
     }
 
@@ -487,7 +535,11 @@ struct PlannerCalendarTimelineView: View {
             blockHeight: blockHeight,
             isHovered: selectedSegmentID == segment.id,
             isDimmed: manipulation?.segmentID == segment.id,
-            onSelected: { selectedSegmentID = segment.id },
+            opensDetailsOnTap: opensDetailsOnTap,
+            onSelected: {
+                selectedSegmentID = segment.id
+                onSelectTask?(segment.task)
+            },
             onMoveChanged: { translation in
                 updateMovePreview(
                     segment: segment,
@@ -837,6 +889,7 @@ private struct PlannerCalendarTimeBlock: View {
     let blockHeight: CGFloat
     let isHovered: Bool
     let isDimmed: Bool
+    let opensDetailsOnTap: Bool
     let onSelected: () -> Void
     let onMoveChanged: (CGSize) -> Void
     let onMoveEnded: (CGSize) -> Void
@@ -913,8 +966,17 @@ private struct PlannerCalendarTimeBlock: View {
         blockLabel
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .onTapGesture {
-                openDetails()
+                if opensDetailsOnTap {
+                    openDetails()
+                } else {
+                    selectOnly()
+                }
             }
+            .simultaneousGesture(
+                TapGesture(count: 2).onEnded {
+                    if !opensDetailsOnTap { openDetails() }
+                }
+            )
             .gesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { value in
@@ -957,9 +1019,16 @@ private struct PlannerCalendarTimeBlock: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(accessibilityText)
-            .accessibilityHint("打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。")
+            .accessibilityHint(opensDetailsOnTap ? "打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。" : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。")
             .accessibilityIdentifier("calendar-time-block-\(segment.dayKey)-\(task.id)-\(segment.visibleStartMinute)")
             .accessibilityAction {
+                if opensDetailsOnTap {
+                    openDetails()
+                } else {
+                    selectOnly()
+                }
+            }
+            .accessibilityAction(named: Text("打开详情")) {
                 openDetails()
             }
             .accessibilityAction(named: Text("编辑时间块")) {
@@ -979,9 +1048,13 @@ private struct PlannerCalendarTimeBlock: View {
             }
     }
 
-    private func openDetails() {
+    private func selectOnly() {
         isSelected = true
         onSelected()
+    }
+
+    private func openDetails() {
+        selectOnly()
         model.presentDetails(task)
     }
 

@@ -73,7 +73,9 @@ struct CalendarView: View {
     var body: some View {
         Group {
             switch model.calendarPresentation {
-            case .day, .threeDay, .week:
+            case .day:
+                PlannerCalendarDayWorkspace(model: model)
+            case .threeDay, .week:
                 PlannerCalendarTimelineView(
                     model: model,
                     presentation: model.calendarPresentation
