@@ -5832,7 +5832,7 @@
     }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-mobile-tabs {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       width: 100%;
       min-height: 52px;
       margin: 0;
@@ -6996,7 +6996,7 @@
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-month-event { display: none; }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-day-callout { display: none; }
 
-    /* Floating 5-tab bar + separate accent FAB */
+    /* Floating 4-tab top-level bar + separate accent FAB */
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-mobile-dock {
       position: relative;
       display: block;
@@ -7005,7 +7005,7 @@
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-ios-today-orb { display: none; }
     .device-frame[data-platform="iphone"][data-space="personal"] .personal-mobile-tabs {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       width: 100%;
       min-height: 58px;
       padding: 4px;
@@ -7763,7 +7763,7 @@
                     <button class="personal-ios-circle-button" type="button" data-action="toggle-personal-ios-more" aria-label="打开项目与导航菜单" aria-expanded="false" aria-controls="personal-ios-more-menu">
                       <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="3"/><path d="M7.5 3.8v12.4M11.2 6.5h3.2M11.2 10h3.2M11.2 13.5h2.2"/></svg>
                     </button>
-                    <div class="personal-ios-more-menu" id="personal-ios-more-menu" data-personal-ios-more hidden role="menu" aria-label="个人计划导航">
+                    <div class="personal-ios-more-menu" id="personal-ios-more-menu" data-personal-ios-more hidden role="menu" aria-label="个人计划上下文与操作">
                       <label class="personal-ios-menu-project">
                         <span>项目</span>
                         <select data-mobile-project aria-label="切换项目"></select>
@@ -7777,7 +7777,6 @@
                       <div class="personal-ios-menu-grid">
                         <button type="button" role="menuitem" data-action="toggle-personal-matrix"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/><rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/></svg>筛选</button>
                         <button type="button" role="menuitem" data-action="refresh"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 7.2A6.2 6.2 0 1 1 14 4.1"/><path d="M15.5 3.2v4.2h-4.2"/></svg>刷新</button>
-                        <button type="button" role="menuitem" data-personal-page-tab="stats"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/><path d="M2.5 16.5h15"/></svg>统计</button>
                         <button type="button" role="menuitem" data-action="personal-today"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="3"/><path d="M6.5 2.8v3M13.5 2.8v3M3 8h14"/></svg>今天</button>
                       </div>
                     </div>
@@ -7865,12 +7864,9 @@
                   <div class="personal-ios-search-results" data-personal-search-results></div>
                 </section>
                 <div class="personal-mobile-dock">
-                  <nav class="personal-mobile-tabs" role="tablist" aria-label="个人计划与全局导航">
-                    <button class="personal-mobile-tab" type="button" role="tab" data-personal-dock-tab="timeline" data-action="personal-open-timeline" aria-selected="true" aria-label="时间块日历">
-                      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="14" rx="3"/><path d="M6 2.5v3M14 2.5v3M2.5 7.5h15"/></svg><span>时间块</span>
-                    </button>
-                    <button class="personal-mobile-tab" type="button" role="tab" data-personal-dock-tab="list" data-personal-granularity="list" aria-selected="false" aria-label="时间块列表">
-                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12"/><circle cx="2.5" cy="5" r=".8" fill="currentColor" stroke="none"/><circle cx="2.5" cy="10" r=".8" fill="currentColor" stroke="none"/><circle cx="2.5" cy="15" r=".8" fill="currentColor" stroke="none"/></svg><span>列表</span>
+                  <nav class="personal-mobile-tabs" role="tablist" aria-label="个人计划顶层导航">
+                    <button class="personal-mobile-tab" type="button" role="tab" data-personal-dock-tab="schedule" data-action="personal-open-schedule" aria-selected="true" aria-label="个人日程">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="14" rx="3"/><path d="M6 2.5v3M14 2.5v3M2.5 7.5h15"/></svg><span>日程</span>
                     </button>
                     <button class="personal-mobile-tab" type="button" role="tab" data-personal-dock-tab="stats" data-personal-page-tab="stats" aria-selected="false" aria-label="排期统计">
                       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-5"/><path d="M2.5 16.5h15"/></svg><span>统计</span>
@@ -10163,18 +10159,17 @@
         body.dataset.personalPage = state.personalPage;
         const planner = document.querySelector(".personal-planner");
         if (planner) planner.dataset.personalPage = state.personalPage;
-        const isList = state.personalGranularity === "list";
+        const searchOpen = state.personalSearchOpen;
+        const inSchedule = state.personalPage === "schedule" || state.personalPage === "detail";
         for (const tab of document.querySelectorAll("[data-personal-dock-tab]")) {
           const key = tab.dataset.personalDockTab;
-          const active = key === "timeline"
-            ? (state.personalPage === "schedule" || state.personalPage === "detail") && !isList
-            : key === "list"
-              ? (state.personalPage === "schedule" || state.personalPage === "detail") && isList
-              : key === "stats"
-                ? state.personalPage === "stats"
-                : key === "search"
-                  ? state.personalSearchOpen
-                  : false;
+          const active = key === "schedule"
+            ? !searchOpen && inSchedule
+            : key === "stats"
+              ? !searchOpen && state.personalPage === "stats"
+              : key === "search"
+                ? searchOpen
+                : false;
           tab.setAttribute("aria-selected", String(active));
         }
         for (const tab of document.querySelectorAll("[data-personal-page-tab]")) {
@@ -11705,10 +11700,10 @@
         else if (action === "toggle-filter") toggleFilter();
         else if (action === "toggle-personal-ios-more") togglePersonalIosMenu();
         else if (action === "toggle-personal-ios-view") togglePersonalIosViewMenu();
-        else if (action === "personal-open-timeline") {
+        else if (action === "personal-open-schedule") {
+          closePersonalSearch({ restoreFocus: false });
           closePersonalIosMenu();
           state.personalPage = "schedule";
-          if (state.personalGranularity === "list") state.personalGranularity = state.personalLastTimelineGranularity || "day";
           renderPersonalPlanner();
           renderNavigation();
         }
