@@ -1,0 +1,59 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 416,
+  "exemptions" : {
+    "native-scroll-chrome" : 4,
+    "native-stepper" : 14,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "calendar-all-day-create-2026-12-13",
+    "calendar-all-day-create-2026-12-19",
+    "calendar-next",
+    "calendar-presentation",
+    "calendar-previous",
+    "calendar-timeline-scroll",
+    "calendar-today",
+    "toolbar-add-task",
+    "workspace-search-field"
+  ],
+  "interactive_element_count" : 99,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 80,
+    "AXDateTimeArea" : 4,
+    "AXGroup" : 27,
+    "AXHeading" : 7,
+    "AXIncrementor" : 5,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 3,
+    "AXMenuItem" : 192,
+    "AXPopUpButton" : 1,
+    "AXRadioButton" : 12,
+    "AXRadioGroup" : 2,
+    "AXScrollArea" : 7,
+    "AXScrollBar" : 3,
+    "AXSheet" : 1,
+    "AXStaticText" : 38,
+    "AXTabGroup" : 2,
+    "AXTextArea" : 1,
+    "AXTextField" : 3,
+    "AXUnknown" : 1,
+    "AXValueIndicator" : 2,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

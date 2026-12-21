@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-19",
+  "updated": "2026-12-21",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task editor sheet and anchored quick-edit popover save for an existing task, using the same HIG grouped native form as new-task creation with borderless title, shared Markdown real-time preview/source workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, semantic status colors, hours/days grouping, a native all-day/timed-block row with project-local date, compact start time and 15-minute duration Stepper, and preservation of an unset starts_on until explicitly edited, including shared Markdown TODO and ordered-TODO formatting controls",
+      "surface": "Task detail sheet and anchored new-task/quick-edit popover HIG grouped native schedule editor with one date-segment row (compact start/due DatePickers plus derived day count, no editable work-hours unit), one optional hour-segment row (native None / Time block segmented control, project-local date, compact start time, 15-minute duration Stepper and computed cross-midnight range), shared Markdown workspace, semantic priority/status controls and authoritative task.update save",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("
@@ -1836,7 +1836,7 @@
       "id": "swiftui.calendar.timeblock",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Day / 3-Day / Week hour timeline with all-day band, overlap lanes, current-time line, blank-slot creation, drag/resize and authoritative typed task.update writes",
+      "surface": "Day / 3-Day / Week hour timeline with all-day date-segment creation, blank-slot hour-segment creation, all-day band, overlap lanes, current-time line, drag/resize and authoritative typed task.update writes",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "public func moveTimeBlock",

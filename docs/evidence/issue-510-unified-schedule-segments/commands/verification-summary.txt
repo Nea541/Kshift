@@ -1,0 +1,45 @@
+Issue #510 verification summary
+
+PASS  targeted Swift tests
+  KSHIFT_FFI_PATH=target/debug/libkshift_ffi.a swift test \
+    --filter 'ToolbarCompositionTests|CalendarTimeBlockTests|MarkdownEditorTests'
+  52 passed / 0 failed (Toolbar 22, Calendar 11, Markdown 19)
+
+PASS  canonical full swift suite with sanitized test environment
+  env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN \
+      -u KSHIFT_ACTOR_ID -u KSHIFT_TLS_DOMAIN -u KSHIFT_DEMO_MODE \
+      -u KSHIFT_USE_FFI -u KSHIFT_INITIAL_VIEW_MODE \
+      KSHIFT_CARGO_OFFLINE=1 make swift-test
+  KshiftFFITests: 5 passed
+  KshiftCoreTests: 288 passed / 13 skipped / 0 failed
+  KshiftAdapterBoundaryTests: 6 passed
+  Swift Testing: 7 passed
+
+PASS  macOS Debug build
+  KSHIFT_CARGO_OFFLINE=1 make mac-build
+  ** BUILD SUCCEEDED **
+
+PASS  iOS Simulator Debug build
+  KSHIFT_CARGO_OFFLINE=1 make ios-build
+  ** BUILD SUCCEEDED **
+
+PASS  R0 / governance / docs / UI boundary / issue audit
+  ./scripts/check-r0.sh
+  python3 scripts/check_spec_governance.py
+  python3 scripts/check_docs.py
+  python3 scripts/check_ui_capability_boundaries.py
+  python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 510
+
+PASS  real macOS App AX audits
+  calendar-day.json:            353 elements / 0 issues / 0 duplicates
+  calendar-week.json:           416 elements / 0 issues / 0 duplicates
+  task-editor-popover.json:     407 elements / 0 issues / 0 duplicates
+  task-editor-sheet.json:       415 elements / 0 issues / 0 duplicates
+  calendar-week-ax3.json:       407 elements / 0 issues / 0 duplicates
+
+NOTE  environment-only false failure observed before sanitizing KSHIFT_ENDPOINT:
+  the inherited https://localhost:7443 live endpoint made
+  RustFFIIntegrationTests fail with InvalidTransition; the clean run above passed.
+
+NOT RUN
+  iOS physical-device touch/VoiceOver/DPI; mouse drag-resize during this UX pass.
