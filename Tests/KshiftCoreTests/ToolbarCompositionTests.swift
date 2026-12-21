@@ -1170,6 +1170,37 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(model.contains("public func presentEdit("))
   }
 
+  func testCalendarTimeBlocksUseNativeFillFocusWithoutSystemFocusRing() throws {
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    for marker in [
+      "@FocusState private var isFocused: Bool",
+      "private var isSelectedOrFocused: Bool",
+      "isSelected || isFocused",
+      ".focused($isFocused)",
+      ".focusEffectDisabled()",
+      ".accessibilityAddTraits(isSelected ? .isSelected : [])",
+      "AnyShapeStyle(task.status.tint.opacity(0.26))",
+    ] {
+      XCTAssertTrue(timeline.contains(marker), "Missing Apple Calendar native focus treatment marker: \(marker)")
+    }
+
+    let block = timeline.components(separatedBy: "private struct PlannerCalendarTimeBlock: View {").last ?? ""
+    XCTAssertTrue(
+      block.contains("if isSelectedOrFocused {\n            return task.status == .todo"),
+      "Focused/selected time blocks must use the native event-color fill emphasis"
+    )
+    XCTAssertTrue(block.contains("if isPointerHovering {"))
+    XCTAssertFalse(
+      block.contains("@State private var isSelected = false"),
+      "Time-block selection must come from the parent segment, not stale local state"
+    )
+    XCTAssertFalse(
+      block.contains("isHovered || isPointerHovering || isSelected ? 0.52 : 0.28"),
+      "Focusing a time block must not intensify its outer stroke"
+    )
+    XCTAssertFalse(block.contains("focusEffectDisabled(false)"))
+  }
+
   private func source(_ relativePath: String) throws -> String {
     let root = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent()

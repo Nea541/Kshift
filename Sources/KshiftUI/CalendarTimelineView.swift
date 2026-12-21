@@ -546,7 +546,7 @@ struct PlannerCalendarTimelineView: View {
             segment: segment,
             blockWidth: blockWidth,
             blockHeight: blockHeight,
-            isHovered: selectedSegmentID == segment.id,
+            isSelected: selectedSegmentID == segment.id,
             isDimmed: manipulation?.segmentID == segment.id,
             opensDetailsOnTap: opensDetailsOnTap,
             onSelected: {
@@ -987,7 +987,7 @@ private struct PlannerCalendarTimeBlock: View {
     let segment: PlannerTimedSegment
     let blockWidth: CGFloat
     let blockHeight: CGFloat
-    let isHovered: Bool
+    let isSelected: Bool
     let isDimmed: Bool
     let opensDetailsOnTap: Bool
     let onSelected: () -> Void
@@ -1001,15 +1001,35 @@ private struct PlannerCalendarTimeBlock: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
-    @State private var isSelected = false
+    @FocusState private var isFocused: Bool
     @State private var isPointerHovering = false
     @State private var editDraft: TaskDraft?
 
     private var task: TaskItem { segment.task }
 
+    private var isSelectedOrFocused: Bool {
+        isSelected || isFocused
+    }
+
     private var fillOpacity: Double {
         if reduceTransparency || forceReduceTransparency {
+            if isSelectedOrFocused {
+                return task.status == .todo ? 0.18 : 0.25
+            }
+            if isPointerHovering {
+                return task.status == .todo ? 0.15 : 0.21
+            }
             return task.status == .todo ? 0.12 : 0.17
+        }
+        if isSelectedOrFocused {
+            return task.status == .todo
+                ? (colorScheme == .dark ? 0.20 : 0.14)
+                : (colorScheme == .dark ? 0.32 : 0.24)
+        }
+        if isPointerHovering {
+            return task.status == .todo
+                ? (colorScheme == .dark ? 0.15 : 0.10)
+                : (colorScheme == .dark ? 0.25 : 0.17)
         }
         return task.status == .todo
             ? (colorScheme == .dark ? 0.12 : 0.07)
@@ -1097,6 +1117,8 @@ private struct PlannerCalendarTimeBlock: View {
             .opacity(isDimmed ? 0.22 : 1)
             .onHover { isPointerHovering = $0 }
             .focusable()
+            .focused($isFocused)
+            .focusEffectDisabled()
             .onKeyPress(.return) {
                 if opensDetailsOnTap {
                     openEditor()
@@ -1127,6 +1149,7 @@ private struct PlannerCalendarTimeBlock: View {
             .help("\(task.title) · \(timeLabel) · \(task.status.title)")
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityLabel(accessibilityText)
             .accessibilityHint(opensDetailsOnTap ? "打开任务快速编辑浮层。拖拽移动时间块，拖动上下边缘调整时长。" : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。")
             .accessibilityIdentifier("calendar-time-block-\(segment.dayKey)-\(task.id)-\(segment.visibleStartMinute)")
@@ -1163,7 +1186,6 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func selectOnly() {
-        isSelected = true
         onSelected()
     }
 
@@ -1209,7 +1231,7 @@ private struct PlannerCalendarTimeBlock: View {
                 .strokeBorder(
                     contrast == .increased
                         ? AnyShapeStyle(.primary)
-                        : AnyShapeStyle(task.status.tint.opacity(isHovered || isPointerHovering || isSelected ? 0.52 : 0.28)),
+                        : AnyShapeStyle(task.status.tint.opacity(0.26)),
                     lineWidth: contrast == .increased ? 1.5 : 0.75
                 )
         }
@@ -1283,7 +1305,7 @@ private struct PlannerCalendarTimeBlock: View {
                     }
             )
             .overlay(alignment: edge == .start ? .top : .bottom) {
-                if isHovered || isPointerHovering || isSelected {
+                if isSelectedOrFocused || isPointerHovering {
                     Capsule()
                         .fill(.primary.opacity(0.35))
                         .frame(width: min(24, max(blockWidth * 0.35, 8)), height: 2)
