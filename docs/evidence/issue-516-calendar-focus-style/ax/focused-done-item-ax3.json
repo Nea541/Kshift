@@ -1,0 +1,49 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 321,
+  "exemptions" : {
+    "native-scroll-chrome" : 4,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "add-task",
+    "calendar-next",
+    "calendar-presentation",
+    "calendar-previous",
+    "calendar-time-block-2026-12-19-c3367ec0-9864-4058-8e83-61f28bb2c402-840",
+    "calendar-today"
+  ],
+  "interactive_element_count" : 47,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 44,
+    "AXGroup" : 13,
+    "AXHeading" : 4,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 1,
+    "AXMenuItem" : 195,
+    "AXPopUpButton" : 1,
+    "AXScrollArea" : 4,
+    "AXScrollBar" : 2,
+    "AXStaticText" : 27,
+    "AXTextField" : 1,
+    "AXUnknown" : 1,
+    "AXValueIndicator" : 2,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

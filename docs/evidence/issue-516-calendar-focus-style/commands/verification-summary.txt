@@ -1,0 +1,37 @@
+Issue #516 verification summary
+
+PASS  real App visual walkthrough (PostgreSQL + FFI Kshift Dev)
+  Keyboard Tab -> Done item: no blue focus ring; stronger green fill; no focus-added border
+  Return -> anchored edit Popover opens
+  Escape -> focus returns to Done item; no focus ring; selected semantics retained
+  Unfocused baseline vs focused fill compared
+  Dark mode focused Done item: readable, no blue focus ring
+  Accessibility 3 focused Done item: readable, no clipping, no blue focus ring
+
+PASS  AX audits (real macOS App)
+  focused-done-item.json:         315 elements / 0 issues / 0 duplicates
+  focused-done-item-popover.json: 406 elements / 0 issues / 0 duplicates
+  focused-done-item-ax3.json:     321 elements / 0 issues / 0 duplicates
+
+PASS  full Swift test suite (sanitized KSHIFT_* environment)
+  env -u KSHIFT_ENDPOINT ... KSHIFT_CARGO_OFFLINE=1 make swift-test
+  KshiftFFITests: 5 passed
+  KshiftCoreTests: 289 passed / 13 skipped / 0 failures
+  KshiftAdapterBoundaryTests: 6 passed
+  Swift Testing: 7 passed
+
+PASS  macOS Debug build: KSHIFT_CARGO_OFFLINE=1 make mac-build -> BUILD SUCCEEDED
+PASS  iOS Simulator Debug build: KSHIFT_CARGO_OFFLINE=1 make ios-build -> BUILD SUCCEEDED
+
+PASS  R0 / Spec / Docs / Catalog / UI boundary / Reverse coverage / CLI contract / Issue relation
+  ./scripts/check-r0.sh
+  python3 scripts/check_spec_governance.py
+  python3 scripts/check_docs.py
+  python3 scripts/check_capability_catalog.py
+  python3 scripts/check_ui_capability_boundaries.py
+  python3 scripts/check_reverse_coverage.py
+  ./scripts/test-cli-contract.sh
+  python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 516
+
+NOT RUN
+  Increased Contrast manual system-setting toggle; iOS physical-device touch/VoiceOver/DPI.
