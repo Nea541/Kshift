@@ -39,18 +39,6 @@ final class MarkdownEditorTests: XCTestCase {
         ])
     }
 
-    func testDurationUnitGroupsHoursAndDaysUsingEightHourWorkday() {
-        XCTAssertEqual(TaskDurationUnit.hoursPerDay, 8)
-        XCTAssertEqual(TaskDurationUnit.days.displayValue(days: 4), 4)
-        XCTAssertEqual(TaskDurationUnit.hours.displayValue(days: 4), 32)
-        XCTAssertEqual(TaskDurationUnit.days.days(forDisplayValue: 4), 4)
-        XCTAssertEqual(TaskDurationUnit.hours.days(forDisplayValue: 32), 4)
-        XCTAssertEqual(TaskDurationUnit.hours.days(forDisplayValue: 20), 3)
-        XCTAssertEqual(TaskDurationUnit.hours.days(forDisplayValue: 0), 1)
-        XCTAssertEqual(TaskDurationUnit.hours.title, "小时")
-        XCTAssertEqual(TaskDurationUnit.days.title, "天")
-    }
-
     func testMarkdownModeTitlesAndToolbarMetricsUseCompactChineseContract() {
         XCTAssertEqual(MarkdownViewMode.livePreview.title, "实时预览")
         XCTAssertEqual(MarkdownViewMode.source.title, "源码")

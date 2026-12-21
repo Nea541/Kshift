@@ -234,34 +234,56 @@ struct PlannerCalendarTimelineView: View {
         let hidden = Array(tasks.dropFirst(limit))
         let key = dayKey(day)
 
-        return VStack(alignment: .leading, spacing: 3) {
-            ForEach(visible) { task in
-                allDayChip(task, dayKey: key, isSelected: selectedSegmentID == "all-day-\(task.id)")
+        let dayTitle = day.formatted(
+            Date.FormatStyle(timeZone: model.projectTimeZone)
+                .year()
+                .month()
+                .day()
+                .weekday(.wide)
+        )
+
+        return ZStack(alignment: .topLeading) {
+            Button {
+                model.presentNewTask(assigneeIDs: [], date: day)
+            } label: {
+                Color.clear
+                    .contentShape(Rectangle())
             }
-            if !hidden.isEmpty {
-                Menu {
-                    ForEach(hidden) { task in
-                        Button {
-                            model.presentDetails(task)
-                        } label: {
-                            Label(task.title, systemImage: task.status.symbol)
-                        }
-                    }
-                } label: {
-                    Text("+\(hidden.count)")
-                        .font(.caption2.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 5)
-                        .frame(minWidth: 28, minHeight: 24, alignment: .leading)
-                        .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .help("点击空白处新建日期段落")
+            .accessibilityLabel("在 \(dayTitle) 新建日期段落")
+            .accessibilityHint("打开任务编辑器并预填日期段落，不设置时间块。")
+            .accessibilityIdentifier("calendar-all-day-create-\(key)")
+
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(visible) { task in
+                    allDayChip(task, dayKey: key, isSelected: selectedSegmentID == "all-day-\(task.id)")
                 }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
-                .accessibilityLabel("另有 \(hidden.count) 项全天任务")
-                .accessibilityIdentifier("calendar-all-day-overflow-\(key)")
+                if !hidden.isEmpty {
+                    Menu {
+                        ForEach(hidden) { task in
+                            Button {
+                                model.presentDetails(task)
+                            } label: {
+                                Label(task.title, systemImage: task.status.symbol)
+                            }
+                        }
+                    } label: {
+                        Text("+\(hidden.count)")
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 5)
+                            .frame(minWidth: 28, minHeight: 24, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .menuIndicator(.hidden)
+                    .accessibilityLabel("另有 \(hidden.count) 项全天任务")
+                    .accessibilityIdentifier("calendar-all-day-overflow-\(key)")
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 4)
         .padding(.vertical, 4)
@@ -659,7 +681,7 @@ struct PlannerCalendarTimelineView: View {
                 .accessibilityHidden(true)
             Text("暂无已排期任务")
                 .font(.headline.weight(.semibold))
-            Text("点击空白时段新建时间块，拖拽可改期或调整时长。")
+            Text("点击空白时段新建时间块，点击全天区域新建日期段落；拖拽可改期或调整时长。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

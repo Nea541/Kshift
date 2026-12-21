@@ -7,38 +7,6 @@ enum TaskEditorPresentation {
     case anchoredPopover
 }
 
-enum TaskDurationUnit: String, CaseIterable, Identifiable {
-    case hours
-    case days
-
-    static let hoursPerDay = 8
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .hours: "小时"
-        case .days: "天"
-        }
-    }
-
-    func displayValue(days: Int) -> Int {
-        switch self {
-        case .days: days
-        case .hours: days * Self.hoursPerDay
-        }
-    }
-
-    func days(forDisplayValue value: Int) -> Int {
-        switch self {
-        case .days:
-            max(value, 1)
-        case .hours:
-            max((value + Self.hoursPerDay - 1) / Self.hoursPerDay, 1)
-        }
-    }
-}
-
 private enum TaskEditorLayoutMode: String, CaseIterable, Identifiable {
     case compact
     case detail
@@ -82,7 +50,6 @@ struct TaskEditorView: View {
     @State private var validationMessage: String?
     @State private var isSaving = false
     @State private var layoutMode: TaskEditorLayoutMode = .compact
-    @State private var durationUnit: TaskDurationUnit = .days
     @State private var isShowingHistory = false
     @State private var isDuplicating = false
     @State private var rememberedTimeBlock: TaskTimeBlock?
@@ -233,14 +200,8 @@ struct TaskEditorView: View {
 
             Section {
                 assigneeFormRow
-                if scheduleLayout == .stacked {
-                    startDateFormRow
-                    dueDateFormRow
-                    durationFormRow
-                } else {
-                    scheduleDurationRow
-                }
-                timeBlockFormRow
+                dateSegmentRow
+                hourSegmentRow
             }
 
             Section("标签") {
@@ -406,16 +367,45 @@ struct TaskEditorView: View {
         }
     }
 
-    private var startDateFormRow: some View {
-        LabeledContent("开始日期") {
-            startDatePickerControl
+    private var dateSegmentRow: some View {
+        LabeledContent("日期段落") {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 8) {
+                    startDatePickerControl
+                    dateSegmentArrow
+                    dueDatePickerControl
+                    dateSegmentSummary
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .center, spacing: 8) {
+                        startDatePickerControl
+                        dateSegmentArrow
+                        dueDatePickerControl
+                    }
+                    dateSegmentSummary
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("task-date-segment")
         }
     }
 
-    private var dueDateFormRow: some View {
-        LabeledContent("截止日期") {
-            dueDatePickerControl
-        }
+    private var dateSegmentArrow: some View {
+        Image(systemName: "arrow.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+
+    private var dateSegmentSummary: some View {
+        Text("共 \(durationDays) 天")
+            .font(.callout.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityLabel("日期段落时长")
+            .accessibilityValue("共 \(durationDays) 天")
+            .accessibilityIdentifier("task-date-segment-summary")
     }
 
     private var startDatePickerControl: some View {
@@ -423,7 +413,10 @@ struct TaskEditorView: View {
             "开始日期",
             selection: Binding(
                 get: { draft.startDate ?? draft.dueDate },
-                set: { draft.startDate = $0 }
+                set: { newValue in
+                    draft.startDate = KshiftDate.startOfDay(newValue, calendar: model.projectCalendar)
+                    clampPlannedDateToDateSegment()
+                }
             ),
             isPlaceholder: draft.startDate == nil,
             identifier: "task-start-date"
@@ -433,26 +426,16 @@ struct TaskEditorView: View {
     private var dueDatePickerControl: some View {
         formDatePicker(
             "截止日期",
-            selection: $draft.dueDate,
+            selection: Binding(
+                get: { draft.dueDate },
+                set: { newValue in
+                    draft.dueDate = KshiftDate.startOfDay(newValue, calendar: model.projectCalendar)
+                    clampPlannedDateToDateSegment()
+                }
+            ),
             isPlaceholder: false,
             identifier: "task-due-date"
         )
-    }
-
-    private var scheduleDurationRow: some View {
-        HStack(alignment: .center, spacing: 20) {
-            classicInlineField("开始日期", labelWidth: formPrimaryLabelWidth) {
-                startDatePickerControl
-            }
-            classicInlineField("截止日期", labelWidth: formPrimaryLabelWidth) {
-                dueDatePickerControl
-            }
-            classicInlineField("工时", labelWidth: formShortLabelWidth) {
-                durationControl
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func formDatePicker(
@@ -473,97 +456,47 @@ struct TaskEditorView: View {
             .accessibilityIdentifier(identifier)
     }
 
-    private var durationFormRow: some View {
-        LabeledContent("工时") {
-            durationControl
-        }
-    }
-
-    private var durationControl: some View {
-        HStack(spacing: 6) {
-            TextField("工时", value: durationDisplayBinding, format: .number)
-                .textFieldStyle(.roundedBorder)
-                .labelsHidden()
-                .multilineTextAlignment(.trailing)
-                .frame(width: 52)
-                .accessibilityLabel("工时")
-                .accessibilityValue("\(durationDisplayedValue) \(durationUnit.title)")
-            Stepper("调整工时", value: durationDaysStepBinding, in: 1...365)
-                .labelsHidden()
-                .accessibilityLabel("调整工时")
-                .accessibilityValue("\(durationDisplayedValue) \(durationUnit.title)")
-            Picker("工时单位", selection: $durationUnit) {
-                ForEach(TaskDurationUnit.allCases) { unit in
-                    Text(unit.title).tag(unit)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .accessibilityLabel("工时单位")
-            .accessibilityValue(durationUnit.title)
-            .accessibilityIdentifier("task-duration-unit")
-        }
-        .help("1 天按 8 小时换算；保存为起止日期")
-    }
-
-    private var durationDisplayedValue: Int {
-        durationUnit.displayValue(days: durationDays)
-    }
-
-    private var durationDisplayBinding: Binding<Int> {
-        Binding(
-            get: { durationDisplayedValue },
-            set: { newValue in
-                updateDurationDays(durationUnit.days(forDisplayValue: newValue))
-            }
-        )
-    }
-
-    private var durationDaysStepBinding: Binding<Int> {
-        Binding(
-            get: { durationDays },
-            set: { updateDurationDays($0) }
-        )
-    }
-
-    private var timeBlockFormRow: some View {
-        LabeledContent("时间块") {
+    private var hourSegmentRow: some View {
+        LabeledContent("小时段落") {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 10) {
+                HStack(alignment: .center, spacing: 8) {
                     timeBlockModeControl
                     if draft.timeBlock != nil {
                         timeBlockDatePicker
                         timeBlockStartPicker
                         timeBlockDurationControl
+                        timeBlockRangeSummary
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     timeBlockModeControl
                     if draft.timeBlock != nil {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 8) {
                             timeBlockDatePicker
                             timeBlockStartPicker
                         }
-                        timeBlockDurationControl
+                        HStack(spacing: 8) {
+                            timeBlockDurationControl
+                            timeBlockRangeSummary
+                        }
                     }
                 }
             }
             .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("task-time-block-row")
+            .accessibilityIdentifier("task-hour-segment")
         }
     }
 
     private var timeBlockModeControl: some View {
-        Picker("时间块模式", selection: timeBlockModeBinding) {
-            Text("全天").tag(false)
+        Picker("小时段落", selection: timeBlockModeBinding) {
+            Text("不指定").tag(false)
             Text("时间块").tag(true)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .accessibilityLabel("时间块模式")
-        .accessibilityValue(draft.timeBlock == nil ? "全天" : "时间块")
+        .accessibilityLabel("小时段落")
+        .accessibilityValue(draft.timeBlock == nil ? "不指定" : "时间块")
         .accessibilityIdentifier("task-time-block-mode")
     }
 
@@ -572,10 +505,15 @@ struct TaskEditorView: View {
             get: { draft.timeBlock != nil },
             set: { isTimed in
                 if isTimed {
-                    let day = draft.plannedDate ?? draft.startDate ?? draft.dueDate
-                    draft.plannedDate = day
-                    draft.timeBlock = rememberedTimeBlock
-                        ?? TaskTimeBlock(startMinute: 540, durationMinutes: 60)
+                    draft.plannedDate = TaskScheduleSegmentPolicy.clampedPlannedDate(
+                        plannedDate: draft.plannedDate,
+                        startDate: draft.startDate,
+                        dueDate: draft.dueDate,
+                        calendar: model.projectCalendar
+                    )
+                    draft.timeBlock = TaskScheduleSegmentPolicy.restoredTimeBlock(
+                        remembered: rememberedTimeBlock
+                    )
                 } else {
                     rememberedTimeBlock = draft.timeBlock
                     draft.timeBlock = nil
@@ -644,7 +582,7 @@ struct TaskEditorView: View {
                     from: newValue
                 )
                 let rawMinute = (components.hour ?? 9) * 60 + (components.minute ?? 0)
-                let snapped = min(max(((rawMinute + 7) / 15) * 15, 0), 23 * 60 + 45)
+                let snapped = TaskScheduleSegmentPolicy.snappedStartMinute(rawMinute)
                 if draft.timeBlock == nil {
                     draft.timeBlock = TaskTimeBlock(
                         startMinute: snapped,
@@ -667,14 +605,19 @@ struct TaskEditorView: View {
     }
 
     private var timeBlockDurationWidth: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 220 : 160
+        dynamicTypeSize.isAccessibilitySize ? 200 : 136
     }
 
     private var timeBlockDurationControl: some View {
-        Stepper(value: timeBlockDurationBinding, in: 15...1440, step: 15) {
+        Stepper(
+            value: timeBlockDurationBinding,
+            in: TaskScheduleSegmentPolicy.durationRange,
+            step: TaskScheduleSegmentPolicy.durationStepMinutes
+        ) {
             Text(timeBlockDurationText)
                 .font(.callout.monospacedDigit())
-                .frame(minWidth: 96, alignment: .leading)
+                .lineLimit(1)
+                .frame(minWidth: 92, alignment: .leading)
         }
         .frame(width: timeBlockDurationWidth, alignment: .leading)
         .accessibilityLabel("时间块时长")
@@ -686,10 +629,10 @@ struct TaskEditorView: View {
         Binding(
             get: { draft.timeBlock?.durationMinutes ?? 60 },
             set: { newValue in
-                let snapped = min(max(((newValue + 7) / 15) * 15, 15), 1440)
+                let snapped = TaskScheduleSegmentPolicy.snappedDuration(newValue)
                 if draft.timeBlock == nil {
                     draft.timeBlock = TaskTimeBlock(
-                        startMinute: 540,
+                        startMinute: TaskScheduleSegmentPolicy.defaultTimeBlock.startMinute,
                         durationMinutes: snapped
                     )
                 } else {
@@ -702,6 +645,32 @@ struct TaskEditorView: View {
     private var timeBlockDurationText: String {
         PlannerCalendarTimeLayout.durationLabel(
             minutes: draft.timeBlock?.durationMinutes ?? 60
+        )
+    }
+
+    private var timeBlockRangeText: String {
+        guard let block = draft.timeBlock else { return "" }
+        return TaskScheduleSegmentPolicy.rangeSummary(for: block)
+    }
+
+    private var timeBlockRangeSummary: some View {
+        Text(timeBlockRangeText)
+            .font(.callout.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize()
+            .accessibilityLabel("小时段落范围")
+            .accessibilityValue("\(timeBlockRangeText)，\(timeBlockDurationText)")
+            .accessibilityIdentifier("task-time-block-range")
+    }
+
+    private func clampPlannedDateToDateSegment() {
+        guard draft.timeBlock != nil else { return }
+        draft.plannedDate = TaskScheduleSegmentPolicy.clampedPlannedDate(
+            plannedDate: draft.plannedDate,
+            startDate: draft.startDate,
+            dueDate: draft.dueDate,
+            calendar: model.projectCalendar
         )
     }
 
@@ -896,24 +865,9 @@ struct TaskEditorView: View {
     }
 
     private var durationDays: Int {
-        let start = draft.startDate ?? draft.dueDate
-        return max(
-            KshiftDate.daysBetween(
-                from: start,
-                through: draft.dueDate,
-                calendar: model.projectCalendar
-            ) + 1,
-            1
-        )
-    }
-
-    private func updateDurationDays(_ value: Int) {
-        let nextValue = max(value, 1)
-        let start = draft.startDate ?? draft.dueDate
-        draft.startDate = start
-        draft.dueDate = KshiftDate.addingDays(
-            nextValue - 1,
-            to: start,
+        TaskScheduleSegmentPolicy.dayCount(
+            startDate: draft.startDate,
+            dueDate: draft.dueDate,
             calendar: model.projectCalendar
         )
     }

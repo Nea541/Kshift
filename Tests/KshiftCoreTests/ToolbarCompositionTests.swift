@@ -309,35 +309,34 @@ final class ToolbarCompositionTests: XCTestCase {
       "LabeledContent(\"状态\")",
       "LabeledContent(\"负责人\")",
       "chevron.up.chevron.down",
-      "LabeledContent(\"开始日期\")",
-      "LabeledContent(\"截止日期\")",
+      "LabeledContent(\"日期段落\")",
+      "LabeledContent(\"小时段落\")",
       ".datePickerStyle(.compact)",
-      "LabeledContent(\"工时\")",
-      "TextField(\"工时\", value: durationDisplayBinding, format: .number)",
-      "Stepper(\"调整工时\", value: durationDaysStepBinding, in: 1...365)",
-      "Picker(\"工时单位\", selection: $durationUnit)",
-      "task-duration-unit",
-      "enum TaskDurationUnit: String, CaseIterable, Identifiable",
-      "static let hoursPerDay = 8",
-      "case .hours: \"小时\"",
-      "case .days: \"天\"",
-      "usesStackedFormRows",
-      "isCompactWidth || dynamicTypeSize.isAccessibilitySize",
-      "priorityStatusRow",
-      "scheduleDurationRow",
-      "private var timeBlockFormRow: some View",
+      "private var dateSegmentRow: some View",
+      "private var hourSegmentRow: some View",
+      "Picker(\"小时段落\", selection: timeBlockModeBinding)",
+      "Text(\"不指定\").tag(false)",
+      "Text(\"时间块\").tag(true)",
+      "task-date-segment",
+      "task-date-segment-summary",
+      "task-hour-segment",
       "task-time-block-mode",
       "task-time-block-date",
       "task-time-block-start",
       "task-time-block-duration",
+      "task-time-block-range",
+      "TaskScheduleSegmentPolicy.dayCount",
+      "TaskScheduleSegmentPolicy.clampedPlannedDate",
+      "TaskScheduleSegmentPolicy.rangeSummary",
+      "ViewThatFits(in: .horizontal)",
       "draft.timeBlock",
       "draft.plannedDate",
       "rememberedTimeBlock",
+      "usesStackedFormRows",
+      "isCompactWidth || dynamicTypeSize.isAccessibilitySize",
+      "priorityStatusRow",
       "classicInlineField(\"优先级\", labelWidth: formPrimaryLabelWidth)",
       "classicInlineField(\"状态\", labelWidth: formShortLabelWidth)",
-      "classicInlineField(\"开始日期\", labelWidth: formPrimaryLabelWidth)",
-      "classicInlineField(\"截止日期\", labelWidth: formPrimaryLabelWidth)",
-      "classicInlineField(\"工时\", labelWidth: formShortLabelWidth)",
       ".lineLimit(1)\n                .multilineTextAlignment(.leading)\n                .frame(width: labelWidth, alignment: .leading)",
       "private var statusPicker: some View",
       "TaskStatusSegmentedControl(",
@@ -368,19 +367,33 @@ final class ToolbarCompositionTests: XCTestCase {
       "labelWidth: 64",
       "labelWidth: 44",
       "labelWidth: 36",
+      "LabeledContent(\"工时\")",
+      "TextField(\"工时\"",
+      "Stepper(\"调整工时\"",
+      "Picker(\"工时单位\"",
+      "task-duration-unit",
+      "enum TaskDurationUnit",
+      "scheduleDurationRow",
+      "private var durationFormRow: some View",
+      "private var timeBlockFormRow: some View",
+      "Text(\"全天\").tag(false)",
+      "classicInlineField(\"开始日期\"",
+      "classicInlineField(\"截止日期\"",
+      "classicInlineField(\"工时\"",
     ] {
       XCTAssertFalse(taskEditor.contains(forbidden), "Task editor sheet must not retain legacy glass/card form marker: \(forbidden)")
     }
     XCTAssertEqual(
-      taskEditor.components(separatedBy: "classicInlineField(\"开始日期\", labelWidth: formPrimaryLabelWidth)").count - 1,
+      taskEditor.components(separatedBy: "LabeledContent(\"日期段落\")").count - 1,
       1,
-      "Regular sheet and regular popover must share the single scheduleDurationRow start-date label column"
+      "Task editor must expose exactly one date-segment row"
     )
     XCTAssertEqual(
-      taskEditor.components(separatedBy: "classicInlineField(\"截止日期\", labelWidth: formPrimaryLabelWidth)").count - 1,
+      taskEditor.components(separatedBy: "LabeledContent(\"小时段落\")").count - 1,
       1,
-      "Regular sheet and regular popover must share the single scheduleDurationRow due-date label column"
+      "Task editor must expose exactly one hour-segment row"
     )
+    XCTAssertFalse(taskEditor.contains("durationUnit"), "Date and hour segments must not reintroduce a competing work-hours unit")
     XCTAssertEqual(
       taskEditor.components(separatedBy: ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))").count - 1,
       2,
@@ -475,8 +488,10 @@ final class ToolbarCompositionTests: XCTestCase {
       "private func taskEditorForm(",
       "scheduleLayout == .stacked",
       "priorityStatusRow",
-      "scheduleDurationRow",
-      "durationFormRow",
+      "dateSegmentRow",
+      "hourSegmentRow",
+      "task-date-segment",
+      "task-hour-segment",
       "presentation == .anchoredPopover ? 320 : nil",
       "presentation == .anchoredPopover ? 420 : nil",
       "presentation: .anchoredPopover",
@@ -872,6 +887,51 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(peopleSchedule.contains("case .week, .multiDay:\n                PeopleScheduleDayColumnsView("))
   }
 
+  func testUnifiedDateAndHourSegmentsCoverDayAndWeekEntryPoints() throws {
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    let policy = try source("Sources/KshiftUI/TaskScheduleSegments.swift")
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    for marker in [
+      "LabeledContent(\"日期段落\")",
+      "LabeledContent(\"小时段落\")",
+      "TaskScheduleSegmentPolicy.dayCount",
+      "TaskScheduleSegmentPolicy.clampedPlannedDate",
+      "TaskScheduleSegmentPolicy.restoredTimeBlock",
+      "TaskScheduleSegmentPolicy.rangeSummary",
+      "ViewThatFits(in: .horizontal)",
+      "Text(\"不指定\").tag(false)",
+      "Text(\"时间块\").tag(true)",
+    ] {
+      XCTAssertTrue(taskEditor.contains(marker), "Missing unified schedule segment editor marker: \(marker)")
+    }
+    for marker in [
+      "enum TaskScheduleSegmentPolicy",
+      "static let defaultTimeBlock",
+      "static func dayCount",
+      "static func clampedPlannedDate",
+      "static func snappedStartMinute",
+      "static func snappedDuration",
+      "static func rangeSummary",
+    ] {
+      XCTAssertTrue(policy.contains(marker), "Missing shared schedule segment policy marker: \(marker)")
+    }
+    for marker in [
+      "SpatialTapGesture(coordinateSpace: .named(timeSpaceName))",
+      "model.presentNewTask(",
+      "timeBlock: TaskTimeBlock(",
+      "calendar-all-day-create-",
+      "model.presentNewTask(assigneeIDs: [], date: day)",
+      "日期段落",
+      "时间块",
+    ] {
+      XCTAssertTrue(timeline.contains(marker), "Missing day/week segment entry point marker: \(marker)")
+    }
+    XCTAssertTrue(
+      timeline.contains("if presentation == .day") || timeline.contains("return model.calendarDays"),
+      "Shared timeline must continue to project day and week ranges"
+    )
+  }
+
   func testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites() throws {
     let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
     for marker in [
@@ -889,6 +949,9 @@ final class ToolbarCompositionTests: XCTestCase {
       "model.clearTimeBlock(",
       "calendar-time-block-",
       "calendar-all-day-task-",
+      "calendar-all-day-create-",
+      "model.presentNewTask(assigneeIDs: [], date: day)",
+      "点击空白时段新建时间块，点击全天区域新建日期段落",
       "calendar-timeline-empty",
       "compactTimeLabel",
       "timeLabelView",
