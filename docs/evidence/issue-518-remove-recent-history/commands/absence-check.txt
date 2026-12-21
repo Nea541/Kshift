@@ -1,0 +1,22 @@
+Issue #518 real App absence checks (AX tree)
+
+Light · VoiceOver edit popover (scrolled to bottom)
+  hasRecentHistory=false
+  hasSummary=false
+
+Dark · VoiceOver edit popover (scrolled to bottom)
+  hasRecentHistory=false
+  hasSummary=false
+
+Accessibility 3 · VoiceOver edit popover (scrolled to bottom)
+  hasRecentHistory=false
+  hasSummary=false
+
+Sheet · VoiceOver detail
+  inline recent history absent
+  task-history-button present
+  Task History popover displays: 创建任务 VoiceOver / Mia Chen / revision 3
+
+AX audits
+  voiceover-edit-popover.json:  403 elements / 0 issues / 0 duplicates
+  sheet-history-popover.json:   450 elements / 0 issues / 0 duplicates

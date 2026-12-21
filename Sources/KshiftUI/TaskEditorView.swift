@@ -218,16 +218,6 @@ struct TaskEditorView: View {
                     }
                 }
             }
-
-            if draft.taskID != nil, let recentHistoryText {
-                Section("最近历史") {
-                    Text(recentHistoryText)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .accessibilityIdentifier("task-detail-history-summary")
-                }
-            }
         }
         .formStyle(.grouped)
         .labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))
@@ -844,7 +834,6 @@ struct TaskEditorView: View {
                             }
                             .padding(.vertical, 8)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .accessibilityIdentifier("task-history-\(entry.id)")
 
                             if entry.id != currentTask.history.first?.id {
                                 Divider()
@@ -863,11 +852,6 @@ struct TaskEditorView: View {
 
     private var currentTask: TaskItem? {
         model.task(withID: draft.taskID)
-    }
-
-    private var recentHistoryText: String? {
-        guard let entry = currentTask?.history.last else { return nil }
-        return "\(entry.summary) · \(model.actorName(for: entry.actorID))"
     }
 
     private var orderedPriorities: [TaskPriority] {
