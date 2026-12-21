@@ -967,15 +967,17 @@ final class ToolbarCompositionTests: XCTestCase {
       XCTAssertTrue(model.contains(marker), "Missing event preset model marker: \(marker)")
     }
     for marker in [
-      "model.presentNewCalendarEvent(assigneeIDs: [], date: day, forcedAllDay: true)",
-      "model.presentNewTask(",
+      "model.newCalendarEventDraft(",
+      "model.newTaskDraft(",
       "timeBlock: TaskTimeBlock(",
       "calendar-all-day-create-",
       "点击空白时段新建时间块，点击全天区域新建全天事件",
+      "TaskCreationButton(",
     ] {
       XCTAssertTrue(timeline.contains(marker), "Missing day/week event preset entry marker: \(marker)")
     }
-    XCTAssertTrue(calendar.contains("model.presentNewCalendarEvent(assigneeIDs: [], date: model.selectedDate)"))
+    XCTAssertTrue(calendar.contains("TaskCreationButton("))
+    XCTAssertTrue(calendar.contains(".taskEditorPopover("))
     XCTAssertEqual(
       root.components(separatedBy: "model.presentNewTaskForCurrentView(assigneeIDs: [])").count - 1,
       2,
@@ -1002,8 +1004,12 @@ final class ToolbarCompositionTests: XCTestCase {
       "calendar-time-block-",
       "calendar-all-day-task-",
       "calendar-all-day-create-",
-      "model.presentNewCalendarEvent(assigneeIDs: [], date: day, forcedAllDay: true)",
-      "model.presentNewCalendarEvent(assigneeIDs: [], date: model.selectedDate)",
+      "model.newCalendarEventDraft(",
+      "model.newTaskDraft(",
+      "TaskCreationButton(",
+      "newTimedEventAnchor",
+      "newAllDayAnchor",
+      "taskEditorPopover",
       "点击空白时段新建时间块，点击全天区域新建全天事件",
       "calendar-timeline-empty",
       "compactTimeLabel",
@@ -1067,6 +1073,101 @@ final class ToolbarCompositionTests: XCTestCase {
     let rustClient = try source("Sources/KshiftCore/RustClient.swift")
     XCTAssertTrue(rustClient.contains("value.plannedDate ?? value.startDate ?? value.dueDate"))
     XCTAssertTrue(rustClient.contains("plannedOn: task.plannedOn"))
+  }
+
+  func testCalendarEventsAndSlotsUseAnchoredTaskPopoversInsteadOfSheets() throws {
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    let calendar = try source("Sources/KshiftUI/CalendarView.swift")
+    let inspector = try source("Sources/KshiftUI/CalendarDayInspector.swift")
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    let creation = try source("Sources/KshiftUI/TaskCreationButton.swift")
+    let root = try source("Sources/KshiftUI/KshiftRootView.swift")
+    let model = try source("Sources/KshiftUI/AppModel.swift")
+
+    for marker in [
+      "@State private var newTimedEventDraft: TaskDraft?",
+      "@State private var newTimedEventAnchor: UnitPoint = .center",
+      "@State private var newAllDayDraft: TaskDraft?",
+      "@State private var newAllDayAnchor: UnitPoint = .center",
+      "attachmentAnchor: .point(newTimedEventAnchor)",
+      "attachmentAnchor: .point(newAllDayAnchor)",
+      "newTimedEventAnchor = UnitPoint(",
+      "newAllDayAnchor = UnitPoint(",
+      "newTimedEventDraft = draft",
+      "newAllDayDraft = draft",
+      "private struct PlannerCalendarAllDayChip: View",
+      "private struct PlannerCalendarTimeBlock: View",
+      "private func openEditor()",
+      "TaskCreationButton(",
+    ] {
+      XCTAssertTrue(timeline.contains(marker), "Missing calendar anchored-popover marker: \(marker)")
+    }
+
+    let block = timeline.components(separatedBy: "private struct PlannerCalendarTimeBlock: View {").last ?? ""
+    XCTAssertTrue(
+      block.contains("if opensDetailsOnTap {\n                    openEditor()\n                } else {\n                    selectOnly()\n                }"),
+      "Time-block single click must open the anchored quick-edit popover"
+    )
+    XCTAssertFalse(block.contains("if opensDetailsOnTap {\n                    openDetails()\n                } else {\n                    selectOnly()\n                }"))
+    XCTAssertTrue(block.contains("Button(\"打开详情\") {\n                    model.presentDetails(task)"), "Explicit details menu action must keep the full detail sheet")
+    XCTAssertTrue(block.contains("Button(\"编辑时间块\") {\n                    openEditor()\n                }"))
+    XCTAssertTrue(block.contains(".taskEditorPopover("))
+    XCTAssertTrue(block.contains("arrowEdge: .leading"))
+
+    let allDayChip = timeline
+      .components(separatedBy: "private struct PlannerCalendarAllDayChip: View {")
+      .last?
+      .components(separatedBy: "private struct PlannerCalendarTimeBlock: View {")
+      .first ?? ""
+    XCTAssertTrue(allDayChip.contains("editDraft = model.editDraft(for: task)"))
+    XCTAssertTrue(allDayChip.contains(".taskEditorPopover(model: model, draft: $editDraft, arrowEdge: .top)"))
+    XCTAssertTrue(allDayChip.contains("Button(\"打开详情\")"))
+    XCTAssertFalse(allDayChip.contains("model.presentEdit("))
+
+    for marker in [
+      "struct TaskEditorPopoverModifier",
+      "let attachmentAnchor: PopoverAttachmentAnchor",
+      "attachmentAnchor: attachmentAnchor",
+      "attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds)",
+      ".presentationCompactAdaptation(.popover)",
+    ] {
+      XCTAssertTrue(taskEditor.contains(marker), "Missing anchored popover modifier marker: \(marker)")
+    }
+
+    for marker in [
+      "editDraft = model.editDraft(for: task)",
+      ".taskEditorPopover(",
+      "arrowEdge: .trailing",
+      "model.presentDetails(task)",
+    ] {
+      XCTAssertTrue(inspector.contains(marker), "Missing day-inspector popover marker: \(marker)")
+    }
+    XCTAssertFalse(inspector.contains("model.presentEdit("))
+
+    for marker in [
+      "monthEditBinding(for: occurrenceKey)",
+      "listEditBinding(for: occurrenceKey)",
+      ".taskEditorPopover(",
+      "TaskCreationButton(",
+      "Button(\"打开详情\")",
+    ] {
+      XCTAssertTrue(calendar.contains(marker), "Missing month/list anchored-popover marker: \(marker)")
+    }
+    XCTAssertFalse(calendar.contains("model.presentNewCalendarEvent("))
+    XCTAssertFalse(calendar.contains("model.presentEdit("))
+
+    XCTAssertTrue(creation.contains(".taskEditorPopover("))
+    XCTAssertFalse(creation.contains("presentation: .popover"))
+    XCTAssertFalse(root.contains("presentation: .popover"))
+    XCTAssertEqual(
+      root.components(separatedBy: ".taskEditorPopover(").count - 1,
+      2,
+      "Both macOS and compact toolbar new-task triggers must use the shared anchored popover modifier"
+    )
+    XCTAssertFalse(timeline.contains("model.presentNewTask("))
+    XCTAssertFalse(timeline.contains("model.presentNewCalendarEvent("))
+    XCTAssertFalse(timeline.contains("model.presentEdit("))
+    XCTAssertFalse(model.contains("public func presentEdit("))
   }
 
   private func source(_ relativePath: String) throws -> String {

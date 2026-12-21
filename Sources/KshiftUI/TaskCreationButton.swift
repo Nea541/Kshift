@@ -28,16 +28,10 @@ struct TaskCreationButton<Label: View>: View {
         } label: {
             label()
         }
-        .popover(
-            item: $draft,
-            attachmentAnchor: .rect(.bounds),
+        .taskEditorPopover(
+            model: model,
+            draft: $draft,
             arrowEdge: arrowEdge
-        ) { draft in
-            TaskEditorView(
-                model: model,
-                initialDraft: draft,
-                presentation: .popover
-            )
-        }
+        )
     }
 }

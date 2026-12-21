@@ -1366,11 +1366,12 @@ struct TaskEditorPopoverModifier: ViewModifier {
     @ObservedObject var model: AppModel
     @Binding var draft: TaskDraft?
     let arrowEdge: Edge
+    let attachmentAnchor: PopoverAttachmentAnchor
 
     func body(content: Content) -> some View {
         content.popover(
             item: $draft,
-            attachmentAnchor: .rect(.bounds),
+            attachmentAnchor: attachmentAnchor,
             arrowEdge: horizontalSizeClass == .compact && arrowEdge == .top ? .bottom : arrowEdge
         ) { draft in
             TaskEditorView(
@@ -1387,8 +1388,16 @@ extension View {
     func taskEditorPopover(
         model: AppModel,
         draft: Binding<TaskDraft?>,
-        arrowEdge: Edge = .top
+        arrowEdge: Edge = .top,
+        attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds)
     ) -> some View {
-        modifier(TaskEditorPopoverModifier(model: model, draft: draft, arrowEdge: arrowEdge))
+        modifier(
+            TaskEditorPopoverModifier(
+                model: model,
+                draft: draft,
+                arrowEdge: arrowEdge,
+                attachmentAnchor: attachmentAnchor
+            )
+        )
     }
 }

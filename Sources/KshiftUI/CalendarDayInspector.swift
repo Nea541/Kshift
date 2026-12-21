@@ -71,6 +71,7 @@ struct PlannerCalendarDayInspector: View {
     @ObservedObject var model: AppModel
     @Binding var selectedTaskID: String?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var editDraft: TaskDraft?
 
     private var calendar: Calendar { model.projectCalendar }
     private var selectedTask: TaskItem? { model.task(withID: selectedTaskID) }
@@ -256,11 +257,16 @@ struct PlannerCalendarDayInspector: View {
                     .accessibilityIdentifier("calendar-day-inspector-open-detail")
 
                     Button(task.timeBlock == nil ? "编辑任务" : "编辑时间块") {
-                        model.presentEdit(task)
+                        editDraft = model.editDraft(for: task)
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .accessibilityIdentifier("calendar-day-inspector-edit")
+                    .taskEditorPopover(
+                        model: model,
+                        draft: $editDraft,
+                        arrowEdge: .trailing
+                    )
                 }
             }
             .padding(16)

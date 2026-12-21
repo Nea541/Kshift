@@ -1,0 +1,64 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 382,
+  "exemptions" : {
+    "native-scroll-chrome" : 4,
+    "native-stepper" : 8,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "calendar-all-day-create-2026-12-21",
+    "calendar-next",
+    "calendar-presentation",
+    "calendar-previous",
+    "calendar-today",
+    "save-task",
+    "task-all-day",
+    "task-due-date",
+    "task-editor-popover",
+    "task-event-end",
+    "task-event-start",
+    "task-start-date",
+    "task-title",
+    "toolbar-add-task"
+  ],
+  "interactive_element_count" : 78,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 62,
+    "AXCheckBox" : 1,
+    "AXDateTimeArea" : 2,
+    "AXGroup" : 22,
+    "AXHeading" : 7,
+    "AXIncrementor" : 2,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 3,
+    "AXMenuItem" : 194,
+    "AXPopover" : 1,
+    "AXPopUpButton" : 1,
+    "AXRadioButton" : 8,
+    "AXScrollArea" : 7,
+    "AXScrollBar" : 3,
+    "AXStaticText" : 34,
+    "AXTabGroup" : 2,
+    "AXTextArea" : 1,
+    "AXTextField" : 3,
+    "AXUnknown" : 1,
+    "AXValueIndicator" : 2,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
