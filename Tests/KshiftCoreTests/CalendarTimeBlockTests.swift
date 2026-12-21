@@ -327,6 +327,38 @@ final class CalendarTimeBlockTests: XCTestCase {
             TaskTimeBlock(startMinute: 615, durationMinutes: 60)
         )
 
+        let startMinutes = TaskEventSchedulePolicy.startTimeOptions()
+        XCTAssertEqual(startMinutes.count, 48)
+        XCTAssertEqual(startMinutes.first, 0)
+        XCTAssertEqual(startMinutes.last, 23 * 60 + 30)
+        XCTAssertTrue(startMinutes.allSatisfy { $0 % 30 == 0 })
+
+        let startMinutesWithCustomValue = TaskEventSchedulePolicy.startTimeOptions(
+            includingMinute: 615
+        )
+        XCTAssertEqual(startMinutesWithCustomValue.count, 49)
+        XCTAssertTrue(startMinutesWithCustomValue.contains(615))
+        XCTAssertLessThan(
+            startMinutesWithCustomValue.firstIndex(of: 615) ?? 0,
+            startMinutesWithCustomValue.firstIndex(of: 630) ?? 0
+        )
+
+        let endDurations = TaskEventSchedulePolicy.endDurationOptions()
+        XCTAssertEqual(endDurations.count, 48)
+        XCTAssertEqual(endDurations.first, 30)
+        XCTAssertEqual(endDurations.last, 1_440)
+        XCTAssertTrue(endDurations.allSatisfy { $0 % 30 == 0 })
+
+        let endDurationsWithCustomValue = TaskEventSchedulePolicy.endDurationOptions(
+            includingMinutes: 75
+        )
+        XCTAssertEqual(endDurationsWithCustomValue.count, 49)
+        XCTAssertTrue(endDurationsWithCustomValue.contains(75))
+        XCTAssertLessThan(
+            endDurationsWithCustomValue.firstIndex(of: 75) ?? 0,
+            endDurationsWithCustomValue.firstIndex(of: 90) ?? 0
+        )
+
         let draft = TaskDraft(
             projectID: Fixture.focus.id,
             assigneeIDs: [],

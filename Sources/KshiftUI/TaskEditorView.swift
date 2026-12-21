@@ -33,6 +33,16 @@ private enum TaskEditorScheduleLayout {
     case inline
 }
 
+private enum TaskEventTimeKind {
+    case start
+    case end
+}
+
+private struct TaskEventTimeMenuOption: Identifiable {
+    let id: Int
+    let title: String
+}
+
 struct TaskEditorView: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -425,7 +435,8 @@ struct TaskEditorView: View {
         LabeledContent("开始") {
             eventDateTimeControl(
                 dateSelection: eventStartDateBinding,
-                timeSelection: eventStartTimeBinding,
+                startTimeSelection: eventStartTimeBinding,
+                timeKind: .start,
                 dateTitle: "开始日期",
                 timeTitle: "开始时间",
                 dateIdentifier: "task-start-date",
@@ -441,7 +452,8 @@ struct TaskEditorView: View {
         LabeledContent("结束") {
             eventDateTimeControl(
                 dateSelection: eventEndDateBinding,
-                timeSelection: eventEndTimeBinding,
+                startTimeSelection: nil,
+                timeKind: .end,
                 dateTitle: "结束日期",
                 timeTitle: "结束时间",
                 dateIdentifier: "task-due-date",
@@ -463,7 +475,8 @@ struct TaskEditorView: View {
 
     private func eventDateTimeControl(
         dateSelection: Binding<Date>,
-        timeSelection: Binding<Date>,
+        startTimeSelection: Binding<Date>?,
+        timeKind: TaskEventTimeKind,
         dateTitle: String,
         timeTitle: String,
         dateIdentifier: String,
@@ -472,16 +485,19 @@ struct TaskEditorView: View {
         isPlaceholder: Bool
     ) -> some View {
         eventDateTimeLayout {
-            eventDatePicker(
-                dateTitle,
+            TaskEventDateButton(
+                title: dateTitle,
                 selection: dateSelection,
+                calendar: model.projectCalendar,
+                usesTouchMetrics: model.platformCapabilities.platform == .iOS || isCompactWidth,
                 isPlaceholder: isPlaceholder,
                 identifier: dateIdentifier
             )
             if includesTime {
-                eventTimePicker(
+                eventTimeMenu(
                     timeTitle,
-                    selection: timeSelection,
+                    kind: timeKind,
+                    startTimeSelection: startTimeSelection,
                     identifier: timeIdentifier
                 )
             }
@@ -489,43 +505,130 @@ struct TaskEditorView: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func eventDatePicker(
+    private func eventTimeMenu(
         _ title: String,
-        selection: Binding<Date>,
-        isPlaceholder: Bool,
+        kind: TaskEventTimeKind,
+        startTimeSelection: Binding<Date>?,
         identifier: String
     ) -> some View {
-        DatePicker(title, selection: selection, displayedComponents: .date)
-            .labelsHidden()
-            .datePickerStyle(.compact)
-            .modifier(ProjectDatePickerPresentation(
-                date: selection.wrappedValue,
-                calendar: model.projectCalendar,
-                usesMacProjectCalendar: model.platformCapabilities.platform == .macOS,
-                isPlaceholder: isPlaceholder
-            ))
-            .accessibilityIdentifier(identifier)
+        let startTime = TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
+        let endTime = TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar)
+        let startMinute = TaskEventSchedulePolicy.minuteOfDay(
+            for: startTime,
+            calendar: calendar
+        )
+        let currentStartMinute = TaskEventSchedulePolicy.minuteOfDay(
+            for: startTimeSelection?.wrappedValue ?? startTime,
+            calendar: calendar
+        )
+        let currentDuration = draft.timeBlock?.durationMinutes
+            ?? TaskEventSchedulePolicy.defaultDurationMinutes
+
+        let options: [TaskEventTimeMenuOption]
+        let selectedID: Int
+        let displayValue: String
+        let accessibilityValue: String
+        let onSelect: (Int) -> Void
+
+        switch kind {
+        case .start:
+            options = TaskEventSchedulePolicy.startTimeOptions(includingMinute: currentStartMinute)
+                .map { minute in
+                    TaskEventTimeMenuOption(
+                        id: minute,
+                        title: PlannerCalendarTimeLayout.clockLabel(minute)
+                    )
+                }
+            selectedID = currentStartMinute
+            displayValue = formattedTime(startTime)
+            accessibilityValue = displayValue
+            onSelect = { minute in
+                guard let startTimeSelection else { return }
+                let startDay = calendar.startOfDay(for: startTime)
+                startTimeSelection.wrappedValue = TaskEventSchedulePolicy.dateTime(
+                    on: startDay,
+                    minute: minute,
+                    calendar: calendar
+                )
+            }
+
+        case .end:
+            options = TaskEventSchedulePolicy.endDurationOptions(includingMinutes: currentDuration)
+                .map { duration in
+                    let target = PlannerCalendarTimeLayout.clockLabel(startMinute + duration)
+                    let length = PlannerCalendarTimeLayout.durationLabel(minutes: duration)
+                    return TaskEventTimeMenuOption(
+                        id: duration,
+                        title: "\(target) · \(length)"
+                    )
+                }
+            selectedID = currentDuration
+            displayValue = formattedTime(endTime)
+            accessibilityValue = "\(displayValue)，\(PlannerCalendarTimeLayout.durationLabel(minutes: currentDuration))"
+            onSelect = { duration in
+                applyTimedEventDuration(duration)
+            }
+        }
+
+        return Menu {
+            ForEach(options) { option in
+                Toggle(option.title, isOn: Binding(
+                    get: { option.id == selectedID },
+                    set: { isSelected in
+                        guard isSelected, option.id != selectedID else { return }
+                        onSelect(option.id)
+                    }
+                ))
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(displayValue)
+                    .font(.callout.monospacedDigit())
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .accessibilityElement(children: .ignore)
+            .padding(.vertical, model.platformCapabilities.platform == .iOS || isCompactWidth ? 10 : 2)
+            .contentShape(Rectangle())
+            .frame(
+                minHeight: model.platformCapabilities.platform == .iOS || isCompactWidth ? 44 : 32,
+                alignment: .leading
+            )
+            // Keep the full pointer/touch target in SwiftUI's AX frame.
+            .background(
+                Color.clear,
+                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+            )
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .frame(
+            minHeight: model.platformCapabilities.platform == .iOS || isCompactWidth ? 44 : 32,
+            alignment: .leading
+        )
+        .contentShape(Rectangle())
+        .accessibilityLabel(title)
+        .accessibilityValue(accessibilityValue)
+        .accessibilityIdentifier(identifier)
     }
 
-    private func eventTimePicker(
-        _ title: String,
-        selection: Binding<Date>,
-        identifier: String
-    ) -> some View {
-        DatePicker(title, selection: selection, displayedComponents: .hourAndMinute)
-            .labelsHidden()
-            .datePickerStyle(.compact)
-            .environment(\.calendar, model.projectCalendar)
-            .environment(\.timeZone, model.projectTimeZone)
-            .environment(\.locale, Locale(identifier: "en_GB"))
-            .accessibilityLabel(title)
-            .accessibilityValue(formattedTime(selection.wrappedValue))
-            .accessibilityIdentifier(identifier)
+    private func applyTimedEventDuration(_ minutes: Int) {
+        guard draft.timeBlock != nil else { return }
+        let bounded = min(
+            max(minutes, TaskEventSchedulePolicy.durationRange.lowerBound),
+            TaskEventSchedulePolicy.durationRange.upperBound
+        )
+        draft.timeBlock?.durationMinutes = bounded
+        ensureDueDateCoversEventEnd()
     }
 
     private func formattedTime(_ date: Date) -> String {
-        let components = model.projectCalendar.dateComponents([.hour, .minute], from: date)
-        return String(format: "%02d:%02d", components.hour ?? 0, components.minute ?? 0)
+        TaskEventSchedulePolicy.projectTimeLabel(date, calendar: model.projectCalendar)
     }
 
     private var eventStartDateBinding: Binding<Date> {
@@ -610,32 +713,6 @@ struct TaskEditorView: View {
                 var end = TaskEventSchedulePolicy.dateTime(
                     on: newDay,
                     minute: endMinute,
-                    calendar: calendar
-                )
-                if end <= start {
-                    if calendar.isDate(end, inSameDayAs: start) {
-                        end = calendar.date(byAdding: .day, value: 1, to: end) ?? end
-                    } else {
-                        end = calendar.date(byAdding: .minute, value: 15, to: start) ?? end
-                    }
-                }
-                applyTimedEventEnd(end)
-            }
-        )
-    }
-
-    private var eventEndTimeBinding: Binding<Date> {
-        Binding(
-            get: { TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar) },
-            set: { newValue in
-                guard draft.timeBlock != nil else { return }
-                let start = TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
-                let currentEnd = TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar)
-                let currentEndDay = calendar.startOfDay(for: currentEnd)
-                let rawMinute = TaskEventSchedulePolicy.minuteOfDay(for: newValue, calendar: calendar)
-                var end = TaskEventSchedulePolicy.dateTime(
-                    on: currentEndDay,
-                    minute: TaskEventSchedulePolicy.snappedMinute(rawMinute),
                     calendar: calendar
                 )
                 if end <= start {
@@ -1342,6 +1419,82 @@ private struct ConflictInlineView: View {
         .background(.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("conflict-inline")
+    }
+}
+
+private struct TaskEventDateButton: View {
+    let title: String
+    @Binding var selection: Date
+    let calendar: Calendar
+    let usesTouchMetrics: Bool
+    let isPlaceholder: Bool
+    let identifier: String
+
+    @Environment(\.locale) private var locale
+    @State private var isPresentingCalendar = false
+
+    private var formattedDate: String {
+        TaskEventSchedulePolicy.projectDateLabel(selection, calendar: calendar)
+    }
+
+    private var spokenDate: Text {
+        let dateLabel = ProjectDatePickerPresentation.dateLabel(
+            selection,
+            calendar: calendar,
+            locale: locale
+        )
+        return isPlaceholder
+            ? Text("未设置；选择器显示 \(dateLabel)")
+            : Text(verbatim: dateLabel)
+    }
+
+    var body: some View {
+        Button {
+            isPresentingCalendar = true
+        } label: {
+            Text(formattedDate)
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .padding(.vertical, usesTouchMetrics ? 10 : 2)
+                .frame(minHeight: usesTouchMetrics ? 44 : 32, alignment: .leading)
+                // Keep the full pointer/touch target in SwiftUI's AX frame.
+                .background(
+                    Color.clear,
+                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: usesTouchMetrics ? 44 : 32, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityLabel(title)
+        .accessibilityValue(spokenDate)
+        .accessibilityHint("打开日历")
+        .accessibilityIdentifier(identifier)
+        .popover(
+            isPresented: $isPresentingCalendar,
+            attachmentAnchor: .rect(.bounds),
+            arrowEdge: .bottom
+        ) {
+            DatePicker(title, selection: $selection, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .modifier(ProjectDatePickerPresentation(
+                    date: selection,
+                    calendar: calendar,
+                    usesMacProjectCalendar: true,
+                    isPlaceholder: isPlaceholder
+                ))
+                .environment(\.calendar, calendar)
+                .environment(\.timeZone, calendar.timeZone)
+                .padding(12)
+                .accessibilityIdentifier("\(identifier)-calendar")
+                .presentationCompactAdaptation(.popover)
+        }
+        .onChange(of: selection) { _, _ in
+            isPresentingCalendar = false
+        }
     }
 }
 

@@ -36,7 +36,7 @@ final class ProjectNaturalDateTests: XCTestCase {
     }
 
     #if os(macOS)
-    func testNativeDatePickersUseProjectCalendarInThaiBuddhistEnvironment() async throws {
+    func testTaskEditorDateButtonsUseProjectCalendarInThaiBuddhistEnvironment() async throws {
         let project = ProjectSummary(
             id: "thai-calendar", name: "Thai calendar", code: "THAI", colorHex: "#0A84FF",
             timeZone: "Pacific/Kiritimati", memberIDs: Fixture.people.map(\.id), revision: 1
@@ -62,6 +62,16 @@ final class ProjectNaturalDateTests: XCTestCase {
         buddhist.timeZone = model.projectTimeZone
         XCTAssertEqual(buddhist.component(.year, from: draft.dueDate), 2569, "fixture reproduces the wrong year")
 
+        let startDate = try XCTUnwrap(draft.startDate)
+        XCTAssertEqual(
+            TaskEventSchedulePolicy.projectDateLabel(startDate, calendar: model.projectCalendar),
+            "2026/11/14"
+        )
+        XCTAssertEqual(
+            TaskEventSchedulePolicy.projectDateLabel(draft.dueDate, calendar: model.projectCalendar),
+            "2026/11/15"
+        )
+
         _ = NSApplication.shared
         let window = NSWindow(
             contentRect: NSRect(x: -2_000, y: 0, width: 1_180, height: 800),
@@ -78,35 +88,39 @@ final class ProjectNaturalDateTests: XCTestCase {
         )
         window.contentView = host
         window.orderBack(nil)
+        host.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(50))
 
         func datePickers(in view: NSView) -> [NSDatePicker] {
             if let picker = view as? NSDatePicker { return [picker] }
             return view.subviews.flatMap { datePickers(in: $0) }
         }
-        var pickers: [NSDatePicker] = []
-        for _ in 0..<20 {
-            host.layoutSubtreeIfNeeded()
-            pickers = datePickers(in: host)
-            if pickers.count == 2 { break }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        XCTAssertEqual(pickers.count, 2)
-        var renderedDays: [Int] = []
-        for picker in pickers {
-            let nativeCalendar = try XCTUnwrap(picker.calendar)
-            XCTAssertEqual(nativeCalendar.identifier, .gregorian)
-            XCTAssertEqual(picker.locale?.identifier, locale.identifier)
-            XCTAssertEqual(picker.timeZone?.identifier, model.projectTimeZone.identifier)
-            XCTAssertEqual(nativeCalendar.component(.year, from: picker.dateValue), 2026)
-            XCTAssertEqual(nativeCalendar.component(.month, from: picker.dateValue), 11)
-            renderedDays.append(nativeCalendar.component(.day, from: picker.dateValue))
-            let accessibilityDate = ProjectDatePickerPresentation.dateLabel(
-                picker.dateValue, calendar: model.projectCalendar, locale: locale
+        XCTAssertTrue(
+            datePickers(in: host).isEmpty,
+            "Date controls must stay compact buttons until their calendar popover opens"
+        )
+
+        let repositoryRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let editorSource = try String(
+            contentsOf: repositoryRoot.appendingPathComponent("Sources/KshiftUI/TaskEditorView.swift"),
+            encoding: .utf8
+        )
+        for marker in [
+            "TaskEventDateButton(",
+            "DatePicker(title, selection: $selection, displayedComponents: .date)",
+            ".datePickerStyle(.graphical)",
+            "usesMacProjectCalendar: true",
+            ".environment(\\.calendar, calendar)",
+            ".environment(\\.timeZone, calendar.timeZone)",
+        ] {
+            XCTAssertTrue(
+                editorSource.contains(marker),
+                "Missing project-calendar graphical picker marker: \(marker)"
             )
-            XCTAssertTrue(accessibilityDate.contains("2026"))
-            XCTAssertFalse(accessibilityDate.contains("2569"))
         }
-        XCTAssertEqual(renderedDays.sorted(), [14, 15])
         let recorded = await client.recordedEnvelopes
         XCTAssertTrue(recorded.isEmpty)
     }

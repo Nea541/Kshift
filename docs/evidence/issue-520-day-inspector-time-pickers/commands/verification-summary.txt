@@ -1,0 +1,75 @@
+Issue #520 verification summary
+Date: 2026-12-21
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-520-day-inspector-time-pickers
+Branch: issue/520-day-inspector-time-pickers
+Base: 8442d4ee (main)
+
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 292 tests, 14 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 6 tests, 0 failures
+  Swift Testing: 7 tests in 2 suites, 0 failures
+
+$ KSHIFT_DAY_INSPECTOR_VISUAL_DIR="$PWD/docs/evidence/issue-520-day-inspector-time-pickers/after/fixture" KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter DayInspectorVisualTests
+PASS — 1 test, 0 failures
+Generated:
+  after/fixture/day-inspector-light.png
+  after/fixture/day-inspector-dark.png
+  after/fixture/day-inspector-accessibility3.png
+  after/fixture/task-editor-light.png
+  after/fixture/task-editor-dark.png
+  after/fixture/task-editor-accessibility3.png
+
+$ make mac-build
+PASS — ** BUILD SUCCEEDED **
+
+$ make ios-build
+PASS — ** BUILD SUCCEEDED ** (iPhone 18 Pro Simulator, arm64)
+
+$ ./scripts/check-r0.sh
+PASS — R0 checks passed
+
+$ python3 scripts/check_spec_governance.py
+PASS — Spec-first governance: OK; Active specs: 8; Unique rule IDs: 705
+
+$ python3 scripts/check_docs.py
+PASS — docs: 269 Markdown files checked; json: 18 JSON files parsed; slugs: 266 unique slugs
+
+$ python3 scripts/check_capability_catalog.py
+PASS — Capability catalog check passed: 78 capabilities, 54 RPCs.
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS — UI capability boundary check passed: 2 platforms, 81 mappings, 15 exceptions.
+
+$ python3 scripts/check_reverse_coverage.py
+PASS — Reverse coverage check passed: 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities.
+
+$ ./scripts/test-cli-contract.sh
+PASS — CLI contract checks passed
+
+$ python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 520
+PASS — 1 subject, 0 errors, 0 warnings
+
+$ git diff --check
+PASS
+
+AX audits (external AX tree, final Debug App, macOS):
+  ax/day-inspector.json              372 elements / 79 interactive / 0 issues / 0 duplicate identifiers / PASS
+  ax/day-inspector-editor.json       442 elements / 119 interactive / 0 issues / 0 duplicate identifiers / PASS
+  ax/day-inspector-date-popover.json 447 elements / 122 interactive / 0 issues / 0 duplicate identifiers / PASS (native-date-picker exemptions: 3)
+  ax/day-inspector-time-menu.json    507 elements / 119 interactive / 0 issues / 0 duplicate identifiers / PASS
+
+Real-app walkthrough:
+  - Day view compact 5-week December 2026 grid (Nov 29 - Jan 2), Ship brief selected.
+  - Inspector renders Markdown preview and Task Editor-order form rows; pinned actions visible.
+  - Markdown preview opens anchored Task Editor Popover; editing and saving updates inspector preview (verified with rendered todo `- [ ] 验收证据`).
+  - Date button opens graphical DatePicker Popover; keyboard Right + space selects 12/22, closes popover, updates start and due dates.
+  - Start time Menu lists 30-minute options; 09:00 -> 10:00 preserves 90-minute duration, end becomes 11:30.
+  - End time Menu lists target time + relative duration with checkmark; 12:00 · 2 hours updates end; cross-midnight uses 次日 HH:mm.
+  - All-day checkbox hides time menus; clearing restores remembered 09:00 / 10:30 block.
+  - Save updates inspector preview, timeline, and mini-month occurrence dots.
+
+Skipped / not run:
+  - Live FFI/PostgreSQL integration test was not run in this evidence pass; env-based live FFI test skipped during full `make swift-test`.
+  - iOS Simulator Debug build passed; physical iOS device touch/VoiceOver was not manually tested.

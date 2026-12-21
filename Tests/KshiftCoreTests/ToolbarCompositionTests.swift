@@ -312,7 +312,14 @@ final class ToolbarCompositionTests: XCTestCase {
       "LabeledContent(\"全天\")",
       "LabeledContent(\"开始\")",
       "LabeledContent(\"结束\")",
-      ".datePickerStyle(.compact)",
+      ".datePickerStyle(.graphical)",
+      "DatePicker(title, selection: $selection, displayedComponents: .date)",
+      "TaskEventDateButton(",
+      "private func eventTimeMenu(",
+      "TaskEventSchedulePolicy.startTimeOptions",
+      "TaskEventSchedulePolicy.endDurationOptions",
+      "PlannerCalendarTimeLayout.clockLabel",
+      "accessibilityIdentifier(\"\\(identifier)-calendar\")",
       "private var allDayFormRow: some View",
       "private var eventStartFormRow: some View",
       "private var eventEndFormRow: some View",
@@ -326,7 +333,6 @@ final class ToolbarCompositionTests: XCTestCase {
       "TaskEventSchedulePolicy.startDateTime",
       "TaskEventSchedulePolicy.endDateTime",
       "TaskEventSchedulePolicy.defaultTimedBlock",
-      "Locale(identifier: \"en_GB\")",
       "private var eventDateTimeLayout: AnyLayout",
       "AnyLayout(VStackLayout(alignment: .leading, spacing: 6))",
       "draft.timeBlock",
@@ -877,9 +883,24 @@ final class ToolbarCompositionTests: XCTestCase {
       "struct PlannerCalendarDayInspector",
       "calendar-day-inspector",
       "calendar-day-mini-month",
+      "compactDisplayedDays",
+      "miniMonthPointerTarget: CGFloat = 32",
+      "usesExpandedTouchTargets ? 44 : miniMonthPointerTarget",
+      "horizontalSizeClass ==",
       "calendar-day-inspector-empty",
       "未选择事项",
       "calendar-day-inspector-event",
+      "calendar-day-inspector-title",
+      "calendar-day-inspector-details",
+      "KshiftMarkdownText(",
+      "markdownEditDraft",
+      "PriorityBadge(priority: task.priority)",
+      "StatusBadge(status: task.status)",
+      "inspectorFormRow(\"负责人\")",
+      "inspectorFormRow(\"全天\")",
+      "inspectorFormRow(\"开始\")",
+      "inspectorFormRow(\"结束\")",
+      "inspectorFormRow(\"标签\")",
       "calendar-day-inspector-open-detail",
       "calendar-day-inspector-edit",
       "PlannerCalendarDayInspectorSheet",
@@ -898,6 +919,35 @@ final class ToolbarCompositionTests: XCTestCase {
     ] {
       XCTAssertTrue(timeline.contains(marker), "Missing Apple Calendar day timeline marker: \(marker)")
     }
+
+    let fieldMarkers = ["优先级", "状态", "负责人", "全天", "开始", "结束", "标签"]
+    var searchStart = inspector.startIndex
+    for field in fieldMarkers {
+      let marker = "inspectorFormRow(\"\(field)\")"
+      guard let range = inspector.range(
+        of: marker,
+        range: searchStart..<inspector.endIndex
+      ) else {
+        XCTFail("Missing ordered day-inspector form field: \(field)")
+        return
+      }
+      searchStart = range.upperBound
+    }
+    if let markdownRange = inspector.range(of: "markdownPreview(task)") {
+      XCTAssertLessThan(
+        markdownRange.lowerBound,
+        inspector.range(of: "inspectorFormRow(\"优先级\")")?.lowerBound ?? inspector.endIndex,
+        "Markdown description preview must appear before metadata rows"
+      )
+    } else {
+      XCTFail("Missing Markdown description preview")
+    }
+    XCTAssertGreaterThanOrEqual(
+      inspector.components(separatedBy: ".taskEditorPopover(").count - 1,
+      2,
+      "Both Markdown preview and explicit Edit action must open anchored Task Editor popovers"
+    )
+
 
     let calendar = try source("Sources/KshiftUI/CalendarView.swift")
     XCTAssertTrue(calendar.contains("case .day:\n                PlannerCalendarDayWorkspace(model: model)"))
@@ -928,7 +978,12 @@ final class ToolbarCompositionTests: XCTestCase {
       "task-event-end",
       "task-event-start-time",
       "task-event-end-time",
-      "Locale(identifier: \"en_GB\")",
+      "TaskEventDateButton(",
+      "private func eventTimeMenu(",
+      ".datePickerStyle(.graphical)",
+      "TaskEventSchedulePolicy.startTimeOptions",
+      "TaskEventSchedulePolicy.endDurationOptions",
+      "PlannerCalendarTimeLayout.clockLabel",
       "TaskEventSchedulePolicy.startDateTime",
       "TaskEventSchedulePolicy.endDateTime",
       "TaskEventSchedulePolicy.defaultTimedBlock",
@@ -940,6 +995,9 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "enum TaskEventSchedulePolicy",
       "static let defaultDurationMinutes = 60",
+      "static let suggestedDurations",
+      "static func startTimeOptions",
+      "static func endDurationOptions",
       "static func snappedMinute",
       "static func defaultTimedBlock",
       "static func startDateTime",

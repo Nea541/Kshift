@@ -93,6 +93,11 @@ let nativeWindowChrome: Set<String> = [
 let nativeStepper: Set<String> = ["AXDecrementArrow", "AXIncrementArrow"]
 let nativeScrollChrome: Set<String> = ["AXDecrementPage", "AXIncrementPage"]
 
+// AppKit's graphical DatePicker owns its month-navigation buttons and exposes
+// them as ~7x7 controls with empty identifiers below AXDateTimeArea. They are
+// system-rendered and cannot be resized; exempt only those descendants from the
+// application hit-target check.
+
 var roleCounts: [String: Int] = [:]
 var issues: [String] = []
 var exemptions: [String: Int] = [:]
@@ -103,7 +108,12 @@ var elementCount = 0
 var interactiveElementCount = 0
 var windowCount = 0
 
-func visit(_ element: AXUIElement, depth: Int, parentSize: CGSize? = nil) {
+func visit(
+  _ element: AXUIElement,
+  depth: Int,
+  parentSize: CGSize? = nil,
+  insideNativeDateTimeArea: Bool = false
+) {
   guard depth <= 30, elementCount < 10_000 else { return }
   let hash = CFHash(element)
   guard visited.insert(hash).inserted else { return }
@@ -141,9 +151,11 @@ func visit(_ element: AXUIElement, depth: Int, parentSize: CGSize? = nil) {
       issues.append("\(role) id=\(identifier) subrole=\(subrole) has no accessible label")
     }
 
-    if !nativeWindowChrome.contains(subrole), !nativeStepper.contains(subrole),
-       !nativeScrollChrome.contains(subrole), !isAppKitSystemIdentifier(identifier),
-       let ownSize = sizeAttribute(element) {
+    if insideNativeDateTimeArea, identifier.isEmpty {
+      exemptions["native-date-picker", default: 0] += 1
+    } else if !nativeWindowChrome.contains(subrole), !nativeStepper.contains(subrole),
+              !nativeScrollChrome.contains(subrole), !isAppKitSystemIdentifier(identifier),
+              let ownSize = sizeAttribute(element) {
       let effectiveSize = (role == "AXTextField"
         && (ownSize.width < 20 || ownSize.height < 20)
         && parentSize != nil)
@@ -164,8 +176,14 @@ func visit(_ element: AXUIElement, depth: Int, parentSize: CGSize? = nil) {
 
   if let children = attribute(element, "AXChildren") as? [AXUIElement] {
     let childParentSize = sizeAttribute(element)
+    let childInsideNativeDateTimeArea = insideNativeDateTimeArea || role == "AXDateTimeArea"
     for child in children {
-      visit(child, depth: depth + 1, parentSize: childParentSize)
+      visit(
+        child,
+        depth: depth + 1,
+        parentSize: childParentSize,
+        insideNativeDateTimeArea: childInsideNativeDateTimeArea
+      )
     }
   }
 }

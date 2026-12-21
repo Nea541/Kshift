@@ -6,6 +6,8 @@ enum TaskEventSchedulePolicy {
     static let minuteStep = 15
     static let durationRange = 15...1_440
     static let defaultDurationMinutes = 60
+    static let startTimeStep = 30
+    static let suggestedDurations = Array(stride(from: 30, through: 1_440, by: 30))
 
     static func snappedMinute(_ value: Int) -> Int {
         let bounded = min(max(value, 0), 23 * 60 + 59)
@@ -20,9 +22,40 @@ enum TaskEventSchedulePolicy {
         )
     }
 
+    static func startTimeOptions(includingMinute currentMinute: Int? = nil) -> [Int] {
+        var minutes = Set(stride(from: 0, through: 23 * 60 + 30, by: startTimeStep))
+        if let currentMinute, (0..<1_440).contains(currentMinute) {
+            minutes.insert(currentMinute)
+        }
+        return minutes.sorted()
+    }
+
+    static func endDurationOptions(includingMinutes currentDuration: Int? = nil) -> [Int] {
+        var durations = Set(suggestedDurations)
+        if let currentDuration, durationRange.contains(currentDuration) {
+            durations.insert(currentDuration)
+        }
+        return durations.sorted()
+    }
+
     static func minuteOfDay(for date: Date, calendar: Calendar) -> Int {
         let components = calendar.dateComponents([.hour, .minute], from: date)
         return (components.hour ?? 0) * 60 + (components.minute ?? 0)
+    }
+
+    static func projectDateLabel(_ date: Date, calendar: Calendar) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(
+            format: "%04d/%02d/%02d",
+            components.year ?? 0,
+            components.month ?? 0,
+            components.day ?? 0
+        )
+    }
+
+    static func projectTimeLabel(_ date: Date, calendar: Calendar) -> String {
+        let components = calendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", components.hour ?? 0, components.minute ?? 0)
     }
 
     static func inclusiveEndDay(
