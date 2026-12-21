@@ -817,6 +817,54 @@ public final class AppModel: ObservableObject {
         )
     }
 
+    public func newCalendarEventDraft(
+        assigneeIDs: [String],
+        date: Date? = nil,
+        forcedAllDay: Bool? = nil
+    ) -> TaskDraft? {
+        let defaultsToAllDay = forcedAllDay ?? calendarPresentation.newEventDefaultsToAllDay
+        let timeBlock = defaultsToAllDay
+            ? nil
+            : TaskEventSchedulePolicy.defaultTimedBlock(
+                containingMinute: currentProjectMinuteOfDay
+            )
+        return newTaskDraft(
+            assigneeIDs: assigneeIDs,
+            date: date,
+            timeBlock: timeBlock
+        )
+    }
+
+    public func presentNewCalendarEvent(
+        assigneeIDs: [String],
+        date: Date? = nil,
+        forcedAllDay: Bool? = nil
+    ) {
+        editorDraft = newCalendarEventDraft(
+            assigneeIDs: assigneeIDs,
+            date: date,
+            forcedAllDay: forcedAllDay
+        )
+    }
+
+    public func presentNewTaskForCurrentView(assigneeIDs: [String]) {
+        if viewMode == .calendar {
+            presentNewCalendarEvent(assigneeIDs: assigneeIDs)
+        } else {
+            presentNewTask(assigneeIDs: assigneeIDs)
+        }
+    }
+
+    public func newTaskDraftForCurrentView(
+        assigneeIDs: [String],
+        date: Date? = nil
+    ) -> TaskDraft? {
+        if viewMode == .calendar {
+            return newCalendarEventDraft(assigneeIDs: assigneeIDs, date: date)
+        }
+        return newTaskDraft(assigneeIDs: assigneeIDs, date: date)
+    }
+
     public func selectDate(_ date: Date) {
         selectedDate = KshiftDate.startOfDay(date, calendar: projectCalendar)
         scheduleScrollAnchorDayID = selectedDateString

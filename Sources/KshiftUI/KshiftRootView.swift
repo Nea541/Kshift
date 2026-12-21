@@ -429,7 +429,7 @@ struct ProjectWorkspaceContentView: View {
 
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        model.presentNewTask(assigneeIDs: [])
+                        model.presentNewTaskForCurrentView(assigneeIDs: [])
                     } label: {
                         Label("新建任务", systemImage: "plus")
                             .foregroundStyle(Color.accentColor)
@@ -758,7 +758,7 @@ struct ProjectWorkspaceContentView: View {
             identifier: "mac-workspace-primary-group"
         ) {
             Button {
-                model.presentNewTask(assigneeIDs: [])
+                model.presentNewTaskForCurrentView(assigneeIDs: [])
             } label: {
                 Label("新建任务", systemImage: "plus")
                     .font(.callout.weight(.semibold))

@@ -449,7 +449,7 @@ private struct PlannerCalendarListView: View {
             Text("\(model.calendarRangeTitle)。可以切换上一范围、下一范围，或新建任务。")
         } actions: {
             Button("新建任务") {
-                model.presentNewTask(assigneeIDs: [], date: model.selectedDate)
+                model.presentNewCalendarEvent(assigneeIDs: [], date: model.selectedDate)
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("calendar-empty-new-task")

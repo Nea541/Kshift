@@ -1,0 +1,42 @@
+Issue #512 verification summary
+
+PASS  real App visual walkthrough
+  Week toolbar new event -> All-day checked, date-only Starts/Ends
+  Week uncheck All-day -> 2026/12/19 10:00 -> 11:00 (24h)
+  Day toolbar new event -> All-day unchecked, 10:00 -> 11:00
+  Day all-day column -> All-day checked
+  Day blank hour slot -> All-day unchecked, 10:30 -> 11:30
+  Existing Ship brief -> All-day unchecked, 09:00 -> 10:30
+
+PASS  AX audits (real macOS App)
+  day-main.json:                    353 elements / 0 issues / 0 duplicates
+  day-toolbar-popover.json:         428 elements / 0 issues / 0 duplicates
+  week-main.json:                   324 elements / 0 issues / 0 duplicates
+  week-toolbar-all-day-popover.json:392 elements / 0 issues / 0 duplicates
+  week-toolbar-timed-popover.json:  401 elements / 0 issues / 0 duplicates
+  week-timed-dark.json:             400 elements / 0 issues / 0 duplicates
+  week-timed-ax3.json:              400 elements / 0 issues / 0 duplicates
+
+PASS  full Swift test suite (sanitized KSHIFT_* environment)
+  env -u KSHIFT_ENDPOINT ... KSHIFT_CARGO_OFFLINE=1 make swift-test
+  KshiftFFITests: 5 passed
+  KshiftCoreTests: 287 passed / 13 skipped / 0 failures
+  KshiftAdapterBoundaryTests: 6 passed
+  Swift Testing: 7 passed
+
+PASS  targeted tests
+  swift test --filter 'ToolbarCompositionTests|CalendarTimeBlockTests|ProjectNaturalDateTests'
+  36 passed / 0 failures (Toolbar 22, Calendar 10, ProjectNaturalDate 4)
+
+PASS  macOS Debug build: KSHIFT_CARGO_OFFLINE=1 make mac-build -> BUILD SUCCEEDED
+PASS  iOS Simulator Debug build: KSHIFT_CARGO_OFFLINE=1 make ios-build -> BUILD SUCCEEDED
+
+PASS  R0 / Spec / Docs / UI boundary / Issue relation
+  ./scripts/check-r0.sh
+  python3 scripts/check_spec_governance.py
+  python3 scripts/check_docs.py
+  python3 scripts/check_ui_capability_boundaries.py
+  python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 512
+
+NOT RUN
+  iOS physical-device touch/VoiceOver/DPI; continuous mouse stepping of every time value.
