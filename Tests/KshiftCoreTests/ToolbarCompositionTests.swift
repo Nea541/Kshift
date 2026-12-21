@@ -894,8 +894,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "calendar-day-inspector-details",
       "KshiftMarkdownText(",
       "markdownEditDraft",
-      "PriorityBadge(priority: task.priority)",
-      "StatusBadge(status: task.status)",
+      "InspectorPriorityPlate(priority: task.priority)",
+      "InspectorStatusLabel(status: task.status)",
       "inspectorFormRow(\"负责人\")",
       "inspectorFormRow(\"全天\")",
       "inspectorFormRow(\"开始\")",
@@ -908,6 +908,24 @@ final class ToolbarCompositionTests: XCTestCase {
     ] {
       XCTAssertTrue(inspector.contains(marker), "Missing Apple Calendar day inspector marker: \(marker)")
     }
+
+    let priorityPlate = inspector
+      .components(separatedBy: "private struct InspectorPriorityPlate: View")
+      .last?
+      .components(separatedBy: "private struct InspectorStatusLabel: View")
+      .first ?? ""
+    XCTAssertTrue(priorityPlate.contains("Text(priority.code)"), "Priority preview must use P0-P3 codes")
+    XCTAssertTrue(priorityPlate.contains("priority.tint.opacity(0.14)"))
+    XCTAssertTrue(priorityPlate.contains("Capsule(style: .continuous)"))
+
+    let statusLabel = inspector
+      .components(separatedBy: "private struct InspectorStatusLabel: View")
+      .last?
+      .components(separatedBy: "private struct CalendarInspectorFormRowStyle: LabeledContentStyle")
+      .first ?? ""
+    XCTAssertTrue(statusLabel.contains("Text(status.title)"))
+    XCTAssertFalse(statusLabel.contains(".background("), "Status preview must not reuse the priority plate")
+    XCTAssertFalse(statusLabel.contains("Capsule"), "Status preview must stay a borderless semantic icon + label")
 
     let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
     for marker in [

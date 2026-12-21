@@ -55,10 +55,15 @@ $ git diff --check
 PASS
 
 AX audits (external AX tree, final Debug App, macOS):
-  ax/day-inspector.json              372 elements / 79 interactive / 0 issues / 0 duplicate identifiers / PASS
+  ax/day-inspector.json              371 elements / 79 interactive / 0 issues / 0 duplicate identifiers / PASS
   ax/day-inspector-editor.json       442 elements / 119 interactive / 0 issues / 0 duplicate identifiers / PASS
   ax/day-inspector-date-popover.json 447 elements / 122 interactive / 0 issues / 0 duplicate identifiers / PASS (native-date-picker exemptions: 3)
   ax/day-inspector-time-menu.json    507 elements / 119 interactive / 0 issues / 0 duplicate identifiers / PASS
+
+Review follow-up (priority/status semantics):
+  - Priority preview now owns the semantic-color capsule plate and renders P0-P3 codes (P1 shown).
+  - Status preview is borderless: semantic status icon + primary label only; no capsule/background plate.
+  - ToolbarCompositionTests asserts Priority uses Text(priority.code) + Capsule and Status contains no .background/Capsule.
 
 Real-app walkthrough:
   - Day view compact 5-week December 2026 grid (Nov 29 - Jan 2), Ship brief selected.

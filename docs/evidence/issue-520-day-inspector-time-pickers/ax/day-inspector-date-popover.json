@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 447,
+  "element_count" : 448,
   "exemptions" : {
     "native-date-picker" : 3,
     "native-scroll-chrome" : 8,
@@ -36,7 +36,7 @@
     "AXButton" : 104,
     "AXCheckBox" : 1,
     "AXDateTimeArea" : 1,
-    "AXGroup" : 24,
+    "AXGroup" : 25,
     "AXHeading" : 7,
     "AXMenu" : 13,
     "AXMenuBar" : 1,

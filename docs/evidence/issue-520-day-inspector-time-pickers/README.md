@@ -25,6 +25,7 @@ PASS（本地实现、真实 App 走查、AX audit、全量 Swift tests、macOS 
 ## 根因与修正
 
 - **日模式检查器信息结构不可读**：旧实现固定渲染 6 周迷你月历，把状态/优先级/负责人压成多个胶囊，并将原始 Markdown 文本直接显示在 `详情` 区域。新实现：
+  - 优先级独占语义色底板，底板内显示 `flag.fill` 与 `P0`–`P3` 代码（P0 红、P1 橙、P2 蓝、P3 中性灰）；状态不再使用底板，保持状态语义图标 + 主文本标签，避免两个同形胶囊争夺视觉焦点。
   - `PlannerCalendarLayout.compactDisplayedDays` 按当月所需周数返回 5 或 6 周，月份刚好容纳时省略整行不属于当月的尾部日期；macOS 每格保持 32pt 指针目标，iOS / compact 使用 44pt。
   - `PlannerCalendarDayInspector` 按 Task Editor 同序显示标题、Markdown 描述、优先级、状态、负责人、全天、开始、结束和标签；标签列固定，值列左对齐，Accessibility 字号回退为上下堆叠。
   - 描述预览使用 `KshiftMarkdownText` 渲染；整个描述区域是按钮，点击后在预览位置打开 anchored Task Editor Popover，保存走既有 `task.update` typed command。
@@ -60,6 +61,7 @@ Before 可见：迷你月历固定 6 周（Nov 29 – Jan 9，末尾多出一整
 | --- | --- |
 | 日视图 · 单击 `Ship brief` 时间块 | 右侧检查器显示渲染后的 `发布准备` Markdown 与表单预览；底部固定显示「打开详情」「编辑时间块」。 |
 | 日视图 · 12 月迷你月历 | 使用系统首日（周日）计算 5 周：Nov 29 – Jan 2；选中日、今天和事项圆点正确；无第 6 行空周。 |
+| 日视图 · 优先级 / 状态 | 优先级行使用独占语义色底板显示 `🏴 P1`；状态行无底板，仅显示状态语义图标 + `待处理` / `进行中` 等主文本，两行层级明确。 |
 | 点击检查器 Markdown 描述 | 打开 anchored Task Editor Popover，Markdown 区域为实时预览编辑器。编辑并保存后，检查器预览立即更新，新增 `- [ ] 验收证据` 渲染为未勾选待办。 |
 | 点击开始日期 `2026/12/21` | 打开原生 graphical `DatePicker` 日历 Popover；焦点进入 `AXDateTimeArea`。键盘 `Right` + `space` 选择 12/22 后自动回填、关闭日历，并同步移动结束日期。 |
 | 点击开始时间 `09:00` | 打开原生 `Menu`；AX 暴露完整 00:00–23:30 的 30 分钟步进列表；选择 `10:00` 后开始时间更新为 10:00，结束时间按原 90 分钟时长变为 11:30。 |
@@ -73,7 +75,7 @@ Before 可见：迷你月历固定 6 周（Nov 29 – Jan 9，末尾多出一整
 
 | 审计 | 元素数 | 交互元素 | 结果 | 豁免 |
 | --- | ---: | ---: | --- | --- |
-| 日视图 + 检查器 | 372 | 79 | PASS — 0 issues / 0 duplicate identifiers | window 3、stepper 4、scroll 4 |
+| 日视图 + 检查器 | 371 | 79 | PASS — 0 issues / 0 duplicate identifiers | window 3、stepper 4、scroll 4 |
 | 日视图 + Task Editor Popover | 442 | 119 | PASS — 0 issues / 0 duplicate identifiers | window 3、stepper 8、scroll 8 |
 | Task Editor + 日期日历 Popover | 447 | 122 | PASS — 0 issues / 0 duplicate identifiers | 另含 `native-date-picker: 3`（AppKit 月份导航） |
 | Task Editor + 开始时间 Menu | 507 | 119 | PASS — 0 issues / 0 duplicate identifiers | window 3、stepper 8、scroll 8 |

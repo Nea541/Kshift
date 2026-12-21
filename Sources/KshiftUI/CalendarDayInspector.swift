@@ -234,11 +234,11 @@ struct PlannerCalendarDayInspector: View {
 
                     VStack(alignment: .leading, spacing: 0) {
                         inspectorFormRow("优先级") {
-                            PriorityBadge(priority: task.priority)
+                            InspectorPriorityPlate(priority: task.priority)
                         }
                         insetDivider
                         inspectorFormRow("状态") {
-                            StatusBadge(status: task.status)
+                            InspectorStatusLabel(status: task.status)
                         }
                         insetDivider
                         inspectorFormRow("负责人") {
@@ -485,6 +485,46 @@ struct PlannerCalendarDayInspector: View {
         if isToday { parts.append("今天") }
         if isSelected { parts.append("已选择") }
         return parts.joined(separator: "，")
+    }
+}
+
+private struct InspectorPriorityPlate: View {
+    let priority: TaskPriority
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "flag.fill")
+                .font(.caption2.weight(.semibold))
+                .accessibilityHidden(true)
+            Text(priority.code)
+                .font(.caption.weight(.bold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(priority.tint)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(
+            priority.tint.opacity(0.14),
+            in: Capsule(style: .continuous)
+        )
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct InspectorStatusLabel: View {
+    let status: TaskStatus
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: status.symbol)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(status.tint)
+                .accessibilityHidden(true)
+            Text(status.title)
+                .font(.callout.weight(.medium))
+                .foregroundStyle(.primary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
