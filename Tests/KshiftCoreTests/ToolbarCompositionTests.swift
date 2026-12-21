@@ -1201,6 +1201,33 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(block.contains("focusEffectDisabled(false)"))
   }
 
+  func testTaskEditorOmitsInlineRecentHistoryWhileKeepingExplicitHistoryEntry() throws {
+    let editor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    for forbidden in [
+      "最近历史",
+      "recentHistoryText",
+      "task-detail-history-summary",
+    ] {
+      XCTAssertFalse(
+        editor.contains(forbidden),
+        "Task editor must not reintroduce inline recent history marker: \(forbidden)"
+      )
+    }
+    for marker in [
+      ".accessibilityIdentifier(\"task-history-button\")",
+      "private var taskHistoryPopover: some View",
+      "Text(\"任务历史\")",
+      "taskHistoryPopover",
+      "if let currentTask, !currentTask.history.isEmpty",
+      "Text(\"暂无历史记录\")",
+    ] {
+      XCTAssertTrue(
+        editor.contains(marker),
+        "Explicit Sheet history entry must remain available: \(marker)"
+      )
+    }
+  }
+
   private func source(_ relativePath: String) throws -> String {
     let root = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent()

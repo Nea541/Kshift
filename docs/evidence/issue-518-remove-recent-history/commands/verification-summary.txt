@@ -1,0 +1,34 @@
+Issue #518 verification summary
+
+PASS  real App visual walkthrough (PostgreSQL + FFI Kshift Dev)
+  Calendar VoiceOver edit Popover bottom: no "最近历史"; ends after Tags
+  Light / Dark / Accessibility 3 absence checks: hasRecentHistory=false, hasSummary=false
+  Task detail Sheet: inline recent history removed; explicit 历史 button retained
+  Task History Popover: opens and shows 创建任务 VoiceOver / Mia Chen / revision 3
+
+PASS  AX audits (real macOS App)
+  voiceover-edit-popover.json: 403 elements / 0 issues / 0 duplicates
+  sheet-history-popover.json:  450 elements / 0 issues / 0 duplicates
+
+PASS  full Swift test suite (sanitized KSHIFT_* environment)
+  env -u KSHIFT_ENDPOINT ... KSHIFT_CARGO_OFFLINE=1 make swift-test
+  KshiftFFITests: 5 passed
+  KshiftCoreTests: 290 passed / 13 skipped / 0 failures
+  KshiftAdapterBoundaryTests: 6 passed
+  Swift Testing: 7 passed
+
+PASS  macOS Debug build: KSHIFT_CARGO_OFFLINE=1 make mac-build -> BUILD SUCCEEDED
+PASS  iOS Simulator Debug build: KSHIFT_CARGO_OFFLINE=1 make ios-build -> BUILD SUCCEEDED
+
+PASS  R0 / Spec / Docs / Catalog / UI boundary / Reverse coverage / CLI contract / Issue relation
+  ./scripts/check-r0.sh
+  python3 scripts/check_spec_governance.py
+  python3 scripts/check_docs.py
+  python3 scripts/check_capability_catalog.py
+  python3 scripts/check_ui_capability_boundaries.py
+  python3 scripts/check_reverse_coverage.py
+  ./scripts/test-cli-contract.sh
+  python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 518
+
+NOT RUN
+  iOS physical-device touch/VoiceOver/DPI.
