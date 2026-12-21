@@ -57,7 +57,6 @@ final class ProjectNaturalDateTests: XCTestCase {
         await model.bootstrap()
         let draft = model.editDraft(for: task)
         model.selectDate(draft.dueDate)
-        let workspace = WorkspaceModel(client: client, platform: platform, tabModelFactory: { _ in model })
         let locale = Locale(identifier: "th_TH")
         var buddhist = Calendar(identifier: .buddhist)
         buddhist.timeZone = model.projectTimeZone
@@ -71,13 +70,12 @@ final class ProjectNaturalDateTests: XCTestCase {
         window.isReleasedWhenClosed = false
         window.alphaValue = 0
         defer { window.close() }
-        let host = NSHostingView(rootView: VStack {
-            PlannerView(model: model, workspace: workspace, project: project, workListSession: WorkListSession(model: model))
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
+        let host = NSHostingView(
+            rootView: TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
                 .frame(width: 590, height: 600)
-        }
-        .environment(\.locale, locale)
-        .environment(\.calendar, buddhist))
+                .environment(\.locale, locale)
+                .environment(\.calendar, buddhist)
+        )
         window.contentView = host
         window.orderBack(nil)
 
@@ -89,10 +87,10 @@ final class ProjectNaturalDateTests: XCTestCase {
         for _ in 0..<20 {
             host.layoutSubtreeIfNeeded()
             pickers = datePickers(in: host)
-            if pickers.count == 3 { break }
+            if pickers.count == 2 { break }
             try await Task.sleep(for: .milliseconds(50))
         }
-        XCTAssertEqual(pickers.count, 3)
+        XCTAssertEqual(pickers.count, 2)
         var renderedDays: [Int] = []
         for picker in pickers {
             let nativeCalendar = try XCTUnwrap(picker.calendar)
@@ -108,7 +106,7 @@ final class ProjectNaturalDateTests: XCTestCase {
             XCTAssertTrue(accessibilityDate.contains("2026"))
             XCTAssertFalse(accessibilityDate.contains("2569"))
         }
-        XCTAssertEqual(renderedDays.sorted(), [14, 15, 15])
+        XCTAssertEqual(renderedDays.sorted(), [14, 15])
         let recorded = await client.recordedEnvelopes
         XCTAssertTrue(recorded.isEmpty)
     }

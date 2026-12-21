@@ -244,15 +244,15 @@ struct PlannerCalendarTimelineView: View {
 
         return ZStack(alignment: .topLeading) {
             Button {
-                model.presentNewTask(assigneeIDs: [], date: day)
+                model.presentNewCalendarEvent(assigneeIDs: [], date: day, forcedAllDay: true)
             } label: {
                 Color.clear
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("点击空白处新建日期段落")
-            .accessibilityLabel("在 \(dayTitle) 新建日期段落")
-            .accessibilityHint("打开任务编辑器并预填日期段落，不设置时间块。")
+            .help("点击空白处新建全天事件")
+            .accessibilityLabel("在 \(dayTitle) 新建全天事件")
+            .accessibilityHint("打开任务编辑器并预选全天，不设置时间块。")
             .accessibilityIdentifier("calendar-all-day-create-\(key)")
 
             VStack(alignment: .leading, spacing: 3) {
@@ -681,12 +681,12 @@ struct PlannerCalendarTimelineView: View {
                 .accessibilityHidden(true)
             Text("暂无已排期任务")
                 .font(.headline.weight(.semibold))
-            Text("点击空白时段新建时间块，点击全天区域新建日期段落；拖拽可改期或调整时长。")
+            Text("点击空白时段新建时间块，点击全天区域新建全天事件；拖拽可改期或调整时长。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button("新建任务") {
-                model.presentNewTask(assigneeIDs: [], date: model.selectedDate)
+                model.presentNewCalendarEvent(assigneeIDs: [], date: model.selectedDate)
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("calendar-timeline-empty-new-task")

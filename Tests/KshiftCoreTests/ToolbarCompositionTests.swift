@@ -309,26 +309,26 @@ final class ToolbarCompositionTests: XCTestCase {
       "LabeledContent(\"状态\")",
       "LabeledContent(\"负责人\")",
       "chevron.up.chevron.down",
-      "LabeledContent(\"日期段落\")",
-      "LabeledContent(\"小时段落\")",
+      "LabeledContent(\"全天\")",
+      "LabeledContent(\"开始\")",
+      "LabeledContent(\"结束\")",
       ".datePickerStyle(.compact)",
-      "private var dateSegmentRow: some View",
-      "private var hourSegmentRow: some View",
-      "Picker(\"小时段落\", selection: timeBlockModeBinding)",
-      "Text(\"不指定\").tag(false)",
-      "Text(\"时间块\").tag(true)",
-      "task-date-segment",
-      "task-date-segment-summary",
-      "task-hour-segment",
-      "task-time-block-mode",
-      "task-time-block-date",
-      "task-time-block-start",
-      "task-time-block-duration",
-      "task-time-block-range",
-      "TaskScheduleSegmentPolicy.dayCount",
-      "TaskScheduleSegmentPolicy.clampedPlannedDate",
-      "TaskScheduleSegmentPolicy.rangeSummary",
-      "ViewThatFits(in: .horizontal)",
+      "private var allDayFormRow: some View",
+      "private var eventStartFormRow: some View",
+      "private var eventEndFormRow: some View",
+      "Toggle(\"全天\", isOn: allDayBinding)",
+      ".toggleStyle(.checkbox)",
+      "task-all-day",
+      "task-event-start",
+      "task-event-end",
+      "task-event-start-time",
+      "task-event-end-time",
+      "TaskEventSchedulePolicy.startDateTime",
+      "TaskEventSchedulePolicy.endDateTime",
+      "TaskEventSchedulePolicy.defaultTimedBlock",
+      "Locale(identifier: \"en_GB\")",
+      "private var eventDateTimeLayout: AnyLayout",
+      "AnyLayout(VStackLayout(alignment: .leading, spacing: 6))",
       "draft.timeBlock",
       "draft.plannedDate",
       "rememberedTimeBlock",
@@ -376,6 +376,14 @@ final class ToolbarCompositionTests: XCTestCase {
       "scheduleDurationRow",
       "private var durationFormRow: some View",
       "private var timeBlockFormRow: some View",
+      "private var dateSegmentRow: some View",
+      "private var hourSegmentRow: some View",
+      "task-date-segment",
+      "task-hour-segment",
+      "task-time-block-mode",
+      "task-time-block-duration",
+      "task-time-block-range",
+      "Text(\"不指定\")",
       "Text(\"全天\").tag(false)",
       "classicInlineField(\"开始日期\"",
       "classicInlineField(\"截止日期\"",
@@ -384,16 +392,26 @@ final class ToolbarCompositionTests: XCTestCase {
       XCTAssertFalse(taskEditor.contains(forbidden), "Task editor sheet must not retain legacy glass/card form marker: \(forbidden)")
     }
     XCTAssertEqual(
-      taskEditor.components(separatedBy: "LabeledContent(\"日期段落\")").count - 1,
+      taskEditor.components(separatedBy: "LabeledContent(\"全天\")").count - 1,
       1,
-      "Task editor must expose exactly one date-segment row"
+      "Task editor must expose exactly one all-day row"
     )
     XCTAssertEqual(
-      taskEditor.components(separatedBy: "LabeledContent(\"小时段落\")").count - 1,
+      taskEditor.components(separatedBy: "LabeledContent(\"开始\")").count - 1,
       1,
-      "Task editor must expose exactly one hour-segment row"
+      "Task editor must expose exactly one start row"
     )
-    XCTAssertFalse(taskEditor.contains("durationUnit"), "Date and hour segments must not reintroduce a competing work-hours unit")
+    XCTAssertEqual(
+      taskEditor.components(separatedBy: "LabeledContent(\"结束\")").count - 1,
+      1,
+      "Task editor must expose exactly one end row"
+    )
+    XCTAssertGreaterThanOrEqual(
+      taskEditor.components(separatedBy: "Toggle(\"全天\", isOn: allDayBinding)").count - 1,
+      1,
+      "Task editor must expose a native all-day checkbox/toggle on each platform branch"
+    )
+    XCTAssertFalse(taskEditor.contains("durationUnit"), "Event schedule must not reintroduce a competing work-hours unit")
     XCTAssertEqual(
       taskEditor.components(separatedBy: ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))").count - 1,
       2,
@@ -488,10 +506,12 @@ final class ToolbarCompositionTests: XCTestCase {
       "private func taskEditorForm(",
       "scheduleLayout == .stacked",
       "priorityStatusRow",
-      "dateSegmentRow",
-      "hourSegmentRow",
-      "task-date-segment",
-      "task-hour-segment",
+      "allDayFormRow",
+      "eventStartFormRow",
+      "eventEndFormRow",
+      "task-all-day",
+      "task-event-start",
+      "task-event-end",
       "presentation == .anchoredPopover ? 320 : nil",
       "presentation == .anchoredPopover ? 420 : nil",
       "presentation: .anchoredPopover",
@@ -887,49 +907,81 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(peopleSchedule.contains("case .week, .multiDay:\n                PeopleScheduleDayColumnsView("))
   }
 
-  func testUnifiedDateAndHourSegmentsCoverDayAndWeekEntryPoints() throws {
+  func testCalendarEventPresetsAndAppleCalendarFormCoverDayAndWeekEntryPoints() throws {
     let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
-    let policy = try source("Sources/KshiftUI/TaskScheduleSegments.swift")
+    let policy = try source("Sources/KshiftUI/TaskEventSchedule.swift")
+    let presentation = try source("Sources/KshiftUI/CalendarPresentation.swift")
+    let model = try source("Sources/KshiftUI/AppModel.swift")
     let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    let calendar = try source("Sources/KshiftUI/CalendarView.swift")
+    let root = try source("Sources/KshiftUI/KshiftRootView.swift")
+    let creation = try source("Sources/KshiftUI/TaskCreationButton.swift")
+
     for marker in [
-      "LabeledContent(\"日期段落\")",
-      "LabeledContent(\"小时段落\")",
-      "TaskScheduleSegmentPolicy.dayCount",
-      "TaskScheduleSegmentPolicy.clampedPlannedDate",
-      "TaskScheduleSegmentPolicy.restoredTimeBlock",
-      "TaskScheduleSegmentPolicy.rangeSummary",
-      "ViewThatFits(in: .horizontal)",
-      "Text(\"不指定\").tag(false)",
-      "Text(\"时间块\").tag(true)",
+      "LabeledContent(\"全天\")",
+      "LabeledContent(\"开始\")",
+      "LabeledContent(\"结束\")",
+      "Toggle(\"全天\", isOn: allDayBinding)",
+      ".toggleStyle(.checkbox)",
+      "task-all-day",
+      "task-event-start",
+      "task-event-end",
+      "task-event-start-time",
+      "task-event-end-time",
+      "Locale(identifier: \"en_GB\")",
+      "TaskEventSchedulePolicy.startDateTime",
+      "TaskEventSchedulePolicy.endDateTime",
+      "TaskEventSchedulePolicy.defaultTimedBlock",
+      "private var eventDateTimeLayout: AnyLayout",
+      "AnyLayout(VStackLayout(alignment: .leading, spacing: 6))",
     ] {
-      XCTAssertTrue(taskEditor.contains(marker), "Missing unified schedule segment editor marker: \(marker)")
+      XCTAssertTrue(taskEditor.contains(marker), "Missing Apple Calendar event form marker: \(marker)")
     }
     for marker in [
-      "enum TaskScheduleSegmentPolicy",
-      "static let defaultTimeBlock",
-      "static func dayCount",
-      "static func clampedPlannedDate",
-      "static func snappedStartMinute",
-      "static func snappedDuration",
-      "static func rangeSummary",
+      "enum TaskEventSchedulePolicy",
+      "static let defaultDurationMinutes = 60",
+      "static func snappedMinute",
+      "static func defaultTimedBlock",
+      "static func startDateTime",
+      "static func endDateTime",
+      "static func wallClockMinutes",
+      "static func inclusiveEndDay",
     ] {
-      XCTAssertTrue(policy.contains(marker), "Missing shared schedule segment policy marker: \(marker)")
+      XCTAssertTrue(policy.contains(marker), "Missing shared event schedule policy marker: \(marker)")
     }
     for marker in [
-      "SpatialTapGesture(coordinateSpace: .named(timeSpaceName))",
+      "public var newEventDefaultsToAllDay",
+      "case .day, .threeDay: false",
+      "case .week, .month, .list: true",
+    ] {
+      XCTAssertTrue(presentation.contains(marker), "Missing view-based new-event preset marker: \(marker)")
+    }
+    for marker in [
+      "public func newCalendarEventDraft",
+      "public func presentNewCalendarEvent",
+      "public func presentNewTaskForCurrentView",
+      "public func newTaskDraftForCurrentView",
+      "TaskEventSchedulePolicy.defaultTimedBlock",
+      "calendarPresentation.newEventDefaultsToAllDay",
+    ] {
+      XCTAssertTrue(model.contains(marker), "Missing event preset model marker: \(marker)")
+    }
+    for marker in [
+      "model.presentNewCalendarEvent(assigneeIDs: [], date: day, forcedAllDay: true)",
       "model.presentNewTask(",
       "timeBlock: TaskTimeBlock(",
       "calendar-all-day-create-",
-      "model.presentNewTask(assigneeIDs: [], date: day)",
-      "日期段落",
-      "时间块",
+      "点击空白时段新建时间块，点击全天区域新建全天事件",
     ] {
-      XCTAssertTrue(timeline.contains(marker), "Missing day/week segment entry point marker: \(marker)")
+      XCTAssertTrue(timeline.contains(marker), "Missing day/week event preset entry marker: \(marker)")
     }
-    XCTAssertTrue(
-      timeline.contains("if presentation == .day") || timeline.contains("return model.calendarDays"),
-      "Shared timeline must continue to project day and week ranges"
+    XCTAssertTrue(calendar.contains("model.presentNewCalendarEvent(assigneeIDs: [], date: model.selectedDate)"))
+    XCTAssertEqual(
+      root.components(separatedBy: "model.presentNewTaskForCurrentView(assigneeIDs: [])").count - 1,
+      2,
+      "Both macOS and compact toolbars must use the current-view new-event preset"
     )
+    XCTAssertTrue(creation.contains("model.newTaskDraftForCurrentView(assigneeIDs: assigneeIDs, date: date)"))
   }
 
   func testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites() throws {
@@ -950,8 +1002,9 @@ final class ToolbarCompositionTests: XCTestCase {
       "calendar-time-block-",
       "calendar-all-day-task-",
       "calendar-all-day-create-",
-      "model.presentNewTask(assigneeIDs: [], date: day)",
-      "点击空白时段新建时间块，点击全天区域新建日期段落",
+      "model.presentNewCalendarEvent(assigneeIDs: [], date: day, forcedAllDay: true)",
+      "model.presentNewCalendarEvent(assigneeIDs: [], date: model.selectedDate)",
+      "点击空白时段新建时间块，点击全天区域新建全天事件",
       "calendar-timeline-empty",
       "compactTimeLabel",
       "timeLabelView",

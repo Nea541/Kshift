@@ -39,6 +39,15 @@ public enum CalendarPresentation: String, Codable, CaseIterable, Identifiable, H
         case .list: "前十四天 / 后十四天"
         }
     }
+
+    /// Generic new-event entry points default to all-day for week and coarser views.
+    /// Day and three-day grids default to a timed block at the selected/current time.
+    public var newEventDefaultsToAllDay: Bool {
+        switch self {
+        case .day, .threeDay: false
+        case .week, .month, .list: true
+        }
+    }
 }
 
 struct PlannerCalendarDayProjection: Identifiable, Hashable, Sendable {

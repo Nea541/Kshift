@@ -24,7 +24,7 @@ struct TaskCreationButton<Label: View>: View {
 
     var body: some View {
         Button {
-            draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: date)
+            draft = model.newTaskDraftForCurrentView(assigneeIDs: assigneeIDs, date: date)
         } label: {
             label()
         }

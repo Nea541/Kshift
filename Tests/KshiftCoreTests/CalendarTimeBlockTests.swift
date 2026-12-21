@@ -315,96 +315,123 @@ final class CalendarTimeBlockTests: XCTestCase {
         XCTAssertNil(update.timeBlock)
     }
 
-    func testScheduleSegmentPolicyDerivesDateSpanAndClampsHourAnchor() throws {
-        let start = try date("2026-12-19")
-        let due = try date("2026-12-21")
-        let earlier = try date("2026-12-18")
-        let later = try date("2026-12-23")
-
+    func testEventSchedulePolicySnapsQuarterHoursAndMapsCrossMidnight() throws {
+        XCTAssertEqual(TaskEventSchedulePolicy.snappedMinute(601), 600)
+        XCTAssertEqual(TaskEventSchedulePolicy.snappedMinute(608), 615)
         XCTAssertEqual(
-            TaskScheduleSegmentPolicy.dayCount(
-                startDate: start,
-                dueDate: due,
-                calendar: calendar
-            ),
-            3
+            TaskEventSchedulePolicy.snappedMinute(23 * 60 + 59),
+            23 * 60 + 45
+        )
+        XCTAssertEqual(
+            TaskEventSchedulePolicy.defaultTimedBlock(containingMinute: 608),
+            TaskTimeBlock(startMinute: 615, durationMinutes: 60)
+        )
+
+        let draft = TaskDraft(
+            projectID: Fixture.focus.id,
+            assigneeIDs: [],
+            startDate: try date("2026-12-19"),
+            dueDate: try date("2026-12-22"),
+            plannedDate: try date("2026-12-22"),
+            timeBlock: TaskTimeBlock(startMinute: 1_380, durationMinutes: 150)
+        )
+        let start = TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
+        let end = TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar)
+        XCTAssertEqual(KshiftDate.isoString(from: start, calendar: calendar), "2026-12-22")
+        XCTAssertEqual(TaskEventSchedulePolicy.minuteOfDay(for: start, calendar: calendar), 1_380)
+        XCTAssertEqual(KshiftDate.isoString(from: end, calendar: calendar), "2026-12-23")
+        XCTAssertEqual(TaskEventSchedulePolicy.minuteOfDay(for: end, calendar: calendar), 90)
+        XCTAssertEqual(
+            TaskEventSchedulePolicy.wallClockMinutes(from: start, to: end, calendar: calendar),
+            150
         )
         XCTAssertEqual(
             KshiftDate.isoString(
-                from: TaskScheduleSegmentPolicy.clampedPlannedDate(
-                    plannedDate: earlier,
-                    startDate: start,
-                    dueDate: due,
+                from: TaskEventSchedulePolicy.inclusiveEndDay(
+                    for: try date("2026-12-23"),
                     calendar: calendar
                 ),
                 calendar: calendar
             ),
-            "2026-12-19"
-        )
-        XCTAssertEqual(
-            KshiftDate.isoString(
-                from: TaskScheduleSegmentPolicy.clampedPlannedDate(
-                    plannedDate: later,
-                    startDate: start,
-                    dueDate: due,
-                    calendar: calendar
-                ),
-                calendar: calendar
-            ),
-            "2026-12-21"
+            "2026-12-22"
         )
     }
 
-    func testHourSegmentPolicyUsesQuarterHourStepsAndCrossMidnightSummary() {
-        XCTAssertEqual(
-            TaskScheduleSegmentPolicy.snappedStartMinute(601),
-            615
-        )
-        XCTAssertEqual(
-            TaskScheduleSegmentPolicy.snappedDuration(1),
-            15
-        )
-        XCTAssertEqual(
-            TaskScheduleSegmentPolicy.snappedDuration(31),
-            45
-        )
-        XCTAssertEqual(
-            TaskScheduleSegmentPolicy.snappedDuration(2_000),
-            1_440
-        )
-        XCTAssertEqual(
-            TaskScheduleSegmentPolicy.restoredTimeBlock(remembered: nil),
-            TaskTimeBlock(startMinute: 540, durationMinutes: 60)
-        )
-        let remembered = TaskTimeBlock(startMinute: 615, durationMinutes: 75)
-        XCTAssertEqual(
-            TaskScheduleSegmentPolicy.restoredTimeBlock(remembered: remembered),
-            remembered
-        )
-        XCTAssertEqual(
-            TaskScheduleSegmentPolicy.rangeSummary(
-                for: TaskTimeBlock(startMinute: 1_380, durationMinutes: 150)
-            ),
-            "23:00–次日 01:30"
-        )
-    }
-
-    func testNewDateSegmentDraftHasNoTimeBlock() async throws {
-        let context = try makeModel(tasks: [])
-        defer { context.cleanup() }
-        await context.model.bootstrap()
-
-        let day = try date("2026-12-21")
-        let draft = try XCTUnwrap(
-            context.model.newTaskDraft(
-                assigneeIDs: [],
-                date: day
+    func testCalendarEventPresetsFollowPresentationAndExplicitContext() async throws {
+        let selectedDay = try date("2026-12-21")
+        let timedPreset = TaskTimeBlock(startMinute: 615, durationMinutes: 60)
+        let fixedNow = try XCTUnwrap(
+            calendar.date(
+                bySettingHour: 10,
+                minute: 8,
+                second: 0,
+                of: try date("2026-12-19")
             )
         )
-        XCTAssertEqual(draft.startDate, calendar.startOfDay(for: day))
-        XCTAssertEqual(draft.dueDate, calendar.startOfDay(for: day))
-        XCTAssertEqual(draft.plannedDate, calendar.startOfDay(for: day))
-        XCTAssertNil(draft.timeBlock)
+
+        for presentation in CalendarPresentation.allCases {
+            let context = try makeModel(
+                tasks: [],
+                viewMode: .calendar,
+                presentation: presentation,
+                now: fixedNow
+            )
+            defer { context.cleanup() }
+            await context.model.bootstrap()
+            let draft = try XCTUnwrap(
+                context.model.newCalendarEventDraft(
+                    assigneeIDs: [],
+                    date: selectedDay
+                )
+            )
+            if presentation == .day || presentation == .threeDay {
+                XCTAssertEqual(draft.timeBlock, timedPreset, presentation.rawValue)
+            } else {
+                XCTAssertNil(draft.timeBlock, presentation.rawValue)
+            }
+            if presentation == .week {
+                XCTAssertNil(
+                    try XCTUnwrap(
+                        context.model.newCalendarEventDraft(
+                            assigneeIDs: [],
+                            date: selectedDay,
+                            forcedAllDay: true
+                        )
+                    ).timeBlock
+                )
+            }
+            if presentation == .day {
+                XCTAssertEqual(
+                    try XCTUnwrap(
+                        context.model.newCalendarEventDraft(
+                            assigneeIDs: [],
+                            date: selectedDay,
+                            forcedAllDay: false
+                        )
+                    ).timeBlock,
+                    timedPreset
+                )
+            }
+        }
+
+        let peopleContext = try makeModel(
+            tasks: [],
+            viewMode: .peopleSchedule,
+            presentation: .day,
+            now: fixedNow
+        )
+        defer { peopleContext.cleanup() }
+        await peopleContext.model.bootstrap()
+        let peopleDraft = try XCTUnwrap(
+            peopleContext.model.newTaskDraftForCurrentView(
+                assigneeIDs: [],
+                date: selectedDay
+            )
+        )
+        XCTAssertNil(
+            peopleDraft.timeBlock,
+            "Non-calendar views must retain their all-day draft default"
+        )
     }
 
     private func makeTask(
@@ -445,7 +472,10 @@ final class CalendarTimeBlockTests: XCTestCase {
     }
 
     private func makeModel(
-        tasks: [TaskItem]
+        tasks: [TaskItem],
+        viewMode: PlannerViewMode = .calendar,
+        presentation: CalendarPresentation = .week,
+        now: Date? = nil
     ) throws -> (
         model: AppModel,
         client: FakeKshiftClient,
@@ -463,11 +493,13 @@ final class CalendarTimeBlockTests: XCTestCase {
             projects: [Fixture.focus],
             snapshots: [Fixture.focus.id: snapshot]
         )
-        let now = try date("2026-12-19")
+        let resolvedNow = try now ?? date("2026-12-19")
         let model = AppModel(
             client: client,
             platform: KshiftNoopPlatformCapabilities(platform: .macOS),
-            now: { now },
+            now: { resolvedNow },
+            initialViewMode: viewMode,
+            initialCalendarPresentation: presentation,
             preferencesStore: PlannerViewPreferencesStore(defaults: defaults)
         )
         return (

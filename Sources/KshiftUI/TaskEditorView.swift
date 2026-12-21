@@ -200,8 +200,9 @@ struct TaskEditorView: View {
 
             Section {
                 assigneeFormRow
-                dateSegmentRow
-                hourSegmentRow
+                allDayFormRow
+                eventStartFormRow
+                eventEndFormRow
             }
 
             Section("标签") {
@@ -367,78 +368,138 @@ struct TaskEditorView: View {
         }
     }
 
-    private var dateSegmentRow: some View {
-        LabeledContent("日期段落") {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 8) {
-                    startDatePickerControl
-                    dateSegmentArrow
-                    dueDatePickerControl
-                    dateSegmentSummary
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .center, spacing: 8) {
-                        startDatePickerControl
-                        dateSegmentArrow
-                        dueDatePickerControl
-                    }
-                    dateSegmentSummary
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("task-date-segment")
+    private var allDayFormRow: some View {
+        LabeledContent("全天") {
+            allDayToggle
+                .frame(
+                    width: isCompactWidth ? 44 : 32,
+                    height: isCompactWidth ? 44 : 32,
+                    alignment: .leading
+                )
+                .contentShape(Rectangle())
+                .accessibilityLabel("全天")
+                .accessibilityValue(draft.timeBlock == nil ? "已勾选" : "未勾选")
+                .accessibilityIdentifier("task-all-day")
         }
     }
 
-    private var dateSegmentArrow: some View {
-        Image(systemName: "arrow.right")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .accessibilityHidden(true)
+    @ViewBuilder
+    private var allDayToggle: some View {
+#if canImport(AppKit)
+        Toggle("全天", isOn: allDayBinding)
+            .toggleStyle(.checkbox)
+            .labelsHidden()
+#else
+        Toggle("全天", isOn: allDayBinding)
+            .labelsHidden()
+#endif
     }
 
-    private var dateSegmentSummary: some View {
-        Text("共 \(durationDays) 天")
-            .font(.callout.monospacedDigit())
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .fixedSize()
-            .accessibilityLabel("日期段落时长")
-            .accessibilityValue("共 \(durationDays) 天")
-            .accessibilityIdentifier("task-date-segment-summary")
-    }
-
-    private var startDatePickerControl: some View {
-        formDatePicker(
-            "开始日期",
-            selection: Binding(
-                get: { draft.startDate ?? draft.dueDate },
-                set: { newValue in
-                    draft.startDate = KshiftDate.startOfDay(newValue, calendar: model.projectCalendar)
-                    clampPlannedDateToDateSegment()
+    private var allDayBinding: Binding<Bool> {
+        Binding(
+            get: { draft.timeBlock == nil },
+            set: { isAllDay in
+                if isAllDay {
+                    rememberedTimeBlock = draft.timeBlock
+                    let startDay = calendar.startOfDay(
+                        for: TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
+                    )
+                    let endDay = TaskEventSchedulePolicy.inclusiveEndDay(
+                        for: TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar),
+                        calendar: calendar
+                    )
+                    draft.startDate = min(startDay, endDay)
+                    draft.dueDate = max(startDay, endDay)
+                    draft.plannedDate = draft.startDate
+                    draft.timeBlock = nil
+                } else {
+                    let startDay = calendar.startOfDay(
+                        for: draft.startDate ?? draft.plannedDate ?? draft.dueDate
+                    )
+                    draft.startDate = startDay
+                    draft.plannedDate = startDay
+                    if draft.dueDate < startDay {
+                        draft.dueDate = startDay
+                    }
+                    draft.timeBlock = rememberedTimeBlock
+                        ?? TaskEventSchedulePolicy.defaultTimedBlock(
+                            containingMinute: model.currentProjectMinuteOfDay
+                        )
+                    ensureDueDateCoversEventEnd()
                 }
-            ),
-            isPlaceholder: draft.startDate == nil,
-            identifier: "task-start-date"
+            }
         )
     }
 
-    private var dueDatePickerControl: some View {
-        formDatePicker(
-            "截止日期",
-            selection: Binding(
-                get: { draft.dueDate },
-                set: { newValue in
-                    draft.dueDate = KshiftDate.startOfDay(newValue, calendar: model.projectCalendar)
-                    clampPlannedDateToDateSegment()
-                }
-            ),
-            isPlaceholder: false,
-            identifier: "task-due-date"
-        )
+    private var eventStartFormRow: some View {
+        LabeledContent("开始") {
+            eventDateTimeControl(
+                dateSelection: eventStartDateBinding,
+                timeSelection: eventStartTimeBinding,
+                dateTitle: "开始日期",
+                timeTitle: "开始时间",
+                dateIdentifier: "task-start-date",
+                timeIdentifier: "task-event-start-time",
+                includesTime: draft.timeBlock != nil,
+                isPlaceholder: draft.timeBlock == nil && draft.startDate == nil
+            )
+            .accessibilityIdentifier("task-event-start")
+        }
     }
 
-    private func formDatePicker(
+    private var eventEndFormRow: some View {
+        LabeledContent("结束") {
+            eventDateTimeControl(
+                dateSelection: eventEndDateBinding,
+                timeSelection: eventEndTimeBinding,
+                dateTitle: "结束日期",
+                timeTitle: "结束时间",
+                dateIdentifier: "task-due-date",
+                timeIdentifier: "task-event-end-time",
+                includesTime: draft.timeBlock != nil,
+                isPlaceholder: false
+            )
+            .accessibilityIdentifier("task-event-end")
+        }
+    }
+
+    private var eventDateTimeLayout: AnyLayout {
+        if dynamicTypeSize.isAccessibilitySize || isCompactWidth {
+            AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+        } else {
+            AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        }
+    }
+
+    private func eventDateTimeControl(
+        dateSelection: Binding<Date>,
+        timeSelection: Binding<Date>,
+        dateTitle: String,
+        timeTitle: String,
+        dateIdentifier: String,
+        timeIdentifier: String,
+        includesTime: Bool,
+        isPlaceholder: Bool
+    ) -> some View {
+        eventDateTimeLayout {
+            eventDatePicker(
+                dateTitle,
+                selection: dateSelection,
+                isPlaceholder: isPlaceholder,
+                identifier: dateIdentifier
+            )
+            if includesTime {
+                eventTimePicker(
+                    timeTitle,
+                    selection: timeSelection,
+                    identifier: timeIdentifier
+                )
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func eventDatePicker(
         _ title: String,
         selection: Binding<Date>,
         isPlaceholder: Bool,
@@ -456,222 +517,175 @@ struct TaskEditorView: View {
             .accessibilityIdentifier(identifier)
     }
 
-    private var hourSegmentRow: some View {
-        LabeledContent("小时段落") {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: 8) {
-                    timeBlockModeControl
-                    if draft.timeBlock != nil {
-                        timeBlockDatePicker
-                        timeBlockStartPicker
-                        timeBlockDurationControl
-                        timeBlockRangeSummary
-                    }
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    timeBlockModeControl
-                    if draft.timeBlock != nil {
-                        HStack(spacing: 8) {
-                            timeBlockDatePicker
-                            timeBlockStartPicker
-                        }
-                        HStack(spacing: 8) {
-                            timeBlockDurationControl
-                            timeBlockRangeSummary
-                        }
-                    }
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("task-hour-segment")
-        }
+    private func eventTimePicker(
+        _ title: String,
+        selection: Binding<Date>,
+        identifier: String
+    ) -> some View {
+        DatePicker(title, selection: selection, displayedComponents: .hourAndMinute)
+            .labelsHidden()
+            .datePickerStyle(.compact)
+            .environment(\.calendar, model.projectCalendar)
+            .environment(\.timeZone, model.projectTimeZone)
+            .environment(\.locale, Locale(identifier: "en_GB"))
+            .accessibilityLabel(title)
+            .accessibilityValue(formattedTime(selection.wrappedValue))
+            .accessibilityIdentifier(identifier)
     }
 
-    private var timeBlockModeControl: some View {
-        Picker("小时段落", selection: timeBlockModeBinding) {
-            Text("不指定").tag(false)
-            Text("时间块").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .accessibilityLabel("小时段落")
-        .accessibilityValue(draft.timeBlock == nil ? "不指定" : "时间块")
-        .accessibilityIdentifier("task-time-block-mode")
+    private func formattedTime(_ date: Date) -> String {
+        let components = model.projectCalendar.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", components.hour ?? 0, components.minute ?? 0)
     }
 
-    private var timeBlockModeBinding: Binding<Bool> {
+    private var eventStartDateBinding: Binding<Date> {
         Binding(
-            get: { draft.timeBlock != nil },
-            set: { isTimed in
-                if isTimed {
-                    draft.plannedDate = TaskScheduleSegmentPolicy.clampedPlannedDate(
-                        plannedDate: draft.plannedDate,
-                        startDate: draft.startDate,
-                        dueDate: draft.dueDate,
-                        calendar: model.projectCalendar
-                    )
-                    draft.timeBlock = TaskScheduleSegmentPolicy.restoredTimeBlock(
-                        remembered: rememberedTimeBlock
-                    )
-                } else {
-                    rememberedTimeBlock = draft.timeBlock
-                    draft.timeBlock = nil
-                }
-            }
-        )
-    }
-
-    private var timeBlockDatePicker: some View {
-        DatePicker(
-            "时间块日期",
-            selection: timeBlockDateBinding,
-            displayedComponents: .date
-        )
-        .labelsHidden()
-        .datePickerStyle(.compact)
-        .modifier(ProjectDatePickerPresentation(
-            date: timeBlockDate,
-            calendar: model.projectCalendar,
-            usesMacProjectCalendar: model.platformCapabilities.platform == .macOS
-        ))
-        .accessibilityLabel("时间块日期")
-        .accessibilityIdentifier("task-time-block-date")
-    }
-
-    private var timeBlockDate: Date {
-        draft.plannedDate ?? draft.startDate ?? draft.dueDate
-    }
-
-    private var timeBlockDateBinding: Binding<Date> {
-        Binding(
-            get: { timeBlockDate },
-            set: { newValue in
-                let day = KshiftDate.startOfDay(newValue, calendar: model.projectCalendar)
-                draft.plannedDate = day
-                if let start = draft.startDate, day < start {
-                    draft.startDate = day
-                }
-                if day > draft.dueDate {
-                    draft.dueDate = day
-                }
-            }
-        )
-    }
-
-    private var timeBlockStartPicker: some View {
-        DatePicker(
-            "开始时间",
-            selection: timeBlockStartBinding,
-            displayedComponents: .hourAndMinute
-        )
-        .labelsHidden()
-        .datePickerStyle(.compact)
-        .environment(\.calendar, model.projectCalendar)
-        .environment(\.timeZone, model.projectTimeZone)
-        .accessibilityLabel("时间块开始时间")
-        .accessibilityIdentifier("task-time-block-start")
-    }
-
-    private var timeBlockStartBinding: Binding<Date> {
-        Binding(
-            get: { timeBlockStartDate },
-            set: { newValue in
-                let components = model.projectCalendar.dateComponents(
-                    [.hour, .minute],
-                    from: newValue
+            get: {
+                calendar.startOfDay(
+                    for: TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
                 )
-                let rawMinute = (components.hour ?? 9) * 60 + (components.minute ?? 0)
-                let snapped = TaskScheduleSegmentPolicy.snappedStartMinute(rawMinute)
-                if draft.timeBlock == nil {
-                    draft.timeBlock = TaskTimeBlock(
-                        startMinute: snapped,
-                        durationMinutes: 60
-                    )
-                } else {
-                    draft.timeBlock?.startMinute = snapped
-                }
-            }
-        )
-    }
-
-    private var timeBlockStartDate: Date {
-        let day = timeBlockDate
-        let minute = draft.timeBlock?.startMinute ?? 540
-        var components = model.projectCalendar.dateComponents([.year, .month, .day], from: day)
-        components.hour = minute / 60
-        components.minute = minute % 60
-        return model.projectCalendar.date(from: components) ?? day
-    }
-
-    private var timeBlockDurationWidth: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 200 : 136
-    }
-
-    private var timeBlockDurationControl: some View {
-        Stepper(
-            value: timeBlockDurationBinding,
-            in: TaskScheduleSegmentPolicy.durationRange,
-            step: TaskScheduleSegmentPolicy.durationStepMinutes
-        ) {
-            Text(timeBlockDurationText)
-                .font(.callout.monospacedDigit())
-                .lineLimit(1)
-                .frame(minWidth: 92, alignment: .leading)
-        }
-        .frame(width: timeBlockDurationWidth, alignment: .leading)
-        .accessibilityLabel("时间块时长")
-        .accessibilityValue(timeBlockDurationText)
-        .accessibilityIdentifier("task-time-block-duration")
-    }
-
-    private var timeBlockDurationBinding: Binding<Int> {
-        Binding(
-            get: { draft.timeBlock?.durationMinutes ?? 60 },
+            },
             set: { newValue in
-                let snapped = TaskScheduleSegmentPolicy.snappedDuration(newValue)
-                if draft.timeBlock == nil {
-                    draft.timeBlock = TaskTimeBlock(
-                        startMinute: TaskScheduleSegmentPolicy.defaultTimeBlock.startMinute,
-                        durationMinutes: snapped
-                    )
-                } else {
-                    draft.timeBlock?.durationMinutes = snapped
+                let newDay = calendar.startOfDay(for: newValue)
+                guard draft.timeBlock != nil else {
+                    draft.startDate = newDay
+                    draft.plannedDate = newDay
+                    if draft.dueDate < newDay {
+                        draft.dueDate = newDay
+                    }
+                    return
                 }
+                let oldDay = calendar.startOfDay(
+                    for: TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
+                )
+                let delta = calendar.dateComponents([.day], from: oldDay, to: newDay).day ?? 0
+                if delta != 0 {
+                    if let startDate = draft.startDate {
+                        draft.startDate = calendar.date(byAdding: .day, value: delta, to: startDate)
+                            ?? startDate
+                    }
+                    draft.dueDate = calendar.date(byAdding: .day, value: delta, to: draft.dueDate)
+                        ?? draft.dueDate
+                }
+                draft.plannedDate = newDay
+                ensureDueDateCoversEventEnd()
             }
         )
     }
 
-    private var timeBlockDurationText: String {
-        PlannerCalendarTimeLayout.durationLabel(
-            minutes: draft.timeBlock?.durationMinutes ?? 60
+    private var eventStartTimeBinding: Binding<Date> {
+        Binding(
+            get: { TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar) },
+            set: { newValue in
+                guard draft.timeBlock != nil else { return }
+                let startDay = calendar.startOfDay(
+                    for: TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
+                )
+                let rawMinute = TaskEventSchedulePolicy.minuteOfDay(
+                    for: newValue,
+                    calendar: calendar
+                )
+                draft.plannedDate = startDay
+                draft.timeBlock?.startMinute = TaskEventSchedulePolicy.snappedMinute(rawMinute)
+                ensureDueDateCoversEventEnd()
+            }
         )
     }
 
-    private var timeBlockRangeText: String {
-        guard let block = draft.timeBlock else { return "" }
-        return TaskScheduleSegmentPolicy.rangeSummary(for: block)
+    private var eventEndDateBinding: Binding<Date> {
+        Binding(
+            get: {
+                calendar.startOfDay(
+                    for: TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar)
+                )
+            },
+            set: { newValue in
+                let newDay = calendar.startOfDay(for: newValue)
+                guard draft.timeBlock != nil else {
+                    draft.dueDate = newDay
+                    if let start = draft.startDate, start > newDay {
+                        draft.startDate = newDay
+                        draft.plannedDate = newDay
+                    } else if draft.startDate == nil, (draft.plannedDate ?? newDay) > newDay {
+                        draft.plannedDate = newDay
+                    }
+                    return
+                }
+                let start = TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
+                let currentEnd = TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar)
+                let endMinute = TaskEventSchedulePolicy.minuteOfDay(
+                    for: currentEnd,
+                    calendar: calendar
+                )
+                var end = TaskEventSchedulePolicy.dateTime(
+                    on: newDay,
+                    minute: endMinute,
+                    calendar: calendar
+                )
+                if end <= start {
+                    if calendar.isDate(end, inSameDayAs: start) {
+                        end = calendar.date(byAdding: .day, value: 1, to: end) ?? end
+                    } else {
+                        end = calendar.date(byAdding: .minute, value: 15, to: start) ?? end
+                    }
+                }
+                applyTimedEventEnd(end)
+            }
+        )
     }
 
-    private var timeBlockRangeSummary: some View {
-        Text(timeBlockRangeText)
-            .font(.callout.monospacedDigit())
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .fixedSize()
-            .accessibilityLabel("小时段落范围")
-            .accessibilityValue("\(timeBlockRangeText)，\(timeBlockDurationText)")
-            .accessibilityIdentifier("task-time-block-range")
+    private var eventEndTimeBinding: Binding<Date> {
+        Binding(
+            get: { TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar) },
+            set: { newValue in
+                guard draft.timeBlock != nil else { return }
+                let start = TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
+                let currentEnd = TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar)
+                let currentEndDay = calendar.startOfDay(for: currentEnd)
+                let rawMinute = TaskEventSchedulePolicy.minuteOfDay(for: newValue, calendar: calendar)
+                var end = TaskEventSchedulePolicy.dateTime(
+                    on: currentEndDay,
+                    minute: TaskEventSchedulePolicy.snappedMinute(rawMinute),
+                    calendar: calendar
+                )
+                if end <= start {
+                    if calendar.isDate(end, inSameDayAs: start) {
+                        end = calendar.date(byAdding: .day, value: 1, to: end) ?? end
+                    } else {
+                        end = calendar.date(byAdding: .minute, value: 15, to: start) ?? end
+                    }
+                }
+                applyTimedEventEnd(end)
+            }
+        )
     }
 
-    private func clampPlannedDateToDateSegment() {
+    private func applyTimedEventEnd(_ end: Date) {
         guard draft.timeBlock != nil else { return }
-        draft.plannedDate = TaskScheduleSegmentPolicy.clampedPlannedDate(
-            plannedDate: draft.plannedDate,
-            startDate: draft.startDate,
-            dueDate: draft.dueDate,
-            calendar: model.projectCalendar
+        let start = TaskEventSchedulePolicy.startDateTime(for: draft, calendar: calendar)
+        let minimumEnd = calendar.date(byAdding: .minute, value: 15, to: start) ?? start
+        let maximumEnd = calendar.date(byAdding: .minute, value: 1_440, to: start) ?? start
+        let boundedEnd = min(max(end, minimumEnd), maximumEnd)
+        let rawDuration = TaskEventSchedulePolicy.wallClockMinutes(
+            from: start,
+            to: boundedEnd,
+            calendar: calendar
         )
+        let snappedDuration = min(max(((rawDuration + 7) / 15) * 15, 15), 1_440)
+        draft.timeBlock?.startMinute = TaskEventSchedulePolicy.snappedMinute(
+            TaskEventSchedulePolicy.minuteOfDay(for: start, calendar: calendar)
+        )
+        draft.timeBlock?.durationMinutes = snappedDuration
+        ensureDueDateCoversEventEnd()
+    }
+
+    private func ensureDueDateCoversEventEnd() {
+        guard draft.timeBlock != nil else { return }
+        let end = TaskEventSchedulePolicy.endDateTime(for: draft, calendar: calendar)
+        let endDay = TaskEventSchedulePolicy.inclusiveEndDay(for: end, calendar: calendar)
+        if endDay > draft.dueDate {
+            draft.dueDate = endDay
+        }
     }
 
     private var selectedAssignees: [Person] {
@@ -864,14 +878,6 @@ struct TaskEditorView: View {
         [.todo, .inProgress, .blocked, .done]
     }
 
-    private var durationDays: Int {
-        TaskScheduleSegmentPolicy.dayCount(
-            startDate: draft.startDate,
-            dueDate: draft.dueDate,
-            calendar: model.projectCalendar
-        )
-    }
-
     private func deleteCurrentTask() {
         guard let currentTask else { return }
         model.requestDelete(currentTask)
@@ -902,6 +908,10 @@ struct TaskEditorView: View {
                 dismiss()
             }
         }
+    }
+
+    private var calendar: Calendar {
+        model.projectCalendar
     }
 
     private var isCompactWidth: Bool {
