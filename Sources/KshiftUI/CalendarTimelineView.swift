@@ -911,7 +911,23 @@ private struct PlannerCalendarAllDayChip: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+    @FocusState private var isFocused: Bool
+    @State private var isPointerHovering = false
     @State private var editDraft: TaskDraft?
+
+    private var isSelectedOrFocused: Bool {
+        isSelected || isFocused
+    }
+
+    private var fillOpacity: Double {
+        PlannerCalendarTaskSurface.fillOpacity(
+            priority: task.priority,
+            isSelectedOrFocused: isSelectedOrFocused,
+            isHovering: isPointerHovering,
+            isDark: colorScheme == .dark,
+            reduceTransparency: reduceTransparency || forceReduceTransparency
+        )
+    }
 
     var body: some View {
         Button {
@@ -937,28 +953,25 @@ private struct PlannerCalendarAllDayChip: View {
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
             .background(
-                task.priority.tint.opacity(
-                    reduceTransparency || forceReduceTransparency
-                        ? 0.10
-                        : (colorScheme == .dark ? 0.16 : 0.09)
-                ),
+                task.priority.tint.opacity(fillOpacity),
                 in: RoundedRectangle(cornerRadius: 6, style: .continuous)
             )
             .overlay(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                     .fill(task.priority.tint)
-                    .frame(width: 2.5)
-                    .padding(.vertical, 4)
-            }
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color.accentColor.opacity(0.65), lineWidth: 1)
-                }
+                    .frame(
+                        width: PlannerCalendarTaskSurface.allDaySpineWidth(
+                            isSelectedOrFocused: isSelectedOrFocused
+                        )
+                    )
+                    .padding(.vertical, isSelectedOrFocused ? 2 : 4)
             }
             .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
         .buttonStyle(.plain)
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onHover { isPointerHovering = $0 }
         .simultaneousGesture(
             TapGesture(count: 2).onEnded {
                 if !opensDetailsOnTap { model.presentDetails(task) }
@@ -1012,28 +1025,13 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private var fillOpacity: Double {
-        if reduceTransparency || forceReduceTransparency {
-            if isSelectedOrFocused {
-                return task.priority == .low ? 0.18 : 0.25
-            }
-            if isPointerHovering {
-                return task.priority == .low ? 0.15 : 0.21
-            }
-            return task.priority == .low ? 0.12 : 0.17
-        }
-        if isSelectedOrFocused {
-            return task.priority == .low
-                ? (colorScheme == .dark ? 0.20 : 0.14)
-                : (colorScheme == .dark ? 0.32 : 0.24)
-        }
-        if isPointerHovering {
-            return task.priority == .low
-                ? (colorScheme == .dark ? 0.15 : 0.10)
-                : (colorScheme == .dark ? 0.25 : 0.17)
-        }
-        return task.priority == .low
-            ? (colorScheme == .dark ? 0.12 : 0.07)
-            : (colorScheme == .dark ? 0.19 : 0.11)
+        PlannerCalendarTaskSurface.fillOpacity(
+            priority: task.priority,
+            isSelectedOrFocused: isSelectedOrFocused,
+            isHovering: isPointerHovering,
+            isDark: colorScheme == .dark,
+            reduceTransparency: reduceTransparency || forceReduceTransparency
+        )
     }
 
     private var timeLabel: String {
@@ -1206,7 +1204,11 @@ private struct PlannerCalendarTimeBlock: View {
                 titleRow
                 timeLabelView
                     .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(
+                        isSelectedOrFocused
+                            ? Color.primary.opacity(0.82)
+                            : Color.secondary
+                    )
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
@@ -1223,8 +1225,12 @@ private struct PlannerCalendarTimeBlock: View {
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                 .fill(task.priority.tint)
-                .frame(width: 3)
-                .padding(.vertical, 3)
+                .frame(
+                    width: PlannerCalendarTaskSurface.timeBlockSpineWidth(
+                        isSelectedOrFocused: isSelectedOrFocused
+                    )
+                )
+                .padding(.vertical, isSelectedOrFocused ? 2 : 3)
         }
         .overlay {
             RoundedRectangle(cornerRadius: 8, style: .continuous)

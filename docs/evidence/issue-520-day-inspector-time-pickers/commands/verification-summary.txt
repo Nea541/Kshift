@@ -7,7 +7,7 @@ Base: 8442d4ee (main)
 $ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN make swift-test
 PASS
   KshiftFFITests: 5 tests, 0 failures
-  KshiftCoreTests: 293 tests, 14 skipped, 0 failures
+  KshiftCoreTests: 294 tests, 14 skipped, 0 failures
   KshiftAdapterBoundaryTests: 6 tests, 0 failures
   Swift Testing: 7 tests in 2 suites, 0 failures
 
@@ -71,6 +71,16 @@ Review follow-up 2 (calendar card color semantics):
   - Status remains a green checkmark icon + text; all-day chips, month chips, and People Schedule calendar chips follow the same priority-surface rule.
   - ToolbarCompositionTests.testCalendarTaskSurfacesUsePriorityColorWhileStatusRemainsSemanticIcon passes; inspect does not use status tint for plate/spine.
   - Real App screenshot: after/done-item-p2-card-light.png; Before: before/done-item-green-p2.png.
+
+Review follow-up 3 (normal vs focused contrast):
+  - PlannerCalendarTaskSurface centralizes priority fill opacity and spine width:
+    non-neutral light 0.08/0.17/0.34, dark 0.17/0.27/0.48 (normal/hover/selected);
+    P3 light 0.05/0.10/0.20, dark 0.11/0.17/0.30;
+    Reduce Transparency non-neutral 0.16/0.24/0.40, P3 0.11/0.17/0.26.
+  - Selected/focused time-block spine widens 3pt -> 5pt; all-day chip 2.5pt -> 4pt; selected time label uses primary 0.82.
+  - All-day selected accent stroke removed; FocusState/focusEffectDisabled uses fill + spine instead of system focus ring.
+  - CalendarTimeBlockTests.testCalendarTaskSurfaceSeparatesRestingHoverAndSelectedPriorityFill enforces resting < hover < selected and selected >= 2x resting across TaskPriority / dark / reduce-transparency combinations.
+  - Real App screenshots: after/focus-contrast-normal.png and after/focus-contrast-selected.png.
 
 Real-app walkthrough:
   - Day view compact 5-week December 2026 grid (Nov 29 - Jan 2), Ship brief selected.

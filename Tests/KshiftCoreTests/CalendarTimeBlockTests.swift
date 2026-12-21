@@ -389,6 +389,49 @@ final class CalendarTimeBlockTests: XCTestCase {
         )
     }
 
+    func testCalendarTaskSurfaceSeparatesRestingHoverAndSelectedPriorityFill() {
+        for reduceTransparency in [false, true] {
+            for isDark in [false, true] {
+                for priority in TaskPriority.allCases {
+                    let context = "priority=\(priority.rawValue), dark=\(isDark), reduceTransparency=\(reduceTransparency)"
+                    let resting = PlannerCalendarTaskSurface.fillOpacity(
+                        priority: priority,
+                        isSelectedOrFocused: false,
+                        isHovering: false,
+                        isDark: isDark,
+                        reduceTransparency: reduceTransparency
+                    )
+                    let hover = PlannerCalendarTaskSurface.fillOpacity(
+                        priority: priority,
+                        isSelectedOrFocused: false,
+                        isHovering: true,
+                        isDark: isDark,
+                        reduceTransparency: reduceTransparency
+                    )
+                    let selected = PlannerCalendarTaskSurface.fillOpacity(
+                        priority: priority,
+                        isSelectedOrFocused: true,
+                        isHovering: false,
+                        isDark: isDark,
+                        reduceTransparency: reduceTransparency
+                    )
+                    XCTAssertLessThan(resting, hover, context)
+                    XCTAssertLessThan(hover, selected, context)
+                    XCTAssertGreaterThanOrEqual(
+                        selected / resting,
+                        2.0,
+                        "Selected fill must be at least 2x the resting fill: \(context)"
+                    )
+                }
+            }
+        }
+
+        XCTAssertEqual(PlannerCalendarTaskSurface.timeBlockSpineWidth(isSelectedOrFocused: false), 3)
+        XCTAssertEqual(PlannerCalendarTaskSurface.timeBlockSpineWidth(isSelectedOrFocused: true), 5)
+        XCTAssertEqual(PlannerCalendarTaskSurface.allDaySpineWidth(isSelectedOrFocused: false), 2.5)
+        XCTAssertEqual(PlannerCalendarTaskSurface.allDaySpineWidth(isSelectedOrFocused: true), 4)
+    }
+
     func testCalendarEventPresetsFollowPresentationAndExplicitContext() async throws {
         let selectedDay = try date("2026-12-21")
         let timedPreset = TaskTimeBlock(startMinute: 615, durationMinutes: 60)

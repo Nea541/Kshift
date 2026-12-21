@@ -1255,20 +1255,26 @@ final class ToolbarCompositionTests: XCTestCase {
       ".focused($isFocused)",
       ".focusEffectDisabled()",
       ".accessibilityAddTraits(isSelected ? .isSelected : [])",
+      "PlannerCalendarTaskSurface.fillOpacity(",
       "task.priority.tint.opacity(fillOpacity)",
-      ".fill(task.priority.tint)",
       "AnyShapeStyle(task.priority.tint.opacity(0.26))",
-      "task.priority == .low",
+      ".fill(task.priority.tint)",
+      "PlannerCalendarTaskSurface.timeBlockSpineWidth(",
+      "Color.primary.opacity(0.82)",
     ] {
       XCTAssertTrue(timeline.contains(marker), "Missing Apple Calendar native focus treatment marker: \(marker)")
     }
 
     let block = timeline.components(separatedBy: "private struct PlannerCalendarTimeBlock: View {").last ?? ""
     XCTAssertTrue(
-      block.contains("if isSelectedOrFocused {\n            return task.priority == .low"),
-      "Focused/selected time blocks must use the native priority-color fill emphasis"
+      block.contains("PlannerCalendarTaskSurface.fillOpacity("),
+      "Focused/selected time blocks must use the shared priority surface emphasis"
     )
-    XCTAssertTrue(block.contains("if isPointerHovering {"))
+    XCTAssertTrue(
+      block.contains("PlannerCalendarTaskSurface.timeBlockSpineWidth("),
+      "Focused/selected time blocks must widen the left priority bar"
+    )
+    XCTAssertTrue(block.contains("isHovering: isPointerHovering"))
     XCTAssertFalse(
       block.contains("task.status.tint.opacity(fillOpacity)"),
       "Task block plate color must come from priority, not completion status"
@@ -1302,8 +1308,11 @@ final class ToolbarCompositionTests: XCTestCase {
       .last?
       .components(separatedBy: "private struct PlannerCalendarTimeBlock: View {")
       .first ?? ""
-    XCTAssertTrue(allDayChip.contains("task.priority.tint.opacity("))
+    XCTAssertTrue(allDayChip.contains("task.priority.tint.opacity(fillOpacity)"))
     XCTAssertTrue(allDayChip.contains(".fill(task.priority.tint)"))
+    XCTAssertTrue(allDayChip.contains("PlannerCalendarTaskSurface.allDaySpineWidth("))
+    XCTAssertTrue(allDayChip.contains(".focusEffectDisabled()"))
+    XCTAssertFalse(allDayChip.contains("strokeBorder(Color.accentColor.opacity(0.65))"))
     XCTAssertFalse(allDayChip.contains("task.status.tint.opacity("))
     XCTAssertFalse(allDayChip.contains(".fill(task.status.tint)"))
     XCTAssertTrue(allDayChip.contains(".foregroundStyle(task.status.tint)"))

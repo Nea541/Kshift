@@ -34,6 +34,11 @@ PASS（本地实现、真实 App 走查、AX audit、全量 Swift tests、macOS 
   - 所有日历任务卡片的底板、左侧色条和描边改用 `TaskPriority.tint`：P0 红、P1 橙、P2 蓝、P3 中性灰；P3 使用较低的中性透明度。
   - 状态语义保留在状态图标与文本上：`Done item` 的卡片为 P2 蓝色，状态图标仍为绿色完成符号；右侧预览同步显示蓝色 `P2` 底板与绿色「已完成」。
   - 覆盖日 / 三日 / 周时间块、全天卡片、月历事项芯片与人员排期日历芯片；`ToolbarCompositionTests.testCalendarTaskSurfacesUsePriorityColorWhileStatusRemainsSemanticIcon` 锁定该语义。
+- **常态与聚焦态填充层级不够明显**：旧实现浅色模式常态/选中填充仅 `0.11 → 0.24`，深色模式仅 `0.19 → 0.32`，且选中时左侧色条宽度不变，聚焦后的卡片仍像浅色常态卡。新实现：
+  - 新增 `PlannerCalendarTaskSurface` 统一计算优先级底板强调：非中性优先级浅色常态/悬停/选中为 `0.08 / 0.17 / 0.34`，深色为 `0.17 / 0.27 / 0.48`；P3 中性优先级为浅色 `0.05 / 0.10 / 0.20`、深色 `0.11 / 0.17 / 0.30`；Reduce Transparency 下为 `0.16 / 0.24 / 0.40`（P3 `0.11 / 0.17 / 0.26`）。
+  - 选中或键盘聚焦时时间块左侧优先级色条 `3pt → 5pt`，全天卡片 `2.5pt → 4pt`；时间文字提升至 `primary.opacity(0.82)`，不增加蓝色 focus ring 或外扩描边。
+  - 全天卡片的选中态不再叠加 accent stroke，改为与时间块一致的填充 + 色条强调，并接入 `FocusState` / `focusEffectDisabled()`。
+  - `CalendarTimeBlockTests` 新增 `testCalendarTaskSurfaceSeparatesRestingHoverAndSelectedPriorityFill`，在 Light / Dark / Reduce Transparency 与 P0–P3 组合下强制 `resting < hover < selected` 且 `selected ≥ 2 × resting`。
 - **任务编辑器日期/时间控件不符合 Apple Calendar 交互**：旧实现使用两个 inline compact `DatePicker`，没有独立的时间列表，也难以在点击日期时呈现系统图形日历。新实现：
   - `TaskEventDateButton` 显示项目时区 `YYYY/MM/DD` 的无边框日期文本，点击打开原生 graphical `DatePicker` 日历 Popover；选中日期后回填并关闭，跨日/跨午夜语义沿用 `TaskEventSchedulePolicy`。
   - 开始时间使用原生 `Menu`，列出 00:00–23:30 的 30 分钟步进，同时保留已有非 30 分钟值（如 10:15）。
@@ -50,6 +55,7 @@ Before 来自 `main`（`8442d4ee`）Debug App 的真实日视图；After 来自�
 | --- | --- | --- |
 | 日模式右侧检查器 | ![Before day inspector](before/day-inspector.png) | ![After day inspector](after/day-workspace-light.png) |
 | Done item · 已完成 + P2 | ![Before green P2 card](before/done-item-green-p2.png) | ![After P2 blue card](after/done-item-p2-card-light.png) |
+| 常态 / 选中聚焦态对比（Dark） | 旧常态/选中填充差仅 `0.19 → 0.32`，色条不变 | ![Normal card](after/focus-contrast-normal.png) / ![Selected card](after/focus-contrast-selected.png) |
 | 任务编辑器 · 日期图形日历 Popover | 旧 compact DatePicker | ![Date picker popover](after/date-calendar-popover-light.png) |
 | 任务编辑器 · 结束时间下拉菜单 | 无时间菜单 | ![End time menu](after/end-time-menu-light.png) |
 | 点击 Markdown 描述 · anchored Task Editor Popover | 原始 Markdown 文本 | ![Markdown anchored popover](after/markdown-editor-popover-light.png) |
@@ -68,6 +74,7 @@ Before 可见：迷你月历固定 6 周（Nov 29 – Jan 9，末尾多出一整
 | 日视图 · 12 月迷你月历 | 使用系统首日（周日）计算 5 周：Nov 29 – Jan 2；选中日、今天和事项圆点正确；无第 6 行空周。 |
 | 日视图 · 优先级 / 状态 | 优先级行使用独占语义色底板显示 `🏴 P1`；状态行无底板，仅显示状态语义图标 + `待处理` / `进行中` 等主文本，两行层级明确。 |
 | 日视图 · `Done item`（P2 + 已完成） | 时间块底板、左侧色条与描边为 P2 蓝色，状态图标仍为绿色完成符号；右侧预览显示蓝色 `P2` 底板与绿色「已完成」，不再由完成态绿色覆盖优先级。 |
+| 日视图 · 常态 / 选中聚焦态 | 未选中 `Done item` 为低透明度 P2 蓝底 + 3pt 左侧色条；选中后填充明显加深、左侧色条增至 5pt、时间文字对比度提升并出现 resize handles，聚焦差异清晰可辨且无蓝色 focus ring。 |
 | 点击检查器 Markdown 描述 | 打开 anchored Task Editor Popover，Markdown 区域为实时预览编辑器。编辑并保存后，检查器预览立即更新，新增 `- [ ] 验收证据` 渲染为未勾选待办。 |
 | 点击开始日期 `2026/12/21` | 打开原生 graphical `DatePicker` 日历 Popover；焦点进入 `AXDateTimeArea`。键盘 `Right` + `space` 选择 12/22 后自动回填、关闭日历，并同步移动结束日期。 |
 | 点击开始时间 `09:00` | 打开原生 `Menu`；AX 暴露完整 00:00–23:30 的 30 分钟步进列表；选择 `10:00` 后开始时间更新为 10:00，结束时间按原 90 分钟时长变为 11:30。 |
@@ -93,7 +100,7 @@ Before 可见：迷你月历固定 6 周（Nov 29 – Jan 9，末尾多出一整
 
 | 检查 | 实际结果 |
 | --- | --- |
-| `env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN make swift-test` | PASS — FFI 5；Core 293（14 skipped）；Adapter 6；Swift Testing 7 |
+| `env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN make swift-test` | PASS — FFI 5；Core 294（14 skipped）；Adapter 6；Swift Testing 7 |
 | `KSHIFT_DAY_INSPECTOR_VISUAL_DIR=docs/evidence/.../after/fixture swift test --filter DayInspectorVisualTests` | PASS — 1 test，生成 6 张 Light / Dark / AX3 夹具 |
 | `make mac-build` | PASS — `BUILD SUCCEEDED` |
 | `make ios-build` | PASS — `BUILD SUCCEEDED` |
