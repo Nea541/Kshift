@@ -367,3 +367,46 @@ enum PlannerCalendarTimeLayout {
         )
     }
 }
+
+/// Shared surface emphasis for calendar task cards. The plate belongs to the
+/// task's priority; status stays on its icon/text. Selected and keyboard-focused
+/// cards intentionally jump to at least 2x the resting fill opacity and a wider
+/// left priority bar so focus is obvious without adding a system focus ring.
+enum PlannerCalendarTaskSurface {
+    static func fillOpacity(
+        priority: TaskPriority,
+        isSelectedOrFocused: Bool,
+        isHovering: Bool,
+        isDark: Bool,
+        reduceTransparency: Bool
+    ) -> Double {
+        let isNeutral = priority == .low
+        if reduceTransparency {
+            if isSelectedOrFocused {
+                return isNeutral ? 0.26 : 0.40
+            }
+            if isHovering {
+                return isNeutral ? 0.17 : 0.24
+            }
+            return isNeutral ? 0.11 : 0.16
+        }
+        if isSelectedOrFocused {
+            if isNeutral { return isDark ? 0.30 : 0.20 }
+            return isDark ? 0.48 : 0.34
+        }
+        if isHovering {
+            if isNeutral { return isDark ? 0.17 : 0.10 }
+            return isDark ? 0.27 : 0.17
+        }
+        if isNeutral { return isDark ? 0.11 : 0.05 }
+        return isDark ? 0.17 : 0.08
+    }
+
+    static func timeBlockSpineWidth(isSelectedOrFocused: Bool) -> CGFloat {
+        isSelectedOrFocused ? 5 : 3
+    }
+
+    static func allDaySpineWidth(isSelectedOrFocused: Bool) -> CGFloat {
+        isSelectedOrFocused ? 4 : 2.5
+    }
+}

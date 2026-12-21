@@ -327,6 +327,38 @@ final class CalendarTimeBlockTests: XCTestCase {
             TaskTimeBlock(startMinute: 615, durationMinutes: 60)
         )
 
+        let startMinutes = TaskEventSchedulePolicy.startTimeOptions()
+        XCTAssertEqual(startMinutes.count, 48)
+        XCTAssertEqual(startMinutes.first, 0)
+        XCTAssertEqual(startMinutes.last, 23 * 60 + 30)
+        XCTAssertTrue(startMinutes.allSatisfy { $0 % 30 == 0 })
+
+        let startMinutesWithCustomValue = TaskEventSchedulePolicy.startTimeOptions(
+            includingMinute: 615
+        )
+        XCTAssertEqual(startMinutesWithCustomValue.count, 49)
+        XCTAssertTrue(startMinutesWithCustomValue.contains(615))
+        XCTAssertLessThan(
+            startMinutesWithCustomValue.firstIndex(of: 615) ?? 0,
+            startMinutesWithCustomValue.firstIndex(of: 630) ?? 0
+        )
+
+        let endDurations = TaskEventSchedulePolicy.endDurationOptions()
+        XCTAssertEqual(endDurations.count, 48)
+        XCTAssertEqual(endDurations.first, 30)
+        XCTAssertEqual(endDurations.last, 1_440)
+        XCTAssertTrue(endDurations.allSatisfy { $0 % 30 == 0 })
+
+        let endDurationsWithCustomValue = TaskEventSchedulePolicy.endDurationOptions(
+            includingMinutes: 75
+        )
+        XCTAssertEqual(endDurationsWithCustomValue.count, 49)
+        XCTAssertTrue(endDurationsWithCustomValue.contains(75))
+        XCTAssertLessThan(
+            endDurationsWithCustomValue.firstIndex(of: 75) ?? 0,
+            endDurationsWithCustomValue.firstIndex(of: 90) ?? 0
+        )
+
         let draft = TaskDraft(
             projectID: Fixture.focus.id,
             assigneeIDs: [],
@@ -355,6 +387,49 @@ final class CalendarTimeBlockTests: XCTestCase {
             ),
             "2026-12-22"
         )
+    }
+
+    func testCalendarTaskSurfaceSeparatesRestingHoverAndSelectedPriorityFill() {
+        for reduceTransparency in [false, true] {
+            for isDark in [false, true] {
+                for priority in TaskPriority.allCases {
+                    let context = "priority=\(priority.rawValue), dark=\(isDark), reduceTransparency=\(reduceTransparency)"
+                    let resting = PlannerCalendarTaskSurface.fillOpacity(
+                        priority: priority,
+                        isSelectedOrFocused: false,
+                        isHovering: false,
+                        isDark: isDark,
+                        reduceTransparency: reduceTransparency
+                    )
+                    let hover = PlannerCalendarTaskSurface.fillOpacity(
+                        priority: priority,
+                        isSelectedOrFocused: false,
+                        isHovering: true,
+                        isDark: isDark,
+                        reduceTransparency: reduceTransparency
+                    )
+                    let selected = PlannerCalendarTaskSurface.fillOpacity(
+                        priority: priority,
+                        isSelectedOrFocused: true,
+                        isHovering: false,
+                        isDark: isDark,
+                        reduceTransparency: reduceTransparency
+                    )
+                    XCTAssertLessThan(resting, hover, context)
+                    XCTAssertLessThan(hover, selected, context)
+                    XCTAssertGreaterThanOrEqual(
+                        selected / resting,
+                        2.0,
+                        "Selected fill must be at least 2x the resting fill: \(context)"
+                    )
+                }
+            }
+        }
+
+        XCTAssertEqual(PlannerCalendarTaskSurface.timeBlockSpineWidth(isSelectedOrFocused: false), 3)
+        XCTAssertEqual(PlannerCalendarTaskSurface.timeBlockSpineWidth(isSelectedOrFocused: true), 5)
+        XCTAssertEqual(PlannerCalendarTaskSurface.allDaySpineWidth(isSelectedOrFocused: false), 2.5)
+        XCTAssertEqual(PlannerCalendarTaskSurface.allDaySpineWidth(isSelectedOrFocused: true), 4)
     }
 
     func testCalendarEventPresetsFollowPresentationAndExplicitContext() async throws {

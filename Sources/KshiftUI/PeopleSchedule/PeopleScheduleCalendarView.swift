@@ -1377,10 +1377,10 @@ private struct ScheduleCalendarTaskChip: View {
 
     private var chipBackground: Color {
         let opacity = colorScheme == .dark ? 0.17 : 0.10
-        if task.status == .todo {
+        if task.priority == .low {
             return Color.primary.opacity(reduceTransparency || forceReduceTransparency ? 0.07 : 0.055)
         }
-        return task.status.tint.opacity(
+        return task.priority.tint.opacity(
             opacity + (isHovering ? 0.045 : 0)
         )
     }

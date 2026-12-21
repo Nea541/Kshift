@@ -1,0 +1,51 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 371,
+  "exemptions" : {
+    "native-scroll-chrome" : 4,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "calendar-day-inspector",
+    "calendar-day-inspector-details",
+    "calendar-day-inspector-edit",
+    "calendar-day-inspector-open-detail",
+    "calendar-day-inspector-today",
+    "calendar-day-mini-month",
+    "calendar-presentation"
+  ],
+  "interactive_element_count" : 79,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 76,
+    "AXGroup" : 15,
+    "AXHeading" : 4,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 1,
+    "AXMenuItem" : 193,
+    "AXOpaqueProviderGroup" : 1,
+    "AXPopUpButton" : 1,
+    "AXScrollArea" : 5,
+    "AXScrollBar" : 2,
+    "AXStaticText" : 43,
+    "AXTextField" : 1,
+    "AXUnknown" : 2,
+    "AXValueIndicator" : 2,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

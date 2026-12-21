@@ -26,6 +26,27 @@ enum PlannerCalendarLayout {
 
     static func displayedDays(for date: Date, calendar: Calendar) -> [PlannerCalendarGridDay] {
         let start = monthStart(for: date, calendar: calendar)
+        return displayedDays(from: start, rowCount: rowCount, calendar: calendar)
+    }
+
+    /// The day inspector shows 5 rows when the month fits and only adds a sixth
+    /// row when the month actually needs it. This keeps the mini-month compact
+    /// without dropping days from the displayed month.
+    static func compactDisplayedDays(for date: Date, calendar: Calendar) -> [PlannerCalendarGridDay] {
+        let start = monthStart(for: date, calendar: calendar)
+        let weekday = calendar.component(.weekday, from: start)
+        let leadingCount = (weekday - calendar.firstWeekday + 7) % 7
+        let daysInMonth = calendar.range(of: .day, in: .month, for: start)?.count ?? 31
+        let requiredRows = (leadingCount + daysInMonth + 6) / 7
+        let compactRowCount = min(max(requiredRows, 5), rowCount)
+        return displayedDays(from: start, rowCount: compactRowCount, calendar: calendar)
+    }
+
+    private static func displayedDays(
+        from start: Date,
+        rowCount: Int,
+        calendar: Calendar
+    ) -> [PlannerCalendarGridDay] {
         let weekday = calendar.component(.weekday, from: start)
         let leadingCount = (weekday - calendar.firstWeekday + 7) % 7
         let gridStart = calendar.date(byAdding: .day, value: -leadingCount, to: start) ?? start
@@ -298,12 +319,12 @@ private struct PlannerCalendarMonthView: View {
             .padding(.horizontal, 5)
             .frame(maxWidth: .infinity, minHeight: 21, alignment: .leading)
             .background(
-                task.status.tint.opacity(task.status == .todo ? 0.09 : 0.14),
+                task.priority.tint.opacity(task.priority == .low ? 0.09 : 0.14),
                 in: RoundedRectangle(cornerRadius: 5, style: .continuous)
             )
             .overlay(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(task.status.tint)
+                    .fill(task.priority.tint)
                     .frame(width: 2)
                     .padding(.vertical, 4)
             }

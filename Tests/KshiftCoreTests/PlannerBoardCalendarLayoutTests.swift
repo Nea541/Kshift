@@ -58,6 +58,44 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         })
     }
 
+    func testDayInspectorCompactMonthUsesFiveOrSixWeeksAndDropsExtraTrailingWeek() throws {
+        let december = try XCTUnwrap(KshiftDate.date(from: "2026-12-13", calendar: calendar))
+        let compactDecember = PlannerCalendarLayout.compactDisplayedDays(
+            for: december,
+            calendar: calendar
+        )
+        XCTAssertEqual(compactDecember.count, 35)
+        XCTAssertEqual(
+            KshiftDate.isoString(from: compactDecember[0].date, calendar: calendar),
+            "2026-11-30"
+        )
+        XCTAssertEqual(
+            KshiftDate.isoString(from: compactDecember[34].date, calendar: calendar),
+            "2027-01-03"
+        )
+
+        let august = try XCTUnwrap(KshiftDate.date(from: "2026-08-15", calendar: calendar))
+        let compactAugust = PlannerCalendarLayout.compactDisplayedDays(
+            for: august,
+            calendar: calendar
+        )
+        XCTAssertEqual(compactAugust.count, 42)
+        XCTAssertEqual(
+            KshiftDate.isoString(from: compactAugust[0].date, calendar: calendar),
+            "2026-07-27"
+        )
+        XCTAssertEqual(
+            KshiftDate.isoString(from: compactAugust[41].date, calendar: calendar),
+            "2026-09-06"
+        )
+
+        for month in 1...12 {
+            let date = try XCTUnwrap(KshiftDate.date(from: "2026-\(String(format: "%02d", month))-15", calendar: calendar))
+            let count = PlannerCalendarLayout.compactDisplayedDays(for: date, calendar: calendar).count
+            XCTAssertTrue(count == 35 || count == 42, "Unexpected compact month row count: \(count)")
+        }
+    }
+
     func testCalendarPresentationsComputeRangesAndNavigationSteps() throws {
         let calendar = self.calendar
         let selected = try XCTUnwrap(KshiftDate.date(from: "2026-12-16", calendar: calendar))

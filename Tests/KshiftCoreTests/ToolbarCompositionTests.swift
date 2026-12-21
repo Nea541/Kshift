@@ -312,7 +312,14 @@ final class ToolbarCompositionTests: XCTestCase {
       "LabeledContent(\"全天\")",
       "LabeledContent(\"开始\")",
       "LabeledContent(\"结束\")",
-      ".datePickerStyle(.compact)",
+      ".datePickerStyle(.graphical)",
+      "DatePicker(title, selection: $selection, displayedComponents: .date)",
+      "TaskEventDateButton(",
+      "private func eventTimeMenu(",
+      "TaskEventSchedulePolicy.startTimeOptions",
+      "TaskEventSchedulePolicy.endDurationOptions",
+      "PlannerCalendarTimeLayout.clockLabel",
+      "accessibilityIdentifier(\"\\(identifier)-calendar\")",
       "private var allDayFormRow: some View",
       "private var eventStartFormRow: some View",
       "private var eventEndFormRow: some View",
@@ -326,7 +333,6 @@ final class ToolbarCompositionTests: XCTestCase {
       "TaskEventSchedulePolicy.startDateTime",
       "TaskEventSchedulePolicy.endDateTime",
       "TaskEventSchedulePolicy.defaultTimedBlock",
-      "Locale(identifier: \"en_GB\")",
       "private var eventDateTimeLayout: AnyLayout",
       "AnyLayout(VStackLayout(alignment: .leading, spacing: 6))",
       "draft.timeBlock",
@@ -877,9 +883,24 @@ final class ToolbarCompositionTests: XCTestCase {
       "struct PlannerCalendarDayInspector",
       "calendar-day-inspector",
       "calendar-day-mini-month",
+      "compactDisplayedDays",
+      "miniMonthPointerTarget: CGFloat = 32",
+      "usesExpandedTouchTargets ? 44 : miniMonthPointerTarget",
+      "horizontalSizeClass ==",
       "calendar-day-inspector-empty",
       "未选择事项",
       "calendar-day-inspector-event",
+      "calendar-day-inspector-title",
+      "calendar-day-inspector-details",
+      "KshiftMarkdownText(",
+      "markdownEditDraft",
+      "InspectorPriorityPlate(priority: task.priority)",
+      "InspectorStatusLabel(status: task.status)",
+      "inspectorFormRow(\"负责人\")",
+      "inspectorFormRow(\"全天\")",
+      "inspectorFormRow(\"开始\")",
+      "inspectorFormRow(\"结束\")",
+      "inspectorFormRow(\"标签\")",
       "calendar-day-inspector-open-detail",
       "calendar-day-inspector-edit",
       "PlannerCalendarDayInspectorSheet",
@@ -887,6 +908,24 @@ final class ToolbarCompositionTests: XCTestCase {
     ] {
       XCTAssertTrue(inspector.contains(marker), "Missing Apple Calendar day inspector marker: \(marker)")
     }
+
+    let priorityPlate = inspector
+      .components(separatedBy: "private struct InspectorPriorityPlate: View")
+      .last?
+      .components(separatedBy: "private struct InspectorStatusLabel: View")
+      .first ?? ""
+    XCTAssertTrue(priorityPlate.contains("Text(priority.code)"), "Priority preview must use P0-P3 codes")
+    XCTAssertTrue(priorityPlate.contains("priority.tint.opacity(0.14)"))
+    XCTAssertTrue(priorityPlate.contains("Capsule(style: .continuous)"))
+
+    let statusLabel = inspector
+      .components(separatedBy: "private struct InspectorStatusLabel: View")
+      .last?
+      .components(separatedBy: "private struct CalendarInspectorFormRowStyle: LabeledContentStyle")
+      .first ?? ""
+    XCTAssertTrue(statusLabel.contains("Text(status.title)"))
+    XCTAssertFalse(statusLabel.contains(".background("), "Status preview must not reuse the priority plate")
+    XCTAssertFalse(statusLabel.contains("Capsule"), "Status preview must stay a borderless semantic icon + label")
 
     let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
     for marker in [
@@ -898,6 +937,35 @@ final class ToolbarCompositionTests: XCTestCase {
     ] {
       XCTAssertTrue(timeline.contains(marker), "Missing Apple Calendar day timeline marker: \(marker)")
     }
+
+    let fieldMarkers = ["优先级", "状态", "负责人", "全天", "开始", "结束", "标签"]
+    var searchStart = inspector.startIndex
+    for field in fieldMarkers {
+      let marker = "inspectorFormRow(\"\(field)\")"
+      guard let range = inspector.range(
+        of: marker,
+        range: searchStart..<inspector.endIndex
+      ) else {
+        XCTFail("Missing ordered day-inspector form field: \(field)")
+        return
+      }
+      searchStart = range.upperBound
+    }
+    if let markdownRange = inspector.range(of: "markdownPreview(task)") {
+      XCTAssertLessThan(
+        markdownRange.lowerBound,
+        inspector.range(of: "inspectorFormRow(\"优先级\")")?.lowerBound ?? inspector.endIndex,
+        "Markdown description preview must appear before metadata rows"
+      )
+    } else {
+      XCTFail("Missing Markdown description preview")
+    }
+    XCTAssertGreaterThanOrEqual(
+      inspector.components(separatedBy: ".taskEditorPopover(").count - 1,
+      2,
+      "Both Markdown preview and explicit Edit action must open anchored Task Editor popovers"
+    )
+
 
     let calendar = try source("Sources/KshiftUI/CalendarView.swift")
     XCTAssertTrue(calendar.contains("case .day:\n                PlannerCalendarDayWorkspace(model: model)"))
@@ -928,7 +996,12 @@ final class ToolbarCompositionTests: XCTestCase {
       "task-event-end",
       "task-event-start-time",
       "task-event-end-time",
-      "Locale(identifier: \"en_GB\")",
+      "TaskEventDateButton(",
+      "private func eventTimeMenu(",
+      ".datePickerStyle(.graphical)",
+      "TaskEventSchedulePolicy.startTimeOptions",
+      "TaskEventSchedulePolicy.endDurationOptions",
+      "PlannerCalendarTimeLayout.clockLabel",
       "TaskEventSchedulePolicy.startDateTime",
       "TaskEventSchedulePolicy.endDateTime",
       "TaskEventSchedulePolicy.defaultTimedBlock",
@@ -940,6 +1013,9 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "enum TaskEventSchedulePolicy",
       "static let defaultDurationMinutes = 60",
+      "static let suggestedDurations",
+      "static func startTimeOptions",
+      "static func endDurationOptions",
       "static func snappedMinute",
       "static func defaultTimedBlock",
       "static func startDateTime",
@@ -1179,17 +1255,38 @@ final class ToolbarCompositionTests: XCTestCase {
       ".focused($isFocused)",
       ".focusEffectDisabled()",
       ".accessibilityAddTraits(isSelected ? .isSelected : [])",
-      "AnyShapeStyle(task.status.tint.opacity(0.26))",
+      "PlannerCalendarTaskSurface.fillOpacity(",
+      "task.priority.tint.opacity(fillOpacity)",
+      "AnyShapeStyle(task.priority.tint.opacity(0.26))",
+      ".fill(task.priority.tint)",
+      "PlannerCalendarTaskSurface.timeBlockSpineWidth(",
+      "Color.primary.opacity(0.82)",
     ] {
       XCTAssertTrue(timeline.contains(marker), "Missing Apple Calendar native focus treatment marker: \(marker)")
     }
 
     let block = timeline.components(separatedBy: "private struct PlannerCalendarTimeBlock: View {").last ?? ""
     XCTAssertTrue(
-      block.contains("if isSelectedOrFocused {\n            return task.status == .todo"),
-      "Focused/selected time blocks must use the native event-color fill emphasis"
+      block.contains("PlannerCalendarTaskSurface.fillOpacity("),
+      "Focused/selected time blocks must use the shared priority surface emphasis"
     )
-    XCTAssertTrue(block.contains("if isPointerHovering {"))
+    XCTAssertTrue(
+      block.contains("PlannerCalendarTaskSurface.timeBlockSpineWidth("),
+      "Focused/selected time blocks must widen the left priority bar"
+    )
+    XCTAssertTrue(block.contains("isHovering: isPointerHovering"))
+    XCTAssertFalse(
+      block.contains("task.status.tint.opacity(fillOpacity)"),
+      "Task block plate color must come from priority, not completion status"
+    )
+    XCTAssertFalse(
+      block.contains(".fill(task.status.tint)"),
+      "Task block spine must come from priority, not completion status"
+    )
+    XCTAssertTrue(
+      block.contains(".foregroundStyle(task.status.tint)"),
+      "Status symbol must retain its status semantics while the plate expresses priority"
+    )
     XCTAssertFalse(
       block.contains("@State private var isSelected = false"),
       "Time-block selection must come from the parent segment, not stale local state"
@@ -1199,6 +1296,38 @@ final class ToolbarCompositionTests: XCTestCase {
       "Focusing a time block must not intensify its outer stroke"
     )
     XCTAssertFalse(block.contains("focusEffectDisabled(false)"))
+  }
+
+  func testCalendarTaskSurfacesUsePriorityColorWhileStatusRemainsSemanticIcon() throws {
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    let calendar = try source("Sources/KshiftUI/CalendarView.swift")
+    let peopleSchedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleCalendarView.swift")
+
+    let allDayChip = timeline
+      .components(separatedBy: "private struct PlannerCalendarAllDayChip: View {")
+      .last?
+      .components(separatedBy: "private struct PlannerCalendarTimeBlock: View {")
+      .first ?? ""
+    XCTAssertTrue(allDayChip.contains("task.priority.tint.opacity(fillOpacity)"))
+    XCTAssertTrue(allDayChip.contains(".fill(task.priority.tint)"))
+    XCTAssertTrue(allDayChip.contains("PlannerCalendarTaskSurface.allDaySpineWidth("))
+    XCTAssertTrue(allDayChip.contains(".focusEffectDisabled()"))
+    XCTAssertFalse(allDayChip.contains("strokeBorder(Color.accentColor.opacity(0.65))"))
+    XCTAssertFalse(allDayChip.contains("task.status.tint.opacity("))
+    XCTAssertFalse(allDayChip.contains(".fill(task.status.tint)"))
+    XCTAssertTrue(allDayChip.contains(".foregroundStyle(task.status.tint)"))
+
+    XCTAssertTrue(calendar.contains("task.priority.tint.opacity(task.priority == .low ? 0.09 : 0.14)"))
+    XCTAssertTrue(calendar.contains(".fill(task.priority.tint)"))
+    XCTAssertFalse(calendar.contains("task.status.tint.opacity("))
+    XCTAssertFalse(calendar.contains(".fill(task.status.tint)"))
+
+    let scheduleChip = peopleSchedule
+      .components(separatedBy: "private struct ScheduleCalendarTaskChip: View")
+      .last ?? ""
+    XCTAssertTrue(scheduleChip.contains("if task.priority == .low"))
+    XCTAssertTrue(scheduleChip.contains("return task.priority.tint.opacity("))
+    XCTAssertFalse(scheduleChip.contains("return task.status.tint.opacity("))
   }
 
   func testTaskEditorOmitsInlineRecentHistoryWhileKeepingExplicitHistoryEntry() throws {
