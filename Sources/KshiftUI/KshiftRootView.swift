@@ -436,17 +436,11 @@ struct ProjectWorkspaceContentView: View {
                     }
                     .labelStyle(.iconOnly)
                     .tint(Color.accentColor)
-                    .popover(
-                        item: newTaskDraftBinding,
-                        attachmentAnchor: .rect(.bounds),
+                    .taskEditorPopover(
+                        model: model,
+                        draft: newTaskDraftBinding,
                         arrowEdge: .top
-                    ) { draft in
-                        TaskEditorView(
-                            model: model,
-                            initialDraft: draft,
-                            presentation: .popover
-                        )
-                    }
+                    )
                     .accessibilityIdentifier(
                         dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
                     )
@@ -766,17 +760,11 @@ struct ProjectWorkspaceContentView: View {
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.regular)
-            .popover(
-                item: newTaskDraftBinding,
-                attachmentAnchor: .rect(.bounds),
+            .taskEditorPopover(
+                model: model,
+                draft: newTaskDraftBinding,
                 arrowEdge: .top
-            ) { draft in
-                TaskEditorView(
-                    model: model,
-                    initialDraft: draft,
-                    presentation: .popover
-                )
-            }
+            )
             .help("在当前项目中新建任务")
             .accessibilityLabel("新建任务")
             .accessibilityHint("在当前项目中创建任务")

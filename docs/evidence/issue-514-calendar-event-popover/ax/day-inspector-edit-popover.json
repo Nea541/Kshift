@@ -1,0 +1,67 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 455,
+  "exemptions" : {
+    "native-scroll-chrome" : 4,
+    "native-stepper" : 12,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "calendar-day-inspector",
+    "calendar-next",
+    "calendar-presentation",
+    "calendar-previous",
+    "calendar-today",
+    "save-task",
+    "task-all-day",
+    "task-due-date",
+    "task-editor-popover",
+    "task-event-end",
+    "task-event-end-time",
+    "task-event-start",
+    "task-event-start-time",
+    "task-start-date",
+    "task-title",
+    "toolbar-add-task"
+  ],
+  "interactive_element_count" : 121,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 105,
+    "AXCheckBox" : 1,
+    "AXDateTimeArea" : 4,
+    "AXGroup" : 23,
+    "AXHeading" : 8,
+    "AXIncrementor" : 4,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 3,
+    "AXMenuItem" : 208,
+    "AXOpaqueProviderGroup" : 1,
+    "AXPopover" : 1,
+    "AXPopUpButton" : 1,
+    "AXRadioButton" : 8,
+    "AXScrollArea" : 8,
+    "AXScrollBar" : 3,
+    "AXStaticText" : 41,
+    "AXTabGroup" : 2,
+    "AXTextArea" : 1,
+    "AXTextField" : 3,
+    "AXUnknown" : 2,
+    "AXValueIndicator" : 2,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

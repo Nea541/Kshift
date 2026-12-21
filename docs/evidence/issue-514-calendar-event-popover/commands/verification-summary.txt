@@ -1,0 +1,46 @@
+Issue #514 verification summary
+
+PASS  real App visual walkthrough (PostgreSQL + FFI Kshift Dev)
+  Three-day event click -> anchored edit Popover with arrow, not Sheet
+  Blank hour slot -> anchored new-event Popover; 2026/12/21 10:30-11:30; All-day off
+  All-day column -> anchored new-event Popover; 2026/12/21; All-day on
+  All-day Tomorrow chip -> anchored edit Popover; All-day on
+  Day inspector edit -> anchored edit Popover on button
+  Day inspector Open Details -> full task detail Sheet preserved
+  List row click -> anchored edit Popover
+  Month chip click -> anchored edit Popover
+
+PASS  AX audits (real macOS App)
+  three-day-timeblock-edit-popover.json:       405 elements / 0 issues / 0 duplicates
+  three-day-blank-slot-new-popover.json:       390 elements / 0 issues / 0 duplicates
+  three-day-all-day-column-new-popover.json:   382 elements / 0 issues / 0 duplicates
+  day-inspector-edit-popover.json:             455 elements / 0 issues / 0 duplicates
+  three-day-timeblock-edit-popover-dark.json:  391 elements / 0 issues / 0 duplicates
+  three-day-timeblock-edit-popover-ax3.json:   397 elements / 0 issues / 0 duplicates
+
+PASS  full Swift test suite (sanitized KSHIFT_* environment)
+  env -u KSHIFT_ENDPOINT ... KSHIFT_CARGO_OFFLINE=1 make swift-test
+  KshiftFFITests: 5 passed
+  KshiftCoreTests: 288 passed / 13 skipped / 0 failures
+  KshiftAdapterBoundaryTests: 6 passed
+  Swift Testing: 7 passed
+
+PASS  targeted tests
+  swift test --filter ToolbarCompositionTests
+  23 passed / 0 failures
+
+PASS  macOS Debug build: KSHIFT_CARGO_OFFLINE=1 make mac-build -> BUILD SUCCEEDED
+PASS  iOS Simulator Debug build: KSHIFT_CARGO_OFFLINE=1 make ios-build -> BUILD SUCCEEDED
+
+PASS  R0 / Spec / Docs / Catalog / UI boundary / Reverse coverage / CLI contract / Issue relation
+  ./scripts/check-r0.sh
+  python3 scripts/check_spec_governance.py
+  python3 scripts/check_docs.py
+  python3 scripts/check_capability_catalog.py
+  python3 scripts/check_ui_capability_boundaries.py
+  python3 scripts/check_reverse_coverage.py
+  ./scripts/test-cli-contract.sh
+  python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 514
+
+NOT RUN
+  iOS physical-device touch/VoiceOver/DPI; month/list screenshot capture (interactive Popover clicks verified).

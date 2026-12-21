@@ -99,6 +99,8 @@ private struct PlannerCalendarMonthView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+    @State private var editDraft: TaskDraft?
+    @State private var editOccurrenceKey: String?
 
     private var calendar: Calendar { model.projectCalendar }
     private var days: [PlannerCalendarGridDay] {
@@ -260,13 +262,15 @@ private struct PlannerCalendarMonthView: View {
         dayKey: String
     ) -> some View {
         let task = occurrence.task
+        let occurrenceKey = "\(dayKey)-\(task.id)"
         let timePrefix = occurrence.startMinute.map {
             PlannerCalendarTimeLayout.clockLabel($0)
         }
         let timeLabel = monthTimeLabel(occurrence)
 
         return Button {
-            model.presentDetails(task)
+            editOccurrenceKey = occurrenceKey
+            editDraft = model.editDraft(for: task)
         } label: {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
@@ -307,12 +311,36 @@ private struct PlannerCalendarMonthView: View {
         }
         .buttonStyle(.plain)
         .draggable(task.id)
+        .contextMenu {
+            Button("打开详情") {
+                model.presentDetails(task)
+            }
+            Button("编辑任务") {
+                editOccurrenceKey = occurrenceKey
+                editDraft = model.editDraft(for: task)
+            }
+        }
         .accessibilityLabel(
             "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
         )
-        .accessibilityHint("打开任务详情。拖拽到其他日期可改期。")
+        .accessibilityHint("打开任务快速编辑浮层。拖拽到其他日期可改期。")
         .help("\(task.title) · \(timeLabel) · \(task.status.title)")
         .accessibilityIdentifier("calendar-month-task-\(dayKey)-\(task.id)")
+        .taskEditorPopover(
+            model: model,
+            draft: monthEditBinding(for: occurrenceKey),
+            arrowEdge: .top
+        )
+    }
+
+    private func monthEditBinding(for occurrenceKey: String) -> Binding<TaskDraft?> {
+        Binding(
+            get: { editOccurrenceKey == occurrenceKey ? editDraft : nil },
+            set: { nextDraft in
+                editDraft = nextDraft
+                if nextDraft == nil { editOccurrenceKey = nil }
+            }
+        )
     }
 
     private func chipStatusIcon(_ task: TaskItem) -> some View {
@@ -411,6 +439,8 @@ private struct PlannerCalendarMonthView: View {
 private struct PlannerCalendarListView: View {
     @ObservedObject var model: AppModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var editDraft: TaskDraft?
+    @State private var editOccurrenceKey: String?
 
     private var calendar: Calendar { model.projectCalendar }
     private var days: [Date] { model.calendarDays }
@@ -448,8 +478,13 @@ private struct PlannerCalendarListView: View {
         } description: {
             Text("\(model.calendarRangeTitle)。可以切换上一范围、下一范围，或新建任务。")
         } actions: {
-            Button("新建任务") {
-                model.presentNewCalendarEvent(assigneeIDs: [], date: model.selectedDate)
+            TaskCreationButton(
+                model: model,
+                assigneeIDs: [],
+                date: model.selectedDate,
+                arrowEdge: .top
+            ) {
+                Text("新建任务")
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("calendar-empty-new-task")
@@ -512,10 +547,12 @@ private struct PlannerCalendarListView: View {
         dayKey: String
     ) -> some View {
         let task = entry.task
+        let occurrenceKey = "\(dayKey)-\(task.id)"
         let timeLabel = listTimeLabel(entry)
 
         return Button {
-            model.presentDetails(task)
+            editOccurrenceKey = occurrenceKey
+            editDraft = model.editDraft(for: task)
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: task.status.symbol)
@@ -554,11 +591,35 @@ private struct PlannerCalendarListView: View {
         }
         .buttonStyle(.plain)
         .draggable(task.id)
+        .contextMenu {
+            Button("打开详情") {
+                model.presentDetails(task)
+            }
+            Button("编辑任务") {
+                editOccurrenceKey = occurrenceKey
+                editDraft = model.editDraft(for: task)
+            }
+        }
         .accessibilityLabel(
             "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
         )
-        .accessibilityHint("打开任务详情。拖拽到其他日期分组可改期。")
+        .accessibilityHint("打开任务快速编辑浮层。拖拽到其他日期分组可改期。")
         .accessibilityIdentifier("calendar-list-task-\(dayKey)-\(task.id)")
+        .taskEditorPopover(
+            model: model,
+            draft: listEditBinding(for: occurrenceKey),
+            arrowEdge: .top
+        )
+    }
+
+    private func listEditBinding(for occurrenceKey: String) -> Binding<TaskDraft?> {
+        Binding(
+            get: { editOccurrenceKey == occurrenceKey ? editDraft : nil },
+            set: { nextDraft in
+                editDraft = nextDraft
+                if nextDraft == nil { editOccurrenceKey = nil }
+            }
+        )
     }
 
     private func listTimeLabel(_ entry: PlannerCalendarTimeListEntry) -> String {

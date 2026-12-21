@@ -46,6 +46,10 @@ struct PlannerCalendarTimelineView: View {
     @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
     @State private var manipulation: PlannerTimelineManipulation?
     @State private var selectedSegmentID: String?
+    @State private var newTimedEventDraft: TaskDraft?
+    @State private var newTimedEventAnchor: UnitPoint = .center
+    @State private var newAllDayDraft: TaskDraft?
+    @State private var newAllDayAnchor: UnitPoint = .center
 
     private var calendar: Calendar { model.projectCalendar }
     private var days: [Date] {
@@ -215,15 +219,28 @@ struct PlannerCalendarTimelineView: View {
             ForEach(days.indices, id: \.self) { index in
                 allDayColumn(
                     day: days[index],
+                    dayIndex: index,
+                    dayCount: days.count,
                     columnWidth: columnWidth
                 )
                 .frame(width: columnWidth, height: allDayHeight, alignment: .topLeading)
             }
         }
         .frame(width: gutterWidth + daysWidth, height: allDayHeight, alignment: .topLeading)
+        .taskEditorPopover(
+            model: model,
+            draft: $newAllDayDraft,
+            arrowEdge: .top,
+            attachmentAnchor: .point(newAllDayAnchor)
+        )
     }
 
-    private func allDayColumn(day: Date, columnWidth: CGFloat) -> some View {
+    private func allDayColumn(
+        day: Date,
+        dayIndex: Int,
+        dayCount: Int,
+        columnWidth: CGFloat
+    ) -> some View {
         let tasks = PlannerCalendarTimeLayout.allDayTasks(
             for: model.filteredTasks,
             on: day,
@@ -244,7 +261,17 @@ struct PlannerCalendarTimelineView: View {
 
         return ZStack(alignment: .topLeading) {
             Button {
-                model.presentNewCalendarEvent(assigneeIDs: [], date: day, forcedAllDay: true)
+                guard let draft = model.newCalendarEventDraft(
+                    assigneeIDs: [],
+                    date: day,
+                    forcedAllDay: true
+                ) else { return }
+                newAllDayAnchor = UnitPoint(
+                    x: (gutterWidth + (CGFloat(dayIndex) + 0.5) * columnWidth)
+                        / max(gutterWidth + CGFloat(dayCount) * columnWidth, 1),
+                    y: 0.5
+                )
+                newAllDayDraft = draft
             } label: {
                 Color.clear
                     .contentShape(Rectangle())
@@ -257,7 +284,17 @@ struct PlannerCalendarTimelineView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(visible) { task in
-                    allDayChip(task, dayKey: key, isSelected: selectedSegmentID == "all-day-\(task.id)")
+                    PlannerCalendarAllDayChip(
+                        model: model,
+                        task: task,
+                        dayKey: key,
+                        isSelected: selectedSegmentID == "all-day-\(task.id)",
+                        opensDetailsOnTap: opensDetailsOnTap,
+                        onSelected: {
+                            selectedSegmentID = "all-day-\(task.id)"
+                            onSelectTask?(task)
+                        }
+                    )
                 }
                 if !hidden.isEmpty {
                     Menu {
@@ -303,67 +340,6 @@ struct PlannerCalendarTimelineView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("calendar-all-day-column-\(key)")
-    }
-
-    private func allDayChip(_ task: TaskItem, dayKey: String, isSelected: Bool) -> some View {
-        Button {
-            if opensDetailsOnTap {
-                model.presentDetails(task)
-            } else {
-                selectedSegmentID = "all-day-\(task.id)"
-                onSelectTask?(task)
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: task.status.symbol)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(task.status.tint)
-                    .accessibilityHidden(true)
-                Text(task.title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                Text(task.priority.code)
-                    .font(.caption2.monospaced().weight(.semibold))
-                    .foregroundStyle(task.priority.tint)
-            }
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-            .background(
-                task.status.tint.opacity(
-                    reduceTransparency || forceReduceTransparency
-                        ? 0.10
-                        : (colorScheme == .dark ? 0.16 : 0.09)
-                ),
-                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-            )
-            .overlay(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                    .fill(task.status.tint)
-                    .frame(width: 2.5)
-                    .padding(.vertical, 4)
-            }
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color.accentColor.opacity(0.65), lineWidth: 1)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .simultaneousGesture(
-            TapGesture(count: 2).onEnded {
-                if !opensDetailsOnTap { model.presentDetails(task) }
-            }
-        )
-        .draggable(task.id)
-        .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))")
-        .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))")
-        .accessibilityHint(opensDetailsOnTap ? "打开任务详情。拖拽到其他日期或时间轴时段可改期。" : "选择事项并在右侧预览。拖拽到其他日期或时间轴时段可改期。")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("calendar-all-day-task-\(dayKey)-\(task.id)")
     }
 
     private func timelineBody(
@@ -444,6 +420,12 @@ struct PlannerCalendarTimelineView: View {
         }
         .frame(width: daysWidth, height: totalHeight, alignment: .topLeading)
         .coordinateSpace(name: timeSpaceName)
+        .taskEditorPopover(
+            model: model,
+            draft: $newTimedEventDraft,
+            arrowEdge: .top,
+            attachmentAnchor: .point(newTimedEventAnchor)
+        )
         .dropDestination(for: String.self) { taskIDs, location in
             handleTimedDrop(
                 taskIDs,
@@ -489,8 +471,9 @@ struct PlannerCalendarTimelineView: View {
     }
 
     private func blankSlotLayer(days: [Date], columnWidth: CGFloat) -> some View {
-        Color.clear
-            .frame(width: max(columnWidth * CGFloat(days.count), 1), height: totalHeight)
+        let gridWidth = max(columnWidth * CGFloat(days.count), 1)
+        return Color.clear
+            .frame(width: gridWidth, height: totalHeight)
             .contentShape(Rectangle())
             .gesture(
                 SpatialTapGesture(coordinateSpace: .named(timeSpaceName))
@@ -503,14 +486,22 @@ struct PlannerCalendarTimelineView: View {
                         let minute = PlannerCalendarTimeLayout.snapStartMinute(
                             Double(value.location.y / pointsPerMinute)
                         )
-                        model.presentNewTask(
+                        guard let draft = model.newTaskDraft(
                             assigneeIDs: [],
                             date: days[dayIndex],
                             timeBlock: TaskTimeBlock(
                                 startMinute: minute,
                                 durationMinutes: 60
                             )
+                        ) else { return }
+                        newTimedEventAnchor = UnitPoint(
+                            x: (CGFloat(dayIndex) + 0.5) * columnWidth / gridWidth,
+                            y: min(
+                                max((CGFloat(minute) + 30) * pointsPerMinute / totalHeight, 0),
+                                1
+                            )
                         )
+                        newTimedEventDraft = draft
                     }
             )
             .accessibilityHidden(true)
@@ -685,8 +676,13 @@ struct PlannerCalendarTimelineView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button("新建任务") {
-                model.presentNewCalendarEvent(assigneeIDs: [], date: model.selectedDate)
+            TaskCreationButton(
+                model: model,
+                assigneeIDs: [],
+                date: model.selectedDate,
+                arrowEdge: .top
+            ) {
+                Text("新建任务")
             }
             .buttonStyle(.borderedProminent)
             .accessibilityIdentifier("calendar-timeline-empty-new-task")
@@ -904,6 +900,88 @@ struct PlannerCalendarTimelineView: View {
     }
 }
 
+private struct PlannerCalendarAllDayChip: View {
+    @ObservedObject var model: AppModel
+    let task: TaskItem
+    let dayKey: String
+    let isSelected: Bool
+    let opensDetailsOnTap: Bool
+    let onSelected: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+    @State private var editDraft: TaskDraft?
+
+    var body: some View {
+        Button {
+            onSelected()
+            if opensDetailsOnTap {
+                editDraft = model.editDraft(for: task)
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: task.status.symbol)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(task.status.tint)
+                    .accessibilityHidden(true)
+                Text(task.title)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(task.priority.code)
+                    .font(.caption2.monospaced().weight(.semibold))
+                    .foregroundStyle(task.priority.tint)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+            .background(
+                task.status.tint.opacity(
+                    reduceTransparency || forceReduceTransparency
+                        ? 0.10
+                        : (colorScheme == .dark ? 0.16 : 0.09)
+                ),
+                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+            )
+            .overlay(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(task.status.tint)
+                    .frame(width: 2.5)
+                    .padding(.vertical, 4)
+            }
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(Color.accentColor.opacity(0.65), lineWidth: 1)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            TapGesture(count: 2).onEnded {
+                if !opensDetailsOnTap { model.presentDetails(task) }
+            }
+        )
+        .draggable(task.id)
+        .contextMenu {
+            Button("打开详情") {
+                model.presentDetails(task)
+            }
+            Button("编辑任务") {
+                editDraft = model.editDraft(for: task)
+            }
+        }
+        .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))")
+        .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))")
+        .accessibilityHint(opensDetailsOnTap ? "打开任务快速编辑浮层。拖拽到其他日期或时间轴时段可改期。" : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽到其他日期或时间轴时段可改期。")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("calendar-all-day-task-\(dayKey)-\(task.id)")
+        .taskEditorPopover(model: model, draft: $editDraft, arrowEdge: .top)
+    }
+}
+
 private struct PlannerCalendarTimeBlock: View {
     @ObservedObject var model: AppModel
     let segment: PlannerTimedSegment
@@ -925,6 +1003,7 @@ private struct PlannerCalendarTimeBlock: View {
     @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
     @State private var isSelected = false
     @State private var isPointerHovering = false
+    @State private var editDraft: TaskDraft?
 
     private var task: TaskItem { segment.task }
 
@@ -989,7 +1068,7 @@ private struct PlannerCalendarTimeBlock: View {
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .onTapGesture {
                 if opensDetailsOnTap {
-                    openDetails()
+                    openEditor()
                 } else {
                     selectOnly()
                 }
@@ -1019,11 +1098,19 @@ private struct PlannerCalendarTimeBlock: View {
             .onHover { isPointerHovering = $0 }
             .focusable()
             .onKeyPress(.return) {
-                openDetails()
+                if opensDetailsOnTap {
+                    openEditor()
+                } else {
+                    openDetails()
+                }
                 return .handled
             }
             .onKeyPress(.space) {
-                openDetails()
+                if opensDetailsOnTap {
+                    openEditor()
+                } else {
+                    openDetails()
+                }
                 return .handled
             }
             .contextMenu {
@@ -1031,7 +1118,7 @@ private struct PlannerCalendarTimeBlock: View {
                     model.presentDetails(task)
                 }
                 Button("编辑时间块") {
-                    model.presentEdit(task)
+                    openEditor()
                 }
                 Button("设为全天") {
                     Swift.Task { _ = await model.clearTimeBlock(taskID: task.id) }
@@ -1041,11 +1128,11 @@ private struct PlannerCalendarTimeBlock: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(accessibilityText)
-            .accessibilityHint(opensDetailsOnTap ? "打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。" : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。")
+            .accessibilityHint(opensDetailsOnTap ? "打开任务快速编辑浮层。拖拽移动时间块，拖动上下边缘调整时长。" : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。")
             .accessibilityIdentifier("calendar-time-block-\(segment.dayKey)-\(task.id)-\(segment.visibleStartMinute)")
             .accessibilityAction {
                 if opensDetailsOnTap {
-                    openDetails()
+                    openEditor()
                 } else {
                     selectOnly()
                 }
@@ -1054,7 +1141,7 @@ private struct PlannerCalendarTimeBlock: View {
                 openDetails()
             }
             .accessibilityAction(named: Text("编辑时间块")) {
-                model.presentEdit(task)
+                openEditor()
             }
             .accessibilityAction(named: Text("提前 15 分钟")) {
                 moveBy(-15)
@@ -1068,11 +1155,21 @@ private struct PlannerCalendarTimeBlock: View {
             .accessibilityAction(named: Text("缩短 15 分钟")) {
                 resizeBy(-15)
             }
+            .taskEditorPopover(
+                model: model,
+                draft: $editDraft,
+                arrowEdge: .leading
+            )
     }
 
     private func selectOnly() {
         isSelected = true
         onSelected()
+    }
+
+    private func openEditor() {
+        selectOnly()
+        editDraft = model.editDraft(for: task)
     }
 
     private func openDetails() {

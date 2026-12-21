@@ -992,10 +992,6 @@ public final class AppModel: ObservableObject {
         projectCalendar.isDate(date, inSameDayAs: projectToday)
     }
 
-    public func presentEdit(_ task: TaskItem) {
-        editorDraft = editDraft(for: task)
-    }
-
     public func presentDetails(_ task: TaskItem) {
         detailTaskID = task.id
     }
