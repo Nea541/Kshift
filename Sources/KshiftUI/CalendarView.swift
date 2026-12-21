@@ -319,12 +319,12 @@ private struct PlannerCalendarMonthView: View {
             .padding(.horizontal, 5)
             .frame(maxWidth: .infinity, minHeight: 21, alignment: .leading)
             .background(
-                task.status.tint.opacity(task.status == .todo ? 0.09 : 0.14),
+                task.priority.tint.opacity(task.priority == .low ? 0.09 : 0.14),
                 in: RoundedRectangle(cornerRadius: 5, style: .continuous)
             )
             .overlay(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(task.status.tint)
+                    .fill(task.priority.tint)
                     .frame(width: 2)
                     .padding(.vertical, 4)
             }

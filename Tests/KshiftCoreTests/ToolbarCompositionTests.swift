@@ -1255,17 +1255,32 @@ final class ToolbarCompositionTests: XCTestCase {
       ".focused($isFocused)",
       ".focusEffectDisabled()",
       ".accessibilityAddTraits(isSelected ? .isSelected : [])",
-      "AnyShapeStyle(task.status.tint.opacity(0.26))",
+      "task.priority.tint.opacity(fillOpacity)",
+      ".fill(task.priority.tint)",
+      "AnyShapeStyle(task.priority.tint.opacity(0.26))",
+      "task.priority == .low",
     ] {
       XCTAssertTrue(timeline.contains(marker), "Missing Apple Calendar native focus treatment marker: \(marker)")
     }
 
     let block = timeline.components(separatedBy: "private struct PlannerCalendarTimeBlock: View {").last ?? ""
     XCTAssertTrue(
-      block.contains("if isSelectedOrFocused {\n            return task.status == .todo"),
-      "Focused/selected time blocks must use the native event-color fill emphasis"
+      block.contains("if isSelectedOrFocused {\n            return task.priority == .low"),
+      "Focused/selected time blocks must use the native priority-color fill emphasis"
     )
     XCTAssertTrue(block.contains("if isPointerHovering {"))
+    XCTAssertFalse(
+      block.contains("task.status.tint.opacity(fillOpacity)"),
+      "Task block plate color must come from priority, not completion status"
+    )
+    XCTAssertFalse(
+      block.contains(".fill(task.status.tint)"),
+      "Task block spine must come from priority, not completion status"
+    )
+    XCTAssertTrue(
+      block.contains(".foregroundStyle(task.status.tint)"),
+      "Status symbol must retain its status semantics while the plate expresses priority"
+    )
     XCTAssertFalse(
       block.contains("@State private var isSelected = false"),
       "Time-block selection must come from the parent segment, not stale local state"
@@ -1275,6 +1290,35 @@ final class ToolbarCompositionTests: XCTestCase {
       "Focusing a time block must not intensify its outer stroke"
     )
     XCTAssertFalse(block.contains("focusEffectDisabled(false)"))
+  }
+
+  func testCalendarTaskSurfacesUsePriorityColorWhileStatusRemainsSemanticIcon() throws {
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    let calendar = try source("Sources/KshiftUI/CalendarView.swift")
+    let peopleSchedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleCalendarView.swift")
+
+    let allDayChip = timeline
+      .components(separatedBy: "private struct PlannerCalendarAllDayChip: View {")
+      .last?
+      .components(separatedBy: "private struct PlannerCalendarTimeBlock: View {")
+      .first ?? ""
+    XCTAssertTrue(allDayChip.contains("task.priority.tint.opacity("))
+    XCTAssertTrue(allDayChip.contains(".fill(task.priority.tint)"))
+    XCTAssertFalse(allDayChip.contains("task.status.tint.opacity("))
+    XCTAssertFalse(allDayChip.contains(".fill(task.status.tint)"))
+    XCTAssertTrue(allDayChip.contains(".foregroundStyle(task.status.tint)"))
+
+    XCTAssertTrue(calendar.contains("task.priority.tint.opacity(task.priority == .low ? 0.09 : 0.14)"))
+    XCTAssertTrue(calendar.contains(".fill(task.priority.tint)"))
+    XCTAssertFalse(calendar.contains("task.status.tint.opacity("))
+    XCTAssertFalse(calendar.contains(".fill(task.status.tint)"))
+
+    let scheduleChip = peopleSchedule
+      .components(separatedBy: "private struct ScheduleCalendarTaskChip: View")
+      .last ?? ""
+    XCTAssertTrue(scheduleChip.contains("if task.priority == .low"))
+    XCTAssertTrue(scheduleChip.contains("return task.priority.tint.opacity("))
+    XCTAssertFalse(scheduleChip.contains("return task.status.tint.opacity("))
   }
 
   func testTaskEditorOmitsInlineRecentHistoryWhileKeepingExplicitHistoryEntry() throws {

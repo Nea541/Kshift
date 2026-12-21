@@ -7,7 +7,7 @@ Base: 8442d4ee (main)
 $ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN make swift-test
 PASS
   KshiftFFITests: 5 tests, 0 failures
-  KshiftCoreTests: 292 tests, 14 skipped, 0 failures
+  KshiftCoreTests: 293 tests, 14 skipped, 0 failures
   KshiftAdapterBoundaryTests: 6 tests, 0 failures
   Swift Testing: 7 tests in 2 suites, 0 failures
 
@@ -56,14 +56,21 @@ PASS
 
 AX audits (external AX tree, final Debug App, macOS):
   ax/day-inspector.json              371 elements / 79 interactive / 0 issues / 0 duplicate identifiers / PASS
+  ax/day-inspector-done-p2.json      365 elements / 75 interactive / 0 issues / 0 duplicate identifiers / PASS
   ax/day-inspector-editor.json       442 elements / 119 interactive / 0 issues / 0 duplicate identifiers / PASS
   ax/day-inspector-date-popover.json 447 elements / 122 interactive / 0 issues / 0 duplicate identifiers / PASS (native-date-picker exemptions: 3)
   ax/day-inspector-time-menu.json    507 elements / 119 interactive / 0 issues / 0 duplicate identifiers / PASS
 
-Review follow-up (priority/status semantics):
+Review follow-up 1 (inspector priority/status semantics):
   - Priority preview now owns the semantic-color capsule plate and renders P0-P3 codes (P1 shown).
   - Status preview is borderless: semantic status icon + primary label only; no capsule/background plate.
   - ToolbarCompositionTests asserts Priority uses Text(priority.code) + Capsule and Status contains no .background/Capsule.
+
+Review follow-up 2 (calendar card color semantics):
+  - Done item (done + P2) time block fill, left spine, and outline now follow TaskPriority.tint (P2 blue), not TaskStatus.tint (done green).
+  - Status remains a green checkmark icon + text; all-day chips, month chips, and People Schedule calendar chips follow the same priority-surface rule.
+  - ToolbarCompositionTests.testCalendarTaskSurfacesUsePriorityColorWhileStatusRemainsSemanticIcon passes; inspect does not use status tint for plate/spine.
+  - Real App screenshot: after/done-item-p2-card-light.png; Before: before/done-item-green-p2.png.
 
 Real-app walkthrough:
   - Day view compact 5-week December 2026 grid (Nov 29 - Jan 2), Ship brief selected.
