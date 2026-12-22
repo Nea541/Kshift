@@ -1,0 +1,19 @@
+Issue #545 verification summary
+Date: 2026-12-22
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-545-repeat-travel-alert-row
+Branch: issue/545-repeat-travel-alert-row
+Base: 9222ccbfd9ad4b1531573f491ad873387db5ed01
+Catalog SHA-256: 6913270e3c26030fd85268aed29bcfc87861d9ddc2f3a9add3c08b1556125c28
+
+PASS - cargo fmt / clippy / full workspace tests (real PostgreSQL 18.6)
+PASS - make swift-test: FFI 5; Core 329 (17 skipped); Adapter 11; Swift Testing 7
+PASS - visual fixtures: 1 visual test / 13 PNGs
+PASS - make mac-build + final AX-fix xcodebuild
+PASS - make ios-build + final AX-fix xcodebuild
+PASS - external AX audit: 364 elements / 67 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs
+PASS - R0, spec governance, docs, capability catalog, UI boundaries, reverse coverage, CLI contract, issue relations
+PASS - real App walkthrough: Repeat=每周 / Travel=30 分钟 / Alert=提前 15 分钟 persisted after save/reopen; completing generated next week's todo occurrence with metadata preserved
+
+Not run:
+- OS notification permission was disabled for the automated UI walkthrough; real banner delivery requires user authorization. Policy, date calculation, pending identifier cleanup, and scheduler paths are covered by tests/source contracts.
+- Windows gpui was compiled and unit-tested, not manually driven.

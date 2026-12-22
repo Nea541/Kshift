@@ -1,0 +1,9 @@
+$ swiftc scripts/audit-macos-accessibility.swift -o /tmp/kshift-545-ax-audit
+$ /tmp/kshift-545-ax-audit 25509 /tmp/kshift-545-ax.json 'task-calendar-options-row,task-repeat,task-travel-time,task-reminder,save-task,task-title,task-all-day,task-event-start,task-due-date'
+PASS
+  element_count: 364
+  interactive_element_count: 67
+  window_count: 1
+  issue_count: 0
+  duplicate_identifiers: []
+  missing_identifiers: []
