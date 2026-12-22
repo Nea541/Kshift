@@ -1,0 +1,19 @@
+Final sanitized output lines (command exit 0)
+$ CARGO_HOME="$PWD/.build/cargo-home" env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+KSHIFT_FFI_PATH="/Users/wyz/repo/_worktrees/Kshift/issue-525-task-editor-priority-layout/.build/ffi/macos/libkshift_ffi.a" swift test
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.007 (0.009) seconds
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'PeopleScheduleTests' passed at 2026-12-22 15:12:48.459.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'TaskTagTests' passed at 2026-12-22 15:12:48.952.
+Test Suite 'ToolbarCompositionTests' passed at 2026-12-22 15:12:49.452.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-22 15:12:52.914.
+	 Executed 303 tests, with 16 tests skipped and 0 failures (0 unexpected) in 9.839 (9.866) seconds
+	 Executed 303 tests, with 16 tests skipped and 0 failures (0 unexpected) in 9.839 (9.867) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-22 15:12:53.746.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.722 (0.723) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.722 (0.724) seconds
+✔ Test run with 7 tests in 2 suites passed after 0.012 seconds.

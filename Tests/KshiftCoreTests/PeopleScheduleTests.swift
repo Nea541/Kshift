@@ -342,11 +342,12 @@ final class PeopleScheduleTests: XCTestCase {
             ScheduleTaskMetrics.displaysSpanLabel(taskWidth: 320, dayCount: 1)
         )
         XCTAssertEqual(
-            ScheduleTaskMetrics.trailingReservation(
-                showSpanLabel: true,
-                showPriorityBadge: true
-            ),
-            82
+            ScheduleTaskMetrics.trailingReservation(showSpanLabel: true),
+            42
+        )
+        XCTAssertEqual(
+            ScheduleTaskMetrics.trailingReservation(showSpanLabel: false),
+            10
         )
     }
 

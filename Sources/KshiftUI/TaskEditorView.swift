@@ -7,7 +7,7 @@ enum TaskEditorPresentation {
     case anchoredPopover
 }
 
-private enum TaskEditorLayoutMode: String, CaseIterable, Identifiable {
+enum TaskEditorLayoutMode: String, CaseIterable, Identifiable {
     case compact
     case detail
 
@@ -28,11 +28,6 @@ private enum TaskEditorLayoutMode: String, CaseIterable, Identifiable {
     }
 }
 
-private enum TaskEditorScheduleLayout {
-    case stacked
-    case inline
-}
-
 private enum TaskEventTimeKind {
     case start
     case end
@@ -51,12 +46,9 @@ struct TaskEditorView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .callout) private var macOSFormLabelWidth: CGFloat = 52
-    @ScaledMetric(relativeTo: .callout) private var macOSShortFormLabelWidth: CGFloat = 32
     @ScaledMetric(relativeTo: .callout) private var iOSFormLabelWidth: CGFloat = 76
-    @ScaledMetric(relativeTo: .callout) private var iOSShortFormLabelWidth: CGFloat = 40
     @State private var draft: TaskDraft
     @State private var markdownMode: MarkdownViewMode
-    @State private var tagInput = ""
     @State private var validationMessage: String?
     @State private var isSaving = false
     @State private var layoutMode: TaskEditorLayoutMode = .compact
@@ -68,12 +60,14 @@ struct TaskEditorView: View {
     init(
         model: AppModel,
         initialDraft: TaskDraft,
-        presentation: TaskEditorPresentation = .sheet
+        presentation: TaskEditorPresentation = .sheet,
+        layoutMode: TaskEditorLayoutMode = .compact
     ) {
         self.model = model
         self.presentation = presentation
         _draft = State(initialValue: initialDraft)
         _markdownMode = State(initialValue: .livePreview)
+        _layoutMode = State(initialValue: layoutMode)
         _rememberedTimeBlock = State(initialValue: initialDraft.timeBlock)
     }
 
@@ -100,10 +94,11 @@ struct TaskEditorView: View {
         .accessibilityIdentifier("task-title")
     }
 
-    private var sheetLayoutControl: some View {
-        Picker("编辑模式", selection: Binding(
+    private var layoutModeBinding: Binding<TaskEditorLayoutMode> {
+        Binding(
             get: { layoutMode },
             set: { nextMode in
+                guard nextMode != layoutMode else { return }
                 if reduceMotion {
                     layoutMode = nextMode
                 } else {
@@ -112,7 +107,11 @@ struct TaskEditorView: View {
                     }
                 }
             }
-        )) {
+        )
+    }
+
+    private func editorLayoutControl(width: CGFloat) -> some View {
+        Picker("编辑模式", selection: layoutModeBinding) {
             ForEach(TaskEditorLayoutMode.allCases) { mode in
                 Text(mode.title).tag(mode)
             }
@@ -120,9 +119,9 @@ struct TaskEditorView: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .controlSize(.small)
-        .frame(width: 144)
-        .tint(.gray)
+        .frame(width: width)
         .accessibilityLabel("任务编辑模式")
+        .accessibilityValue(layoutMode.title)
         .accessibilityIdentifier("task-editor-layout-mode")
     }
 
@@ -144,7 +143,7 @@ struct TaskEditorView: View {
 
                 Spacer(minLength: 0)
 
-                sheetLayoutControl
+                editorLayoutControl(width: 132)
             }
         }
         .padding(.horizontal, 14)
@@ -172,22 +171,19 @@ struct TaskEditorView: View {
 
     private var compactSheetContent: some View {
         taskEditorForm(
-            paneHeight: markdownPaneHeight,
-            scheduleLayout: usesStackedFormRows ? .stacked : .inline
+            paneHeight: layoutMode == .compact ? 96 : (isCompactWidth ? 360 : 448)
         )
     }
 
     private var popoverFormContent: some View {
         taskEditorForm(
-            paneHeight: 96,
-            scheduleLayout: usesStackedFormRows ? .stacked : .inline,
+            paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280),
             showsValidationMessage: false
         )
     }
 
     private func taskEditorForm(
         paneHeight: CGFloat,
-        scheduleLayout: TaskEditorScheduleLayout,
         showsValidationMessage: Bool = true
     ) -> some View {
         Form {
@@ -200,12 +196,8 @@ struct TaskEditorView: View {
             }
 
             Section {
-                if scheduleLayout == .stacked {
-                    priorityFormRow
-                    statusFormRow
-                } else {
-                    priorityStatusRow
-                }
+                priorityFormRow
+                statusFormRow
             }
 
             Section {
@@ -213,10 +205,7 @@ struct TaskEditorView: View {
                 allDayFormRow
                 eventStartFormRow
                 eventEndFormRow
-            }
-
-            Section("标签") {
-                TaskTagEditor(tags: $draft.tags, input: $tagInput, showsContainer: false)
+                tagFormRow
             }
 
             if model.conflict != nil || (showsValidationMessage && validationMessage != nil) {
@@ -241,6 +230,8 @@ struct TaskEditorView: View {
             text: $draft.notes,
             mode: $markdownMode,
             title: "描述",
+            showsHeader: layoutMode == .detail,
+            showsToolbar: true,
             paneHeight: paneHeight,
             showsBackground: false,
             modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented,
@@ -279,40 +270,13 @@ struct TaskEditorView: View {
         .fixedSize()
     }
 
-    private var priorityStatusRow: some View {
-        HStack(alignment: .center, spacing: 20) {
-            classicInlineField("优先级", labelWidth: formPrimaryLabelWidth) {
-                priorityPicker
-            }
-            classicInlineField("状态", labelWidth: formShortLabelWidth) {
-                statusPicker
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var formPrimaryLabelWidth: CGFloat {
         model.platformCapabilities.platform == .macOS ? macOSFormLabelWidth : iOSFormLabelWidth
     }
 
-    private var formShortLabelWidth: CGFloat {
-        model.platformCapabilities.platform == .macOS ? macOSShortFormLabelWidth : iOSShortFormLabelWidth
-    }
-
-    private func classicInlineField<Content: View>(
-        _ title: String,
-        labelWidth: CGFloat,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack(alignment: .center, spacing: 8) {
-            Text(title)
-                .font(.callout)
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .multilineTextAlignment(.leading)
-                .frame(width: labelWidth, alignment: .leading)
-            content()
+    private var tagFormRow: some View {
+        LabeledContent("标签") {
+            TaskTagPicker(tags: $draft.tags, availableTags: model.availableTags)
         }
     }
 
@@ -778,29 +742,6 @@ struct TaskEditorView: View {
         }
     }
 
-    private var detailSheetContent: some View {
-        Form {
-            Section {
-                descriptionWorkspace(paneHeight: isCompactWidth ? 360 : 448)
-            }
-
-            if hasEditorStatusMessages {
-                Section {
-                    editorStatusMessages
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))
-        .scrollContentBackground(.hidden)
-        .background(.background)
-        .accessibilityIdentifier("task-editor-form")
-    }
-
-    private var hasEditorStatusMessages: Bool {
-        validationMessage != nil || model.conflict != nil
-    }
-
     @ViewBuilder
     private var editorStatusMessages: some View {
         if let validationMessage {
@@ -979,33 +920,19 @@ struct TaskEditorView: View {
         horizontalSizeClass == .compact
     }
 
-    private var usesStackedFormRows: Bool {
-        isCompactWidth || dynamicTypeSize.isAccessibilitySize
-    }
-
-    private var markdownPaneHeight: CGFloat {
-        132
-    }
-
     private var sheetBody: some View {
         VStack(spacing: 0) {
             classicTitlebar
 
-            Group {
-                if layoutMode == .compact {
-                    compactSheetContent
-                } else {
-                    detailSheetContent
-                }
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: layoutMode)
+            compactSheetContent
+                .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: layoutMode)
 
             Divider()
             sheetFooter
         }
         .frame(
-            width: isCompactWidth ? nil : 800,
-            height: isCompactWidth ? nil : 720
+            width: isCompactWidth ? nil : (layoutMode == .detail ? 900 : 680),
+            height: isCompactWidth ? nil : (layoutMode == .detail ? 760 : 720)
         )
         .background(.background)
         .interactiveDismissDisabled(isSaving)
@@ -1024,7 +951,8 @@ struct TaskEditorView: View {
                 Text(draft.isNew ? "新建任务" : "编辑任务")
                     .font(.headline.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                Spacer()
+                Spacer(minLength: 8)
+                editorLayoutControl(width: isCompactWidth ? 112 : 132)
                 Button {
                     dismiss()
                 } label: {
@@ -1055,8 +983,8 @@ struct TaskEditorView: View {
             maxHeight: isCompactWidth ? .infinity : nil
         )
         .frame(
-            width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 640,
-            height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 620
+            width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : (layoutMode == .detail ? 680 : 420),
+            height: isCompactWidth ? (presentation == .anchoredPopover ? 520 : nil) : (layoutMode == .detail ? 720 : 680)
         )
         .background(.background)
         .interactiveDismissDisabled(isSaving)
@@ -1159,7 +1087,6 @@ struct TaskEditorView: View {
         isSaving = true
         var submitted = draft
         submitted.title = trimmedTitle
-        submitted.tags = TaskTagValues.adding(tagInput, to: draft.tags)
         Swift.Task {
             let saved = await model.saveTask(submitted)
             isSaving = false

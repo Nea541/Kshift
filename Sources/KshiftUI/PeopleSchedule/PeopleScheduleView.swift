@@ -2187,11 +2187,6 @@ private struct PeopleScheduleTaskCapsule: View {
         )
     }
 
-    private var showsPriorityBadge: Bool {
-        !dynamicTypeSize.isAccessibilitySize
-            && taskWidth >= ScheduleTaskMetrics.priorityBadgeThreshold
-    }
-
     private var showsSpanLabel: Bool {
         ScheduleTaskMetrics.displaysSpanLabel(
             taskWidth: taskWidth,
@@ -2200,10 +2195,7 @@ private struct PeopleScheduleTaskCapsule: View {
     }
 
     private var titleTrailingReservation: CGFloat {
-        ScheduleTaskMetrics.trailingReservation(
-            showSpanLabel: showsSpanLabel,
-            showPriorityBadge: showsPriorityBadge
-        )
+        ScheduleTaskMetrics.trailingReservation(showSpanLabel: showsSpanLabel)
     }
 
     private var dateLabel: String {
@@ -2261,31 +2253,12 @@ private struct PeopleScheduleTaskCapsule: View {
                             .offset(x: max(titleLeading, contentLeading))
                             .accessibilityHidden(true)
 
-                        HStack(spacing: ScheduleTaskMetrics.trailingContentSpacing) {
+                        HStack {
                             if showsSpanLabel {
                                 Text("\(slice.dayCount) 天")
                                     .font(.caption2.monospacedDigit().weight(.medium))
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
-                            }
-
-                            if showsPriorityBadge {
-                                HStack(spacing: 3) {
-                                    Circle()
-                                        .fill(palette.fill)
-                                        .frame(width: 5, height: 5)
-                                    Text(task.priority.code)
-                                        .font(.system(size: 9, weight: .bold, design: .rounded))
-                                        .monospacedDigit()
-                                        .foregroundStyle(.primary)
-                                }
-                                .padding(.horizontal, 5)
-                                .frame(height: 16)
-                                .background(palette.fill.opacity(0.16), in: Capsule())
-                                .overlay {
-                                    Capsule()
-                                        .strokeBorder(palette.fill.opacity(0.35), lineWidth: 0.5)
-                                }
                             }
                         }
                         .padding(.trailing, ScheduleTaskMetrics.trailingPadding)
@@ -2505,11 +2478,8 @@ enum ScheduleTaskMetrics {
     static let trailingInset: CGFloat = 6
     static let lightTintOpacity: Double = 0.14
     static let darkTintOpacity: Double = 0.24
-    static let priorityBadgeThreshold: CGFloat = 132
     static let spanLabelThreshold: CGFloat = 220
-    static let priorityBadgeReservation: CGFloat = 34
     static let spanLabelReservation: CGFloat = 32
-    static let trailingContentSpacing: CGFloat = 6
     static let trailingPadding: CGFloat = 10
 
     static func lanePitch(density: ScheduleDensity, macOSPointer: Bool) -> CGFloat {
@@ -2677,14 +2647,8 @@ enum ScheduleTaskMetrics {
         dayCount > 1 && taskWidth >= spanLabelThreshold
     }
 
-    static func trailingReservation(showSpanLabel: Bool, showPriorityBadge: Bool) -> CGFloat {
-        let labels = [
-            showSpanLabel ? spanLabelReservation : 0,
-            showPriorityBadge ? priorityBadgeReservation : 0,
-        ]
-        let contentWidth = labels.reduce(0, +)
-        let spacing = showSpanLabel && showPriorityBadge ? trailingContentSpacing : 0
-        return contentWidth + spacing + trailingPadding
+    static func trailingReservation(showSpanLabel: Bool) -> CGFloat {
+        (showSpanLabel ? spanLabelReservation : 0) + trailingPadding
     }
 
     static func typeScale(_ dynamicTypeSize: DynamicTypeSize) -> CGFloat {

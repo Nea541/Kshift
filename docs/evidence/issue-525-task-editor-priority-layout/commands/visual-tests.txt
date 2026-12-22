@@ -1,0 +1,7 @@
+Final sanitized output lines (command exit 0)
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR="$PWD/docs/evidence/issue-525-task-editor-priority-layout/after/fixture" KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter TaskEditorPriorityLayoutVisualTests
+Build complete! (0.47 sec)
+Test Suite 'TaskEditorPriorityLayoutVisualTests' started at 2026-12-22 15:12:58.796.
+Test Case '-[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts]' started.
+Test Case '-[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts]' passed (6.264 seconds).
+Test Suite 'TaskEditorPriorityLayoutVisualTests' passed at 2026-12-22 15:13:05.060.
