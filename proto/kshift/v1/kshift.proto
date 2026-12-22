@@ -213,7 +213,7 @@ message Task {
   TaskTimeBlock time_block = 19;
   // Optional reminder offset in minutes before the task start; absent means none.
   optional uint32 reminder_minutes_before = 20;
-  // Optional repeat rule: daily, weekly, monthly, yearly. Absent means no repeat.
+  // Optional repeat rule: daily, weekly, monthly, yearly, or every:N:(day|week|month|year). Absent means no repeat.
   optional string repeat_rule = 21;
   // Optional travel buffer in minutes before the task start; absent means none.
   optional uint32 travel_minutes_before = 22;
@@ -237,7 +237,7 @@ message TaskDraft {
   TaskTimeBlock time_block = 12;
   // Optional reminder offset in minutes before the task start; absent means none.
   optional uint32 reminder_minutes_before = 13;
-  // Optional repeat rule: daily, weekly, monthly, yearly. Absent means no repeat.
+  // Optional repeat rule: daily, weekly, monthly, yearly, or every:N:(day|week|month|year). Absent means no repeat.
   optional string repeat_rule = 14;
   // Optional travel buffer in minutes before the task start; absent means none.
   optional uint32 travel_minutes_before = 15;

@@ -38,6 +38,22 @@ private struct TaskEventTimeMenuOption: Identifiable {
     let title: String
 }
 
+private enum TaskCalendarOptionCustomKind: String, Identifiable {
+    case repeatRule
+    case travelTime
+    case reminder
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .repeatRule: "自定义重复"
+        case .travelTime: "自定义行程时间"
+        case .reminder: "自定义提醒"
+        }
+    }
+}
+
 struct TaskEditorView: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -50,6 +66,7 @@ struct TaskEditorView: View {
     @State private var draft: TaskDraft
     @State private var markdownMode: MarkdownViewMode
     @State private var validationMessage: String?
+    @State private var customCalendarOption: TaskCalendarOptionCustomKind?
     @State private var isSaving = false
     @State private var layoutMode: TaskEditorLayoutMode = .compact
     @State private var isShowingHistory = false
@@ -234,6 +251,18 @@ struct TaskEditorView: View {
         .scrollContentBackground(.hidden)
         .background(.background)
         .accessibilityIdentifier("task-editor-form")
+        .popover(
+            item: $customCalendarOption,
+            attachmentAnchor: .rect(.bounds),
+            arrowEdge: .bottom
+        ) { kind in
+            TaskCalendarOptionCustomEditorView(
+                kind: kind,
+                draft: $draft,
+                onClose: { customCalendarOption = nil }
+            )
+            .presentationCompactAdaptation(.popover)
+        }
     }
 
     private func descriptionWorkspace(paneHeight: CGFloat) -> some View {
@@ -368,21 +397,20 @@ struct TaskEditorView: View {
     private var inlineCalendarOptionsRow: some View {
         HStack(spacing: 0) {
             repeatMenu(showsChevron: false)
-                .frame(maxWidth: .infinity, alignment: .leading)
 
             Divider()
-                .frame(height: 20)
-                .padding(.horizontal, 8)
+                .frame(height: 16)
+                .padding(.horizontal, 6)
 
             travelTimeMenu(showsChevron: false)
-                .frame(maxWidth: .infinity, alignment: .leading)
 
             Divider()
-                .frame(height: 20)
-                .padding(.horizontal, 8)
+                .frame(height: 16)
+                .padding(.horizontal, 6)
 
             reminderMenu(compactSummary: true, showsChevron: false)
-                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
@@ -391,6 +419,7 @@ struct TaskEditorView: View {
 
     private func repeatMenu(showsChevron: Bool) -> some View {
         let isActive = draft.repeatRule != nil
+        let isCustom = draft.repeatRule?.isCustom == true
         let fullSummary = TaskRepeatPolicy.title(for: draft.repeatRule)
         return Menu {
             ForEach(TaskRepeatPolicy.options) { option in
@@ -401,6 +430,12 @@ struct TaskEditorView: View {
                         draft.repeatRule = option.rule
                     }
                 ))
+            }
+            Divider()
+            Button {
+                customCalendarOption = .repeatRule
+            } label: {
+                Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
             }
         } label: {
             calendarOptionLabel(
@@ -414,7 +449,11 @@ struct TaskEditorView: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .frame(maxWidth: isCompactWidth ? 320 : .infinity, minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
+        .frame(
+            maxWidth: showsChevron ? 320 : nil,
+            minHeight: isCompactWidth ? 44 : 24,
+            alignment: .leading
+        )
         .help("重复：\(fullSummary)")
         .accessibilityLabel("重复")
         .accessibilityValue(fullSummary)
@@ -423,6 +462,9 @@ struct TaskEditorView: View {
 
     private func travelTimeMenu(showsChevron: Bool) -> some View {
         let isActive = draft.travelMinutesBefore != nil
+        let isCustom = draft.travelMinutesBefore.map { minutes in
+            !TaskTravelPolicy.options.contains { $0.minutesBefore == minutes }
+        } ?? false
         let fullSummary = TaskTravelPolicy.title(for: draft.travelMinutesBefore)
         return Menu {
             ForEach(TaskTravelPolicy.options) { option in
@@ -433,6 +475,12 @@ struct TaskEditorView: View {
                         draft.travelMinutesBefore = option.minutesBefore
                     }
                 ))
+            }
+            Divider()
+            Button {
+                customCalendarOption = .travelTime
+            } label: {
+                Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
             }
         } label: {
             calendarOptionLabel(
@@ -446,7 +494,11 @@ struct TaskEditorView: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .frame(maxWidth: isCompactWidth ? 320 : .infinity, minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
+        .frame(
+            maxWidth: showsChevron ? 320 : nil,
+            minHeight: isCompactWidth ? 44 : 24,
+            alignment: .leading
+        )
         .help("路程时间：\(fullSummary)")
         .accessibilityLabel("路程时间")
         .accessibilityValue(fullSummary)
@@ -455,6 +507,9 @@ struct TaskEditorView: View {
 
     private func reminderMenu(compactSummary: Bool, showsChevron: Bool) -> some View {
         let isActive = draft.reminderMinutesBefore != nil
+        let isCustom = draft.reminderMinutesBefore.map { minutes in
+            !TaskReminderPolicy.options.contains { $0.minutesBefore == minutes }
+        } ?? false
         let fullSummary = TaskReminderPolicy.title(for: draft.reminderMinutesBefore)
         let summary = compactSummary
             ? TaskReminderPolicy.compactTitle(for: draft.reminderMinutesBefore)
@@ -469,6 +524,12 @@ struct TaskEditorView: View {
                     }
                 ))
             }
+            Divider()
+            Button {
+                customCalendarOption = .reminder
+            } label: {
+                Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
+            }
         } label: {
             calendarOptionLabel(
                 systemName: "bell",
@@ -481,7 +542,11 @@ struct TaskEditorView: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
-        .frame(maxWidth: isCompactWidth ? 320 : .infinity, minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
+        .frame(
+            maxWidth: showsChevron ? 320 : nil,
+            minHeight: isCompactWidth ? 44 : 24,
+            alignment: .leading
+        )
         .help("提醒：\(fullSummary)")
         .accessibilityLabel("提醒")
         .accessibilityValue(fullSummary)
@@ -495,7 +560,7 @@ struct TaskEditorView: View {
         summary: String,
         showsChevron: Bool
     ) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 4) {
             Image(systemName: isActive ? activeSystemName : systemName)
                 .symbolRenderingMode(.monochrome)
                 .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
@@ -1364,6 +1429,218 @@ struct TaskEditorView: View {
             draft.assigneeIDs.removeAll { $0 == id }
         } else {
             draft.assigneeIDs.append(id)
+        }
+    }
+}
+
+private struct TaskCalendarOptionCustomEditorView: View {
+    let kind: TaskCalendarOptionCustomKind
+    @Binding var draft: TaskDraft
+    let onClose: () -> Void
+
+    @State private var repeatInterval: Int
+    @State private var repeatUnit: TaskRepeatUnit
+    @State private var travelMinutes: Int
+    @State private var reminderMinutes: Int
+
+    init(
+        kind: TaskCalendarOptionCustomKind,
+        draft: Binding<TaskDraft>,
+        onClose: @escaping () -> Void
+    ) {
+        self.kind = kind
+        self._draft = draft
+        self.onClose = onClose
+        let current = draft.wrappedValue
+        let repeatSeed = Self.repeatSeed(for: current.repeatRule)
+        _repeatInterval = State(initialValue: repeatSeed.interval)
+        _repeatUnit = State(initialValue: repeatSeed.unit)
+        _travelMinutes = State(initialValue: current.travelMinutesBefore ?? 30)
+        _reminderMinutes = State(initialValue: current.reminderMinutesBefore ?? 15)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(kind.title)
+                    .font(.headline.weight(.semibold))
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 6)
+
+            Form {
+                switch kind {
+                case .repeatRule:
+                    repeatFields
+                case .travelTime:
+                    minuteFields(
+                        title: "提前",
+                        minutes: $travelMinutes,
+                        range: 5...1_440,
+                        identifier: "task-travel-custom-minutes",
+                        helper: "5–1440 分钟，5 分钟步进"
+                    )
+                case .reminder:
+                    minuteFields(
+                        title: "提前",
+                        minutes: $reminderMinutes,
+                        range: 0...10_080,
+                        identifier: "task-reminder-custom-minutes",
+                        helper: "0 表示开始时；5–10080 分钟，5 分钟步进"
+                    )
+                }
+
+                Section {
+                    Text(helperText)
+                        .font(.caption)
+                        .foregroundStyle(isValid ? Color.secondary : Color.red)
+                        .accessibilityIdentifier("task-calendar-option-custom-help")
+                }
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+
+            Divider()
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button("取消", action: onClose)
+                    .keyboardShortcut(.cancelAction)
+                Button("设置", action: save)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!isValid)
+                    .accessibilityIdentifier("task-calendar-option-custom-save")
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+        }
+        .frame(width: 300, height: kind == .repeatRule ? 250 : 200)
+        .background(.background)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-calendar-option-custom-editor")
+    }
+
+    @ViewBuilder
+    private var repeatFields: some View {
+        Section {
+            LabeledContent("间隔") {
+                HStack(spacing: 8) {
+                    TextField("", value: $repeatInterval, format: .number)
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 64)
+                        .accessibilityLabel("重复间隔")
+                        .accessibilityIdentifier("task-repeat-custom-interval")
+                    Stepper(
+                        "",
+                        value: $repeatInterval,
+                        in: TaskRepeatRule.minimumCustomInterval...TaskRepeatRule.maximumCustomInterval
+                    )
+                    .labelsHidden()
+                    .accessibilityLabel("调整重复间隔")
+                }
+            }
+            LabeledContent("单位") {
+                Picker("单位", selection: $repeatUnit) {
+                    ForEach(TaskRepeatUnit.allCases) { unit in
+                        Text(unit.title).tag(unit)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .accessibilityIdentifier("task-repeat-custom-unit")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func minuteFields(
+        title: String,
+        minutes: Binding<Int>,
+        range: ClosedRange<Int>,
+        identifier: String,
+        helper: String
+    ) -> some View {
+        Section {
+            LabeledContent(title) {
+                HStack(spacing: 8) {
+                    TextField("", value: minutes, format: .number)
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 72)
+                        .accessibilityLabel("分钟数")
+                        .accessibilityHint(helper)
+                        .accessibilityIdentifier(identifier)
+                    Stepper("", value: minutes, in: range, step: 5)
+                        .labelsHidden()
+                        .accessibilityLabel("调整分钟数")
+                    Text("分钟")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private var isValid: Bool {
+        switch kind {
+        case .repeatRule:
+            (TaskRepeatRule.minimumCustomInterval...TaskRepeatRule.maximumCustomInterval)
+                .contains(repeatInterval)
+        case .travelTime:
+            (5...1_440).contains(travelMinutes) && travelMinutes % 5 == 0
+        case .reminder:
+            (0...10_080).contains(reminderMinutes) && reminderMinutes % 5 == 0
+        }
+    }
+
+    private var helperText: String {
+        switch kind {
+        case .repeatRule:
+            isValid
+                ? "每 \(repeatInterval) \(repeatUnit.title)"
+                : "重复间隔必须为 1–99"
+        case .travelTime:
+            "5–1440 分钟，5 分钟步进"
+        case .reminder:
+            "0 表示开始时；5–10080 分钟，5 分钟步进"
+        }
+    }
+
+    private func save() {
+        guard isValid else { return }
+        switch kind {
+        case .repeatRule:
+            draft.repeatRule = repeatInterval == 1
+                ? TaskRepeatRule.preset(for: repeatUnit)
+                : .every(interval: repeatInterval, unit: repeatUnit)
+        case .travelTime:
+            draft.travelMinutesBefore = travelMinutes
+        case .reminder:
+            draft.reminderMinutesBefore = reminderMinutes
+        }
+        onClose()
+    }
+
+    private static func repeatSeed(
+        for rule: TaskRepeatRule?
+    ) -> (interval: Int, unit: TaskRepeatUnit) {
+        switch rule {
+        case nil:
+            return (2, .week)
+        case .daily?:
+            return (1, .day)
+        case .weekly?:
+            return (1, .week)
+        case .monthly?:
+            return (1, .month)
+        case .yearly?:
+            return (1, .year)
+        case let .every(interval, unit)?:
+            return (interval, unit)
         }
     }
 }

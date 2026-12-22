@@ -18,7 +18,7 @@ struct TaskRepeatOption: Identifiable, Hashable, Sendable {
     let rule: TaskRepeatRule?
 
     var id: String {
-        rule?.rawValue ?? "none"
+        rule?.wireValue ?? "none"
     }
 
     var title: String {
@@ -55,7 +55,7 @@ enum TaskReminderPolicy {
     static func title(for minutes: Int?) -> String {
         switch minutes {
         case nil:
-            return "不提醒"
+            return "无"
         case 0:
             return "开始时"
         case 5:
@@ -87,7 +87,7 @@ enum TaskReminderPolicy {
         case let value?:
             return title(for: value).replacingOccurrences(of: "提前 ", with: "")
         case nil:
-            return title(for: nil)
+            return "无"
         }
     }
 
@@ -146,7 +146,7 @@ enum TaskRepeatPolicy {
     static func title(for rule: TaskRepeatRule?) -> String {
         switch rule {
         case nil:
-            return "不重复"
+            return "无"
         case .daily:
             return "每天"
         case .weekly:
@@ -155,6 +155,8 @@ enum TaskRepeatPolicy {
             return "每月"
         case .yearly:
             return "每年"
+        case let .every(interval, unit):
+            return "每 \(interval) \(unit.title)"
         }
     }
 }
@@ -172,7 +174,7 @@ enum TaskTravelPolicy {
     static func title(for minutes: Int?) -> String {
         switch minutes {
         case nil:
-            return "无路程"
+            return "无"
         case 5:
             return "5 分钟"
         case 15:

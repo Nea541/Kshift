@@ -173,7 +173,7 @@ GitHub 导入 FFI 映射：
 
 ### 3.5 任务循环与路程时间
 
-- `Task.repeat_rule`（field 21）、`TaskDraft.repeat_rule`（field 14）与 `TaskSummary.repeat_rule`（field 14）为 optional `string`，合法值为 `daily`、`weekly`、`monthly`、`yearly`；缺省表示不重复。
+- `Task.repeat_rule`（field 21）、`TaskDraft.repeat_rule`（field 14）与 `TaskSummary.repeat_rule`（field 14）为 optional `string`，合法值为预设 `daily`、`weekly`、`monthly`、`yearly` 或自定义规范值 `every:N:(day|week|month|year)`（N 2–99）；缺省表示不重复，N=1 必须规范化为对应预设。旧客户端可忽略自定义值，连接新服务端时保持 additive 兼容。
 - `TaskPatch.repeat`（field 14）使用 `TaskRepeatRulePatch`：缺省保持，`clear = true` 清除，`rule` 设置；同时 clear 与 rule、非法值或未知字段返回 `INVALID_ARGUMENT`。
 - `Task.travel_minutes_before`（field 22）、`TaskDraft.travel_minutes_before`（field 15）与 `TaskSummary.travel_minutes_before`（field 15）为 optional `uint32`；缺省表示无路程时间，合法范围 `5...1440` 且必须为 5 的倍数。
 - `TaskPatch.travel_time`（field 15）使用 `TaskTravelTimePatch`：缺省保持，`clear = true` 清除，`minutes_before` 设置；同时 clear 与值、越界或非 5 分钟步进返回 `INVALID_ARGUMENT`。

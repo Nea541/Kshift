@@ -814,7 +814,7 @@ pub fn task_summary_response_to_proto(
             reminder_minutes_before: value
                 .reminder_minutes_before
                 .map(task_reminder_minutes_to_proto),
-            repeat_rule: value.repeat_rule.map(|rule| rule.as_str().to_owned()),
+            repeat_rule: value.repeat_rule.map(|rule| rule.wire_value()),
             travel_minutes_before: value.travel_minutes_before.map(u32::from),
         }),
     }
@@ -886,7 +886,7 @@ pub fn task_to_proto(value: &Task) -> v1::Task {
         reminder_minutes_before: value
             .reminder_minutes_before
             .map(task_reminder_minutes_to_proto),
-        repeat_rule: value.repeat_rule.map(|rule| rule.as_str().to_owned()),
+        repeat_rule: value.repeat_rule.map(|rule| rule.wire_value()),
         travel_minutes_before: value.travel_minutes_before.map(u32::from),
     }
 }
@@ -1078,7 +1078,8 @@ fn task_from_proto(value: v1::Task) -> Result<Task, ApiError> {
 fn repeat_rule_from_proto(value: &str) -> Result<TaskRepeatRule, ApiError> {
     TaskRepeatRule::parse(value).ok_or_else(|| {
         ApiError::InvalidArgument(
-            "repeat_rule must be one of daily, weekly, monthly, yearly".to_owned(),
+            "repeat_rule must be daily, weekly, monthly, yearly, or every:N:(day|week|month|year)"
+                .to_owned(),
         )
     })
 }

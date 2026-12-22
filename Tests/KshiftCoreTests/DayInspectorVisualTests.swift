@@ -65,9 +65,51 @@ final class DayInspectorVisualTests: XCTestCase {
             appearance: .aqua
         )
 
+        model.setCalendarPresentation(.week)
+        let weekTravelLight = try await capture(
+            CalendarView(model: model)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_000, height: 620),
+            name: "calendar-travel-week-light",
+            appearance: .aqua
+        )
+        let weekTravelDark = try await capture(
+            CalendarView(model: model)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 1_000, height: 620),
+            name: "calendar-travel-week-dark",
+            appearance: .darkAqua
+        )
+        let weekTravelAccessibility = try await capture(
+            CalendarView(model: model)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_000, height: 760),
+            name: "calendar-travel-week-accessibility3",
+            appearance: .aqua
+        )
+        model.setCalendarPresentation(.month)
+        let monthTravelLight = try await capture(
+            CalendarView(model: model)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_000, height: 700),
+            name: "calendar-travel-month-light",
+            appearance: .aqua
+        )
+        model.setCalendarPresentation(.list)
+        let listTravelLight = try await capture(
+            CalendarView(model: model)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_000, height: 620),
+            name: "calendar-travel-list-light",
+            appearance: .aqua
+        )
+
         for image in [
             inspectorLight, inspectorDark, inspectorAccessibility,
             editorLight, editorDark, editorAccessibility,
+            weekTravelLight, weekTravelDark, weekTravelAccessibility,
+            monthTravelLight, listTravelLight,
         ] {
             XCTAssertGreaterThan(image.count, 20_000)
         }
@@ -75,6 +117,8 @@ final class DayInspectorVisualTests: XCTestCase {
         XCTAssertNotEqual(inspectorLight, inspectorAccessibility)
         XCTAssertNotEqual(editorLight, editorDark)
         XCTAssertNotEqual(editorLight, editorAccessibility)
+        XCTAssertNotEqual(weekTravelLight, weekTravelDark)
+        XCTAssertNotEqual(weekTravelLight, weekTravelAccessibility)
     }
 
     private func makeModel() async throws -> AppModel {
@@ -111,7 +155,10 @@ final class DayInspectorVisualTests: XCTestCase {
             updatedAt: "2026-12-20T08:00:00Z",
             updatedBy: "person-mia",
             history: [],
-            timeBlock: TaskTimeBlock(startMinute: 540, durationMinutes: 90)
+            timeBlock: TaskTimeBlock(startMinute: 540, durationMinutes: 90),
+            reminderMinutesBefore: 45,
+            repeatRule: .every(interval: 2, unit: .week),
+            travelMinutesBefore: 30
         )
         let snapshot = ProjectSnapshot(
             project: project,

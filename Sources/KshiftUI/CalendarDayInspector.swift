@@ -256,6 +256,12 @@ struct PlannerCalendarDayInspector: View {
                         inspectorFormRow("结束") {
                             inspectorValue(eventEndLabel(for: task))
                         }
+                        if let travel = PlannerCalendarTimeLayout.travelLabel(for: task) {
+                            insetDivider
+                            inspectorFormRow("行程") {
+                                inspectorValue("提前 \(travel)")
+                            }
+                        }
                         insetDivider
                         inspectorFormRow("标签") {
                             inspectorValue(

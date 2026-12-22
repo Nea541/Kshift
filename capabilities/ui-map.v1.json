@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, a single regular-width native Calendar options row combining Repeat, Travel Time and Alert menus with inactive/active SF Symbol states, compact/Accessibility labeled-row fallback, and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
+      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task detail sheet and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, a single regular-width native Calendar options row combining Repeat, Travel Time and Alert menus with inactive/active SF Symbol states and compact/Accessibility labeled-row fallback, shared Markdown workspace, semantic priority/status controls and authoritative task.update save",
+      "surface": "Task detail sheet and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), shared Markdown workspace, semantic priority/status controls and authoritative task.update save",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("
@@ -1836,7 +1836,7 @@
       "id": "swiftui.calendar.timeblock",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Day / 3-Day / Week hour timeline with all-day event creation, blank-slot timed event creation, all-day band, overlap lanes, current-time line, drag/resize and authoritative typed task.update writes",
+      "surface": "Day / 3-Day / Week hour timeline with all-day event creation, blank-slot timed event creation, all-day band, overlap lanes, current-time line, a read-only travel-time block immediately before timed events (clipped at midnight, same lane behind the event), travel metadata and authoritative typed task.update writes",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "public func moveTimeBlock",
@@ -1859,7 +1859,7 @@
       "id": "swiftui.calendar.presentations",
       "platform": "shared-swiftui",
       "capability": "project.snapshot",
-      "surface": "Shared Calendar entry with Day / 3-Day / Week / Month / List natural-day projections and range navigation",
+      "surface": "Shared Calendar entry with Day / 3-Day / Week / Month / List natural-day projections and range navigation, including compact travel-time badges on all-day chips, month chips and list rows",
       "source": "Sources/KshiftUI/CalendarView.swift",
       "markers": [
         "struct CalendarView: View",

@@ -117,10 +117,11 @@ flowchart LR
 
 ### 2.4.2 任务循环与路程时间架构
 
-- `ARC-RPT-001`：循环与路程时间是 `kshift.v1` additive 扩展：`Task` 增加 optional `repeat_rule`（field 21）与 `travel_minutes_before`（field 22），`TaskDraft` 使用 field 14/15，`TaskSummary` 使用 field 14/15；`TaskPatch` 增加 `TaskRepeatRulePatch`（field 14）与 `TaskTravelTimePatch`（field 15）。旧 protobuf/JSON 客户端忽略新字段，旧快照解码为不重复、无路程时间，不提升 snapshot/event `SCHEMA_VERSION`。
-- `ARC-RPT-002`：PostgreSQL `kshift.task` 增加可空 `repeat_rule text` 与 `travel_minutes_before smallint` 及 CHECK 约束（循环枚举、路程 `5...1440` 且 `% 5 = 0`）；迁移只新增可空列与约束，不回填、不改变既有日期、版本、审计或 revision。
+- `ARC-RPT-001`：循环与路程时间是 `kshift.v1` additive 扩展：`Task` 增加 optional `repeat_rule`（field 21）与 `travel_minutes_before`（field 22），`TaskDraft` 使用 field 14/15，`TaskSummary` 使用 field 14/15；`TaskPatch` 增加 `TaskRepeatRulePatch`（field 14）与 `TaskTravelTimePatch`（field 15）。`repeat_rule` 为稳定字符串，允许预设 `daily/weekly/monthly/yearly` 与自定义 `every:N:(day|week|month|year)`（N 2–99），N=1 规范化为预设；旧 protobuf/JSON 客户端忽略新值并保持 additive，不提升 snapshot/event `SCHEMA_VERSION`。
+- `ARC-RPT-002`：PostgreSQL `kshift.task` 使用可空 `repeat_rule text` 与 `travel_minutes_before smallint`；`0023` 建立字段与路程约束，`0024` 将循环 CHECK 扩展为预设与自定义规范值，同时保留路程 `5...1440` 且 `% 5 = 0`。迁移只调整可空列、约束与既有值兼容，不回填、不改变既有日期、版本、审计或 revision。
 - `ARC-RPT-003`：循环完成生成下一实例必须与源任务状态更新处于同一事务、权限、版本冲突、幂等和事件路径；源任务 `TaskUpdated` 与下一实例 `TaskCreated` 必须在同一 change event 中传播，稳定下一实例身份用于防止重试/重开完成造成重复。
 - `ARC-RPT-004`：循环与路程时间必须随 Core API、gRPC、client、FFI JSON、CLI/MCP 读取投影、Swift 模型与 Windows model 一致传播；R3 plan 事务更新既有任务时必须保留这两个字段，不得静默清空。
+- `ARC-RPT-005`：Travel Time 日历表现是只读派生投影：日历视图模型从权威 `time_block + travel_minutes_before` 计算前置行程块，不改写权威字段；行程块必须与事件共用 lane、在跨午夜时截断到 00:00、保留可访问摘要，并在月/列表/全天投影提供紧凑行程徽标。
 
 ### 2.5 文件化 Markdown 文档与本地镜像
 

@@ -371,8 +371,10 @@ mod tests {
             serde_json::json!(["none", "low", "medium", "high", "urgent"])
         );
         assert_eq!(
-            patch["repeat_rule"]["enum"],
-            serde_json::json!(["daily", "weekly", "monthly", "yearly", null])
+            patch["repeat_rule"]["pattern"],
+            serde_json::json!(
+                "^(daily|weekly|monthly|yearly|every:([1-9]|[1-9][0-9]):(day|week|month|year))$"
+            )
         );
         assert_eq!(patch["travel_minutes_before"]["minimum"], 5);
         assert_eq!(patch["travel_minutes_before"]["maximum"], 1440);

@@ -1,0 +1,30 @@
+# Issue #547 — repository governance checks
+# Date: 2026-12-22
+
+./scripts/check-r0.sh
+RESULT: PASS — R0 checks passed
+
+python3 scripts/check_spec_governance.py
+RESULT: PASS — 8 active specs, 739 unique rules
+
+python3 scripts/check_docs.py
+RESULT: PASS — 278 Markdown files / 18 JSON files / 275 slugs
+
+python3 scripts/check_capability_catalog.py
+RESULT: PASS — 78 capabilities, 54 RPCs
+
+python3 scripts/check_ui_capability_boundaries.py
+RESULT: PASS — 2 platforms, 81 mappings, 15 exceptions
+
+python3 scripts/check_reverse_coverage.py
+RESULT: PASS — 78 capabilities, 54 RPCs, 15 command variants,
+55 client methods, 62 FFI symbols, 21 utilities
+
+./scripts/test-cli-contract.sh
+RESULT: PASS — CLI contract checks passed
+
+python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 547
+RESULT: PASS — 1 subject, 0 errors, 0 warnings
+
+git diff --check
+RESULT: PASS

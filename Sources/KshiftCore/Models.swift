@@ -280,13 +280,94 @@ public struct TaskTimeBlock: Codable, Hashable, Sendable {
     }
 }
 
-public enum TaskRepeatRule: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
+public enum TaskRepeatUnit: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case day
+    case week
+    case month
+    case year
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .day: "天"
+        case .week: "周"
+        case .month: "月"
+        case .year: "年"
+        }
+    }
+}
+
+public enum TaskRepeatRule: Identifiable, Hashable, Sendable {
     case daily
     case weekly
     case monthly
     case yearly
+    case every(interval: Int, unit: TaskRepeatUnit)
 
-    public var id: String { rawValue }
+    public static let minimumCustomInterval = 1
+    public static let maximumCustomInterval = 99
+
+    public var id: String { wireValue }
+
+    public init?(wireValue: String) {
+        switch wireValue {
+        case "daily": self = .daily
+        case "weekly": self = .weekly
+        case "monthly": self = .monthly
+        case "yearly": self = .yearly
+        default:
+            let parts = wireValue.split(separator: ":", omittingEmptySubsequences: false)
+            guard parts.count == 3,
+                  parts[0] == "every",
+                  let interval = Int(parts[1]),
+                  String(interval) == String(parts[1]),
+                  (Self.minimumCustomInterval...Self.maximumCustomInterval).contains(interval),
+                  let unit = TaskRepeatUnit(rawValue: String(parts[2]))
+            else { return nil }
+            if interval == 1 {
+                self = Self.preset(for: unit)
+            } else {
+                self = .every(interval: interval, unit: unit)
+            }
+        }
+    }
+
+    public var wireValue: String {
+        switch self {
+        case .daily: "daily"
+        case .weekly: "weekly"
+        case .monthly: "monthly"
+        case .yearly: "yearly"
+        case let .every(interval, unit):
+            if interval == 1 { Self.preset(for: unit).wireValue }
+            else { "every:\(interval):\(unit.rawValue)" }
+        }
+    }
+
+    public var isCustom: Bool {
+        if case .every = self { return true }
+        return false
+    }
+
+    public var customInterval: Int? {
+        if case let .every(interval, _) = self { return interval }
+        return nil
+    }
+
+    public var customUnit: TaskRepeatUnit? {
+        if case let .every(_, unit) = self { return unit }
+        return nil
+    }
+
+    public static func preset(for unit: TaskRepeatUnit) -> Self {
+        switch unit {
+        case .day: .daily
+        case .week: .weekly
+        case .month: .monthly
+        case .year: .yearly
+        }
+    }
 
     /// Advance one project-local natural date by this recurrence rule.
     /// Calendar month/year arithmetic clamps to the last valid day of the target month.
@@ -300,7 +381,37 @@ public enum TaskRepeatRule: String, Codable, CaseIterable, Identifiable, Hashabl
             return calendar.date(byAdding: .month, value: 1, to: date)
         case .yearly:
             return calendar.date(byAdding: .year, value: 1, to: date)
+        case let .every(interval, unit):
+            switch unit {
+            case .day:
+                return calendar.date(byAdding: .day, value: interval, to: date)
+            case .week:
+                return calendar.date(byAdding: .day, value: interval * 7, to: date)
+            case .month:
+                return calendar.date(byAdding: .month, value: interval, to: date)
+            case .year:
+                return calendar.date(byAdding: .year, value: interval, to: date)
+            }
         }
+    }
+}
+
+extension TaskRepeatRule: Codable {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        guard let parsed = Self(wireValue: raw) else {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Invalid task repeat rule: \(raw)"
+            )
+        }
+        self = parsed
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(wireValue)
     }
 }
 

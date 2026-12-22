@@ -25,6 +25,51 @@ struct PlannerSegmentLayout: Identifiable, Hashable, Sendable {
     var id: String { segment.id }
 }
 
+struct PlannerCalendarTravelBlock: Identifiable, Hashable, Sendable {
+    let id: String
+    let task: TaskItem
+    let date: Date
+    let dayKey: String
+    let visibleStartMinute: Int
+    let visibleEndMinute: Int
+    let configuredDurationMinutes: Int
+    let isClipped: Bool
+}
+
+enum PlannerCalendarTravelLayout {
+    static func block(for segment: PlannerTimedSegment) -> PlannerCalendarTravelBlock? {
+        guard !segment.isContinuation,
+              let block = segment.task.timeBlock,
+              let travelMinutes = segment.task.travelMinutesBefore,
+              travelMinutes > 0
+        else { return nil }
+        let visibleEnd = min(block.startMinute, PlannerCalendarTimeLayout.minutesPerDay)
+        let rawStart = block.startMinute - travelMinutes
+        let visibleStart = max(rawStart, 0)
+        guard visibleEnd > visibleStart else { return nil }
+        return PlannerCalendarTravelBlock(
+            id: "travel-\(segment.task.id)-\(segment.dayKey)-\(visibleStart)-\(visibleEnd)",
+            task: segment.task,
+            date: segment.date,
+            dayKey: segment.dayKey,
+            visibleStartMinute: visibleStart,
+            visibleEndMinute: visibleEnd,
+            configuredDurationMinutes: travelMinutes,
+            isClipped: rawStart < 0
+        )
+    }
+
+    static func blocks(for segments: [PlannerTimedSegment]) -> [PlannerCalendarTravelBlock] {
+        segments.compactMap(block(for:)).sorted { lhs, rhs in
+            if lhs.dayKey != rhs.dayKey { return lhs.dayKey < rhs.dayKey }
+            if lhs.visibleStartMinute != rhs.visibleStartMinute {
+                return lhs.visibleStartMinute < rhs.visibleStartMinute
+            }
+            return lhs.task.id < rhs.task.id
+        }
+    }
+}
+
 struct PlannerCalendarOccurrence: Identifiable, Hashable, Sendable {
     let id: String
     let task: TaskItem
@@ -335,6 +380,11 @@ enum PlannerCalendarTimeLayout {
 
     static func timeRangeLabel(startMinute: Int, durationMinutes: Int) -> String {
         "\(clockLabel(startMinute))–\(clockLabel(startMinute + durationMinutes))"
+    }
+
+    static func travelLabel(for task: TaskItem) -> String? {
+        guard let minutes = task.travelMinutesBefore, minutes > 0 else { return nil }
+        return durationLabel(minutes: minutes)
     }
 
     static func durationLabel(minutes: Int) -> String {

@@ -1982,7 +1982,7 @@ async fn task_repeat_travel_round_trip_validation_and_summary() {
                             duration_minutes: 60,
                         }),
                         reminder_minutes_before: Some(15),
-                        repeat_rule: Some("weekly".to_owned()),
+                        repeat_rule: Some("every:2:week".to_owned()),
                         travel_minutes_before: Some(30),
                     }),
                 },
@@ -1996,7 +1996,7 @@ async fn task_repeat_travel_round_trip_validation_and_summary() {
             .expect("repeat/travel task should be created")
             .into_inner(),
     );
-    assert_eq!(created.repeat_rule.as_deref(), Some("weekly"));
+    assert_eq!(created.repeat_rule.as_deref(), Some("every:2:week"));
     assert_eq!(created.travel_minutes_before, Some(30));
 
     let summary = api
@@ -2012,7 +2012,7 @@ async fn task_repeat_travel_round_trip_validation_and_summary() {
         .expect("task summary should succeed")
         .into_inner();
     let summary_task = summary.task.expect("summary task");
-    assert_eq!(summary_task.repeat_rule.as_deref(), Some("weekly"));
+    assert_eq!(summary_task.repeat_rule.as_deref(), Some("every:2:week"));
     assert_eq!(summary_task.travel_minutes_before, Some(30));
 
     let update_schedule =
@@ -2161,7 +2161,7 @@ async fn completing_repeating_task_creates_one_next_occurrence() {
                 v1::CreateTaskCommand {
                     task_id: Some(task_id.to_string()),
                     draft: Some(v1::TaskDraft {
-                        title: "Weekly review".to_owned(),
+                        title: "Biweekly review".to_owned(),
                         description_markdown: "Review open work".to_owned(),
                         status: v1::TaskStatus::Todo as i32,
                         priority: v1::TaskPriority::High as i32,
@@ -2177,7 +2177,7 @@ async fn completing_repeating_task_creates_one_next_occurrence() {
                             duration_minutes: 60,
                         }),
                         reminder_minutes_before: Some(15),
-                        repeat_rule: Some("weekly".to_owned()),
+                        repeat_rule: Some("every:2:week".to_owned()),
                         travel_minutes_before: Some(30),
                     }),
                 },
@@ -2251,15 +2251,15 @@ async fn completing_repeating_task_creates_one_next_occurrence() {
     };
     assert_ne!(next_from_event.id, task_id.to_string());
     assert_eq!(next_from_event.status, v1::TaskStatus::Todo as i32);
-    assert_eq!(next_from_event.planned_on, "2026-12-31");
-    assert_eq!(next_from_event.starts_on.as_deref(), Some("2026-12-30"));
-    assert_eq!(next_from_event.due_on.as_deref(), Some("2027-01-01"));
-    assert_eq!(next_from_event.title, "Weekly review");
+    assert_eq!(next_from_event.planned_on, "2027-01-07");
+    assert_eq!(next_from_event.starts_on.as_deref(), Some("2027-01-06"));
+    assert_eq!(next_from_event.due_on.as_deref(), Some("2027-01-08"));
+    assert_eq!(next_from_event.title, "Biweekly review");
     assert_eq!(next_from_event.description_markdown, "Review open work");
     assert_eq!(next_from_event.priority, v1::TaskPriority::High as i32);
     assert_eq!(next_from_event.assignee_ids, vec![admin_id.to_string()]);
     assert_eq!(next_from_event.tags, vec!["routine".to_owned()]);
-    assert_eq!(next_from_event.repeat_rule.as_deref(), Some("weekly"));
+    assert_eq!(next_from_event.repeat_rule.as_deref(), Some("every:2:week"));
     assert_eq!(next_from_event.travel_minutes_before, Some(30));
     assert_eq!(next_from_event.reminder_minutes_before, Some(15));
     assert_eq!(

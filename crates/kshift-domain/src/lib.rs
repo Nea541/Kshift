@@ -176,22 +176,67 @@ impl TaskTimeBlock {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TaskRepeatUnit {
+    Day,
+    Week,
+    Month,
+    Year,
+}
+
+impl TaskRepeatUnit {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Day => "day",
+            Self::Week => "week",
+            Self::Month => "month",
+            Self::Year => "year",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "day" => Some(Self::Day),
+            "week" => Some(Self::Week),
+            "month" => Some(Self::Month),
+            "year" => Some(Self::Year),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TaskRepeatRule {
     Daily,
     Weekly,
     Monthly,
     Yearly,
+    Every { interval: u16, unit: TaskRepeatUnit },
 }
 
 impl TaskRepeatRule {
-    pub const fn as_str(self) -> &'static str {
+    const MIN_CUSTOM_INTERVAL: u16 = 1;
+    const MAX_CUSTOM_INTERVAL: u16 = 99;
+
+    fn preset(unit: TaskRepeatUnit) -> Self {
+        match unit {
+            TaskRepeatUnit::Day => Self::Daily,
+            TaskRepeatUnit::Week => Self::Weekly,
+            TaskRepeatUnit::Month => Self::Monthly,
+            TaskRepeatUnit::Year => Self::Yearly,
+        }
+    }
+
+    /// Stable wire value. `every:1:*` normalizes to the matching preset.
+    pub fn wire_value(self) -> String {
         match self {
-            Self::Daily => "daily",
-            Self::Weekly => "weekly",
-            Self::Monthly => "monthly",
-            Self::Yearly => "yearly",
+            Self::Daily => "daily".to_owned(),
+            Self::Weekly => "weekly".to_owned(),
+            Self::Monthly => "monthly".to_owned(),
+            Self::Yearly => "yearly".to_owned(),
+            Self::Every { interval, unit } => {
+                format!("every:{interval}:{}", unit.as_str())
+            }
         }
     }
 
@@ -201,7 +246,31 @@ impl TaskRepeatRule {
             "weekly" => Some(Self::Weekly),
             "monthly" => Some(Self::Monthly),
             "yearly" => Some(Self::Yearly),
-            _ => None,
+            _ => {
+                let mut parts = value.split(':');
+                if parts.next()? != "every" {
+                    return None;
+                }
+                let interval_text = parts.next()?;
+                if interval_text.is_empty()
+                    || interval_text.starts_with('0')
+                    || !interval_text.bytes().all(|byte| byte.is_ascii_digit())
+                {
+                    return None;
+                }
+                let interval = interval_text.parse::<u16>().ok()?;
+                let unit = TaskRepeatUnit::parse(parts.next()?)?;
+                if parts.next().is_some()
+                    || !(Self::MIN_CUSTOM_INTERVAL..=Self::MAX_CUSTOM_INTERVAL).contains(&interval)
+                {
+                    return None;
+                }
+                if interval == 1 {
+                    Some(Self::preset(unit))
+                } else {
+                    Some(Self::Every { interval, unit })
+                }
+            }
         }
     }
 
@@ -211,11 +280,44 @@ impl TaskRepeatRule {
     /// month (for example Jan 31 -> Feb 28/29 and Feb 29 -> Feb 28).
     pub fn advance(self, date: NaiveDate) -> Option<NaiveDate> {
         match self {
-            Self::Daily => date.checked_add_days(Days::new(1)),
-            Self::Weekly => date.checked_add_days(Days::new(7)),
-            Self::Monthly => date.checked_add_months(Months::new(1)),
-            Self::Yearly => date.checked_add_months(Months::new(12)),
+            Self::Daily => Self::advance_by(date, 1, TaskRepeatUnit::Day),
+            Self::Weekly => Self::advance_by(date, 1, TaskRepeatUnit::Week),
+            Self::Monthly => Self::advance_by(date, 1, TaskRepeatUnit::Month),
+            Self::Yearly => Self::advance_by(date, 1, TaskRepeatUnit::Year),
+            Self::Every { interval, unit } => Self::advance_by(date, interval, unit),
         }
+    }
+
+    fn advance_by(date: NaiveDate, interval: u16, unit: TaskRepeatUnit) -> Option<NaiveDate> {
+        match unit {
+            TaskRepeatUnit::Day => date.checked_add_days(Days::new(u64::from(interval))),
+            TaskRepeatUnit::Week => date.checked_add_days(Days::new(u64::from(interval) * 7)),
+            TaskRepeatUnit::Month => date.checked_add_months(Months::new(u32::from(interval))),
+            TaskRepeatUnit::Year => date.checked_add_months(Months::new(u32::from(interval) * 12)),
+        }
+    }
+}
+
+impl Serialize for TaskRepeatRule {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(&self.wire_value())
+    }
+}
+
+impl<'de> Deserialize<'de> for TaskRepeatRule {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let value = String::deserialize(deserializer)?;
+        Self::parse(&value).ok_or_else(|| {
+            serde::de::Error::custom(
+                "repeat_rule must be daily, weekly, monthly, yearly, or every:N:(day|week|month|year)",
+            )
+        })
     }
 }
 
@@ -1693,10 +1795,31 @@ mod repeat_travel_tests {
             TaskRepeatRule::Weekly,
             TaskRepeatRule::Monthly,
             TaskRepeatRule::Yearly,
+            TaskRepeatRule::Every {
+                interval: 2,
+                unit: TaskRepeatUnit::Week,
+            },
+            TaskRepeatRule::Every {
+                interval: 99,
+                unit: TaskRepeatUnit::Year,
+            },
         ] {
-            assert_eq!(TaskRepeatRule::parse(rule.as_str()), Some(rule));
+            assert_eq!(TaskRepeatRule::parse(&rule.wire_value()), Some(rule));
             let json = serde_json::to_string(&rule).unwrap();
-            assert_eq!(json, format!("\"{}\"", rule.as_str()));
+            assert_eq!(json, format!("\"{}\"", rule.wire_value()));
+        }
+        assert_eq!(
+            TaskRepeatRule::parse("every:1:week"),
+            Some(TaskRepeatRule::Weekly)
+        );
+        for invalid in [
+            "every:0:day",
+            "every:01:week",
+            "every:100:day",
+            "every:2:fortnight",
+            "every:1:week:extra",
+        ] {
+            assert!(TaskRepeatRule::parse(invalid).is_none(), "{invalid}");
         }
     }
 

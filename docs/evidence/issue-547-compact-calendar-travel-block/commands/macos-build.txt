@@ -1,0 +1,8 @@
+# Issue #547 — macOS Debug build
+# Date: 2026-12-22
+
+make mac-build
+RESULT: PASS
+
+Final incremental xcodebuild after custom-number label cleanup
+RESULT: PASS — ** BUILD SUCCEEDED **

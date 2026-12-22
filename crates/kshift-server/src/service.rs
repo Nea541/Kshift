@@ -2427,7 +2427,7 @@ async fn apply_create_task(
             .transpose()
             .map_err(|_| ApiError::Internal)?,
     )
-    .bind(draft.repeat_rule.map(|rule| rule.as_str().to_owned()))
+    .bind(draft.repeat_rule.map(|rule| rule.wire_value()))
     .bind(
         draft
             .travel_minutes_before
@@ -2633,7 +2633,7 @@ async fn apply_update_task(
             .transpose()
             .map_err(|_| ApiError::Internal)?,
     )
-    .bind(updated.repeat_rule.map(|rule| rule.as_str().to_owned()))
+    .bind(updated.repeat_rule.map(|rule| rule.wire_value()))
     .bind(
         updated
             .travel_minutes_before

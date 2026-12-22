@@ -14,7 +14,7 @@
         "duration_minutes": 90
       },
       "reminder_minutes_before": 15,
-      "repeat_rule": "weekly",
+      "repeat_rule": "every:2:week",
       "travel_minutes_before": 30
     }
   }

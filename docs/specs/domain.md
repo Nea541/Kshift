@@ -114,10 +114,11 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 
 ### 4.3 任务循环
 
-- `FR-RPT-001`：Task 可以包含可选 `repeat_rule`，合法值仅为 `daily`、`weekly`、`monthly`、`yearly`；缺省表示不重复，非法值必须由 Domain / Server 拒绝。
+- `FR-RPT-001`：Task 可以包含可选 `repeat_rule`，合法值为预设 `daily`、`weekly`、`monthly`、`yearly`，以及自定义规范值 `every:N:(day|week|month|year)`（N 为 `2...99`）；缺省表示不重复，非法值必须由 Domain / Server 拒绝。
 - `FR-RPT-002`：创建、修改和清除循环必须通过 typed command；更新 patch 中 `repeat_rule` 缺省表示保持、`null` 表示清除、合法字符串表示设置，旧快照缺失该字段时解码为不重复。
 - `FR-RPT-003`：当未完成任务首次转为 `done` 且存在 `repeat_rule` 时，Server 必须在同一权威写事务中创建下一实例：状态为 `todo`，`planned_on` 以及存在的 `starts_on`、`due_on` 按规则推进，保留标题、备注、优先级、负责人、标签、时间块、提醒、路程时间和循环规则，依赖集合为空，版本从 1 开始。
 - `FR-RPT-004`：日/周推进固定自然日；月/年推进使用自然月/自然年并在目标月无对应日期时收敛到月末（例如 1 月 31 日 -> 2 月 28/29 日，闰年 2 月 29 日 -> 次年 2 月 28 日）。同一源任务和目标 `planned_on` 必须产生稳定的下一实例身份，重开或重试不得重复生成。
+- `FR-RPT-005`：自定义循环 `every:N:unit` 表示每 N 个 unit 推进一次；N=1 必须规范化为对应预设值，不写入 `every:1:*`。UI 自定义编辑允许 1–99，但保存时遵循该规范化规则。
 
 ### 4.4 路程时间
 
@@ -125,6 +126,7 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 - `FR-TR-002`：路程时间的事件锚点与提醒一致：带 `time_block` 时使用 `planned_on` 项目时区自然日 + `time_block.start_minute`，全天任务使用 `planned_on` 项目时区 `09:00`；出发提醒时间为锚点减去 `travel_minutes_before`，不得改写自然日期或时间块。
 - `FR-TR-003`：创建、修改和清除路程时间必须通过 typed command；更新 patch 中缺省表示保持、`null` 表示清除、整数表示设置；旧快照缺失该字段时解码为无路程时间。
 - `FR-TR-004`：macOS / iOS 对未完成任务在出发提醒时间晚于当前时间时调度一条本地通知；修改、清除、完成或删除任务后必须清理旧 pending，且不得把本地通知当作第二套权威事实。
+- `FR-TR-005`：Travel Time 是任务排期的日历投影：带 `time_block` 的任务在事件开始前形成独立的 `[start_minute - travel_minutes_before, start_minute)` 行程时间块（跨午夜时截断到当天 00:00），不得改写 `time_block`、任务时长、优先级或状态；全天任务不在时间轴绘制块，但在月/列表/全天卡片显示紧凑行程徽标。
 
 ## 5. 视图与查询
 
