@@ -45,14 +45,14 @@ final class DayInspectorVisualTests: XCTestCase {
         let editorLight = try await capture(
             TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 660, height: 640),
+            size: CGSize(width: 420, height: 640),
             name: "task-editor-light",
             appearance: .aqua
         )
         let editorDark = try await capture(
             TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
                 .preferredColorScheme(.dark),
-            size: CGSize(width: 660, height: 640),
+            size: CGSize(width: 420, height: 640),
             name: "task-editor-dark",
             appearance: .darkAqua
         )
@@ -60,7 +60,7 @@ final class DayInspectorVisualTests: XCTestCase {
             TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
                 .dynamicTypeSize(.accessibility3)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 660, height: 640),
+            size: CGSize(width: 420, height: 640),
             name: "task-editor-accessibility3",
             appearance: .aqua
         )

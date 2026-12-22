@@ -1,0 +1,68 @@
+Issue #525 verification summary
+Date: 2026-12-22
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-525-task-editor-priority-layout
+Branch: issue/525-task-editor-priority-layout
+Base: 0cb23a1f (origin/main)
+
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 303 tests, 16 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 6 tests, 0 failures
+  Swift Testing: 7 tests in 2 suites, 0 failures
+  Included: ToolbarCompositionTests 29 / PeopleScheduleTests 30 / TaskTagTests 3, all 0 failures
+
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR="$PWD/docs/evidence/issue-525-task-editor-priority-layout/after/fixture" swift test --filter TaskEditorPriorityLayoutVisualTests
+PASS - 1 test, 0 failures, 10 fixture PNGs
+
+$ KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS - ** BUILD SUCCEEDED **
+
+$ KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS - ** BUILD SUCCEEDED **
+
+$ ./scripts/check-r0.sh
+PASS - R0 checks passed
+
+$ python3 scripts/check_spec_governance.py
+PASS - Active specs: 8; Unique rule IDs: 707; Unique rule texts: 707
+
+$ python3 scripts/check_docs.py
+PASS - docs: 271 Markdown files checked; json: 18 JSON files parsed; slugs: 268 unique slugs
+
+$ python3 scripts/check_capability_catalog.py
+PASS - 78 capabilities, 54 RPCs
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS - 2 platforms, 81 mappings, 15 exceptions
+
+$ python3 scripts/check_reverse_coverage.py
+PASS - 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities
+
+$ ./scripts/test-cli-contract.sh
+PASS - CLI contract checks passed
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 525
+PASS - 1 subject, 0 errors, 0 warnings
+
+$ git diff --check
+PASS
+
+Real-app walkthrough (bundled DemoKshiftClient, final macOS Debug App):
+  - Clicking "Schedule launch window" opens the anchored Quick Edit Popover; task bar shows the title and 4 天 without a P0-P3 text capsule while AX still announces P0.
+  - Compact mode renders at 420x680 with the mode segmented control, visible compact Markdown formatting toolbar, compact description, independent Priority/Status rows, native tags row, and fixed footer.
+  - Switching to Detail resizes the popover to 680x720 and shows the full Markdown header, formatting toolbar, and large editing viewport while retaining metadata rows.
+  - Opening the native tag picker shows a new-tag field, checkmark multi-select rows (#launch/#review/#schedule), 清除, and 完成.
+  - Closing the editor returns to People Schedule with the task bar unchanged and no P0 text tag.
+
+AX audits (external AX tree, final Debug App, macOS):
+  ax/editor-compact-light.json       358 elements / 76 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS (includes markdown-format-toolbar)
+  ax/editor-detail-light.json        366 elements / 81 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/editor-tag-picker-light.json    358 elements / 72 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/people-schedule-light.json      303 elements / 44 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+
+Skipped / not run:
+  - Live PostgreSQL/FFI integration was not run; env-gated live cases were skipped in full make swift-test.
+  - iOS physical-device touch, VoiceOver, and physical DPI were not manually run; iOS Simulator Debug build passed.
+  - Windows gpui is not affected and was not run.
+  - Dark and Accessibility 3 editor states are covered by rendered visual fixtures; final real-app AX audits cover Light compact/detail/tag-picker/people-schedule paths.
