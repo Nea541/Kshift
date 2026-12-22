@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 304,
+  "element_count" : 306,
   "exemptions" : {
     "native-date-picker" : 2,
     "native-stepper" : 2,
@@ -27,11 +27,11 @@
     "AXGroup" : 17,
     "AXHeading" : 3,
     "AXIncrementor" : 1,
-    "AXMenu" : 13,
+    "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 11,
-    "AXMenuItem" : 193,
+    "AXMenuItem" : 194,
     "AXScrollArea" : 4,
     "AXStaticText" : 4,
     "AXTextField" : 1,

@@ -1,57 +1,9 @@
-Another instance of SwiftPM (PID: 36410) is already running using '/Users/wyz/repo/_worktrees/Kshift/issue-528-client-auto-update/.build', waiting until that process has finished execution...Building for debugging...
-[Computing dependencies]
-[1 / 6] KshiftUI
-Build complete! (0.49 sec)
-Test Suite 'Selected tests' started at 2026-12-22 14:41:32.957.
-Test Suite 'KshiftFFITests.xctest' started at 2026-12-22 14:41:32.959.
-Test Suite 'KshiftFFITests.xctest' passed at 2026-12-22 14:41:32.959.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-22 14:41:32.959.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'Selected tests' started at 2026-12-22 14:41:33.085.
-Test Suite 'KshiftCoreTests.xctest' started at 2026-12-22 14:41:33.086.
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-22 14:41:33.086.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-22 14:41:33.086.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'Selected tests' started at 2026-12-22 14:41:33.168.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-22 14:41:33.169.
-Test Suite 'KshiftAdapterBoundaryTests' started at 2026-12-22 14:41:33.169.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitAdapterUsesInjectedSystemBoundary]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitAdapterUsesInjectedSystemBoundary]' passed (0.001 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitExtractsAndVerifiesReleaseApplicationBundle]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateExtract-B75255AC-C8EC-4979-B9CB-7456D3788FB7/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitExtractsAndVerifiesReleaseApplicationBundle]' passed (0.288 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitInstallFallsBackWithoutReplacingDerivedDataApplication]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateFallback-83F94DBD-C27F-4F71-9E7D-D63B063D7843/DerivedData/Build/Products/Debug/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateFallback-83F94DBD-C27F-4F71-9E7D-D63B063D7843/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitInstallFallsBackWithoutReplacingDerivedDataApplication]' passed (0.292 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallPolicyRequiresWritableInstalledReleaseVersion]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-C469F2B9-E727-40BA-9472-5F6EE32C9C41/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-C469F2B9-E727-40BA-9472-5F6EE32C9C41/DerivedData/Build/Products/Debug/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-C469F2B9-E727-40BA-9472-5F6EE32C9C41/Applications/Kshift Dev.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallPolicyRequiresWritableInstalledReleaseVersion]' passed (0.216 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptRestoresBackupWhenRelaunchFails]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptRestoresBackupWhenRelaunchFails]' passed (0.075 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptSwapsAndCleansUp]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptSwapsAndCleansUp]' passed (0.075 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitVerifiesAdHocCodeSignatureAndRejectsTamper]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftAdHocSignature-3E95B7DD-0CD7-4B82-B1E9-040F83A373AB/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitVerifiesAdHocCodeSignatureAndRejectsTamper]' passed (0.073 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testScrollWheelRoutesVerticalAndShiftHorizontal]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testScrollWheelRoutesVerticalAndShiftHorizontal]' passed (0.111 seconds).
-Test Suite 'KshiftAdapterBoundaryTests' passed at 2026-12-22 14:41:34.301.
-	 Executed 8 tests, with 0 failures (0 unexpected) in 1.131 (1.132) seconds
-Test Suite 'KshiftPlatformIsolationTests' started at 2026-12-22 14:41:34.301.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testBothAppEntrypointsComposeTheSameSharedFeature]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testBothAppEntrypointsComposeTheSameSharedFeature]' passed (0.002 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' passed (0.060 seconds).
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' passed (0.468 seconds).
-Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-22 14:41:34.832.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.530 (0.531) seconds
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-22 14:41:34.832.
-	 Executed 11 tests, with 0 failures (0 unexpected) in 1.661 (1.663) seconds
-Test Suite 'Selected tests' passed at 2026-12-22 14:41:34.832.
-	 Executed 11 tests, with 0 failures (0 unexpected) in 1.661 (1.664) seconds
+Final sanitized output lines (command exit 0; included in full make swift-test)
+Test Suite 'KshiftAdapterBoundaryTests' started at 2026-12-22 15:46:55.482.
+Test Suite 'KshiftAdapterBoundaryTests' passed at 2026-12-22 15:46:56.956.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 1.472 (1.474) seconds
+Test Suite 'KshiftPlatformIsolationTests' started at 2026-12-22 15:46:56.956.
+Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-22 15:46:57.669.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.712 (0.713) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-22 15:46:57.669.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 2.184 (2.187) seconds

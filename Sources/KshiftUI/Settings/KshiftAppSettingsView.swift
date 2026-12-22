@@ -1,62 +1,73 @@
 import SwiftUI
 import KshiftPresentation
 
+enum KshiftSettingsCategory: String, CaseIterable, Identifiable, Hashable {
+    case schedule
+    case updates
+    case accessibility
+    case about
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .schedule: "排期"
+        case .updates: "更新"
+        case .accessibility: "辅助功能"
+        case .about: "关于"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .schedule: "calendar"
+        case .updates: "arrow.down.circle"
+        case .accessibility: "accessibility"
+        case .about: "info.circle"
+        }
+    }
+
+    var accessibilityIdentifier: String {
+        "settings-category-\(rawValue)"
+    }
+
+    var paneAccessibilityIdentifier: String {
+        "settings-pane-\(rawValue)"
+    }
+}
+
 struct KshiftAppSettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var updateController: KshiftUpdateController
     @Environment(\.dismiss) private var dismiss
+    @State private var selection: KshiftSettingsCategory
+    @State private var compactPath: [KshiftSettingsCategory]
     @State private var isShowingUpdateConfirmation = false
 
-    init(model: AppModel) {
+    init(
+        model: AppModel,
+        initialCategory: KshiftSettingsCategory? = nil
+    ) {
         self.model = model
         self.updateController = model.updateController
+        _selection = State(initialValue: initialCategory ?? .schedule)
+        _compactPath = State(initialValue: initialCategory.map { [$0] } ?? [])
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("排期布局") {
-                    ScheduleLayoutSettingsSection(model: model)
-                }
-
-                Section("更新") {
-                    KshiftUpdateSettingsSection(
-                        controller: updateController,
-                        isShowingConfirmation: $isShowingUpdateConfirmation
-                    )
-                }
-
-                Section("无障碍") {
-                    Button {
-                        Swift.Task { await model.openAccessibilitySettings() }
-                    } label: {
-                        Label("打开系统辅助功能设置", systemImage: "accessibility")
-                    }
-                    .accessibilityIdentifier("open-accessibility-settings")
-
-                    Text("系统辅助功能设置控制 Reduce Transparency、Increase Contrast 和 Reduce Motion。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("关于") {
-                    LabeledContent("应用", value: "Kshift")
-                    LabeledContent("版本", value: updateController.installed.version.description)
-                    LabeledContent("Build", value: updateController.installed.build)
-                    LabeledContent("项目", value: model.selectedProject?.name ?? "未选择")
-                    LabeledContent("时区", value: model.projectTimeZone.identifier)
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle("设置")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
-                        .accessibilityIdentifier("close-settings")
-                }
+        Group {
+            if usesSplitLayout {
+                splitSettings
+            } else {
+                compactSettings
             }
         }
-        .frame(idealWidth: 560, idealHeight: 680)
+        .frame(
+            minWidth: usesSplitLayout ? 720 : nil,
+            idealWidth: usesSplitLayout ? 780 : nil,
+            minHeight: usesSplitLayout ? 520 : nil,
+            idealHeight: usesSplitLayout ? 600 : nil
+        )
         .confirmationDialog(
             updateConfirmationTitle,
             isPresented: $isShowingUpdateConfirmation,
@@ -69,6 +80,144 @@ struct KshiftAppSettingsView: View {
             Button("取消", role: .cancel) {}
         } message: {
             Text(updateConfirmationMessage)
+        }
+    }
+
+    private var usesSplitLayout: Bool {
+        updateController.platform.platform == .macOS
+    }
+
+    private var splitSettings: some View {
+        NavigationSplitView {
+            List(selection: splitSelection) {
+                ForEach(KshiftSettingsCategory.allCases) { category in
+                    Label(category.title, systemImage: category.systemImage)
+                        .tag(category)
+                        .accessibilityIdentifier(category.accessibilityIdentifier)
+                }
+            }
+            .listStyle(.sidebar)
+            .navigationTitle("设置")
+            .navigationSplitViewColumnWidth(min: 168, ideal: 184, max: 208)
+        } detail: {
+            settingsPage(for: selection)
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    private var compactSettings: some View {
+        NavigationStack(path: $compactPath) {
+            List {
+                ForEach(KshiftSettingsCategory.allCases) { category in
+                    NavigationLink(value: category) {
+                        Label(category.title, systemImage: category.systemImage)
+                    }
+                    .accessibilityIdentifier(category.accessibilityIdentifier)
+                }
+            }
+            .navigationTitle("设置")
+            .toolbar { closeToolbar }
+            .navigationDestination(for: KshiftSettingsCategory.self) { category in
+                settingsPage(for: category)
+            }
+        }
+    }
+
+    private var splitSelection: Binding<KshiftSettingsCategory?> {
+        Binding(
+            get: { selection },
+            set: { newValue in
+                if let newValue {
+                    selection = newValue
+                }
+            }
+        )
+    }
+
+    @ToolbarContentBuilder
+    private var closeToolbar: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button("完成") {
+                dismiss()
+            }
+            .accessibilityIdentifier("close-settings")
+        }
+    }
+
+    @ViewBuilder
+    private func settingsPage(for category: KshiftSettingsCategory) -> some View {
+        switch category {
+        case .schedule:
+            SettingsPage(
+                title: category.title,
+                identifier: category.paneAccessibilityIdentifier
+            ) {
+                Section {
+                    KshiftScheduleLayoutSettingsRows(model: model)
+                } header: {
+                    Text("排期布局")
+                } footer: {
+                    Text("布局设置按项目保存。")
+                }
+            }
+            .toolbar { closeToolbar }
+
+        case .updates:
+            SettingsPage(
+                title: category.title,
+                identifier: category.paneAccessibilityIdentifier
+            ) {
+                KshiftUpdateSettingsSection(
+                    updateController: updateController,
+                    isShowingConfirmation: $isShowingUpdateConfirmation
+                )
+            }
+            .toolbar { closeToolbar }
+
+        case .accessibility:
+            SettingsPage(
+                title: category.title,
+                identifier: category.paneAccessibilityIdentifier
+            ) {
+                Section {
+                    Button {
+                        Swift.Task { await model.openAccessibilitySettings() }
+                    } label: {
+                        LabeledContent("打开系统辅助功能设置") {
+                            Image(systemName: "arrow.up.right.square")
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .accessibilityIdentifier("open-accessibility-settings")
+                } header: {
+                    Text("系统辅助功能")
+                } footer: {
+                    Text("打开系统设置以管理降低透明度、增强对比度和减弱动态效果。")
+                }
+            }
+            .toolbar { closeToolbar }
+
+        case .about:
+            SettingsPage(
+                title: category.title,
+                identifier: category.paneAccessibilityIdentifier
+            ) {
+                Section("应用") {
+                    LabeledContent("名称", value: "Kshift")
+                    LabeledContent("版本", value: updateController.installed.version.description)
+                    LabeledContent("Build", value: updateController.installed.build)
+                }
+
+                Section("当前项目") {
+                    LabeledContent("项目", value: model.selectedProject?.name ?? "未选择")
+                    LabeledContent("时区", value: model.projectTimeZone.identifier)
+                }
+            }
+            .toolbar { closeToolbar }
         }
     }
 
@@ -91,224 +240,395 @@ struct KshiftAppSettingsView: View {
     }
 }
 
-struct ScheduleLayoutSettingsSection: View {
-    @ObservedObject var model: AppModel
+private struct SettingsPage<Content: View>: View {
+    let title: String
+    let identifier: String
+    private let content: Content
+
+    init(
+        title: String,
+        identifier: String,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.title = title
+        self.identifier = identifier
+        self.content = content()
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 6) {
-                Label(
-                    "人员列宽度 \(Int(model.schedulePeopleColumnWidth))pt",
-                    systemImage: "person.2"
-                )
-                .font(.caption.weight(.semibold))
-                Slider(
-                    value: Binding(
-                        get: { Double(model.schedulePeopleColumnWidth) },
-                        set: { model.setSchedulePeopleColumnWidth(CGFloat($0)) }
-                    ),
-                    in: 168...320,
-                    step: 4
-                )
-                .controlSize(.large)
-                .accessibilityLabel("人员列宽度")
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Label(
-                    "日期列宽度 \(Int(model.scheduleDateColumnWidth))pt",
-                    systemImage: "calendar"
-                )
-                .font(.caption.weight(.semibold))
-                Slider(
-                    value: Binding(
-                        get: { Double(model.scheduleDateColumnWidth) },
-                        set: { model.setScheduleDateColumnWidth(CGFloat($0)) }
-                    ),
-                    in: 96...360,
-                    step: 8
-                )
-                .controlSize(.large)
-                .accessibilityLabel("日期列宽度")
-            }
-
-            Picker("显示密度", selection: $model.scheduleDensity) {
-                ForEach(ScheduleDensity.allCases) { density in
-                    Text(density.title).tag(density)
-                }
-            }
-            .pickerStyle(.segmented)
-
-            Text("布局设置按项目保存。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        Form {
+            content
         }
+        .formStyle(.grouped)
+        .navigationTitle(title)
+        .accessibilityIdentifier(identifier)
     }
 }
 
 private struct KshiftUpdateSettingsSection: View {
-    @ObservedObject var controller: KshiftUpdateController
+    @ObservedObject var updateController: KshiftUpdateController
     @Binding var isShowingConfirmation: Bool
 
     var body: some View {
-        Group {
-            LabeledContent("当前版本", value: controller.installed.version.description)
-            LabeledContent("Build", value: controller.installed.build)
+        updateSettingsSections
+    }
 
-            Toggle("自动检查更新", isOn: $controller.automaticallyChecksForUpdates)
+    @ViewBuilder
+    private var updateSettingsSections: some View {
+        Section("版本") {
+            LabeledContent("当前版本", value: updateController.installed.version.description)
+            LabeledContent("Build", value: updateController.installed.build)
+        }
+
+        Section {
+            Toggle("自动检查更新", isOn: $updateController.automaticallyChecksForUpdates)
                 .toggleStyle(.switch)
-                .controlSize(.large)
+                .controlSize(.regular)
                 .accessibilityLabel("自动检查更新")
                 .accessibilityIdentifier("auto-check-updates")
 
-            Text("启动时及每 50 分钟检查 Stable 发布；发现更新后会在后台下载并验证。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            if let lastCheckedAt = controller.lastCheckedAt {
+            if let lastCheckedAt = updateController.lastCheckedAt {
                 LabeledContent(
                     "上次检查",
                     value: lastCheckedAt.formatted(date: .abbreviated, time: .shortened)
                 )
             }
+        } header: {
+            Text("自动更新")
+        } footer: {
+            Text("启动时以及每 50 分钟检查 Stable 发布；发现更新后将在后台下载并验证。")
+        }
 
+        Section("状态") {
             updateStateRows
 
             if showsManualCheckButton {
-                Button("检查更新") {
-                    Swift.Task { await controller.checkForUpdates() }
+                HStack {
+                    Spacer(minLength: 12)
+                    Button("检查更新") {
+                        Swift.Task { await updateController.checkForUpdates() }
+                    }
+                    .disabled(updateController.state.isBusy)
+                    .buttonStyle(.bordered)
+                    .controlSize(.regular)
+                    .accessibilityIdentifier("check-for-updates")
                 }
-                .disabled(controller.state.isBusy)
-                .accessibilityIdentifier("check-for-updates")
             }
         }
     }
 
     @ViewBuilder
     private var updateStateRows: some View {
-        switch controller.state {
+        switch updateController.state {
         case .idle:
-            Text("尚未检查更新。")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("update-idle")
+            KshiftUpdateStatusRow(
+                title: "尚未检查更新",
+                systemImage: "circle",
+                identifier: "update-idle"
+            )
         case .checking:
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("正在检查更新…")
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("update-checking")
+            KshiftUpdateStatusRow(
+                title: "正在检查更新…",
+                systemImage: "arrow.triangle.2.circlepath",
+                showsProgress: true,
+                identifier: "update-checking"
+            )
         case let .available(candidate):
-            VStack(alignment: .leading, spacing: 8) {
-                Label("发现新版本 \(candidate.version.description)", systemImage: "arrow.down.circle.fill")
-                    .foregroundStyle(.tint)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("update-available")
-                if let notes = candidate.releaseNotes, !notes.isEmpty {
-                    Text(notes)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-                HStack(spacing: 8) {
-                    if let notesURL = candidate.releaseNotesURL {
-                        Button("查看发布说明") {
-                            Swift.Task { _ = await controller.platform.openExternalURL(notesURL) }
-                        }
-                        .buttonStyle(.bordered)
-                        .accessibilityIdentifier("view-release-notes")
-                    }
-                    Button(controller.platform.platform == .iOS ? "前往更新" : "下载更新") {
-                        if controller.platform.platform == .iOS {
-                            isShowingConfirmation = true
-                        } else {
-                            Swift.Task { await controller.prepareDownload() }
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("install-update")
-                }
-            }
-        case let .downloading(candidate):
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("正在下载并验证 \(candidate.version.description)…")
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("update-downloading")
-        case let .ready(candidate):
-            VStack(alignment: .leading, spacing: 8) {
-                Label("版本 \(candidate.version.description) 已下载并验证", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("update-ready")
-                Text(controller.platform.platform == .iOS
-                    ? "前往已批准的更新页面完成更新。"
-                    : "重新启动 Kshift 即可完成安装；替换或启动失败时会自动回退旧版本。")
-                    .font(.caption)
+            KshiftUpdateStatusRow(
+                title: "发现新版本 \(candidate.version.description)",
+                systemImage: "arrow.down.circle.fill",
+                tint: .accentColor,
+                identifier: "update-available"
+            )
+
+            if let notes = candidate.releaseNotes, !notes.isEmpty {
+                Text(notes)
+                    .font(.callout)
                     .foregroundStyle(.secondary)
-                Button(controller.platform.platform == .iOS ? "前往更新" : "安装并重新启动") {
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            HStack(spacing: 8) {
+                if let notesURL = candidate.releaseNotesURL {
+                    Button("查看发布说明") {
+                        Swift.Task { _ = await updateController.platform.openExternalURL(notesURL) }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.regular)
+                    .accessibilityIdentifier("view-release-notes")
+                }
+
+                Spacer(minLength: 12)
+
+                Button(updateController.platform.platform == .iOS ? "前往更新" : "下载更新") {
+                    if updateController.platform.platform == .iOS {
+                        isShowingConfirmation = true
+                    } else {
+                        Swift.Task { await updateController.prepareDownload() }
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+                .accessibilityIdentifier("install-update")
+            }
+
+        case let .downloading(candidate):
+            KshiftUpdateStatusRow(
+                title: "正在下载并验证 \(candidate.version.description)…",
+                systemImage: "arrow.down.circle",
+                showsProgress: true,
+                identifier: "update-downloading"
+            )
+
+        case let .ready(candidate):
+            KshiftUpdateStatusRow(
+                title: "版本 \(candidate.version.description) 已下载并验证",
+                systemImage: "checkmark.circle.fill",
+                tint: .green,
+                identifier: "update-ready"
+            )
+
+            Text(
+                updateController.platform.platform == .iOS
+                    ? "前往已批准的更新页面完成更新。"
+                    : "重新启动 Kshift 即可完成安装；替换或启动失败时会自动回退旧版本。"
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack {
+                Spacer(minLength: 12)
+                Button(updateController.platform.platform == .iOS ? "前往更新" : "安装并重新启动") {
                     isShowingConfirmation = true
                 }
                 .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
                 .accessibilityIdentifier("install-update")
             }
+
         case .noUpdate:
-            Label("已是最新版本", systemImage: "checkmark.circle")
-                .foregroundStyle(.secondary)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("update-no-update")
+            KshiftUpdateStatusRow(
+                title: "已是最新版本",
+                systemImage: "checkmark.circle",
+                identifier: "update-no-update"
+            )
+
         case let .incompatible(version, reason):
-            VStack(alignment: .leading, spacing: 4) {
-                Label("版本 \(version.description) 不可用", systemImage: "exclamationmark.triangle")
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("update-incompatible")
-                Text(reason)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            KshiftUpdateStatusRow(
+                title: "版本 \(version.description) 不可用",
+                systemImage: "exclamationmark.triangle",
+                tint: .orange,
+                identifier: "update-incompatible"
+            )
+
+            Text(reason)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
         case let .failed(message):
-            VStack(alignment: .leading, spacing: 8) {
-                Label("更新失败", systemImage: "wifi.exclamationmark")
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("update-failed")
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            KshiftUpdateStatusRow(
+                title: "更新失败",
+                systemImage: "wifi.exclamationmark",
+                tint: .red,
+                identifier: "update-failed"
+            )
+
+            Text(message)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack {
+                Spacer(minLength: 12)
                 Button("重试") {
-                    Swift.Task { await controller.checkForUpdates() }
+                    Swift.Task { await updateController.checkForUpdates() }
                 }
                 .buttonStyle(.bordered)
+                .controlSize(.regular)
                 .accessibilityIdentifier("retry-update-check")
             }
+
         case .installing:
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("正在准备更新…")
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("update-installing")
-        case .opened:
-            Label(
-                controller.platform.platform == .iOS ? "已打开更新页面" : "已打开安装程序或更新页面",
-                systemImage: "checkmark.circle.fill"
+            KshiftUpdateStatusRow(
+                title: "正在准备更新…",
+                systemImage: "arrow.triangle.2.circlepath",
+                showsProgress: true,
+                identifier: "update-installing"
             )
-            .foregroundStyle(.green)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("update-opened")
+
+        case .opened:
+            KshiftUpdateStatusRow(
+                title: updateController.platform.platform == .iOS
+                    ? "已打开更新页面"
+                    : "已打开安装程序或更新页面",
+                systemImage: "checkmark.circle.fill",
+                tint: .green,
+                identifier: "update-opened"
+            )
+
         case .installed:
-            Label("更新已就绪，正在重新启动…", systemImage: "checkmark.circle.fill")
-                .foregroundStyle(.green)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("update-installed")
+            KshiftUpdateStatusRow(
+                title: "更新已就绪，正在重新启动…",
+                systemImage: "checkmark.circle.fill",
+                tint: .green,
+                identifier: "update-installed"
+            )
         }
     }
 
     private var showsManualCheckButton: Bool {
-        switch controller.state {
+        switch updateController.state {
         case .idle, .noUpdate, .incompatible, .opened, .installed: true
         default: false
         }
+    }
+}
+
+private struct KshiftUpdateStatusRow: View {
+    let title: String
+    let systemImage: String
+    var tint: Color?
+    var showsProgress = false
+    let identifier: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if showsProgress {
+                ProgressView()
+                    .controlSize(.small)
+            } else if let tint {
+                Image(systemName: systemImage)
+                    .foregroundStyle(tint)
+            } else {
+                Image(systemName: systemImage)
+                    .foregroundStyle(.secondary)
+            }
+
+            Text(title)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+private struct KshiftSettingsSliderRow: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let step: Double
+    let valueLabel: String
+    let identifier: String
+
+    var body: some View {
+        LabeledContent(title) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    slider
+                        .frame(minWidth: 120, idealWidth: 200, maxWidth: 260)
+                    valueText
+                }
+
+                VStack(alignment: .trailing, spacing: 6) {
+                    valueText
+                    slider
+                        .frame(maxWidth: 260)
+                }
+            }
+        }
+    }
+
+    private var slider: some View {
+        Slider(
+            value: Binding(
+                get: { value },
+                set: { newValue in
+                    let clamped = min(max(newValue, range.lowerBound), range.upperBound)
+                    value = (clamped / step).rounded() * step
+                }
+            ),
+            in: range
+        )
+        .controlSize(.large)
+        .frame(minHeight: 24)
+        .accessibilityLabel(title)
+        .accessibilityValue(valueLabel)
+        .accessibilityIdentifier(identifier)
+    }
+
+    private var valueText: some View {
+        Text(valueLabel)
+            .font(.callout.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .frame(minWidth: 46, alignment: .trailing)
+            .accessibilityHidden(true)
+    }
+}
+
+struct KshiftScheduleLayoutSettingsRows: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        KshiftSettingsSliderRow(
+            title: "人员列宽度",
+            value: Binding(
+                get: { Double(model.schedulePeopleColumnWidth) },
+                set: { model.setSchedulePeopleColumnWidth(CGFloat($0)) }
+            ),
+            range: 168...320,
+            step: 4,
+            valueLabel: "\(Int(model.schedulePeopleColumnWidth)) pt",
+            identifier: "settings-people-column-width"
+        )
+
+        KshiftSettingsSliderRow(
+            title: "日期列宽度",
+            value: Binding(
+                get: { Double(model.scheduleDateColumnWidth) },
+                set: { model.setScheduleDateColumnWidth(CGFloat($0)) }
+            ),
+            range: 96...360,
+            step: 8,
+            valueLabel: "\(Int(model.scheduleDateColumnWidth)) pt",
+            identifier: "settings-date-column-width"
+        )
+
+        LabeledContent("显示密度") {
+            Picker("显示密度", selection: $model.scheduleDensity) {
+                ForEach(ScheduleDensity.allCases) { density in
+                    Text(density.title).tag(density)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .controlSize(.regular)
+            .frame(minWidth: 180, idealWidth: 240, maxWidth: 280)
+            .accessibilityIdentifier("settings-schedule-density")
+        }
+    }
+}
+
+struct ScheduleLayoutSettingsSection: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        Form {
+            Section {
+                KshiftScheduleLayoutSettingsRows(model: model)
+            } header: {
+                Text("排期布局")
+            } footer: {
+                Text("布局设置按项目保存。")
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 360, height: 300)
     }
 }

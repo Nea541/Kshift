@@ -272,28 +272,60 @@ final class KshiftUpdateControllerTests: XCTestCase {
         for marker in [
             "Form {",
             ".formStyle(.grouped)",
-            "Toggle(\"自动检查更新\", isOn: $controller.automaticallyChecksForUpdates)",
+            "Toggle(\"自动检查更新\", isOn: $updateController.automaticallyChecksForUpdates)",
             ".toggleStyle(.switch)",
             "auto-check-updates",
             "check-for-updates",
             "install-update",
             "retry-update-check",
+            "update-idle",
+            "update-checking",
             "update-available",
             "update-downloading",
             "update-ready",
             "update-failed",
+            "update-installing",
             "update-no-update",
             "update-incompatible",
             "update-opened",
             "update-installed",
+            "view-release-notes",
             "已打开安装程序或更新页面",
             "下载更新",
             "安装并重新启动",
             "前往更新",
-            "controller.platform.platform == .iOS",
+            "updateController.platform.platform == .iOS",
+            "NavigationSplitView",
+            "NavigationStack",
+            "List(selection:",
+            ".navigationSplitViewStyle(.balanced)",
+            ".listStyle(.sidebar)",
+            "KshiftSettingsCategory",
+            "settings-category-",
+            "settings-pane-",
+            "LabeledContent",
+            "settings-people-column-width",
+            "settings-date-column-width",
+            "settings-schedule-density",
+            "open-accessibility-settings",
+            "close-settings",
         ] {
             XCTAssertTrue(settings.contains(marker), "Missing native update settings marker: \(marker)")
         }
+
+        for forbidden in [
+            "LinearGradient",
+            "ultraThinMaterial",
+            "Capsule()",
+            "RoundedRectangle(cornerRadius",
+        ] {
+            XCTAssertFalse(settings.contains(forbidden), "Settings must not reintroduce custom chrome: \(forbidden)")
+        }
+        XCTAssertEqual(
+            settings.components(separatedBy: ".controlSize(.large)").count - 1,
+            1,
+            "Only the native slider may use large control size to meet the 20pt pointer target"
+        )
 
         let controller = try source("Sources/KshiftUI/Updates/KshiftUpdateController.swift")
         for marker in [

@@ -7,44 +7,82 @@ import XCTest
 @testable import KshiftCore
 @testable import KshiftUI
 
+private final class KshiftSettingsVisualWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
 @MainActor
 final class KshiftUpdateSettingsVisualTests: XCTestCase {
-    func testSettingsUpdateSectionRendersNativeStates() async throws {
+    func testSettingsRendersNativeStructureAndUpdateStates() async throws {
         guard let output = ProcessInfo.processInfo.environment["KSHIFT_UPDATE_SETTINGS_VISUAL_DIR"] else {
-            throw XCTSkip("Set KSHIFT_UPDATE_SETTINGS_VISUAL_DIR for update settings visual evidence.")
+            throw XCTSkip("Set KSHIFT_UPDATE_SETTINGS_VISUAL_DIR for settings visual evidence.")
         }
 
+        let macOSSize = CGSize(width: 780, height: 620)
+        let iOSSize = CGSize(width: 390, height: 700)
+
         let idle = makeController()
+        for (name, colorScheme, appearance) in [
+            ("settings-macos-schedule-light", ColorScheme.light, NSAppearance.Name.aqua),
+            ("settings-macos-schedule-dark", ColorScheme.dark, NSAppearance.Name.darkAqua),
+        ] {
+            let model = await makeModel(controller: idle)
+            _ = try await capture(
+                KshiftAppSettingsView(model: model, initialCategory: .schedule)
+                    .preferredColorScheme(colorScheme),
+                size: macOSSize,
+                name: name,
+                appearance: appearance,
+                output: output
+            )
+        }
+
+        let accessibilityModel = await makeModel(controller: idle)
         _ = try await capture(
-            KshiftAppSettingsView(model: makeModel(controller: idle)).preferredColorScheme(.light),
-            size: CGSize(width: 560, height: 680),
-            name: "settings-update-idle-light",
+            KshiftAppSettingsView(model: accessibilityModel, initialCategory: .schedule)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: macOSSize,
+            name: "settings-macos-schedule-accessibility3",
             appearance: .aqua,
             output: output
         )
+
+        for (name, colorScheme, appearance) in [
+            ("settings-macos-update-idle-light", ColorScheme.light, NSAppearance.Name.aqua),
+            ("settings-macos-update-idle-dark", ColorScheme.dark, NSAppearance.Name.darkAqua),
+        ] {
+            let model = await makeModel(controller: idle)
+            _ = try await capture(
+                KshiftAppSettingsView(model: model, initialCategory: .updates)
+                    .preferredColorScheme(colorScheme),
+                size: macOSSize,
+                name: name,
+                appearance: appearance,
+                output: output
+            )
+        }
+
+        let accessibilityUpdateModel = await makeModel(controller: idle)
         _ = try await capture(
-            KshiftAppSettingsView(model: makeModel(controller: idle)).preferredColorScheme(.dark),
-            size: CGSize(width: 560, height: 680),
-            name: "settings-update-idle-dark",
-            appearance: .darkAqua,
-            output: output
-        )
-        _ = try await capture(
-            KshiftAppSettingsView(model: makeModel(controller: idle))
+            KshiftAppSettingsView(model: accessibilityUpdateModel, initialCategory: .updates)
                 .dynamicTypeSize(.accessibility3)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 560, height: 680),
-            name: "settings-update-idle-accessibility3",
+            size: macOSSize,
+            name: "settings-macos-update-idle-accessibility3",
             appearance: .aqua,
             output: output
         )
 
         let available = makeController()
         await available.checkForUpdates()
+        let availableModel = await makeModel(controller: available)
         _ = try await capture(
-            KshiftAppSettingsView(model: makeModel(controller: available)).preferredColorScheme(.light),
-            size: CGSize(width: 560, height: 680),
-            name: "settings-update-available-light",
+            KshiftAppSettingsView(model: availableModel, initialCategory: .updates)
+                .preferredColorScheme(.light),
+            size: macOSSize,
+            name: "settings-macos-update-available-light",
             appearance: .aqua,
             output: output
         )
@@ -56,10 +94,12 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
         await downloading.checkForUpdates()
         let downloadTask = Task { await downloading.prepareDownload() }
         try await Task.sleep(for: .milliseconds(120))
+        let downloadingModel = await makeModel(controller: downloading)
         _ = try await capture(
-            KshiftAppSettingsView(model: makeModel(controller: downloading)).preferredColorScheme(.light),
-            size: CGSize(width: 560, height: 680),
-            name: "settings-update-downloading-light",
+            KshiftAppSettingsView(model: downloadingModel, initialCategory: .updates)
+                .preferredColorScheme(.light),
+            size: macOSSize,
+            name: "settings-macos-update-downloading-light",
             appearance: .aqua,
             output: output
         )
@@ -73,10 +113,12 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
         let ready = makeController()
         await ready.checkForUpdates()
         await ready.prepareDownload()
+        let readyModel = await makeModel(controller: ready)
         let readyImage = try await capture(
-            KshiftAppSettingsView(model: makeModel(controller: ready)).preferredColorScheme(.light),
-            size: CGSize(width: 560, height: 680),
-            name: "settings-update-ready-light",
+            KshiftAppSettingsView(model: readyModel, initialCategory: .updates)
+                .preferredColorScheme(.light),
+            size: macOSSize,
+            name: "settings-macos-update-ready-light",
             appearance: .aqua,
             output: output
         )
@@ -86,31 +128,84 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
         let failed = makeController(assetData: Data("corrupt".utf8))
         await failed.checkForUpdates()
         await failed.prepareDownload()
+        let failedModel = await makeModel(controller: failed)
         _ = try await capture(
-            KshiftAppSettingsView(model: makeModel(controller: failed)).preferredColorScheme(.light),
-            size: CGSize(width: 560, height: 680),
-            name: "settings-update-failed-light",
+            KshiftAppSettingsView(model: failedModel, initialCategory: .updates)
+                .preferredColorScheme(.light),
+            size: macOSSize,
+            name: "settings-macos-update-failed-light",
             appearance: .aqua,
             output: output
         )
         guard case .failed = failed.state else {
             return XCTFail("Expected failed update state, got \(failed.state)")
         }
+
+        for (category, name) in [
+            (KshiftSettingsCategory.accessibility, "settings-macos-accessibility-light"),
+            (KshiftSettingsCategory.about, "settings-macos-about-light"),
+        ] {
+            let model = await makeModel(controller: idle)
+            _ = try await capture(
+                KshiftAppSettingsView(model: model, initialCategory: category)
+                    .preferredColorScheme(.light),
+                size: macOSSize,
+                name: name,
+                appearance: .aqua,
+                output: output
+            )
+        }
+
+        let iOSController = makeController(platform: .iOS)
+        let iOSRootModel = await makeModel(controller: iOSController, platform: .iOS)
+        _ = try await capture(
+            KshiftAppSettingsView(model: iOSRootModel)
+                .preferredColorScheme(.light),
+            size: iOSSize,
+            name: "settings-compact-categories-light",
+            appearance: .aqua,
+            output: output
+        )
+
+        let iOSScheduleModel = await makeModel(controller: iOSController, platform: .iOS)
+        _ = try await capture(
+            KshiftAppSettingsView(model: iOSScheduleModel, initialCategory: .schedule)
+                .preferredColorScheme(.light),
+            size: iOSSize,
+            name: "settings-compact-schedule-light",
+            appearance: .aqua,
+            output: output
+        )
+
+        let iOSUpdateModel = await makeModel(controller: iOSController, platform: .iOS)
+        _ = try await capture(
+            KshiftAppSettingsView(model: iOSUpdateModel, initialCategory: .updates)
+                .preferredColorScheme(.light),
+            size: iOSSize,
+            name: "settings-compact-update-light",
+            appearance: .aqua,
+            output: output
+        )
     }
 
-    private func makeController(assetData: Data? = nil, delayAsset: Bool = false) -> KshiftUpdateController {
+    private func makeController(
+        assetData: Data? = nil,
+        delayAsset: Bool = false,
+        platform: KshiftPlatform = .macOS
+    ) -> KshiftUpdateController {
         let payload = Data("update-payload".utf8)
         let servedPayload = assetData ?? payload
+        let updatePlatform: KshiftUpdatePlatform = platform == .macOS ? .macOS : .iOS
         let manifest = try! UpdateFixture.manifestData(
             version: "1.1.0",
-            platform: .macOS,
+            platform: updatePlatform,
             assetData: payload
         )
         let service = KshiftUpdateService(
             configuration: KshiftUpdateConfiguration(
                 manifestURL: URL(string: "https://example.test/release-manifest.json")!,
                 releaseBaseURL: URL(string: "https://example.test/releases")!,
-                platform: .macOS,
+                platform: updatePlatform,
                 architecture: "arm64",
                 operatingSystemVersion: try! KshiftVersion("26.0"),
                 installed: KshiftInstalledAppInfo(version: try! KshiftVersion("1.0.0"), build: "100")
@@ -130,7 +225,7 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
         let controller = KshiftUpdateController(
             service: service,
-            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            platform: KshiftNoopPlatformCapabilities(platform: platform),
             preferences: KshiftUpdatePreferences(defaults: defaults),
             allowsAutomaticChecks: false
         )
@@ -138,10 +233,19 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
         return controller
     }
 
-    private func makeModel(controller: KshiftUpdateController) -> AppModel {
+    private func makeModel(
+        controller: KshiftUpdateController,
+        platform: KshiftPlatform = .macOS
+    ) async -> AppModel {
         let client = Fixture.client()
-        let platform = KshiftNoopPlatformCapabilities(platform: .macOS)
-        return AppModel(client: client, platform: platform, updateController: controller)
+        let capabilities = KshiftNoopPlatformCapabilities(platform: platform)
+        let model = AppModel(
+            client: client,
+            platform: capabilities,
+            updateController: controller
+        )
+        await model.bootstrap()
+        return model
     }
 
     private func capture<V: View>(
@@ -153,7 +257,7 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
     ) async throws -> Data {
         _ = NSApplication.shared
         let host = NSHostingView(rootView: view)
-        let window = NSWindow(
+        let window = KshiftSettingsVisualWindow(
             contentRect: NSRect(origin: CGPoint(x: 40, y: 40), size: size),
             styleMask: [.borderless],
             backing: .buffered,
@@ -163,7 +267,8 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
         window.appearance = NSAppearance(named: appearance)
         window.contentView = host
         window.setContentSize(size)
-        window.orderFront(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
         defer { window.close() }
         try await Task.sleep(for: .milliseconds(450))
         host.layoutSubtreeIfNeeded()

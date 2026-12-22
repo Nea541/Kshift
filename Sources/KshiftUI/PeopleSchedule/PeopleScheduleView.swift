@@ -2485,14 +2485,7 @@ private struct PeopleScheduleSettingsPopover: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("排期布局")
-                .font(.title3.weight(.semibold))
-
-            ScheduleLayoutSettingsSection(model: model)
-        }
-        .padding(18)
-        .frame(width: 330)
+        ScheduleLayoutSettingsSection(model: model)
     }
 }
 

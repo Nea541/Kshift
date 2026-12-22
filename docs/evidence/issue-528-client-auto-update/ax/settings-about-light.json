@@ -3,20 +3,21 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 364,
+  "element_count" : 345,
   "exemptions" : {
     "native-date-picker" : 2,
-    "native-scroll-chrome" : 2,
-    "native-stepper" : 4,
+    "native-stepper" : 2,
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
-    "auto-check-updates",
-    "check-for-updates",
-    "settings-button",
-    "update-opened"
+    "close-settings",
+    "settings-category-about",
+    "settings-category-accessibility",
+    "settings-category-schedule",
+    "settings-category-updates",
+    "settings-pane-about"
   ],
-  "interactive_element_count" : 57,
+  "interactive_element_count" : 45,
   "issue_count" : 0,
   "issues" : [
 
@@ -26,27 +27,27 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 39,
-    "AXCheckBox" : 1,
+    "AXButton" : 33,
+    "AXCell" : 4,
+    "AXColumn" : 1,
     "AXDateTimeArea" : 1,
-    "AXGroup" : 21,
-    "AXHeading" : 7,
+    "AXGroup" : 22,
+    "AXHeading" : 5,
     "AXIncrementor" : 1,
     "AXMenu" : 13,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 11,
     "AXMenuItem" : 192,
-    "AXRadioButton" : 3,
-    "AXRadioGroup" : 1,
-    "AXScrollArea" : 5,
-    "AXScrollBar" : 1,
+    "AXOutline" : 1,
+    "AXRow" : 4,
+    "AXScrollArea" : 6,
     "AXSheet" : 1,
-    "AXSlider" : 2,
-    "AXStaticText" : 37,
+    "AXSplitGroup" : 1,
+    "AXSplitter" : 1,
+    "AXStaticText" : 23,
     "AXTextField" : 1,
     "AXUnknown" : 12,
-    "AXValueIndicator" : 3,
     "AXWindow" : 1
   },
   "scope" : "external-ax-tree",
