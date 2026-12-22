@@ -356,8 +356,10 @@ mod tests {
                 "due_on",
                 "parent_task_id",
                 "reminder_minutes_before",
+                "repeat_rule",
                 "starts_on",
                 "time_block",
+                "travel_minutes_before",
             ]
         );
         assert_eq!(
@@ -368,6 +370,12 @@ mod tests {
             patch["priority"]["enum"],
             serde_json::json!(["none", "low", "medium", "high", "urgent"])
         );
+        assert_eq!(
+            patch["repeat_rule"]["enum"],
+            serde_json::json!(["daily", "weekly", "monthly", "yearly", null])
+        );
+        assert_eq!(patch["travel_minutes_before"]["minimum"], 5);
+        assert_eq!(patch["travel_minutes_before"]["maximum"], 1440);
         for field in ["planned_on", "starts_on", "due_on"] {
             assert_eq!(patch[field]["format"], "date");
         }

@@ -14,6 +14,30 @@ struct TaskReminderOption: Identifiable, Hashable, Sendable {
     }
 }
 
+struct TaskRepeatOption: Identifiable, Hashable, Sendable {
+    let rule: TaskRepeatRule?
+
+    var id: String {
+        rule?.rawValue ?? "none"
+    }
+
+    var title: String {
+        TaskRepeatPolicy.title(for: rule)
+    }
+}
+
+struct TaskTravelOption: Identifiable, Hashable, Sendable {
+    let minutesBefore: Int?
+
+    var id: String {
+        minutesBefore.map(String.init) ?? "none"
+    }
+
+    var title: String {
+        TaskTravelPolicy.title(for: minutesBefore)
+    }
+}
+
 enum TaskReminderPolicy {
     static let allDayAnchorMinute = 9 * 60
 
@@ -53,6 +77,17 @@ enum TaskReminderPolicy {
             let hours = value / 60
             let remainder = value % 60
             return remainder == 0 ? "提前 \(hours) 小时" : "提前 \(hours) 小时 \(remainder) 分钟"
+        }
+    }
+
+    static func compactTitle(for minutes: Int?) -> String {
+        switch minutes {
+        case 0:
+            return "开始时"
+        case let value?:
+            return title(for: value).replacingOccurrences(of: "提前 ", with: "")
+        case nil:
+            return title(for: nil)
         }
     }
 
@@ -99,12 +134,115 @@ enum TaskReminderPolicy {
     }
 }
 
+enum TaskRepeatPolicy {
+    static let options: [TaskRepeatOption] = [
+        TaskRepeatOption(rule: nil),
+        TaskRepeatOption(rule: .daily),
+        TaskRepeatOption(rule: .weekly),
+        TaskRepeatOption(rule: .monthly),
+        TaskRepeatOption(rule: .yearly),
+    ]
+
+    static func title(for rule: TaskRepeatRule?) -> String {
+        switch rule {
+        case nil:
+            return "不重复"
+        case .daily:
+            return "每天"
+        case .weekly:
+            return "每周"
+        case .monthly:
+            return "每月"
+        case .yearly:
+            return "每年"
+        }
+    }
+}
+
+enum TaskTravelPolicy {
+    static let options: [TaskTravelOption] = [
+        TaskTravelOption(minutesBefore: nil),
+        TaskTravelOption(minutesBefore: 5),
+        TaskTravelOption(minutesBefore: 15),
+        TaskTravelOption(minutesBefore: 30),
+        TaskTravelOption(minutesBefore: 60),
+        TaskTravelOption(minutesBefore: 120),
+    ]
+
+    static func title(for minutes: Int?) -> String {
+        switch minutes {
+        case nil:
+            return "无路程"
+        case 5:
+            return "5 分钟"
+        case 15:
+            return "15 分钟"
+        case 30:
+            return "30 分钟"
+        case 60:
+            return "1 小时"
+        case 120:
+            return "2 小时"
+        case let value?:
+            if value < 60 {
+                return "\(value) 分钟"
+            }
+            let hours = value / 60
+            let remainder = value % 60
+            return remainder == 0 ? "\(hours) 小时" : "\(hours) 小时 \(remainder) 分钟"
+        }
+    }
+
+    static func notificationBody(for minutes: Int) -> String {
+        "该出发了（预留 \(title(for: minutes))）"
+    }
+
+    static func fireDate(for task: TaskItem, calendar: Calendar) -> Date? {
+        guard let minutes = task.travelMinutesBefore, minutes > 0 else { return nil }
+        let dateString = task.plannedOn ?? task.startsOn ?? task.dueDate
+        guard let day = KshiftDate.date(from: dateString, calendar: calendar) else { return nil }
+        return fireDate(
+            day: day,
+            timeBlock: task.timeBlock,
+            minutesBefore: minutes,
+            calendar: calendar
+        )
+    }
+
+    static func fireDate(for draft: TaskDraft, calendar: Calendar) -> Date? {
+        guard let minutes = draft.travelMinutesBefore, minutes > 0 else { return nil }
+        let day = draft.plannedDate ?? draft.startDate ?? draft.dueDate
+        return fireDate(
+            day: day,
+            timeBlock: draft.timeBlock,
+            minutesBefore: minutes,
+            calendar: calendar
+        )
+    }
+
+    private static func fireDate(
+        day: Date,
+        timeBlock: TaskTimeBlock?,
+        minutesBefore: Int,
+        calendar: Calendar
+    ) -> Date? {
+        let startMinute = timeBlock?.startMinute ?? TaskReminderPolicy.allDayAnchorMinute
+        let anchor = TaskEventSchedulePolicy.dateTime(
+            on: day,
+            minute: startMinute,
+            calendar: calendar
+        )
+        return calendar.date(byAdding: .minute, value: -minutesBefore, to: anchor)
+    }
+}
+
 @MainActor
 final class TaskReminderScheduler {
     static let shared = TaskReminderScheduler()
 
     private let center = UNUserNotificationCenter.current()
-    private let identifierPrefix = "kshift.task-reminder."
+    private let reminderIdentifierPrefix = "kshift.task-reminder."
+    private let travelIdentifierPrefix = "kshift.task-travel."
 
     private init() {}
 
@@ -126,7 +264,9 @@ final class TaskReminderScheduler {
         let pending = await center.pendingNotificationRequests()
         let existingIDs = pending
             .map(\.identifier)
-            .filter { $0.hasPrefix(identifierPrefix) }
+            .filter {
+                $0.hasPrefix(reminderIdentifierPrefix) || $0.hasPrefix(travelIdentifierPrefix)
+            }
         if !existingIDs.isEmpty {
             center.removePendingNotificationRequests(withIdentifiers: existingIDs)
         }
@@ -142,26 +282,54 @@ final class TaskReminderScheduler {
         }
 
         for task in tasks where task.status != .done {
-            guard let minutes = task.reminderMinutesBefore,
-                  let fireDate = TaskReminderPolicy.fireDate(for: task, calendar: calendar),
-                  fireDate > now
-            else {
-                continue
-            }
-            var components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
-            components.timeZone = calendar.timeZone
-            let content = UNMutableNotificationContent()
-            content.title = task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let title = task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? "Kshift 提醒"
                 : task.title
-            content.body = TaskReminderPolicy.notificationBody(for: minutes)
-            content.sound = .default
-            let request = UNNotificationRequest(
-                identifier: identifierPrefix + task.id,
-                content: content,
-                trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            )
-            try? await center.add(request)
+
+            if let minutes = task.reminderMinutesBefore,
+               let fireDate = TaskReminderPolicy.fireDate(for: task, calendar: calendar),
+               fireDate > now {
+                await schedule(
+                    identifier: reminderIdentifierPrefix + task.id,
+                    title: title,
+                    body: TaskReminderPolicy.notificationBody(for: minutes),
+                    fireDate: fireDate,
+                    calendar: calendar
+                )
+            }
+
+            if let minutes = task.travelMinutesBefore,
+               let fireDate = TaskTravelPolicy.fireDate(for: task, calendar: calendar),
+               fireDate > now {
+                await schedule(
+                    identifier: travelIdentifierPrefix + task.id,
+                    title: title,
+                    body: TaskTravelPolicy.notificationBody(for: minutes),
+                    fireDate: fireDate,
+                    calendar: calendar
+                )
+            }
         }
+    }
+
+    private func schedule(
+        identifier: String,
+        title: String,
+        body: String,
+        fireDate: Date,
+        calendar: Calendar
+    ) async {
+        var components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+        components.timeZone = calendar.timeZone
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: identifier,
+            content: content,
+            trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        )
+        try? await center.add(request)
     }
 }

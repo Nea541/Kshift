@@ -131,11 +131,11 @@ flowchart TB
 - `UI-WS-020`：服务端撤销 Workspace 访问、降级角色、返回 `permission_denied` 或移除成员后，客户端必须立即停止/清除旧 Workspace 的任务、项目、GitHub projection 与订阅，取消旧选择并把当前上下文退到仍可访问的个人 Workspace；无可用 Workspace 时显示非阻塞权限/恢复入口与 Workspace 切换器，不得继续渲染陈旧任务或把旧角色显示为可写。
 - `UI-WS-021`：Regular macOS launcher Tab 必须使用“全高 Sidebar + 单一聚焦内容”的 Apple 原生项目浏览器：Sidebar 在 Workspace Switcher 下承载搜索、当前工作区项目列表、选中态与「新建项目…」「从 GitHub 导入…」入口；主内容区只显示选中项目的聚焦 Welcome/Overview（居中图标、标题、副标题、唯一主操作、紧凑项目信息 Grid），或创建项目 grouped `Form` / GitHub 导入状态流。禁止在主内容区再嵌套第二列项目列表、三栏拓扑、顶部大分段、每行重复蓝色「打开」按钮或展示与启动项目无关的空白卡片。项目行复用 Full-Height Sidebar 的 36pt 胶囊选中态、20pt 图标列、整行点击、双击/Return 与「在新 Tab 打开」AX action；受限项目、空工作区与搜索无结果必须有明确恢复路径。iOS/iPad 与 ProjectSwitcher Popover 使用同一启动器的紧凑单列回退；`project-launcher`、`project-search`、`launcher-project-*`、`launcher-open-project`、`create-project-*`、`project-launcher-workspace-context` 等 AX identifier 保持唯一。
 
-### 4.1.1 任务提醒
+### 4.1.1 任务循环、路程时间与提醒
 
-- `UI-RM-001`：任务编辑器的排期 Section 在排期行之后、标签行之前提供原生「提醒」Menu 行，简约、详情、compact 与 Accessibility 回退均可用。未设置时显示 secondary `bell` 与 `不提醒`；已设置时显示 accent `bell.fill` 与对应提前量。Menu 必须列出 `不提醒`、`开始时`、`提前 5 分钟`、`提前 15 分钟`、`提前 30 分钟`、`提前 1 小时`、`提前 2 小时`、`提前 1 天`，当前项带 checkmark。Menu 使用 `task-reminder` AX identifier、`提醒` label 与当前摘要 value；不得用自定义彩色胶囊替代原生 Menu。
-- `UI-RM-002`：当用户保存带提醒任务时，macOS / iOS 请求本地通知授权，并仅为未完成且提醒时间晚于当前时间的任务调度一条本地通知；同一任务重复同步不得产生重复 pending notification。修改提醒、关闭提醒、完成任务或删除任务后必须清理旧 pending notification；授权拒绝或投递失败不得伪装成功，也不得移除或篡改权威提醒字段。
-- `QA-UI-032`：任务提醒必须通过合同/迁移/跨适配器测试、`TaskReminderPolicy` 时间计算单测、SwiftUI 结构测试、Light/Dark/Accessibility 3 视觉夹具与真实 App AX audit：验证 icon 的 `bell` / `bell.fill` 激活态、Menu 提前量选项与 checkmark、全天 09:00 与 timed 锚点、saving/reopen/clear round-trip、pending 同步与清理、授权失败不伪造成功、无重复 AX identifier、无裁切。
+- `UI-RM-001`：任务编辑器的排期 Section 在排期行之后、标签行之前提供「重复 / 路程时间 / 提醒」Calendar 选项组。Regular 宽度下三者必须共用一行原生 Menu，以细分隔线分组：未激活显示 secondary SF Symbol 与摘要，已激活显示 accent 激活图标与已选摘要；菜单项使用原生 checkmark，不得改成彩色胶囊。Repeat 列出 `不重复 / 每天 / 每周 / 每月 / 每年`（`arrow.2.squarepath`，AX `task-repeat`）；Travel Time 列出 `无路程 / 5 分钟 / 15 分钟 / 30 分钟 / 1 小时 / 2 小时`（`car` / `car.fill`，AX `task-travel-time`）；Alert 保持 `不提醒 / 开始时 / 提前 5 分钟 / 提前 15 分钟 / 提前 30 分钟 / 提前 1 小时 / 提前 2 小时 / 提前 1 天`（`bell` / `bell.fill`，AX `task-reminder`）。compact 与 Accessibility 回退为三个带标签的独立行，所有模式使用 label/value 且不裁切。
+- `UI-RM-002`：当用户保存带 Alert 或 Travel Time 的任务时，macOS / iOS 请求本地通知授权，并为未完成任务分别调度提醒（事件锚点减 `reminder_minutes_before`）与出发提醒（同一事件锚点减 `travel_minutes_before`）；同一任务重复同步不得产生重复 pending notification。修改字段、关闭字段、完成任务或删除任务后必须清理对应旧 pending；授权拒绝或投递失败不得伪装成功，也不得移除或篡改权威字段。
+- `QA-UI-032`：Repeat / Travel Time / Alert 必须通过合同/迁移/跨适配器测试、`TaskReminderPolicy` / `TaskTravelPolicy` 时间计算与循环日期单测、SwiftUI 结构测试、Light/Dark/Accessibility 3 视觉夹具和真实 App AX audit：验证三菜单单行、checkmark、secondary/accent 激活态、compact/Accessibility 回退、全天 09:00 与 timed 锚点、saving/reopen/clear round-trip、循环下一实例与防重复、pending 同步与清理、授权失败不伪造成功、无重复 AX identifier、无裁切。
 
 ### 4.2 Workspace 项目 Tab
 

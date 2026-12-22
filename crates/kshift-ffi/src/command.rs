@@ -361,6 +361,8 @@ mod tests {
                         duration_minutes: 90,
                     })),
                     reminder_minutes_before: Maybe::Value(Some(15)),
+                    repeat_rule: Maybe::Value(Some(domain::TaskRepeatRule::Weekly)),
+                    travel_minutes_before: Maybe::Value(Some(30)),
                     ..
                 },
                 ..

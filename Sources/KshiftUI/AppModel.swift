@@ -173,6 +173,8 @@ public struct TaskDraft: Identifiable {
     public var plannedDate: Date?
     public var timeBlock: TaskTimeBlock?
     public var reminderMinutesBefore: Int?
+    public var repeatRule: TaskRepeatRule?
+    public var travelMinutesBefore: Int?
     public var tags: [String]
     public var parentTaskID: String?
     public var dependencyTaskIDs: [String]
@@ -195,7 +197,9 @@ public struct TaskDraft: Identifiable {
         tags: [String] = [],
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String] = [],
-        position: Int64 = 1024
+        position: Int64 = 1024,
+        repeatRule: TaskRepeatRule? = nil,
+        travelMinutesBefore: Int? = nil
     ) {
         self.projectID = projectID
         self.taskID = taskID
@@ -210,6 +214,8 @@ public struct TaskDraft: Identifiable {
         self.plannedDate = plannedDate
         self.timeBlock = timeBlock
         self.reminderMinutesBefore = reminderMinutesBefore
+        self.repeatRule = repeatRule
+        self.travelMinutesBefore = travelMinutesBefore
         self.tags = tags
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
@@ -997,6 +1003,8 @@ public final class AppModel: ObservableObject {
         let existingTask = task(withID: draft.taskID)
         let clearTimeBlock = draft.timeBlock == nil && existingTask?.timeBlock != nil
         let clearReminder = draft.reminderMinutesBefore == nil && existingTask?.reminderMinutesBefore != nil
+        let clearRepeat = draft.repeatRule == nil && existingTask?.repeatRule != nil
+        let clearTravel = draft.travelMinutesBefore == nil && existingTask?.travelMinutesBefore != nil
         let command: TaskCommand
         if let taskID = draft.taskID {
             command = .update(
@@ -1018,7 +1026,11 @@ public final class AppModel: ObservableObject {
                     timeBlock: draft.timeBlock,
                     clearTimeBlock: clearTimeBlock,
                     reminderMinutesBefore: draft.reminderMinutesBefore,
-                    clearReminder: clearReminder
+                    clearReminder: clearReminder,
+                    repeatRule: draft.repeatRule,
+                    clearRepeat: clearRepeat,
+                    travelMinutesBefore: draft.travelMinutesBefore,
+                    clearTravel: clearTravel
                 )
             )
         } else {
@@ -1037,14 +1049,17 @@ public final class AppModel: ObservableObject {
                     parentTaskID: draft.parentTaskID,
                     dependencyTaskIDs: draft.dependencyTaskIDs,
                     timeBlock: draft.timeBlock,
-                    reminderMinutesBefore: draft.reminderMinutesBefore
+                    reminderMinutesBefore: draft.reminderMinutesBefore,
+                    repeatRule: draft.repeatRule,
+                    travelMinutesBefore: draft.travelMinutesBefore
                 )
             )
         }
-        guard let response = await send(command) else { return false }
+        guard let response = await send(command, refreshNotifications: false) else { return false }
         if response.ok {
             refreshReminderNotifications(
-                requestAuthorization: draft.reminderMinutesBefore != nil && draft.status != .done
+                requestAuthorization: (draft.reminderMinutesBefore != nil
+                    || draft.travelMinutesBefore != nil) && draft.status != .done
             )
         }
         return response.ok
@@ -1066,7 +1081,6 @@ public final class AppModel: ObservableObject {
             selectedTaskIDs.remove(task.id)
             detailTaskID = nil
             taskPendingDeletion = nil
-            refreshReminderNotifications(requestAuthorization: false)
         }
         return response.ok
     }
@@ -1438,7 +1452,10 @@ public final class AppModel: ObservableObject {
     }
     #endif
 
-    private func send(_ command: TaskCommand) async -> CommandResponse? {
+    private func send(
+        _ command: TaskCommand,
+        refreshNotifications: Bool = true
+    ) async -> CommandResponse? {
         guard let projectID = snapshot?.project.id, let revision = snapshot?.project.revision else {
             errorMessage = "项目尚未加载。"
             return nil
@@ -1461,6 +1478,9 @@ public final class AppModel: ObservableObject {
                     #if DEBUG
                     recordLiveWrite(command, postCommand: nextSnapshot, requestID: response.requestID)
                     #endif
+                }
+                if refreshNotifications {
+                    refreshReminderNotifications(requestAuthorization: false)
                 }
             } else if let error = response.error {
                 if error.code == "version_conflict" || error.code == "revision_conflict" {
@@ -1501,7 +1521,9 @@ public final class AppModel: ObservableObject {
             tags: task.tags,
             parentTaskID: task.parentID,
             dependencyTaskIDs: task.dependencyTaskIDs,
-            position: task.position
+            position: task.position,
+            repeatRule: task.repeatRule,
+            travelMinutesBefore: task.travelMinutesBefore
         )
     }
 

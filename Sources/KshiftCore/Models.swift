@@ -280,6 +280,30 @@ public struct TaskTimeBlock: Codable, Hashable, Sendable {
     }
 }
 
+public enum TaskRepeatRule: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
+    case daily
+    case weekly
+    case monthly
+    case yearly
+
+    public var id: String { rawValue }
+
+    /// Advance one project-local natural date by this recurrence rule.
+    /// Calendar month/year arithmetic clamps to the last valid day of the target month.
+    public func nextDate(after date: Date, calendar: Calendar) -> Date? {
+        switch self {
+        case .daily:
+            return calendar.date(byAdding: .day, value: 1, to: date)
+        case .weekly:
+            return calendar.date(byAdding: .day, value: 7, to: date)
+        case .monthly:
+            return calendar.date(byAdding: .month, value: 1, to: date)
+        case .yearly:
+            return calendar.date(byAdding: .year, value: 1, to: date)
+        }
+    }
+}
+
 public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
     public let id: String
     public let projectID: String
@@ -301,6 +325,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
     public let history: [TaskHistoryEntry]
     public let timeBlock: TaskTimeBlock?
     public let reminderMinutesBefore: Int?
+    public let repeatRule: TaskRepeatRule?
+    public let travelMinutesBefore: Int?
 
     public init(
         id: String,
@@ -322,7 +348,9 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         updatedBy: String,
         history: [TaskHistoryEntry],
         timeBlock: TaskTimeBlock? = nil,
-        reminderMinutesBefore: Int? = nil
+        reminderMinutesBefore: Int? = nil,
+        repeatRule: TaskRepeatRule? = nil,
+        travelMinutesBefore: Int? = nil
     ) {
         self.id = id
         self.projectID = projectID
@@ -344,6 +372,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         self.history = history
         self.timeBlock = timeBlock
         self.reminderMinutesBefore = reminderMinutesBefore
+        self.repeatRule = repeatRule
+        self.travelMinutesBefore = travelMinutesBefore
     }
 
     enum CodingKeys: String, CodingKey {
@@ -367,6 +397,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         case history
         case timeBlock = "time_block"
         case reminderMinutesBefore = "reminder_minutes_before"
+        case repeatRule = "repeat_rule"
+        case travelMinutesBefore = "travel_minutes_before"
     }
 
     public var descriptionMarkdown: String { notes }
@@ -399,6 +431,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         history = try container.decode([TaskHistoryEntry].self, forKey: .history)
         timeBlock = try container.decodeIfPresent(TaskTimeBlock.self, forKey: .timeBlock)
         reminderMinutesBefore = try container.decodeIfPresent(Int.self, forKey: .reminderMinutesBefore)
+        repeatRule = try container.decodeIfPresent(TaskRepeatRule.self, forKey: .repeatRule)
+        travelMinutesBefore = try container.decodeIfPresent(Int.self, forKey: .travelMinutesBefore)
     }
 }
 
@@ -451,6 +485,8 @@ public struct CreateTaskCommand: Sendable {
     public let dependencyTaskIDs: [String]
     public let timeBlock: TaskTimeBlock?
     public let reminderMinutesBefore: Int?
+    public let repeatRule: TaskRepeatRule?
+    public let travelMinutesBefore: Int?
 
     public init(
         title: String,
@@ -466,7 +502,9 @@ public struct CreateTaskCommand: Sendable {
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String] = [],
         timeBlock: TaskTimeBlock? = nil,
-        reminderMinutesBefore: Int? = nil
+        reminderMinutesBefore: Int? = nil,
+        repeatRule: TaskRepeatRule? = nil,
+        travelMinutesBefore: Int? = nil
     ) {
         self.title = title
         self.notes = notes
@@ -482,6 +520,8 @@ public struct CreateTaskCommand: Sendable {
         self.dependencyTaskIDs = dependencyTaskIDs
         self.timeBlock = timeBlock
         self.reminderMinutesBefore = reminderMinutesBefore
+        self.repeatRule = repeatRule
+        self.travelMinutesBefore = travelMinutesBefore
     }
 }
 
@@ -504,6 +544,10 @@ public struct UpdateTaskCommand: Sendable {
     public let clearTimeBlock: Bool
     public let reminderMinutesBefore: Int?
     public let clearReminder: Bool
+    public let repeatRule: TaskRepeatRule?
+    public let clearRepeat: Bool
+    public let travelMinutesBefore: Int?
+    public let clearTravel: Bool
 
     public init(
         taskID: String,
@@ -523,7 +567,11 @@ public struct UpdateTaskCommand: Sendable {
         timeBlock: TaskTimeBlock? = nil,
         clearTimeBlock: Bool = false,
         reminderMinutesBefore: Int? = nil,
-        clearReminder: Bool = false
+        clearReminder: Bool = false,
+        repeatRule: TaskRepeatRule? = nil,
+        clearRepeat: Bool = false,
+        travelMinutesBefore: Int? = nil,
+        clearTravel: Bool = false
     ) {
         self.taskID = taskID
         self.expectedTaskVersion = expectedTaskVersion
@@ -543,6 +591,10 @@ public struct UpdateTaskCommand: Sendable {
         self.clearTimeBlock = clearTimeBlock
         self.reminderMinutesBefore = reminderMinutesBefore
         self.clearReminder = clearReminder
+        self.repeatRule = repeatRule
+        self.clearRepeat = clearRepeat
+        self.travelMinutesBefore = travelMinutesBefore
+        self.clearTravel = clearTravel
     }
 }
 
@@ -642,6 +694,8 @@ extension TaskCommand: Encodable {
         case items
         case timeBlock = "time_block"
         case reminderMinutesBefore = "reminder_minutes_before"
+        case repeatRule = "repeat_rule"
+        case travelMinutesBefore = "travel_minutes_before"
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -661,6 +715,8 @@ extension TaskCommand: Encodable {
             try container.encodeIfPresent(command.position, forKey: .position)
             try container.encodeIfPresent(command.timeBlock, forKey: .timeBlock)
             try container.encodeIfPresent(command.reminderMinutesBefore, forKey: .reminderMinutesBefore)
+            try container.encodeIfPresent(command.repeatRule, forKey: .repeatRule)
+            try container.encodeIfPresent(command.travelMinutesBefore, forKey: .travelMinutesBefore)
         case let .update(command):
             try container.encode("update_task", forKey: .kind)
             try container.encode(command.taskID, forKey: .taskID)
@@ -684,6 +740,16 @@ extension TaskCommand: Encodable {
                 try container.encodeNil(forKey: .reminderMinutesBefore)
             } else {
                 try container.encodeIfPresent(command.reminderMinutesBefore, forKey: .reminderMinutesBefore)
+            }
+            if command.clearRepeat {
+                try container.encodeNil(forKey: .repeatRule)
+            } else {
+                try container.encodeIfPresent(command.repeatRule, forKey: .repeatRule)
+            }
+            if command.clearTravel {
+                try container.encodeNil(forKey: .travelMinutesBefore)
+            } else {
+                try container.encodeIfPresent(command.travelMinutesBefore, forKey: .travelMinutesBefore)
             }
         case let .delete(taskID, expectedTaskVersion):
             try container.encode("delete_task", forKey: .kind)

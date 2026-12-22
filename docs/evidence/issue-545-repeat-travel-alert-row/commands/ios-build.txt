@@ -1,0 +1,8 @@
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN -u KSHIFT_ACTOR_ID -u KSHIFT_DEMO_MODE -u KSHIFT_INITIAL_VIEW_MODE KSHIFT_CARGO_OFFLINE=1 make ios-build
+** BUILD SUCCEEDED **
+
+Final AX-fix incremental rebuild:
+$ xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/DerivedData build
+** BUILD SUCCEEDED **
+
+Generated Kshift.xcodeproj/project.pbxproj changes were restored after build.

@@ -506,9 +506,10 @@ final class ToolbarCompositionTests: XCTestCase {
 
     for marker in [
       "private var reminderFormRow: some View",
-      "private var reminderMenu: some View",
+      "private func reminderMenu(compactSummary: Bool, showsChevron: Bool) -> some View",
       "ForEach(TaskReminderPolicy.options)",
-      "Image(systemName: isActive ? \"bell.fill\" : \"bell\")",
+      "systemName: \"bell\"",
+      "activeSystemName: \"bell.fill\"",
       "Color.accentColor : Color.secondary",
       "TaskReminderPolicy.title(for: draft.reminderMinutesBefore)",
       "accessibilityIdentifier(\"task-reminder\")",
@@ -529,7 +530,10 @@ final class ToolbarCompositionTests: XCTestCase {
       "UNCalendarNotificationTrigger",
       "requestAuthorization",
       "pendingNotificationRequests",
-      "identifierPrefix + task.id",
+      "reminderIdentifierPrefix + task.id",
+      "travelIdentifierPrefix + task.id",
+      "TaskTravelPolicy.fireDate(for: task",
+      "TaskTravelPolicy.notificationBody",
     ] {
       XCTAssertTrue(reminder.contains(marker), "Missing task reminder policy marker: \(marker)")
     }
@@ -1504,6 +1508,46 @@ final class ToolbarCompositionTests: XCTestCase {
         "Explicit Sheet history entry must remain available: \(marker)"
       )
     }
+  }
+
+  func testTaskEditorPlacesRepeatTravelAndAlertInOneNativeRow() throws {
+    let editor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    for marker in [
+      "usesInlineCalendarOptionsRow",
+      "inlineCalendarOptionsRow",
+      "task-calendar-options-row",
+      "repeatMenu(showsChevron: false)",
+      "travelTimeMenu(showsChevron: false)",
+      "reminderMenu(compactSummary: true, showsChevron: false)",
+      "TaskRepeatPolicy.options",
+      "TaskTravelPolicy.options",
+      "TaskReminderPolicy.options",
+      "arrow.2.squarepath",
+      "car.fill",
+      "bell.fill",
+      "task-repeat",
+      "task-travel-time",
+      "task-reminder",
+      "LabeledContent(\"重复\")",
+      "LabeledContent(\"路程时间\")",
+      "LabeledContent(\"提醒\")",
+      "if usesInlineCalendarOptionsRow",
+      "menuStyle(.button)",
+      "menuIndicator(.hidden)",
+      "Toggle(option.title",
+    ] {
+      XCTAssertTrue(editor.contains(marker), "Missing native calendar-options marker: \(marker)")
+    }
+    let optionsRow = editor
+      .components(separatedBy: "private var inlineCalendarOptionsRow: some View {")
+      .last?
+      .components(separatedBy: "private func repeatMenu(")
+      .first ?? ""
+    XCTAssertTrue(optionsRow.contains("HStack(spacing: 0)"))
+    XCTAssertTrue(optionsRow.contains("Divider()"))
+    XCTAssertTrue(optionsRow.contains("repeatMenu(showsChevron: false)"))
+    XCTAssertTrue(optionsRow.contains("travelTimeMenu(showsChevron: false)"))
+    XCTAssertTrue(optionsRow.contains("reminderMenu(compactSummary: true, showsChevron: false)"))
   }
 
   private func source(_ relativePath: String) throws -> String {

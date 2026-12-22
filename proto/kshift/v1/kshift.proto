@@ -172,6 +172,22 @@ message TaskReminderPatch {
   }
 }
 
+// TaskRepeatRulePatch uses oneof presence to distinguish keep, clear and set.
+message TaskRepeatRulePatch {
+  oneof action {
+    bool clear = 1;
+    string rule = 2;
+  }
+}
+
+// TaskTravelTimePatch uses oneof presence to distinguish keep, clear and set.
+message TaskTravelTimePatch {
+  oneof action {
+    bool clear = 1;
+    uint32 minutes_before = 2;
+  }
+}
+
 // Task is the shared planning unit.
 message Task {
   string id = 1;
@@ -197,6 +213,10 @@ message Task {
   TaskTimeBlock time_block = 19;
   // Optional reminder offset in minutes before the task start; absent means none.
   optional uint32 reminder_minutes_before = 20;
+  // Optional repeat rule: daily, weekly, monthly, yearly. Absent means no repeat.
+  optional string repeat_rule = 21;
+  // Optional travel buffer in minutes before the task start; absent means none.
+  optional uint32 travel_minutes_before = 22;
 }
 
 // TaskDraft is the input for a new task.
@@ -217,6 +237,10 @@ message TaskDraft {
   TaskTimeBlock time_block = 12;
   // Optional reminder offset in minutes before the task start; absent means none.
   optional uint32 reminder_minutes_before = 13;
+  // Optional repeat rule: daily, weekly, monthly, yearly. Absent means no repeat.
+  optional string repeat_rule = 14;
+  // Optional travel buffer in minutes before the task start; absent means none.
+  optional uint32 travel_minutes_before = 15;
 }
 
 // TaskPatch changes only fields with presence.
@@ -237,6 +261,10 @@ message TaskPatch {
   TaskTimeBlockPatch time_block = 12;
   // Absent keeps, clear=true clears, value sets. Never send both.
   TaskReminderPatch reminder = 13;
+  // Absent keeps, clear=true clears, value sets. Never send both.
+  TaskRepeatRulePatch repeat = 14;
+  // Absent keeps, clear=true clears, value sets. Never send both.
+  TaskTravelTimePatch travel_time = 15;
 }
 
 // CreateProjectCommand creates one project.
@@ -400,6 +428,8 @@ message TaskSummary {
   uint64 version = 11;
   TaskTimeBlock time_block = 12;
   optional uint32 reminder_minutes_before = 13;
+  optional string repeat_rule = 14;
+  optional uint32 travel_minutes_before = 15;
 }
 
 // GetTaskResponse returns one compact task summary at a project revision.

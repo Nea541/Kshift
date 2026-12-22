@@ -115,6 +115,13 @@ flowchart LR
 - `ARC-RM-002`：PostgreSQL `kshift.task` 增加可空 `reminder_minutes_before smallint` 与 CHECK（`0...10080` 且 `% 5 = 0`）；迁移只新增可空列与约束，不回填、不改变既有日期、版本、审计或 revision。
 - `ARC-RM-003`：提醒写入必须经 Core / Server typed command 与现有事务、幂等、版本冲突、授权和审计路径；client、FFI JSON、CLI/MCP 读取投影、Swift 与 Windows 模型只消费同一权威值；本地通知不得成为第二业务事实。
 
+### 2.4.2 任务循环与路程时间架构
+
+- `ARC-RPT-001`：循环与路程时间是 `kshift.v1` additive 扩展：`Task` 增加 optional `repeat_rule`（field 21）与 `travel_minutes_before`（field 22），`TaskDraft` 使用 field 14/15，`TaskSummary` 使用 field 14/15；`TaskPatch` 增加 `TaskRepeatRulePatch`（field 14）与 `TaskTravelTimePatch`（field 15）。旧 protobuf/JSON 客户端忽略新字段，旧快照解码为不重复、无路程时间，不提升 snapshot/event `SCHEMA_VERSION`。
+- `ARC-RPT-002`：PostgreSQL `kshift.task` 增加可空 `repeat_rule text` 与 `travel_minutes_before smallint` 及 CHECK 约束（循环枚举、路程 `5...1440` 且 `% 5 = 0`）；迁移只新增可空列与约束，不回填、不改变既有日期、版本、审计或 revision。
+- `ARC-RPT-003`：循环完成生成下一实例必须与源任务状态更新处于同一事务、权限、版本冲突、幂等和事件路径；源任务 `TaskUpdated` 与下一实例 `TaskCreated` 必须在同一 change event 中传播，稳定下一实例身份用于防止重试/重开完成造成重复。
+- `ARC-RPT-004`：循环与路程时间必须随 Core API、gRPC、client、FFI JSON、CLI/MCP 读取投影、Swift 模型与 Windows model 一致传播；R3 plan 事务更新既有任务时必须保留这两个字段，不得静默清空。
+
 ### 2.5 文件化 Markdown 文档与本地镜像
 
 - `ARC-DOC-001`：PostgreSQL 与 Core API 是 Task / Note 文档身份、相对路径、Markdown 正文、元数据、版本与审计的唯一权威；本地 `.md` 文件和 SwiftUI / Windows 临时状态不得成为第二业务事实。

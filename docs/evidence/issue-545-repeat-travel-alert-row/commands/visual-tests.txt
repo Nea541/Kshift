@@ -1,0 +1,4 @@
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR=/tmp/kshift-545-visual-1797943998 KSHIFT_DISABLE_REMINDER_NOTIFICATIONS=1 KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter TaskEditorPriorityLayoutVisualTests
+PASS
+  TaskEditorPriorityLayoutVisualTests: 1 test, 0 failures
+  13 PNG fixtures generated (Light / Dark / Accessibility 3; compact / detail / sheet)

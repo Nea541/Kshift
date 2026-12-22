@@ -1,0 +1,24 @@
+Final sanitized summaries
+$ CARGO_HOME=/Users/wyz/repo/Kshift/.build/cargo-home ./scripts/rust-toolchain.sh run cargo fmt --all -- --check
+PASS
+
+$ CARGO_HOME=/Users/wyz/repo/Kshift/.build/cargo-home ./scripts/rust-toolchain.sh run cargo clippy --workspace --all-targets --offline -- -D warnings
+PASS
+
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN -u KSHIFT_ACTOR_ID -u KSHIFT_DEMO_MODE -u KSHIFT_INITIAL_VIEW_MODE TEST_DATABASE_URL='postgresql://wyz@127.0.0.1:5432/postgres' CARGO_HOME=/Users/wyz/repo/Kshift/.build/cargo-home ./scripts/rust-toolchain.sh run cargo test --workspace --offline
+PASS (workspace, real local PostgreSQL 18.6)
+  kshift-domain: 30 passed
+  kshift-contract: 68 passed
+  kshift-core: 25 passed
+  kshift-client: 15 passed, 1 ignored
+  kshift-ffi: 18 passed
+  kshift-windows: 53 passed
+  migration_integration: 10 passed
+  service_integration: 18 passed
+
+New acceptance paths exercised:
+  task_repeat_travel_migration_adds_nullable_columns_and_constraints
+  task_repeat_travel_round_trip_validation_and_summary
+  completing_repeating_task_creates_one_next_occurrence
+  command_json::repeat_travel_json_tests (create, keep/clear/set, invalid)
+  client::repeat_travel_mapping_tests (proto mapping and invalid protocol values)

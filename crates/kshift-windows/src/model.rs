@@ -633,6 +633,12 @@ pub struct Task {
     /// Optional reminder offset in minutes before task start.
     #[serde(default)]
     pub reminder_minutes_before: Option<u16>,
+    /// Optional repeat rule: daily, weekly, monthly, or yearly.
+    #[serde(default)]
+    pub repeat_rule: Option<String>,
+    /// Optional travel buffer in minutes before task start.
+    #[serde(default)]
+    pub travel_minutes_before: Option<u16>,
 }
 
 /// Task status.

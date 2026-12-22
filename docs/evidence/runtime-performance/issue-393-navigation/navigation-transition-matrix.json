@@ -3,7 +3,7 @@
   "matrix_kind": "ui_transition",
   "suite_id": "issue-393-navigation-transition-v1",
   "generated_at": "2026-12-14T04:20:00Z",
-  "catalog_snapshot_sha256": "7cc5079f7d4990528318ba405c128bbe64ea54e9db08d1432215451d153448c0",
+  "catalog_snapshot_sha256": "6913270e3c26030fd85268aed29bcfc87861d9ddc2f3a9add3c08b1556125c28",
   "policy": {
     "owned_gate_factor": 100,
     "owned_samples_min": 30,

@@ -47,8 +47,9 @@ use chrono::{DateTime, NaiveDate, Utc};
 use domain::{
     Change, ChangeEvent, Command, CommandEnvelope, DomainError, Maybe, ProjectAuditEntry,
     ProjectMember, ProjectRole, ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch,
-    TaskPriority, TaskStatus, TaskTimeBlock, Workspace, WorkspaceCommand, WorkspaceCommandEnvelope,
-    WorkspaceCommandResult, WorkspaceKind, WorkspaceMember, WorkspaceRole, WorkspaceSnapshot,
+    TaskPriority, TaskRepeatRule, TaskStatus, TaskTimeBlock, Workspace, WorkspaceCommand,
+    WorkspaceCommandEnvelope, WorkspaceCommandResult, WorkspaceKind, WorkspaceMember,
+    WorkspaceRole, WorkspaceSnapshot,
 };
 use kshift_core::{TaskHistoryProjection, TaskSummaryProjection};
 use prost::Message;
@@ -434,6 +435,8 @@ pub fn parse_execute_command(
                 reminder_minutes_before: parse_optional_reminder_minutes(
                     draft.reminder_minutes_before,
                 )?,
+                repeat_rule: parse_optional_repeat_rule(draft.repeat_rule.as_deref())?,
+                travel_minutes_before: parse_optional_travel_minutes(draft.travel_minutes_before)?,
             }
         }
         v1::command_envelope::Command::UpdateTask(command) => Command::UpdateTask {
@@ -573,6 +576,8 @@ fn parse_task_patch(patch: Option<&v1::TaskPatch>) -> Result<TaskPatch, ApiError
             .map_or(Maybe::Unset, Maybe::Value),
         time_block: parse_task_time_block_patch(patch.time_block.as_ref())?,
         reminder_minutes_before: parse_task_reminder_patch(patch.reminder.as_ref())?,
+        repeat_rule: parse_task_repeat_patch(patch.repeat.as_ref())?,
+        travel_minutes_before: parse_task_travel_time_patch(patch.travel_time.as_ref())?,
     })
 }
 
@@ -587,6 +592,8 @@ fn parse_task_mutation(value: v1::TaskMutation) -> Result<TaskMutation, ApiError
             let time_block = parse_optional_time_block(draft.time_block.as_ref())?;
             let reminder_minutes_before =
                 parse_optional_reminder_minutes(draft.reminder_minutes_before)?;
+            let repeat_rule = parse_optional_repeat_rule(draft.repeat_rule.as_deref())?;
+            let travel_minutes_before = parse_optional_travel_minutes(draft.travel_minutes_before)?;
             Ok(TaskMutation::CreateTask {
                 task_id: Uuid::new_v4(),
                 title: draft.title,
@@ -608,6 +615,8 @@ fn parse_task_mutation(value: v1::TaskMutation) -> Result<TaskMutation, ApiError
                 )?,
                 time_block,
                 reminder_minutes_before,
+                repeat_rule,
+                travel_minutes_before,
             })
         }
         v1::task_mutation::Mutation::UpdateTask(command) => Ok(TaskMutation::UpdateTask {
@@ -805,6 +814,8 @@ pub fn task_summary_response_to_proto(
             reminder_minutes_before: value
                 .reminder_minutes_before
                 .map(task_reminder_minutes_to_proto),
+            repeat_rule: value.repeat_rule.map(|rule| rule.as_str().to_owned()),
+            travel_minutes_before: value.travel_minutes_before.map(u32::from),
         }),
     }
 }
@@ -875,6 +886,8 @@ pub fn task_to_proto(value: &Task) -> v1::Task {
         reminder_minutes_before: value
             .reminder_minutes_before
             .map(task_reminder_minutes_to_proto),
+        repeat_rule: value.repeat_rule.map(|rule| rule.as_str().to_owned()),
+        travel_minutes_before: value.travel_minutes_before.map(u32::from),
     }
 }
 
@@ -1057,7 +1070,73 @@ fn task_from_proto(value: v1::Task) -> Result<Task, ApiError> {
             .ok_or_else(|| ApiError::FailedPrecondition("task.updated_at is invalid".to_owned()))?,
         time_block: parse_optional_time_block(value.time_block.as_ref())?,
         reminder_minutes_before: parse_optional_reminder_minutes(value.reminder_minutes_before)?,
+        repeat_rule: parse_optional_repeat_rule(value.repeat_rule.as_deref())?,
+        travel_minutes_before: parse_optional_travel_minutes(value.travel_minutes_before)?,
     })
+}
+
+fn repeat_rule_from_proto(value: &str) -> Result<TaskRepeatRule, ApiError> {
+    TaskRepeatRule::parse(value).ok_or_else(|| {
+        ApiError::InvalidArgument(
+            "repeat_rule must be one of daily, weekly, monthly, yearly".to_owned(),
+        )
+    })
+}
+
+fn parse_optional_repeat_rule(value: Option<&str>) -> Result<Option<TaskRepeatRule>, ApiError> {
+    value.map(repeat_rule_from_proto).transpose()
+}
+
+fn travel_minutes_from_proto(value: u32) -> Result<u16, ApiError> {
+    let minutes = u16::try_from(value).map_err(|_| {
+        ApiError::InvalidArgument("travel_minutes_before must be in 5..1440".to_owned())
+    })?;
+    domain::validate_task_travel_minutes(minutes).map_err(ApiError::from)?;
+    Ok(minutes)
+}
+
+fn parse_optional_travel_minutes(value: Option<u32>) -> Result<Option<u16>, ApiError> {
+    value.map(travel_minutes_from_proto).transpose()
+}
+
+fn parse_task_repeat_patch(
+    value: Option<&v1::TaskRepeatRulePatch>,
+) -> Result<Maybe<Option<TaskRepeatRule>>, ApiError> {
+    let Some(value) = value else {
+        return Ok(Maybe::Unset);
+    };
+    match value.action.as_ref() {
+        Some(v1::task_repeat_rule_patch::Action::Clear(true)) => Ok(Maybe::Null),
+        Some(v1::task_repeat_rule_patch::Action::Clear(false)) => Err(ApiError::InvalidArgument(
+            "task_patch.repeat.clear must be true when present".to_owned(),
+        )),
+        Some(v1::task_repeat_rule_patch::Action::Rule(rule)) => {
+            Ok(Maybe::Value(Some(repeat_rule_from_proto(rule)?)))
+        }
+        None => Err(ApiError::InvalidArgument(
+            "task_patch.repeat must specify clear or rule".to_owned(),
+        )),
+    }
+}
+
+fn parse_task_travel_time_patch(
+    value: Option<&v1::TaskTravelTimePatch>,
+) -> Result<Maybe<Option<u16>>, ApiError> {
+    let Some(value) = value else {
+        return Ok(Maybe::Unset);
+    };
+    match value.action.as_ref() {
+        Some(v1::task_travel_time_patch::Action::Clear(true)) => Ok(Maybe::Null),
+        Some(v1::task_travel_time_patch::Action::Clear(false)) => Err(ApiError::InvalidArgument(
+            "task_patch.travel_time.clear must be true when present".to_owned(),
+        )),
+        Some(v1::task_travel_time_patch::Action::MinutesBefore(minutes)) => {
+            Ok(Maybe::Value(Some(travel_minutes_from_proto(*minutes)?)))
+        }
+        None => Err(ApiError::InvalidArgument(
+            "task_patch.travel_time must specify clear or minutes_before".to_owned(),
+        )),
+    }
 }
 
 fn reminder_minutes_from_proto(value: u32) -> Result<u16, ApiError> {

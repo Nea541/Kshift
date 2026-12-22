@@ -1,0 +1,9 @@
+Final sanitized summary
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN -u KSHIFT_ACTOR_ID -u KSHIFT_DEMO_MODE -u KSHIFT_INITIAL_VIEW_MODE KSHIFT_CARGO_OFFLINE=1 make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 329 executed, 17 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 11 tests, 0 failures
+  Swift Testing: 7 tests in 2 suites, 0 failures
+  TaskReminderTests: 10 tests, 0 failures
+  ToolbarCompositionTests: 31 tests, 0 failures

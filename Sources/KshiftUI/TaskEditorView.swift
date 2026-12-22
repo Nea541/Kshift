@@ -209,7 +209,13 @@ struct TaskEditorView: View {
                     eventStartFormRow
                     eventEndFormRow
                 }
-                reminderFormRow
+                if usesInlineCalendarOptionsRow {
+                    inlineCalendarOptionsRow
+                } else {
+                    repeatFormRow
+                    travelTimeFormRow
+                    reminderFormRow
+                }
                 tagFormRow
             }
 
@@ -337,14 +343,122 @@ struct TaskEditorView: View {
         }
     }
 
-    private var reminderFormRow: some View {
-        LabeledContent("提醒") {
-            reminderMenu
+    private var repeatFormRow: some View {
+        LabeledContent("重复") {
+            repeatMenu(showsChevron: true)
         }
     }
 
-    private var reminderMenu: some View {
+    private var travelTimeFormRow: some View {
+        LabeledContent("路程时间") {
+            travelTimeMenu(showsChevron: true)
+        }
+    }
+
+    private var reminderFormRow: some View {
+        LabeledContent("提醒") {
+            reminderMenu(compactSummary: false, showsChevron: true)
+        }
+    }
+
+    private var usesInlineCalendarOptionsRow: Bool {
+        !isCompactWidth && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    private var inlineCalendarOptionsRow: some View {
+        HStack(spacing: 0) {
+            repeatMenu(showsChevron: false)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Divider()
+                .frame(height: 20)
+                .padding(.horizontal, 8)
+
+            travelTimeMenu(showsChevron: false)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Divider()
+                .frame(height: 20)
+                .padding(.horizontal, 8)
+
+            reminderMenu(compactSummary: true, showsChevron: false)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-calendar-options-row")
+    }
+
+    private func repeatMenu(showsChevron: Bool) -> some View {
+        let isActive = draft.repeatRule != nil
+        let fullSummary = TaskRepeatPolicy.title(for: draft.repeatRule)
+        return Menu {
+            ForEach(TaskRepeatPolicy.options) { option in
+                Toggle(option.title, isOn: Binding(
+                    get: { draft.repeatRule == option.rule },
+                    set: { isSelected in
+                        guard isSelected, draft.repeatRule != option.rule else { return }
+                        draft.repeatRule = option.rule
+                    }
+                ))
+            }
+        } label: {
+            calendarOptionLabel(
+                systemName: "arrow.2.squarepath",
+                activeSystemName: "arrow.2.squarepath",
+                isActive: isActive,
+                summary: fullSummary,
+                showsChevron: showsChevron
+            )
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .frame(maxWidth: isCompactWidth ? 320 : .infinity, minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
+        .help("重复：\(fullSummary)")
+        .accessibilityLabel("重复")
+        .accessibilityValue(fullSummary)
+        .accessibilityIdentifier("task-repeat")
+    }
+
+    private func travelTimeMenu(showsChevron: Bool) -> some View {
+        let isActive = draft.travelMinutesBefore != nil
+        let fullSummary = TaskTravelPolicy.title(for: draft.travelMinutesBefore)
+        return Menu {
+            ForEach(TaskTravelPolicy.options) { option in
+                Toggle(option.title, isOn: Binding(
+                    get: { draft.travelMinutesBefore == option.minutesBefore },
+                    set: { isSelected in
+                        guard isSelected, draft.travelMinutesBefore != option.minutesBefore else { return }
+                        draft.travelMinutesBefore = option.minutesBefore
+                    }
+                ))
+            }
+        } label: {
+            calendarOptionLabel(
+                systemName: "car",
+                activeSystemName: "car.fill",
+                isActive: isActive,
+                summary: fullSummary,
+                showsChevron: showsChevron
+            )
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .frame(maxWidth: isCompactWidth ? 320 : .infinity, minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
+        .help("路程时间：\(fullSummary)")
+        .accessibilityLabel("路程时间")
+        .accessibilityValue(fullSummary)
+        .accessibilityIdentifier("task-travel-time")
+    }
+
+    private func reminderMenu(compactSummary: Bool, showsChevron: Bool) -> some View {
         let isActive = draft.reminderMinutesBefore != nil
+        let fullSummary = TaskReminderPolicy.title(for: draft.reminderMinutesBefore)
+        let summary = compactSummary
+            ? TaskReminderPolicy.compactTitle(for: draft.reminderMinutesBefore)
+            : fullSummary
         return Menu {
             ForEach(TaskReminderPolicy.options) { option in
                 Toggle(option.title, isOn: Binding(
@@ -356,32 +470,51 @@ struct TaskEditorView: View {
                 ))
             }
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: isActive ? "bell.fill" : "bell")
-                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
-                    .accessibilityHidden(true)
-                Text(TaskReminderPolicy.title(for: draft.reminderMinutesBefore))
-                    .foregroundStyle(isActive ? Color.primary : Color.secondary)
-                    .lineLimit(1)
+            calendarOptionLabel(
+                systemName: "bell",
+                activeSystemName: "bell.fill",
+                isActive: isActive,
+                summary: summary,
+                showsChevron: showsChevron
+            )
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .frame(maxWidth: isCompactWidth ? 320 : .infinity, minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
+        .help("提醒：\(fullSummary)")
+        .accessibilityLabel("提醒")
+        .accessibilityValue(fullSummary)
+        .accessibilityIdentifier("task-reminder")
+    }
+
+    private func calendarOptionLabel(
+        systemName: String,
+        activeSystemName: String,
+        isActive: Bool,
+        summary: String,
+        showsChevron: Bool
+    ) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: isActive ? activeSystemName : systemName)
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+                .accessibilityHidden(true)
+            Text(summary)
+                .foregroundStyle(isActive ? Color.primary : Color.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.82)
+                .truncationMode(.tail)
+            if showsChevron {
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("提醒")
-            .accessibilityValue(TaskReminderPolicy.title(for: draft.reminderMinutesBefore))
-            .padding(.vertical, isCompactWidth ? 13 : 3)
-            .contentShape(Rectangle())
-            .frame(maxWidth: 320, alignment: .leading)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .frame(minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
-        .accessibilityLabel("提醒")
-        .accessibilityValue(TaskReminderPolicy.title(for: draft.reminderMinutesBefore))
-        .accessibilityIdentifier("task-reminder")
+        .padding(.vertical, isCompactWidth ? 13 : 2)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
     }
 
     private func selectReminder(_ minutes: Int?) {
@@ -1020,7 +1153,9 @@ struct TaskEditorView: View {
             timeBlock: draft.timeBlock,
             reminderMinutesBefore: draft.reminderMinutesBefore,
             tags: draft.tags,
-            position: draft.position
+            position: draft.position,
+            repeatRule: draft.repeatRule,
+            travelMinutesBefore: draft.travelMinutesBefore
         )
         isDuplicating = true
         Swift.Task {

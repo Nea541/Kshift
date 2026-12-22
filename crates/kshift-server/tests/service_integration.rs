@@ -1275,6 +1275,8 @@ async fn task_planning_fields_and_relations_round_trip() {
                                     dependency_task_ids: vec![dependency_id.to_string()],
                                     time_block: None,
                                     reminder_minutes_before: None,
+                                    repeat_rule: None,
+                                    travel_minutes_before: None,
                                 }),
                             },
                         )),
@@ -1321,6 +1323,8 @@ async fn task_planning_fields_and_relations_round_trip() {
                                     }),
                                     time_block: None,
                                     reminder: None,
+                                    repeat: None,
+                                    travel_time: None,
                                 }),
                             },
                         )),
@@ -1629,6 +1633,8 @@ async fn task_time_block_round_trip_validation_and_conflict() {
                             duration_minutes: 90,
                         }),
                         reminder_minutes_before: None,
+                        repeat_rule: None,
+                        travel_minutes_before: None,
                     }),
                 },
             )),
@@ -1677,6 +1683,8 @@ async fn task_time_block_round_trip_validation_and_conflict() {
                                     action: Some(action),
                                 }),
                                 reminder: None,
+                                repeat: None,
+                                travel_time: None,
                             }),
                         },
                     )),
@@ -1813,6 +1821,8 @@ async fn task_reminder_round_trip_validation_and_conflict() {
                             duration_minutes: 60,
                         }),
                         reminder_minutes_before: Some(15),
+                        repeat_rule: None,
+                        travel_minutes_before: None,
                     }),
                 },
             )),
@@ -1855,6 +1865,8 @@ async fn task_reminder_round_trip_validation_and_conflict() {
                                 reminder: action.map(|action| v1::TaskReminderPatch {
                                     action: Some(action),
                                 }),
+                                repeat: None,
+                                travel_time: None,
                             }),
                         },
                     )),
@@ -1919,6 +1931,413 @@ async fn task_reminder_round_trip_validation_and_conflict() {
         .await
         .expect_err("stale entity version must conflict");
     assert_eq!(conflict.code(), Code::Aborted);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn task_repeat_travel_round_trip_validation_and_summary() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([(admin_id, "admin-token".to_owned())]),
+    );
+    let project_id = Uuid::new_v4();
+    api.api
+        .execute_command(request(
+            create_project(project_id, Uuid::new_v4(), "Repeat travel"),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("project should be created");
+
+    let task_id = Uuid::new_v4();
+    let create = v1::ExecuteCommandRequest {
+        command: Some(v1::CommandEnvelope {
+            client_id: Uuid::new_v4().to_string(),
+            command_id: Uuid::new_v4().to_string(),
+            project_id: project_id.to_string(),
+            expected_project_revision: Some(1),
+            command: Some(v1::command_envelope::Command::CreateTask(
+                v1::CreateTaskCommand {
+                    task_id: Some(task_id.to_string()),
+                    draft: Some(v1::TaskDraft {
+                        title: "Recurring commute".to_owned(),
+                        description_markdown: "Bring badge".to_owned(),
+                        status: v1::TaskStatus::Todo as i32,
+                        priority: v1::TaskPriority::High as i32,
+                        assignee_ids: vec![admin_id.to_string()],
+                        planned_on: "2026-12-24".to_owned(),
+                        starts_on: None,
+                        due_on: None,
+                        tags: vec!["routine".to_owned()],
+                        parent_task_id: None,
+                        dependency_task_ids: Vec::new(),
+                        time_block: Some(v1::TaskTimeBlock {
+                            start_minute: 540,
+                            duration_minutes: 60,
+                        }),
+                        reminder_minutes_before: Some(15),
+                        repeat_rule: Some("weekly".to_owned()),
+                        travel_minutes_before: Some(30),
+                    }),
+                },
+            )),
+        }),
+    };
+    let created = created_task(
+        api.api
+            .execute_command(request(create, api.token(admin_id)))
+            .await
+            .expect("repeat/travel task should be created")
+            .into_inner(),
+    );
+    assert_eq!(created.repeat_rule.as_deref(), Some("weekly"));
+    assert_eq!(created.travel_minutes_before, Some(30));
+
+    let summary = api
+        .api
+        .get_task(request(
+            v1::GetTaskRequest {
+                project_id: project_id.to_string(),
+                task_id: task_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("task summary should succeed")
+        .into_inner();
+    let summary_task = summary.task.expect("summary task");
+    assert_eq!(summary_task.repeat_rule.as_deref(), Some("weekly"));
+    assert_eq!(summary_task.travel_minutes_before, Some(30));
+
+    let update_schedule =
+        |revision: u64,
+         version: u64,
+         repeat: Option<v1::task_repeat_rule_patch::Action>,
+         travel: Option<v1::task_travel_time_patch::Action>| {
+            v1::ExecuteCommandRequest {
+                command: Some(v1::CommandEnvelope {
+                    client_id: Uuid::new_v4().to_string(),
+                    command_id: Uuid::new_v4().to_string(),
+                    project_id: project_id.to_string(),
+                    expected_project_revision: Some(revision),
+                    command: Some(v1::command_envelope::Command::UpdateTask(
+                        v1::UpdateTaskCommand {
+                            task_id: task_id.to_string(),
+                            expected_entity_version: version,
+                            patch: Some(v1::TaskPatch {
+                                title: None,
+                                description_markdown: None,
+                                status: None,
+                                priority: None,
+                                assignee_ids: None,
+                                planned_on: None,
+                                starts_on: None,
+                                due_on: None,
+                                tags: None,
+                                parent_task_id: None,
+                                dependency_task_ids: None,
+                                time_block: None,
+                                reminder: None,
+                                repeat: repeat.map(|action| v1::TaskRepeatRulePatch {
+                                    action: Some(action),
+                                }),
+                                travel_time: travel.map(|action| v1::TaskTravelTimePatch {
+                                    action: Some(action),
+                                }),
+                            }),
+                        },
+                    )),
+                }),
+            }
+        };
+
+    let updated = created_task(
+        api.api
+            .execute_command(request(
+                update_schedule(
+                    2,
+                    1,
+                    Some(v1::task_repeat_rule_patch::Action::Rule(
+                        "monthly".to_owned(),
+                    )),
+                    Some(v1::task_travel_time_patch::Action::MinutesBefore(60)),
+                ),
+                api.token(admin_id),
+            ))
+            .await
+            .expect("repeat/travel update should commit")
+            .into_inner(),
+    );
+    assert_eq!(updated.repeat_rule.as_deref(), Some("monthly"));
+    assert_eq!(updated.travel_minutes_before, Some(60));
+
+    let invalid_repeat = api
+        .api
+        .execute_command(request(
+            update_schedule(
+                3,
+                2,
+                Some(v1::task_repeat_rule_patch::Action::Rule(
+                    "hourly".to_owned(),
+                )),
+                None,
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect_err("unknown repeat rule must be rejected");
+    assert_eq!(invalid_repeat.code(), Code::InvalidArgument);
+
+    let invalid_travel = api
+        .api
+        .execute_command(request(
+            update_schedule(
+                3,
+                2,
+                None,
+                Some(v1::task_travel_time_patch::Action::MinutesBefore(6)),
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect_err("misaligned travel time must be rejected");
+    assert_eq!(invalid_travel.code(), Code::InvalidArgument);
+
+    let cleared = created_task(
+        api.api
+            .execute_command(request(
+                update_schedule(
+                    3,
+                    2,
+                    Some(v1::task_repeat_rule_patch::Action::Clear(true)),
+                    Some(v1::task_travel_time_patch::Action::Clear(true)),
+                ),
+                api.token(admin_id),
+            ))
+            .await
+            .expect("repeat/travel clear should commit")
+            .into_inner(),
+    );
+    assert_eq!(cleared.repeat_rule, None);
+    assert_eq!(cleared.travel_minutes_before, None);
+    assert_eq!(cleared.version, 3);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn completing_repeating_task_creates_one_next_occurrence() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([(admin_id, "admin-token".to_owned())]),
+    );
+    let project_id = Uuid::new_v4();
+    api.api
+        .execute_command(request(
+            create_project(project_id, Uuid::new_v4(), "Recurring completion"),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("project should be created");
+    let task_id = Uuid::new_v4();
+    let create = v1::ExecuteCommandRequest {
+        command: Some(v1::CommandEnvelope {
+            client_id: Uuid::new_v4().to_string(),
+            command_id: Uuid::new_v4().to_string(),
+            project_id: project_id.to_string(),
+            expected_project_revision: Some(1),
+            command: Some(v1::command_envelope::Command::CreateTask(
+                v1::CreateTaskCommand {
+                    task_id: Some(task_id.to_string()),
+                    draft: Some(v1::TaskDraft {
+                        title: "Weekly review".to_owned(),
+                        description_markdown: "Review open work".to_owned(),
+                        status: v1::TaskStatus::Todo as i32,
+                        priority: v1::TaskPriority::High as i32,
+                        assignee_ids: vec![admin_id.to_string()],
+                        planned_on: "2026-12-24".to_owned(),
+                        starts_on: Some("2026-12-23".to_owned()),
+                        due_on: Some("2026-12-25".to_owned()),
+                        tags: vec!["routine".to_owned()],
+                        parent_task_id: None,
+                        dependency_task_ids: Vec::new(),
+                        time_block: Some(v1::TaskTimeBlock {
+                            start_minute: 540,
+                            duration_minutes: 60,
+                        }),
+                        reminder_minutes_before: Some(15),
+                        repeat_rule: Some("weekly".to_owned()),
+                        travel_minutes_before: Some(30),
+                    }),
+                },
+            )),
+        }),
+    };
+    created_task(
+        api.api
+            .execute_command(request(create, api.token(admin_id)))
+            .await
+            .expect("recurring task should be created")
+            .into_inner(),
+    );
+
+    let complete = |revision: u64, version: u64| v1::ExecuteCommandRequest {
+        command: Some(v1::CommandEnvelope {
+            client_id: Uuid::new_v4().to_string(),
+            command_id: Uuid::new_v4().to_string(),
+            project_id: project_id.to_string(),
+            expected_project_revision: Some(revision),
+            command: Some(v1::command_envelope::Command::UpdateTask(
+                v1::UpdateTaskCommand {
+                    task_id: task_id.to_string(),
+                    expected_entity_version: version,
+                    patch: Some(v1::TaskPatch {
+                        title: None,
+                        description_markdown: None,
+                        status: Some(v1::TaskStatus::Done as i32),
+                        priority: None,
+                        assignee_ids: None,
+                        planned_on: None,
+                        starts_on: None,
+                        due_on: None,
+                        tags: None,
+                        parent_task_id: None,
+                        dependency_task_ids: None,
+                        time_block: None,
+                        reminder: None,
+                        repeat: None,
+                        travel_time: None,
+                    }),
+                },
+            )),
+        }),
+    };
+
+    let response = api
+        .api
+        .execute_command(request(complete(2, 1), api.token(admin_id)))
+        .await
+        .expect("completion should commit")
+        .into_inner();
+    let changes = response
+        .result
+        .as_ref()
+        .and_then(|result| result.event.as_ref())
+        .expect("event")
+        .changes
+        .clone();
+    assert_eq!(changes.len(), 2);
+    assert!(matches!(
+        changes[0].change.as_ref(),
+        Some(v1::change::Change::TaskUpserted(change))
+            if change.task.as_ref().is_some_and(|task| task.status == v1::TaskStatus::Done as i32)
+    ));
+    let next_from_event = match changes[1].change.as_ref() {
+        Some(v1::change::Change::TaskUpserted(change)) => {
+            change.task.as_ref().expect("next occurrence task")
+        }
+        other => panic!("expected created next occurrence, got {other:?}"),
+    };
+    assert_ne!(next_from_event.id, task_id.to_string());
+    assert_eq!(next_from_event.status, v1::TaskStatus::Todo as i32);
+    assert_eq!(next_from_event.planned_on, "2026-12-31");
+    assert_eq!(next_from_event.starts_on.as_deref(), Some("2026-12-30"));
+    assert_eq!(next_from_event.due_on.as_deref(), Some("2027-01-01"));
+    assert_eq!(next_from_event.title, "Weekly review");
+    assert_eq!(next_from_event.description_markdown, "Review open work");
+    assert_eq!(next_from_event.priority, v1::TaskPriority::High as i32);
+    assert_eq!(next_from_event.assignee_ids, vec![admin_id.to_string()]);
+    assert_eq!(next_from_event.tags, vec!["routine".to_owned()]);
+    assert_eq!(next_from_event.repeat_rule.as_deref(), Some("weekly"));
+    assert_eq!(next_from_event.travel_minutes_before, Some(30));
+    assert_eq!(next_from_event.reminder_minutes_before, Some(15));
+    assert_eq!(
+        next_from_event
+            .time_block
+            .as_ref()
+            .map(|block| block.start_minute),
+        Some(540)
+    );
+
+    // Reopen and complete the original again. The deterministic next-occurrence
+    // identity prevents a duplicate while the first next instance still exists.
+    let reopened = created_task(
+        api.api
+            .execute_command(request(
+                v1::ExecuteCommandRequest {
+                    command: Some(v1::CommandEnvelope {
+                        client_id: Uuid::new_v4().to_string(),
+                        command_id: Uuid::new_v4().to_string(),
+                        project_id: project_id.to_string(),
+                        expected_project_revision: Some(3),
+                        command: Some(v1::command_envelope::Command::UpdateTask(
+                            v1::UpdateTaskCommand {
+                                task_id: task_id.to_string(),
+                                expected_entity_version: 2,
+                                patch: Some(v1::TaskPatch {
+                                    title: None,
+                                    description_markdown: None,
+                                    status: Some(v1::TaskStatus::Todo as i32),
+                                    priority: None,
+                                    assignee_ids: None,
+                                    planned_on: None,
+                                    starts_on: None,
+                                    due_on: None,
+                                    tags: None,
+                                    parent_task_id: None,
+                                    dependency_task_ids: None,
+                                    time_block: None,
+                                    reminder: None,
+                                    repeat: None,
+                                    travel_time: None,
+                                }),
+                            },
+                        )),
+                    }),
+                },
+                api.token(admin_id),
+            ))
+            .await
+            .expect("reopen should commit")
+            .into_inner(),
+    );
+    assert_eq!(reopened.version, 3);
+    let second_completion = api
+        .api
+        .execute_command(request(complete(4, 3), api.token(admin_id)))
+        .await
+        .expect("second completion should commit")
+        .into_inner();
+    let second_changes = second_completion
+        .result
+        .and_then(|result| result.event)
+        .expect("event")
+        .changes;
+    assert_eq!(second_changes.len(), 1);
+
+    let snapshot = api
+        .api
+        .get_project_snapshot(request(
+            v1::GetProjectSnapshotRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(admin_id),
+        ))
+        .await
+        .expect("snapshot should succeed")
+        .into_inner();
+    assert_eq!(snapshot.tasks.len(), 2);
 
     db.cleanup().await;
 }
