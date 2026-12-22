@@ -28,11 +28,6 @@ private enum TaskEditorLayoutMode: String, CaseIterable, Identifiable {
     }
 }
 
-private enum TaskEditorScheduleLayout {
-    case stacked
-    case inline
-}
-
 private enum TaskEventTimeKind {
     case start
     case end
@@ -51,9 +46,7 @@ struct TaskEditorView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .callout) private var macOSFormLabelWidth: CGFloat = 52
-    @ScaledMetric(relativeTo: .callout) private var macOSShortFormLabelWidth: CGFloat = 32
     @ScaledMetric(relativeTo: .callout) private var iOSFormLabelWidth: CGFloat = 76
-    @ScaledMetric(relativeTo: .callout) private var iOSShortFormLabelWidth: CGFloat = 40
     @State private var draft: TaskDraft
     @State private var markdownMode: MarkdownViewMode
     @State private var tagInput = ""
@@ -171,23 +164,18 @@ struct TaskEditorView: View {
     }
 
     private var compactSheetContent: some View {
-        taskEditorForm(
-            paneHeight: markdownPaneHeight,
-            scheduleLayout: usesStackedFormRows ? .stacked : .inline
-        )
+        taskEditorForm(paneHeight: markdownPaneHeight)
     }
 
     private var popoverFormContent: some View {
         taskEditorForm(
             paneHeight: 96,
-            scheduleLayout: usesStackedFormRows ? .stacked : .inline,
             showsValidationMessage: false
         )
     }
 
     private func taskEditorForm(
         paneHeight: CGFloat,
-        scheduleLayout: TaskEditorScheduleLayout,
         showsValidationMessage: Bool = true
     ) -> some View {
         Form {
@@ -200,12 +188,8 @@ struct TaskEditorView: View {
             }
 
             Section {
-                if scheduleLayout == .stacked {
-                    priorityFormRow
-                    statusFormRow
-                } else {
-                    priorityStatusRow
-                }
+                priorityFormRow
+                statusFormRow
             }
 
             Section {
@@ -279,41 +263,8 @@ struct TaskEditorView: View {
         .fixedSize()
     }
 
-    private var priorityStatusRow: some View {
-        HStack(alignment: .center, spacing: 20) {
-            classicInlineField("优先级", labelWidth: formPrimaryLabelWidth) {
-                priorityPicker
-            }
-            classicInlineField("状态", labelWidth: formShortLabelWidth) {
-                statusPicker
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
     private var formPrimaryLabelWidth: CGFloat {
         model.platformCapabilities.platform == .macOS ? macOSFormLabelWidth : iOSFormLabelWidth
-    }
-
-    private var formShortLabelWidth: CGFloat {
-        model.platformCapabilities.platform == .macOS ? macOSShortFormLabelWidth : iOSShortFormLabelWidth
-    }
-
-    private func classicInlineField<Content: View>(
-        _ title: String,
-        labelWidth: CGFloat,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack(alignment: .center, spacing: 8) {
-            Text(title)
-                .font(.callout)
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .multilineTextAlignment(.leading)
-                .frame(width: labelWidth, alignment: .leading)
-            content()
-        }
     }
 
     private var assigneeFormRow: some View {
@@ -979,10 +930,6 @@ struct TaskEditorView: View {
         horizontalSizeClass == .compact
     }
 
-    private var usesStackedFormRows: Bool {
-        isCompactWidth || dynamicTypeSize.isAccessibilitySize
-    }
-
     private var markdownPaneHeight: CGFloat {
         132
     }
@@ -1055,8 +1002,8 @@ struct TaskEditorView: View {
             maxHeight: isCompactWidth ? .infinity : nil
         )
         .frame(
-            width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 640,
-            height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 620
+            width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 560,
+            height: isCompactWidth ? (presentation == .anchoredPopover ? 480 : nil) : 700
         )
         .background(.background)
         .interactiveDismissDisabled(isSaving)

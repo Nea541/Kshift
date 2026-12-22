@@ -264,13 +264,9 @@ final class ToolbarCompositionTests: XCTestCase {
       "private struct ClassicTaskFormRowStyle: LabeledContentStyle {\n    let labelWidth: CGFloat",
       ".frame(width: labelWidth, alignment: .leading)",
       "@ScaledMetric(relativeTo: .callout) private var macOSFormLabelWidth: CGFloat = 52",
-      "@ScaledMetric(relativeTo: .callout) private var macOSShortFormLabelWidth: CGFloat = 32",
       "@ScaledMetric(relativeTo: .callout) private var iOSFormLabelWidth: CGFloat = 76",
-      "@ScaledMetric(relativeTo: .callout) private var iOSShortFormLabelWidth: CGFloat = 40",
       "private var formPrimaryLabelWidth: CGFloat",
       "model.platformCapabilities.platform == .macOS ? macOSFormLabelWidth : iOSFormLabelWidth",
-      "private var formShortLabelWidth: CGFloat",
-      "model.platformCapabilities.platform == .macOS ? macOSShortFormLabelWidth : iOSShortFormLabelWidth",
       "HStack(alignment: .center, spacing: 8)",
       ".scrollContentBackground(.hidden)",
       "titleInput\n                    .font(.title2.weight(.semibold))\n                    .textFieldStyle(.plain)",
@@ -338,12 +334,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "draft.timeBlock",
       "draft.plannedDate",
       "rememberedTimeBlock",
-      "usesStackedFormRows",
-      "isCompactWidth || dynamicTypeSize.isAccessibilitySize",
-      "priorityStatusRow",
-      "classicInlineField(\"优先级\", labelWidth: formPrimaryLabelWidth)",
-      "classicInlineField(\"状态\", labelWidth: formShortLabelWidth)",
-      ".lineLimit(1)\n                .multilineTextAlignment(.leading)\n                .frame(width: labelWidth, alignment: .leading)",
+      "private var priorityFormRow: some View",
+      "private var statusFormRow: some View",
       "private var statusPicker: some View",
       "TaskStatusSegmentedControl(",
       ".padding(.vertical, isCompactWidth ? 13 : 3)",
@@ -362,6 +354,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "sheetBackdrop",
       "priorityStrip",
       "statusStrip",
+      "priorityStatusRow",
       "compactMetadataFields",
       "selectedPriorityForeground",
       "Picker(\"优先级\", selection: $draft.priority)",
@@ -430,6 +423,18 @@ final class ToolbarCompositionTests: XCTestCase {
       2,
       "Priority and status must share the same flat segmented control implementation"
     )
+  }
+
+  func testPeopleScheduleTaskBarDoesNotDisplayPriorityTag() throws {
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    let capsule = schedule.components(
+      separatedBy: "private struct PeopleScheduleTaskCapsule: View {"
+    ).last ?? ""
+    XCTAssertFalse(capsule.contains("showsPriorityBadge"))
+    XCTAssertFalse(capsule.contains("Text(task.priority.code)"))
+    XCTAssertTrue(capsule.contains("Text(\"\\(slice.dayCount) 天\")"))
+    XCTAssertTrue(capsule.contains("task.priority.code"), "VoiceOver must still announce priority")
+    XCTAssertTrue(capsule.contains("palette.fill.opacity"), "Priority tint remains the task-bar surface color")
   }
 
   func testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility() throws {
@@ -506,12 +511,10 @@ final class ToolbarCompositionTests: XCTestCase {
       "private var popoverFormContent: some View",
       "taskEditorForm(",
       "paneHeight: 96",
-      "private enum TaskEditorScheduleLayout {\n    case stacked\n    case inline\n}",
-      "scheduleLayout: usesStackedFormRows ? .stacked : .inline",
       "showsValidationMessage: false",
       "private func taskEditorForm(",
-      "scheduleLayout == .stacked",
-      "priorityStatusRow",
+      "priorityFormRow",
+      "statusFormRow",
       "allDayFormRow",
       "eventStartFormRow",
       "eventEndFormRow",
@@ -519,11 +522,10 @@ final class ToolbarCompositionTests: XCTestCase {
       "task-event-start",
       "task-event-end",
       "presentation == .anchoredPopover ? 320 : nil",
-      "presentation == .anchoredPopover ? 420 : nil",
       "presentation: .anchoredPopover",
       "popoverFormContent\n\n            Divider()\n\n            popoverFooter",
-      "width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 640",
-      "height: isCompactWidth ? (presentation == .anchoredPopover ? 420 : nil) : 620",
+      "width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 560",
+      "height: isCompactWidth ? (presentation == .anchoredPopover ? 480 : nil) : 700",
       ".formStyle(.grouped)",
       ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))",
       ".accessibilityIdentifier(\"task-editor-popover\")",
