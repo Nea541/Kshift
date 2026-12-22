@@ -1,0 +1,69 @@
+Issue #535 verification summary
+Date: 2026-12-22
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-535-simple-schedule-duration
+Branch: issue/535-simple-schedule-duration
+Base: e1194a24 (origin/main)
+
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 317 executed, 17 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 11 tests, 0 failures
+  Swift Testing: 7 tests in 2 suites, 0 failures
+  Included: ToolbarCompositionTests 29 / CalendarTimeBlockTests 11, all 0 failures
+
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR=/tmp/kshift-535-final-fixtures KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter TaskEditorPriorityLayoutVisualTests
+PASS - 1 test, 0 failures, 12 fixture PNGs
+
+$ KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS - ** BUILD SUCCEEDED **
+
+$ KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS - ** BUILD SUCCEEDED **
+
+$ ./scripts/check-r0.sh
+PASS - R0 checks passed
+
+$ python3 scripts/check_spec_governance.py
+PASS - Active specs: 8; Unique rule IDs: 712; Unique rule texts: 712
+
+$ python3 scripts/check_docs.py
+PASS - docs: 275 Markdown files checked; json: 18 JSON files parsed; slugs: 272 unique slugs
+
+$ python3 scripts/check_capability_catalog.py
+PASS - 78 capabilities, 54 RPCs
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS - 2 platforms, 81 mappings, 15 exceptions
+
+$ python3 scripts/check_reverse_coverage.py
+PASS - 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities
+
+$ ./scripts/test-cli-contract.sh
+PASS - CLI contract checks passed
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 535
+PASS - 1 subject, 0 errors, 0 warnings
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 536
+PASS - Feature #536 with native sub-issues #537, #538, #539, #540; 0 errors, 0 warnings
+
+$ git diff --check
+PASS
+
+Real-app walkthrough (bundled DemoKshiftClient, final macOS Debug App):
+  - 简约 all-day Popover outer 446x706 (content 420x680): task-all-day, task-start-date, task-due-date share y=430; quiet arrow connects dates; no Start/End text labels.
+  - Unchecking 全天: all-day, start date/time and end date/time remain on y=430; default 60 minutes renders `1h`.
+  - Selecting 18:30 · 1 小时 30 分钟 in the end-time menu renders `1h30min` between start and end on the same 420-wide row with no clipping, overlap, or wrapping.
+  - Switching to 详情 resizes to outer 746x746 (content 720x720); all schedule controls share y=678 and `1h30min` remains visible.
+  - Accessibility 3 fixture keeps the three labeled fallback rows.
+
+AX audit (external AX tree, final Debug App, macOS):
+  ax/editor-compact-timed-light.json    355 elements / 74 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  Expected IDs: task-title, task-detail-schedule-row, task-all-day, task-event-start, task-event-end, task-event-duration, save-task
+
+Skipped / not run:
+  - Live PostgreSQL/FFI integration was not run; env-gated live cases were skipped in full make swift-test.
+  - iOS physical-device touch and physical DPI were not manually run; iOS Simulator Debug build passed.
+  - Dark and Accessibility 3 states are covered by rendered visual fixtures; final real-app AX audit covers compact timed state.
+  - Windows gpui is not affected and was not run.
