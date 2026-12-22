@@ -9,7 +9,6 @@ struct SidebarView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var workspace: WorkspaceModel
     let project: ProjectSummary?
-    @State private var isShowingSettings = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -68,19 +67,7 @@ struct SidebarView: View {
                         .font(.callout.weight(.medium))
                 }
                 Spacer()
-                Button {
-                    isShowingSettings = true
-                } label: {
-                    Image(systemName: "gearshape.fill")
-                        .frame(width: 30, height: 30)
-                }
-                .buttonStyle(KshiftCompactGlassButtonStyle())
-                .help("设置")
-                .accessibilityLabel("设置")
-                .accessibilityIdentifier("settings-button")
-                .sheet(isPresented: $isShowingSettings) {
-                    KshiftAppSettingsView(model: model)
-                }
+                SettingsGearButton(model: model)
             }
             .padding(12)
         }

@@ -33,6 +33,40 @@ final class KshiftUpdateTests: XCTestCase {
         XCTAssertEqual(candidate.manifest.assets.map(\.platform), [.macOS, .source, .server])
     }
 
+    func testMacOSPrefersZipAssetForSelfInstall() async throws {
+        let data = try manifestData(
+            version: "1.1.0",
+            channel: "stable",
+            releaseStatus: "promoted",
+            includeZipAsset: true
+        )
+        let service = KshiftUpdateService(
+            configuration: configuration(platform: .macOS),
+            fetch: { _ in (data, 200) }
+        )
+        guard case let .available(candidate) = await service.checkForUpdates() else {
+            return XCTFail("Expected an available zip update")
+        }
+        XCTAssertEqual(candidate.asset.name, "Kshift.zip")
+        XCTAssertEqual(candidate.assetURL.lastPathComponent, "Kshift.zip")
+    }
+
+    func testVerifyDownloadedDataRejectsWrongSizeAndDigest() async throws {
+        let data = try manifestData(version: "1.1.0", channel: "stable", releaseStatus: "promoted")
+        let service = KshiftUpdateService(
+            configuration: configuration(platform: .macOS),
+            fetch: { _ in (data, 200) }
+        )
+        guard case let .available(candidate) = await service.checkForUpdates() else {
+            return XCTFail("Expected candidate")
+        }
+        XCTAssertThrowsError(try service.verifyDownloadedData(Data("bad".utf8), for: candidate)) { error in
+            guard case KshiftUpdateError.checksumMismatch = error else {
+                return XCTFail("Unexpected error: \(error)")
+            }
+        }
+    }
+
     func testManifestAcceptsFractionalReleaseAndPromotionTimestamps() throws {
         let data = try manifestData(version: "1.1.0", channel: "stable", releaseStatus: "promoted", timestamp: "2026-11-18T00:00:00.123Z")
         let manifest = try KshiftReleaseManifest(data: data)
@@ -176,10 +210,23 @@ final class KshiftUpdateTests: XCTestCase {
         minimumMacOS: String = "26.0",
         assetSigningStatus: String = "signed",
         manifestSigningStatus: String = "signed",
+        includeZipAsset: Bool = false,
         timestamp: String = "2026-11-18T00:00:00Z"
     ) throws -> Data {
         let assetDigest = String(repeating: "a", count: 64)
         let signingIdentity: Any = manifestSigningStatus == "signed" ? "Developer ID Application" : NSNull()
+        var assets: [[String: Any]] = [
+            ["name": "Kshift.dmg", "platform": "macos", "architecture": architecture, "role": "application", "size_bytes": 3, "sha256": assetDigest, "signing_status": assetSigningStatus]
+        ]
+        if includeZipAsset {
+            assets.append(
+                ["name": "Kshift.zip", "platform": "macos", "architecture": architecture, "role": "application", "size_bytes": 3, "sha256": assetDigest, "signing_status": assetSigningStatus]
+            )
+        }
+        assets.append(contentsOf: [
+            ["name": "release-notes.md", "platform": "source", "architecture": "all", "role": "notes", "size_bytes": 9, "sha256": String(repeating: "d", count: 64), "signing_status": "not-applicable"],
+            ["name": "kshift-server.tar.gz", "platform": "server", "architecture": "arm64", "role": "server-bundle", "size_bytes": 32, "sha256": assetDigest, "signing_status": "unsigned"]
+        ])
         let manifest: [String: Any] = [
             "schema_version": "1",
             "product": "Kshift",
@@ -190,11 +237,7 @@ final class KshiftUpdateTests: XCTestCase {
             "generated_at": timestamp,
             "minimum_os": ["macos": minimumMacOS, "ios": "26.0"],
             "database": ["engine": "postgresql", "major": 18, "exact_version": "18.0", "schema_version": "0001", "migration_digest": String(repeating: "c", count: 64)],
-            "assets": [
-                ["name": "Kshift.dmg", "platform": "macos", "architecture": architecture, "role": "application", "size_bytes": 3, "sha256": assetDigest, "signing_status": assetSigningStatus],
-                ["name": "release-notes.md", "platform": "source", "architecture": "all", "role": "notes", "size_bytes": 9, "sha256": String(repeating: "d", count: 64), "signing_status": "not-applicable"],
-                ["name": "kshift-server.tar.gz", "platform": "server", "architecture": "arm64", "role": "server-bundle", "size_bytes": 32, "sha256": assetDigest, "signing_status": "unsigned"]
-            ],
+            "assets": assets,
             "signing": [
                 "status": manifestSigningStatus,
                 "identity": signingIdentity,

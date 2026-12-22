@@ -7,6 +7,7 @@ public enum KshiftPlatform: String, Sendable {
 
 public enum KshiftUpdateInstallationResult: Equatable, Sendable {
   case opened
+  case installed
   case rejected(String)
   case unsupported(String)
 }

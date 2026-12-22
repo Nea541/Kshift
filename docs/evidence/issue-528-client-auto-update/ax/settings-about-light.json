@@ -1,0 +1,55 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 345,
+  "exemptions" : {
+    "native-date-picker" : 2,
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "close-settings",
+    "settings-category-about",
+    "settings-category-accessibility",
+    "settings-category-schedule",
+    "settings-category-updates",
+    "settings-pane-about"
+  ],
+  "interactive_element_count" : 45,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 33,
+    "AXCell" : 4,
+    "AXColumn" : 1,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 22,
+    "AXHeading" : 5,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 11,
+    "AXMenuItem" : 192,
+    "AXOutline" : 1,
+    "AXRow" : 4,
+    "AXScrollArea" : 6,
+    "AXSheet" : 1,
+    "AXSplitGroup" : 1,
+    "AXSplitter" : 1,
+    "AXStaticText" : 23,
+    "AXTextField" : 1,
+    "AXUnknown" : 12,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

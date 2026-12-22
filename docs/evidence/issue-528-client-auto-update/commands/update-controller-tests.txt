@@ -1,0 +1,7 @@
+Final sanitized output lines (command exit 0; included in full make swift-test)
+Test Suite 'KshiftUpdateControllerTests' started at 2026-12-22 15:46:39.425.
+Test Suite 'KshiftUpdateControllerTests' passed at 2026-12-22 15:46:39.476.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.050 (0.051) seconds
+Test Suite 'KshiftUpdateTests' started at 2026-12-22 15:46:39.477.
+Test Suite 'KshiftUpdateTests' passed at 2026-12-22 15:46:39.496.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.019 (0.020) seconds

@@ -1,0 +1,73 @@
+Issue #528 verification summary
+Date: 2026-12-22
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-528-client-auto-update
+Branch: issue/528-client-auto-update
+Base: 0cb23a1f (origin/main)
+
+$ CARGO_HOME="$PWD/.build/cargo-home" env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 311 tests, 16 skipped, 0 failures
+  KshiftUpdateControllerTests: 10 tests, 0 failures
+  KshiftUpdateTests: 14 tests, 0 failures
+  KshiftAdapterBoundaryTests: 11 tests, 0 failures (8 adapter + 3 platform-isolation)
+  Swift Testing: 7 tests in 2 suites, 0 failures
+
+$ KSHIFT_UPDATE_SETTINGS_VISUAL_DIR="$PWD/docs/evidence/issue-528-client-auto-update/after/fixture" KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter KshiftUpdateSettingsVisualTests
+PASS - 1 test, 0 failures, 15 fixture PNGs (macOS 780x620 + compact 390x700)
+
+$ CARGO_HOME="$PWD/.build/cargo-home" KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS - ** BUILD SUCCEEDED **
+
+$ CARGO_HOME="$PWD/.build/cargo-home" KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS - ** BUILD SUCCEEDED **
+
+$ ./scripts/check-r0.sh
+PASS - R0 checks passed
+
+$ python3 scripts/check_spec_governance.py
+PASS - Active specs: 8; Unique rule IDs: 712; Unique rule texts: 712
+
+$ python3 scripts/check_docs.py
+PASS - docs: 271 Markdown files checked; json: 18 JSON files parsed; slugs: 268 unique slugs
+
+$ python3 scripts/check_capability_catalog.py
+PASS - 78 capabilities, 54 RPCs
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS - 2 platforms, 81 mappings, 15 exceptions
+
+$ python3 scripts/check_reverse_coverage.py
+PASS - 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities
+
+$ ./scripts/test-cli-contract.sh
+PASS - CLI contract checks passed
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 527 --issue 528 --issue 529
+PASS - 3 subjects, 0 errors, 0 warnings
+
+$ git diff --check
+PASS
+
+Final real-app walkthrough (bundled DemoKshiftClient, final macOS Debug App, default Stable manifest):
+  - Clicking the sidebar settings gear opens the 720x600 native Settings sheet.
+  - Sidebar exposes exactly 排期 / 更新 / 辅助功能 / 关于 in a native List sidebar.
+  - 排期 renders native LabeledContent rows, Slider controls with >=20pt AX hit targets, segmented density Picker, and Form footer.
+  - 更新 renders current version/Build, automatic-check switch, last-checked time, and after background verification a Ready state for 0.2.0 with the primary install action.
+  - 辅助功能 renders one native handoff row with external-link icon and a Form footer.
+  - 关于 renders App and Current Project grouped rows (Launch Room / Asia/Shanghai).
+  - 完成 closes the sheet and returns to the unchanged main window with the update badge retained.
+
+AX audits (external AX tree, final Debug App, macOS):
+  ax/settings-schedule-light.json           339 elements / 50 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/settings-update-ready-light.json       347 elements / 47 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/settings-accessibility-light.json      330 elements / 46 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/settings-about-light.json              345 elements / 45 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/main-settings-badge-light.json         306 elements / 44 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+
+Skipped / not run:
+  - Live PostgreSQL/FFI integration was not run; env-gated live cases were skipped in full make swift-test.
+  - iOS physical-device touch, VoiceOver, and App Store/TestFlight handoff were not run; iOS Simulator Debug build passed.
+  - Windows settings/updater were not run; out of scope and marked not_applicable by platform manifest.
+  - Real /Applications self-replacement was not run from DerivedData; isolated AppKit tests cover replacement, policy, and rollback.
+  - Dark and Accessibility 3 settings are covered by rendered fixtures; final real-app AX audits cover Light schedule/update/accessibility/about and main badge.

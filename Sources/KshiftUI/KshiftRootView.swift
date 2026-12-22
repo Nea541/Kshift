@@ -62,10 +62,16 @@ public struct KshiftRootView: View {
             }
         }
         .padding(.top, usesMacFallbackTitlebarPadding ? MacWorkspaceShellMetrics.titlebarHeight : 0)
-        .task { await workspace.bootstrap() }
+        .task {
+            workspace.updateController.activateAutomaticChecks()
+            await workspace.bootstrap()
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            Swift.Task { await workspace.refreshForReconnect() }
+            Swift.Task {
+                await workspace.refreshForReconnect()
+                await workspace.updateController.checkIfDue()
+            }
         }
         .alert("操作失败", isPresented: Binding(
             get: { workspace.errorMessage != nil },

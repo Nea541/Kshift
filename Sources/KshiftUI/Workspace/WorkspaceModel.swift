@@ -30,6 +30,7 @@ public final class WorkspaceModel: ObservableObject {
     public let client: any KshiftClientProtocol
     public let platform: any KshiftPlatformCapabilities
     public let gitHubImportFlow: GitHubImportFlowModel
+    public let updateController: KshiftUpdateController
 
     private struct StoredWorkspaceContext {
         var tabs: [WorkspaceTabRecord]
@@ -54,6 +55,7 @@ public final class WorkspaceModel: ObservableObject {
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
         selectionStore: WorkspaceSelectionStore = WorkspaceSelectionStore(),
         workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
+        updateController: KshiftUpdateController? = nil,
         gitHubImportBoundary: (any GitHubImportBoundary)? = nil
     ) {
         self.init(
@@ -63,6 +65,7 @@ public final class WorkspaceModel: ObservableObject {
             preferencesStore: preferencesStore,
             selectionStore: selectionStore,
             workListPreferencesStore: workListPreferencesStore,
+            updateController: updateController,
             gitHubImportBoundary: gitHubImportBoundary
         )
     }
@@ -74,6 +77,7 @@ public final class WorkspaceModel: ObservableObject {
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
         selectionStore: WorkspaceSelectionStore = WorkspaceSelectionStore(),
         workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
+        updateController: KshiftUpdateController? = nil,
         gitHubImportBoundary: (any GitHubImportBoundary)? = nil
     ) {
         let boundary = gitHubImportBoundary ?? DemoGitHubImportBoundary()
@@ -84,6 +88,14 @@ public final class WorkspaceModel: ObservableObject {
         self.selectionStore = selectionStore
         self.workListPreferencesStore = workListPreferencesStore
         self.gitHubImportBoundary = boundary
+        self.updateController = updateController ?? KshiftUpdateController(
+            service: KshiftUpdateService(
+                configuration: KshiftUpdateConfiguration.from(platform: platform.platform),
+                fetch: platform.fetchReleaseResource
+            ),
+            platform: platform,
+            allowsAutomaticChecks: false
+        )
         self.gitHubImportFlow = GitHubImportFlowModel(boundary: boundary)
         self.gitHubImportFlow.onImported = { [weak self] outcome in
             guard let self else { return }

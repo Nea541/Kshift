@@ -1,0 +1,9 @@
+Final sanitized output lines (command exit 0; included in full make swift-test)
+Test Suite 'KshiftAdapterBoundaryTests' started at 2026-12-22 15:46:55.482.
+Test Suite 'KshiftAdapterBoundaryTests' passed at 2026-12-22 15:46:56.956.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 1.472 (1.474) seconds
+Test Suite 'KshiftPlatformIsolationTests' started at 2026-12-22 15:46:56.956.
+Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-22 15:46:57.669.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.712 (0.713) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-22 15:46:57.669.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 2.184 (2.187) seconds

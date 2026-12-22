@@ -1,0 +1,5 @@
+Final sanitized output lines (command exit 0)
+$ CARGO_HOME="$PWD/.build/cargo-home" KSHIFT_CARGO_OFFLINE=1 make mac-build
+Built /Users/wyz/repo/_worktrees/Kshift/issue-528-client-auto-update/.build/ffi/macos/libkshift_ffi.a
+Built /Users/wyz/repo/_worktrees/Kshift/issue-528-client-auto-update/.build/ffi/ios-simulator/libkshift_ffi.a
+** BUILD SUCCEEDED **
