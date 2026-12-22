@@ -4,10 +4,6 @@ import SwiftUI
 struct MacFullHeightSidebarView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var workspace: WorkspaceModel
-    var workflowEntryTitle: String?
-    var onOpenWorkflow: (() -> Void)?
-    var onOpenPlanDepth: (() -> Void)?
-    var onOpenProjectAudit: (() -> Void)?
     @State private var isShowingSettings = false
 
     var body: some View {
@@ -22,10 +18,6 @@ struct MacFullHeightSidebarView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     fixedNavigationSection
-                    if !favoriteItems.isEmpty {
-                        sidebarDivider
-                        favoritesSection
-                    }
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 10)
@@ -78,24 +70,6 @@ struct MacFullHeightSidebarView: View {
         }
     }
 
-    private var favoritesSection: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            SidebarSectionTitle("收藏")
-
-            ForEach(favoriteItems) { item in
-                SidebarNavigationItem(
-                    title: item.title,
-                    symbol: item.symbol,
-                    count: nil,
-                    isSelected: false,
-                    keyboardShortcut: item.keyboardShortcut,
-                    action: item.action
-                )
-                .accessibilityIdentifier(item.identifier)
-            }
-        }
-    }
-
     private var profileRow: some View {
         HStack(spacing: 10) {
             if let actor = model.currentActor {
@@ -124,58 +98,6 @@ struct MacFullHeightSidebarView: View {
         .padding(.horizontal, 12)
         .frame(minHeight: 54)
     }
-
-    private var sidebarDivider: some View {
-        Divider()
-            .opacity(0.45)
-            .padding(.horizontal, 4)
-    }
-
-    private var favoriteItems: [SidebarFavoriteItem] {
-        var items: [SidebarFavoriteItem] = []
-        if model.viewMode != .peopleSchedule, let onOpenPlanDepth {
-            items.append(
-                SidebarFavoriteItem(
-                    title: "计划深度",
-                    symbol: "chart.bar.doc.horizontal",
-                    identifier: "sidebar-plan-depth",
-                    action: onOpenPlanDepth
-                )
-            )
-        }
-        if let onOpenProjectAudit {
-            items.append(
-                SidebarFavoriteItem(
-                    title: "项目审计",
-                    symbol: "clock.arrow.circlepath",
-                    identifier: "project-audit",
-                    action: onOpenProjectAudit
-                )
-            )
-        }
-        if let workflowEntryTitle, let onOpenWorkflow {
-            items.append(
-                SidebarFavoriteItem(
-                    title: workflowEntryTitle,
-                    symbol: "point.3.connected.trianglepath.dotted",
-                    identifier: "sidebar-workflow",
-                    keyboardShortcut: KeyboardShortcut("w", modifiers: [.command, .option]),
-                    action: onOpenWorkflow
-                )
-            )
-        }
-        return items
-    }
-}
-
-private struct SidebarFavoriteItem: Identifiable {
-    let title: String
-    let symbol: String
-    let identifier: String
-    var keyboardShortcut: KeyboardShortcut? = nil
-    let action: () -> Void
-
-    var id: String { identifier }
 }
 
 private struct SidebarSectionTitle: View {
@@ -204,7 +126,6 @@ private struct SidebarNavigationItem: View {
     let symbol: String
     let count: Int?
     let isSelected: Bool
-    var keyboardShortcut: KeyboardShortcut? = nil
     let action: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
@@ -242,21 +163,7 @@ private struct SidebarNavigationItem: View {
             }
         }
         .buttonStyle(.plain)
-        .modifier(OptionalKeyboardShortcutModifier(shortcut: keyboardShortcut))
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
-private struct OptionalKeyboardShortcutModifier: ViewModifier {
-    let shortcut: KeyboardShortcut?
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if let shortcut {
-            content.keyboardShortcut(shortcut)
-        } else {
-            content
-        }
     }
 }
