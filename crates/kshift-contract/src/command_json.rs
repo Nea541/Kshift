@@ -44,7 +44,7 @@ struct BatchUpdateTasksDto {
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
 enum TaskMutationDto {
     #[serde(rename = "create_task")]
-    Create(CreateTaskDto),
+    Create(Box<CreateTaskDto>),
     #[serde(rename = "update_task")]
     Update(Value),
     #[serde(rename = "delete_task")]
@@ -701,6 +701,7 @@ fn task_mutation_with_seed(
 ) -> Result<TaskMutation, ApiError> {
     match value {
         TaskMutationDto::Create(value) => {
+            let value = *value;
             let task_id = deterministic_entity_id(command_id, index + 1);
             let Command::CreateTask {
                 task_id: _,
@@ -748,34 +749,40 @@ fn task_mutation_with_seed(
 
 fn task_mutation(value: TaskMutationDto) -> Result<TaskMutation, ApiError> {
     match value {
-        TaskMutationDto::Create(value) => Ok(TaskMutation::CreateTask {
-            task_id: Uuid::new_v4(),
-            title: value.title,
-            description_markdown: value.description_markdown,
-            status: task_status(value.status),
-            priority: task_priority(value.priority),
-            assignee_ids: parse_uuid_list("assignee_ids", value.assignee_ids)?,
-            planned_on: parse_date("planned_on", &value.planned_on)?,
-            starts_on: value
-                .starts_on
-                .as_deref()
-                .map(|value| parse_date("starts_on", value))
-                .transpose()?,
-            due_on: value
-                .due_on
-                .as_deref()
-                .map(|value| parse_date("due_on", value))
-                .transpose()?,
-            tags: value.tags,
-            parent_task_id: value
-                .parent_task_id
-                .as_deref()
-                .map(|value| parse_uuid("parent_task_id", value))
-                .transpose()?,
-            dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
-            time_block: value.time_block.map(parse_time_block_dto).transpose()?,
-            reminder_minutes_before: value.reminder_minutes_before,
-        }),
+        TaskMutationDto::Create(value) => {
+            let value = *value;
+            Ok(TaskMutation::CreateTask {
+                task_id: Uuid::new_v4(),
+                title: value.title,
+                description_markdown: value.description_markdown,
+                status: task_status(value.status),
+                priority: task_priority(value.priority),
+                assignee_ids: parse_uuid_list("assignee_ids", value.assignee_ids)?,
+                planned_on: parse_date("planned_on", &value.planned_on)?,
+                starts_on: value
+                    .starts_on
+                    .as_deref()
+                    .map(|value| parse_date("starts_on", value))
+                    .transpose()?,
+                due_on: value
+                    .due_on
+                    .as_deref()
+                    .map(|value| parse_date("due_on", value))
+                    .transpose()?,
+                tags: value.tags,
+                parent_task_id: value
+                    .parent_task_id
+                    .as_deref()
+                    .map(|value| parse_uuid("parent_task_id", value))
+                    .transpose()?,
+                dependency_task_ids: parse_uuid_list(
+                    "dependency_task_ids",
+                    value.dependency_task_ids,
+                )?,
+                time_block: value.time_block.map(parse_time_block_dto).transpose()?,
+                reminder_minutes_before: value.reminder_minutes_before,
+            })
+        }
         TaskMutationDto::Update(value) => update_task_mutation(value),
         TaskMutationDto::Delete(value) => Ok(TaskMutation::DeleteTask {
             task_id: parse_uuid("task_id", &value.task_id)?,
