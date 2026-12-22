@@ -333,6 +333,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "TaskEventSchedulePolicy.defaultTimedBlock",
       "private var eventDateTimeLayout: AnyLayout",
       "AnyLayout(VStackLayout(alignment: .leading, spacing: 6))",
+      "PlannerCalendarTimeLayout.compactDurationLabel",
+      "task-event-duration",
       "draft.timeBlock",
       "draft.plannedDate",
       "rememberedTimeBlock",
@@ -459,16 +461,38 @@ final class ToolbarCompositionTests: XCTestCase {
       "layoutMode == .detail ? 760 : 720",
       "layoutMode == .detail ? 720 : 420",
       "layoutMode == .detail ? 720 : 680",
-      "private var usesDetailScheduleRow: Bool",
-      "layoutMode == .detail && !isCompactWidth && !dynamicTypeSize.isAccessibilitySize",
-      "private var detailScheduleRow: some View",
+      "private var usesInlineScheduleRow: Bool",
+      "!isCompactWidth && !dynamicTypeSize.isAccessibilitySize",
+      "private var inlineScheduleRow: some View",
       "task-detail-schedule-row",
+      "scheduleDurationMarker",
+      "PlannerCalendarTimeLayout.compactDurationLabel",
+      "task-event-duration",
       "private var allDayControl: some View",
       "private var eventStartControl: some View",
       "private var eventEndControl: some View",
     ] {
       XCTAssertTrue(taskEditor.contains(marker), "Missing task editor layout mode marker: \(marker)")
     }
+    guard let rowStart = taskEditor.range(of: "private var inlineScheduleRow: some View")?.lowerBound,
+          let rowEnd = taskEditor.range(of: "@ViewBuilder\n    private var scheduleDurationMarker")?.lowerBound
+    else {
+      XCTFail("Missing inline schedule row boundary")
+      return
+    }
+    let inlineRow = String(taskEditor[rowStart..<rowEnd])
+    XCTAssertFalse(inlineRow.contains("Text(\"开始\")"), "Inline schedule row must not repeat a visible Start label")
+    XCTAssertFalse(inlineRow.contains("Text(\"结束\")"), "Inline schedule row must not repeat a visible End label")
+    XCTAssertTrue(inlineRow.contains("scheduleDurationMarker"))
+    guard let markerStart = taskEditor.range(of: "private var scheduleDurationMarker")?.lowerBound,
+          let markerEnd = taskEditor.range(of: "private var eventDateTimeLayout")?.lowerBound
+    else {
+      XCTFail("Missing schedule duration marker boundary")
+      return
+    }
+    let durationMarker = String(taskEditor[markerStart..<markerEnd])
+    XCTAssertTrue(durationMarker.contains("arrow.right"))
+    XCTAssertTrue(durationMarker.contains("task-event-duration"))
     XCTAssertFalse(taskEditor.contains("detailSheetContent"), "Detail mode must keep the full metadata form, not a description-only sheet")
     XCTAssertFalse(taskEditor.contains("markdownPaneHeight"), "Layout modes must own their Markdown pane height")
   }
@@ -599,7 +623,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "layoutModeBinding",
       "layoutMode == .detail ? 720 : 420",
       "layoutMode == .detail ? 720 : 680",
-      "detailScheduleRow",
+      "inlineScheduleRow",
       "tagFormRow",
       "TaskTagPicker(tags: $draft.tags, availableTags: model.availableTags)",
       "popoverFormContent\n\n            Divider()\n\n            popoverFooter",
@@ -1091,6 +1115,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "TaskEventSchedulePolicy.defaultTimedBlock",
       "private var eventDateTimeLayout: AnyLayout",
       "AnyLayout(VStackLayout(alignment: .leading, spacing: 6))",
+      "PlannerCalendarTimeLayout.compactDurationLabel",
+      "task-event-duration",
     ] {
       XCTAssertTrue(taskEditor.contains(marker), "Missing Apple Calendar event form marker: \(marker)")
     }
@@ -1189,6 +1215,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "static func listSections",
       "static func timeRangeLabel",
       "static func durationLabel",
+      "static func compactDurationLabel",
     ] {
       XCTAssertTrue(layout.contains(marker), "Missing time-block layout marker: \(marker)")
     }

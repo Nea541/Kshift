@@ -202,8 +202,8 @@ struct TaskEditorView: View {
 
             Section {
                 assigneeFormRow
-                if usesDetailScheduleRow {
-                    detailScheduleRow
+                if usesInlineScheduleRow {
+                    inlineScheduleRow
                 } else {
                     allDayFormRow
                     eventStartFormRow
@@ -445,13 +445,13 @@ struct TaskEditorView: View {
         }
     }
 
-    private var usesDetailScheduleRow: Bool {
-        layoutMode == .detail && !isCompactWidth && !dynamicTypeSize.isAccessibilitySize
+    private var usesInlineScheduleRow: Bool {
+        !isCompactWidth && !dynamicTypeSize.isAccessibilitySize
     }
 
-    private var detailScheduleRow: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 2) {
+    private var inlineScheduleRow: some View {
+        HStack(spacing: 4) {
+            HStack(spacing: 0) {
                 Text("全天")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -462,24 +462,13 @@ struct TaskEditorView: View {
             Divider()
                 .frame(height: 20)
 
-            HStack(spacing: 6) {
-                Text("开始")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                eventStartControl
-            }
+            eventStartControl
+                .fixedSize()
 
-            Divider()
-                .frame(height: 20)
+            scheduleDurationMarker
 
-            HStack(spacing: 6) {
-                Text("结束")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                eventEndControl
-            }
+            eventEndControl
+                .fixedSize()
 
             Spacer(minLength: 0)
         }
@@ -488,11 +477,30 @@ struct TaskEditorView: View {
         .accessibilityIdentifier("task-detail-schedule-row")
     }
 
+    @ViewBuilder
+    private var scheduleDurationMarker: some View {
+        if let timeBlock = draft.timeBlock {
+            Text(PlannerCalendarTimeLayout.compactDurationLabel(minutes: timeBlock.durationMinutes))
+                .font(.caption.monospacedDigit().weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityLabel("时长")
+                .accessibilityValue(PlannerCalendarTimeLayout.durationLabel(minutes: timeBlock.durationMinutes))
+                .accessibilityIdentifier("task-event-duration")
+        } else {
+            Image(systemName: "arrow.right")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+    }
+
     private var eventDateTimeLayout: AnyLayout {
         if dynamicTypeSize.isAccessibilitySize || isCompactWidth {
             AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
         } else {
-            AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+            AnyLayout(HStackLayout(alignment: .center, spacing: 4))
         }
     }
 

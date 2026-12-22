@@ -218,6 +218,10 @@ final class CalendarTimeBlockTests: XCTestCase {
             PlannerCalendarTimeLayout.durationLabel(minutes: 90),
             "1 小时 30 分钟"
         )
+        XCTAssertEqual(PlannerCalendarTimeLayout.compactDurationLabel(minutes: 30), "30min")
+        XCTAssertEqual(PlannerCalendarTimeLayout.compactDurationLabel(minutes: 60), "1h")
+        XCTAssertEqual(PlannerCalendarTimeLayout.compactDurationLabel(minutes: 90), "1h30min")
+        XCTAssertEqual(PlannerCalendarTimeLayout.compactDurationLabel(minutes: 150), "2h30min")
     }
 
     func testAppModelTimeBlockMutationsUseAuthoritativeUpdateCommands() async throws {
