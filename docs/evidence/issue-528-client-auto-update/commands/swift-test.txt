@@ -1,0 +1,16 @@
+Final sanitized output lines (command exit 0)
+$ CARGO_HOME="$PWD/.build/cargo-home" env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+CARGO_HOME="/Users/wyz/repo/_worktrees/Kshift/issue-528-client-auto-update/.build/cargo-home" ./scripts/build-ffi.sh macos
+Built /Users/wyz/repo/_worktrees/Kshift/issue-528-client-auto-update/.build/ffi/macos/libkshift_ffi.a
+KSHIFT_FFI_PATH="/Users/wyz/repo/_worktrees/Kshift/issue-528-client-auto-update/.build/ffi/macos/libkshift_ffi.a" swift test
+Test Suite 'KshiftFFITests' passed at 2026-12-22 15:46:38.122.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-22 15:46:55.291.
+	 Executed 311 tests, with 16 tests skipped and 0 failures (0 unexpected) in 16.213 (16.278) seconds
+Test Suite 'KshiftUpdateControllerTests' passed at 2026-12-22 15:46:39.476.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.050 (0.051) seconds
+Test Suite 'KshiftUpdateTests' passed at 2026-12-22 15:46:39.496.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.019 (0.020) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-22 15:46:57.669.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 2.184 (2.187) seconds
+✔ Test run with 7 tests in 2 suites passed after 0.019 seconds.

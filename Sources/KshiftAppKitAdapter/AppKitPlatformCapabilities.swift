@@ -18,6 +18,10 @@
 
     private let openURLHandler: (URL) -> Bool
     private let feedbackHandler: (KshiftPlatformFeedback) -> Void
+    private let currentApplicationURL: URL
+    private let currentBundleIdentifier: String
+    private let launchApplication: (URL) -> Bool
+    private let terminateApplication: () -> Void
 
     public init(
       openURLHandler: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
@@ -32,10 +36,18 @@
             .generic
           }
         NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
-      }
+      },
+      currentApplicationURL: URL = Bundle.main.bundleURL,
+      currentBundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.wyz541.kshift.mac",
+      launchApplication: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
+      terminateApplication: @escaping () -> Void = { NSApp.terminate(nil) }
     ) {
       self.openURLHandler = openURLHandler
       self.feedbackHandler = feedbackHandler
+      self.currentApplicationURL = currentApplicationURL
+      self.currentBundleIdentifier = currentBundleIdentifier
+      self.launchApplication = launchApplication
+      self.terminateApplication = terminateApplication
     }
 
     public func installScrollWheelRouting() {
@@ -72,23 +84,164 @@
         && ["signed", "notarized"].contains(candidate.asset.signingStatus)
       let adHoc = candidate.manifest.signingStatus == "ad-hoc" && candidate.asset.signingStatus == "ad-hoc"
       guard developerID || adHoc else {
-        return .rejected("The release is not signed for macOS.")
+        return .rejected("该版本没有有效的 macOS 签名。")
       }
-      let directory = FileManager.default.temporaryDirectory.appendingPathComponent("KshiftUpdate", isDirectory: true)
+
       do {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let url = directory.appendingPathComponent(candidate.asset.name)
-        try data.write(to: url, options: .atomic)
-        guard verifyInstallerSignature(at: url) else {
-          return .rejected("The downloaded installer signature is invalid.")
+        let root = try writeUpdatePayload(data, name: candidate.asset.name)
+        if candidate.asset.name.lowercased().hasSuffix(".zip") {
+          let stagedApp = try extractApplication(from: root, candidate: candidate)
+          guard canSelfInstall(candidate: candidate) else {
+            try? FileManager.default.removeItem(at: root)
+            guard launchApplication(candidate.distributionURL) else {
+              return .rejected("macOS 无法打开已批准的发布页面。")
+            }
+            return .opened
+          }
+          try scheduleSelfInstall(stagedApp: stagedApp, root: root)
+          terminateApplication()
+          return .installed
         }
-        guard NSWorkspace.shared.open(url) else {
-          return .rejected("macOS could not open the approved installer.")
+
+        let installer = root.appendingPathComponent(candidate.asset.name)
+        guard verifyInstallerSignature(at: installer) else {
+          try? FileManager.default.removeItem(at: root)
+          return .rejected("下载的安装程序签名无效。")
+        }
+        guard launchApplication(installer) else {
+          try? FileManager.default.removeItem(at: root)
+          return .rejected("macOS 无法打开已批准的安装程序。")
         }
         return .opened
       } catch {
         return .rejected(error.localizedDescription)
       }
+    }
+
+    private func writeUpdatePayload(_ data: Data, name: String) throws -> URL {
+      let safeName = URL(fileURLWithPath: name).lastPathComponent
+      guard !safeName.isEmpty, safeName != ".", safeName != "..", safeName == name else {
+        throw KshiftUpdateError.installationFailed("更新包文件名不安全。")
+      }
+      let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("KshiftUpdate-\(UUID().uuidString)", isDirectory: true)
+      try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+      try data.write(to: root.appendingPathComponent(safeName), options: .atomic)
+      return root
+    }
+
+    func extractApplication(
+      from root: URL,
+      candidate: KshiftUpdateCandidate
+    ) throws -> URL {
+      let payload = root.appendingPathComponent(candidate.asset.name)
+      let staging = root.appendingPathComponent("Extracted", isDirectory: true)
+      try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+      let ditto = Process()
+      ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+      ditto.arguments = ["-x", "-k", payload.path, staging.path]
+      try ditto.run()
+      ditto.waitUntilExit()
+      guard ditto.terminationStatus == 0 else {
+        throw KshiftUpdateError.installationFailed("无法解压更新包。")
+      }
+      let children = try FileManager.default.contentsOfDirectory(
+        at: staging,
+        includingPropertiesForKeys: [.isDirectoryKey],
+        options: [.skipsHiddenFiles]
+      )
+      guard let app = children.first(where: { $0.pathExtension.lowercased() == "app" }) else {
+        throw KshiftUpdateError.installationFailed("更新包中不包含应用程序。")
+      }
+      guard let bundle = Bundle(url: app),
+            bundle.bundleIdentifier == currentBundleIdentifier,
+            bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+              == candidate.manifest.version.description,
+            verifyCodeSignature(at: app)
+      else {
+        throw KshiftUpdateError.signatureInvalid(
+          "解压后的应用标识、版本或代码签名与发布不匹配。"
+        )
+      }
+      return app
+    }
+
+    func canSelfInstall(candidate: KshiftUpdateCandidate) -> Bool {
+      guard currentApplicationURL.pathExtension.lowercased() == "app",
+            !currentApplicationURL.path.contains("/DerivedData/"),
+            !currentApplicationURL.path.contains("/.build/"),
+            FileManager.default.fileExists(atPath: currentApplicationURL.path),
+            FileManager.default.isWritableFile(
+              atPath: currentApplicationURL.deletingLastPathComponent().path
+            )
+      else {
+        return false
+      }
+      guard let bundle = Bundle(url: currentApplicationURL),
+            bundle.bundleIdentifier == currentBundleIdentifier,
+            (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String) != "Kshift Dev",
+            let currentVersionText = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+            let currentVersion = try? KshiftVersion(currentVersionText),
+            candidate.manifest.version > currentVersion
+      else {
+        return false
+      }
+      return true
+    }
+
+    private func scheduleSelfInstall(stagedApp: URL, root: URL) throws {
+      let backup = root.appendingPathComponent("Previous.app", isDirectory: true)
+      let script = Self.selfInstallScript()
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: "/bin/sh")
+      process.arguments = [
+        "-c",
+        script,
+        "kshift-update",
+        String(ProcessInfo.processInfo.processIdentifier),
+        currentApplicationURL.path,
+        stagedApp.path,
+        backup.path,
+        root.path,
+        "/usr/bin/open",
+      ]
+      try process.run()
+    }
+
+    static func selfInstallScript() -> String {
+      """
+      set -u
+      pid="$1"
+      current="$2"
+      staged="$3"
+      backup="$4"
+      cleanup="$5"
+      launcher="$6"
+      attempts=0
+      while kill -0 "$pid" 2>/dev/null; do
+        attempts=$((attempts + 1))
+        if [ "$attempts" -ge 600 ]; then
+          exit 1
+        fi
+        sleep 0.2
+      done
+      moved_backup=0
+      if [ -e "$current" ]; then
+        if ! mv "$current" "$backup"; then
+          exit 1
+        fi
+        moved_backup=1
+      fi
+      if /usr/bin/ditto "$staged" "$current" && "$launcher" -n "$current"; then
+        rm -rf "$backup" "$cleanup"
+        exit 0
+      fi
+      rm -rf "$current"
+      if [ "$moved_backup" = "1" ] && [ -e "$backup" ]; then
+        mv "$backup" "$current"
+      fi
+      exit 1
+      """
     }
 
     public func printHTML(_ html: String, jobName: String) async -> Bool {

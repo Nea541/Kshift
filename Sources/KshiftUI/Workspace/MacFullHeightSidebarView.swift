@@ -4,7 +4,6 @@ import SwiftUI
 struct MacFullHeightSidebarView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var workspace: WorkspaceModel
-    @State private var isShowingSettings = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,19 +80,7 @@ struct MacFullHeightSidebarView: View {
 
             Spacer(minLength: 0)
 
-            Button {
-                isShowingSettings = true
-            } label: {
-                Image(systemName: "gearshape.fill")
-                    .frame(width: 30, height: 30)
-            }
-            .buttonStyle(KshiftCompactGlassButtonStyle())
-            .help("设置")
-            .accessibilityLabel("设置")
-            .accessibilityIdentifier("settings-button")
-            .sheet(isPresented: $isShowingSettings) {
-                KshiftAppSettingsView(model: model)
-            }
+            SettingsGearButton(model: model)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 54)

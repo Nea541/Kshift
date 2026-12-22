@@ -161,6 +161,285 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
       XCTAssertEqual(feedbackCount, 1)
       XCTAssertEqual(adapter.platform, .macOS)
     }
+    @MainActor
+    func testAppKitExtractsAndVerifiesReleaseApplicationBundle() throws {
+      let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("KshiftUpdateExtract-\(UUID().uuidString)", isDirectory: true)
+      defer { try? FileManager.default.removeItem(at: root) }
+      let sourceApp = root.appendingPathComponent("Source/Kshift.app", isDirectory: true)
+      try makeSignedApp(
+        at: sourceApp,
+        bundleIdentifier: "com.wyz541.kshift.install-fixture",
+        version: "1.1.0",
+        displayName: "Kshift"
+      )
+      let zip = root.appendingPathComponent("Kshift.zip")
+      try makeZip(of: sourceApp, at: zip)
+      let updateRoot = root.appendingPathComponent("Update", isDirectory: true)
+      try FileManager.default.createDirectory(at: updateRoot, withIntermediateDirectories: true)
+      try FileManager.default.copyItem(at: zip, to: updateRoot.appendingPathComponent("Kshift.zip"))
+
+      let candidate = try makeUpdateCandidate(version: "1.1.0", assetName: "Kshift.zip")
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: sourceApp,
+        currentBundleIdentifier: "com.wyz541.kshift.install-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: {}
+      )
+
+      let extracted = try adapter.extractApplication(from: updateRoot, candidate: candidate)
+      XCTAssertTrue(adapter.verifyInstallerSignature(at: extracted))
+      XCTAssertEqual(Bundle(url: extracted)?.bundleIdentifier, "com.wyz541.kshift.install-fixture")
+      XCTAssertEqual(
+        Bundle(url: extracted)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+        "1.1.0"
+      )
+
+      let mismatched = try makeUpdateCandidate(version: "1.2.0", assetName: "Kshift.zip")
+      XCTAssertThrowsError(try adapter.extractApplication(from: updateRoot, candidate: mismatched))
+    }
+
+    @MainActor
+    func testAppKitSelfInstallPolicyRequiresWritableInstalledReleaseVersion() throws {
+      let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("KshiftUpdatePolicy-\(UUID().uuidString)", isDirectory: true)
+      defer { try? FileManager.default.removeItem(at: root) }
+      let current = root.appendingPathComponent("Applications/Kshift.app", isDirectory: true)
+      try makeSignedApp(
+        at: current,
+        bundleIdentifier: "com.wyz541.kshift.policy-fixture",
+        version: "1.0.0",
+        displayName: "Kshift"
+      )
+      let candidate = try makeUpdateCandidate(version: "1.1.0", assetName: "Kshift.zip")
+      let writable = AppKitPlatformCapabilities(
+        currentApplicationURL: current,
+        currentBundleIdentifier: "com.wyz541.kshift.policy-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: {}
+      )
+      XCTAssertTrue(writable.canSelfInstall(candidate: candidate))
+
+      let derived = root.appendingPathComponent(
+        "DerivedData/Build/Products/Debug/Kshift.app",
+        isDirectory: true
+      )
+      try makeSignedApp(
+        at: derived,
+        bundleIdentifier: "com.wyz541.kshift.policy-fixture",
+        version: "1.0.0",
+        displayName: "Kshift"
+      )
+      let derivedAdapter = AppKitPlatformCapabilities(
+        currentApplicationURL: derived,
+        currentBundleIdentifier: "com.wyz541.kshift.policy-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: {}
+      )
+      XCTAssertFalse(derivedAdapter.canSelfInstall(candidate: candidate))
+
+      let dev = root.appendingPathComponent("Applications/Kshift Dev.app", isDirectory: true)
+      try makeSignedApp(
+        at: dev,
+        bundleIdentifier: "com.wyz541.kshift.policy-fixture",
+        version: "1.0.0",
+        displayName: "Kshift Dev"
+      )
+      let devAdapter = AppKitPlatformCapabilities(
+        currentApplicationURL: dev,
+        currentBundleIdentifier: "com.wyz541.kshift.policy-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: {}
+      )
+      XCTAssertFalse(devAdapter.canSelfInstall(candidate: candidate))
+    }
+
+    @MainActor
+    func testAppKitInstallFallsBackWithoutReplacingDerivedDataApplication() async throws {
+      let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("KshiftUpdateFallback-\(UUID().uuidString)", isDirectory: true)
+      defer { try? FileManager.default.removeItem(at: root) }
+      let current = root.appendingPathComponent(
+        "DerivedData/Build/Products/Debug/Kshift.app",
+        isDirectory: true
+      )
+      try makeSignedApp(
+        at: current,
+        bundleIdentifier: "com.wyz541.kshift.install-fixture",
+        version: "1.0.0",
+        displayName: "Kshift"
+      )
+      let updated = root.appendingPathComponent("Source/Kshift.app", isDirectory: true)
+      try makeSignedApp(
+        at: updated,
+        bundleIdentifier: "com.wyz541.kshift.install-fixture",
+        version: "1.1.0",
+        displayName: "Kshift"
+      )
+      let zip = root.appendingPathComponent("Kshift.zip")
+      try makeZip(of: updated, at: zip)
+      let zipData = try Data(contentsOf: zip)
+      var openedURL: URL?
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: current,
+        currentBundleIdentifier: "com.wyz541.kshift.install-fixture",
+        launchApplication: { url in
+          openedURL = url
+          return true
+        },
+        terminateApplication: {}
+      )
+      let candidate = try makeUpdateCandidate(version: "1.1.0", assetName: "Kshift.zip")
+
+      let result = await adapter.installUpdate(candidate, data: zipData)
+      XCTAssertEqual(result, .opened)
+      XCTAssertEqual(openedURL, candidate.distributionURL)
+      XCTAssertEqual(
+        Bundle(url: current)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+        "1.0.0",
+        "A DerivedData copy must never be replaced by an in-app update"
+      )
+    }
+
+    @MainActor
+    func testAppKitSelfInstallScriptSwapsAndCleansUp() throws {
+      let fixture = try makeSelfInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      let status = try runSelfInstallScript(fixture, launcher: "/usr/bin/true")
+      XCTAssertEqual(status, 0)
+      XCTAssertEqual(try String(contentsOf: fixture.current.appendingPathComponent("Version.txt"), encoding: .utf8), "new")
+      XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.cleanup.path))
+    }
+
+    @MainActor
+    func testAppKitSelfInstallScriptRestoresBackupWhenRelaunchFails() throws {
+      let fixture = try makeSelfInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      let status = try runSelfInstallScript(fixture, launcher: "/usr/bin/false")
+      XCTAssertNotEqual(status, 0)
+      XCTAssertEqual(try String(contentsOf: fixture.current.appendingPathComponent("Version.txt"), encoding: .utf8), "old")
+      XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.current.path))
+    }
+
+    @MainActor
+    private func makeUpdateCandidate(version: String, assetName: String) throws -> KshiftUpdateCandidate {
+      let asset = KshiftReleaseAsset(
+        name: assetName,
+        platform: .macOS,
+        architecture: "arm64",
+        role: "application",
+        sizeBytes: 1,
+        sha256: String(repeating: "a", count: 64),
+        signingStatus: "ad-hoc"
+      )
+      let minimumOS = try KshiftVersion("26.0")
+      let manifest = KshiftReleaseManifest(
+        version: try KshiftVersion(version),
+        channel: "stable",
+        tag: "v\(version)",
+        sourceCommit: String(repeating: "b", count: 40),
+        minimumOS: [.macOS: minimumOS, .iOS: minimumOS],
+        assets: [asset],
+        signingStatus: "ad-hoc",
+        releaseStatus: "promoted"
+      )
+      return KshiftUpdateCandidate(
+        manifest: manifest,
+        asset: asset,
+        assetURL: URL(string: "https://example.test/releases/download/v\(version)/\(assetName)")!,
+        releaseNotesURL: nil,
+        distributionURL: URL(string: "https://example.test/releases/tag/v\(version)")!,
+        releaseNotes: nil
+      )
+    }
+
+    @MainActor
+    private func makeSignedApp(
+      at app: URL,
+      bundleIdentifier: String,
+      version: String,
+      displayName: String
+    ) throws {
+      let executableDirectory = app.appendingPathComponent("Contents/MacOS", isDirectory: true)
+      try FileManager.default.createDirectory(at: executableDirectory, withIntermediateDirectories: true)
+      let executable = executableDirectory.appendingPathComponent("Kshift")
+      if !FileManager.default.fileExists(atPath: executable.path) {
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: executable)
+      }
+      let info: [String: Any] = [
+        "CFBundleExecutable": "Kshift",
+        "CFBundleIdentifier": bundleIdentifier,
+        "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": version,
+        "CFBundleVersion": version,
+        "CFBundleDisplayName": displayName,
+      ]
+      let infoData = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+      try infoData.write(to: app.appendingPathComponent("Contents/Info.plist"))
+      let codesign = Process()
+      codesign.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+      codesign.arguments = ["--force", "--deep", "--sign", "-", app.path]
+      try codesign.run()
+      codesign.waitUntilExit()
+      XCTAssertEqual(codesign.terminationStatus, 0)
+    }
+
+    @MainActor
+    private func makeZip(of app: URL, at zip: URL) throws {
+      try FileManager.default.createDirectory(
+        at: zip.deletingLastPathComponent(),
+        withIntermediateDirectories: true
+      )
+      let ditto = Process()
+      ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+      ditto.arguments = ["-c", "-k", "--sequesterRsrc", "--keepParent", app.path, zip.path]
+      try ditto.run()
+      ditto.waitUntilExit()
+      XCTAssertEqual(ditto.terminationStatus, 0)
+    }
+
+    private struct SelfInstallFixture {
+      let root: URL
+      let current: URL
+      let staged: URL
+      let backup: URL
+      let cleanup: URL
+    }
+
+    private func makeSelfInstallFixture() throws -> SelfInstallFixture {
+      let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("KshiftSelfInstall-\(UUID().uuidString)", isDirectory: true)
+      let current = root.appendingPathComponent("Applications/Kshift.app", isDirectory: true)
+      let cleanup = root.appendingPathComponent("Update", isDirectory: true)
+      let staged = cleanup.appendingPathComponent("Extracted/Kshift.app", isDirectory: true)
+      let backup = cleanup.appendingPathComponent("Previous.app", isDirectory: true)
+      for (app, version) in [(current, "old"), (staged, "new")] {
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        try Data(version.utf8).write(to: app.appendingPathComponent("Version.txt"))
+      }
+      return SelfInstallFixture(root: root, current: current, staged: staged, backup: backup, cleanup: cleanup)
+    }
+
+    @MainActor
+    private func runSelfInstallScript(_ fixture: SelfInstallFixture, launcher: String) throws -> Int32 {
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: "/bin/sh")
+      process.arguments = [
+        "-c",
+        AppKitPlatformCapabilities.selfInstallScript(),
+        "kshift-update",
+        "9999999",
+        fixture.current.path,
+        fixture.staged.path,
+        fixture.backup.path,
+        fixture.cleanup.path,
+        launcher,
+      ]
+      try process.run()
+      process.waitUntilExit()
+      return process.terminationStatus
+    }
+
   #endif
 
   #if canImport(UIKit)

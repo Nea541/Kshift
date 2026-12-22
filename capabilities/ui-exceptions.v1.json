@@ -29,10 +29,10 @@
       "platform": "shared-swiftui",
       "surface": "Sources/KshiftUI/Settings/KshiftAppSettingsView.swift",
       "kind": "platform_system",
-      "reason": "Update check and verification are release-lifecycle operations and do not mutate Kshift project or task state.",
+      "reason": "Automatic update checks, background download, verification, and platform installation/handoff are release-lifecycle operations; they use local preferences and never mutate Kshift project or task state.",
       "owner": "@wyz541",
       "contains_business_state": false,
-      "verification": "swift test --filter KshiftUpdateTests; manual Check for Updates smoke",
+      "verification": "swift test --filter KshiftUpdateTests|KshiftUpdateControllerTests|KshiftAdapterBoundaryTests; real-app auto-check, ready, confirmation, and failure smoke",
       "review_by": "2027-03-01"
     },
     {
