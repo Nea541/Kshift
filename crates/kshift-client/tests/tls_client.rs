@@ -70,6 +70,8 @@ fn task(version: u64) -> Task {
         updated_at: now(),
         time_block: None,
         reminder_minutes_before: None,
+        repeat_rule: None,
+        travel_minutes_before: None,
     }
 }
 
@@ -471,6 +473,8 @@ impl contract::KshiftService for MockService {
                 dependency_task_ids,
                 time_block,
                 reminder_minutes_before,
+                repeat_rule,
+                travel_minutes_before,
             } => ChangeEvent {
                 project_id: project_id(),
                 revision,
@@ -499,6 +503,8 @@ impl contract::KshiftService for MockService {
                         updated_at: now(),
                         time_block,
                         reminder_minutes_before,
+                        repeat_rule,
+                        travel_minutes_before,
                     },
                 }],
             },
@@ -789,6 +795,8 @@ fn create_task_command(title: &str) -> domain::CommandEnvelope {
             dependency_task_ids: Vec::new(),
             time_block: None,
             reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
         },
     }
 }

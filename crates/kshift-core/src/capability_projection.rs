@@ -66,6 +66,10 @@ pub struct TaskSummaryProjection {
     pub time_block: Option<domain::TaskTimeBlock>,
     /// Optional reminder offset in minutes before task start.
     pub reminder_minutes_before: Option<u16>,
+    /// Optional recurrence rule.
+    pub repeat_rule: Option<domain::TaskRepeatRule>,
+    /// Optional travel buffer in minutes before task start.
+    pub travel_minutes_before: Option<u16>,
 }
 
 /// Bounded task-search result bound to one project revision.
@@ -192,6 +196,8 @@ pub fn task_summary(task: &Task) -> TaskSummaryProjection {
         version: task.version,
         time_block: task.time_block,
         reminder_minutes_before: task.reminder_minutes_before,
+        repeat_rule: task.repeat_rule,
+        travel_minutes_before: task.travel_minutes_before,
     }
 }
 
@@ -291,6 +297,8 @@ mod tests {
             updated_at: now,
             time_block: None,
             reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
         }
     }
 

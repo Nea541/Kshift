@@ -270,6 +270,8 @@ fn task_command(title: &str) -> Command {
         dependency_task_ids: Vec::new(),
         time_block: None,
         reminder_minutes_before: None,
+        repeat_rule: None,
+        travel_minutes_before: None,
     }
 }
 

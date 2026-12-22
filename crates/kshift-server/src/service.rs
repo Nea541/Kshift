@@ -549,7 +549,7 @@ impl KshiftApi {
                    t.planned_on, t.starts_on, t.due_on, t.parent_task_id,
                    COALESCE(d.dependency_task_ids, ARRAY[]::uuid[]) AS dependency_task_ids,
                    t.version, t.time_block_start_minute, t.time_block_duration_minutes,
-                   t.reminder_minutes_before
+                   t.reminder_minutes_before, t.repeat_rule, t.travel_minutes_before
             FROM kshift.project p
             JOIN kshift.project_member pm ON pm.project_id = p.id
             JOIN kshift.workspace_member wm
@@ -559,7 +559,8 @@ impl KshiftApi {
             LEFT JOIN LATERAL (
                 SELECT id, title, status, priority, planned_on, starts_on, due_on,
                        parent_task_id, version, time_block_start_minute,
-                       time_block_duration_minutes, reminder_minutes_before
+                       time_block_duration_minutes, reminder_minutes_before,
+                       repeat_rule, travel_minutes_before
                 FROM kshift.task
                 WHERE project_id = p.id AND id = $2 AND deleted_at IS NULL
             ) t ON TRUE
@@ -796,6 +797,8 @@ impl KshiftApi {
                 dependency_task_ids,
                 time_block,
                 reminder_minutes_before,
+                repeat_rule,
+                travel_minutes_before,
             } => {
                 create_task(
                     &mut tx,
@@ -816,6 +819,8 @@ impl KshiftApi {
                         dependency_task_ids,
                         time_block: *time_block,
                         reminder_minutes_before: *reminder_minutes_before,
+                        repeat_rule: *repeat_rule,
+                        travel_minutes_before: *travel_minutes_before,
                     },
                     request_id,
                     retention_days,
@@ -2089,6 +2094,8 @@ struct TaskDraft<'a> {
     dependency_task_ids: &'a [Uuid],
     time_block: Option<domain::TaskTimeBlock>,
     reminder_minutes_before: Option<u16>,
+    repeat_rule: Option<domain::TaskRepeatRule>,
+    travel_minutes_before: Option<u16>,
 }
 
 async fn create_project(
@@ -2393,9 +2400,9 @@ async fn apply_create_task(
             planned_on, starts_on, due_on, tags, parent_task_id, version,
             created_by, updated_by, created_at, updated_at, completed_at,
             time_block_start_minute, time_block_duration_minutes,
-            reminder_minutes_before
+            reminder_minutes_before, repeat_rule, travel_minutes_before
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, $12, $13, $13, CASE WHEN $5 = 'done' THEN $13 END, $14, $15, $16)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $12, $12, $13, $13, CASE WHEN $5 = 'done' THEN $13 END, $14, $15, $16, $17, $18)
         "#,
     )
     .bind(draft.task_id)
@@ -2416,6 +2423,14 @@ async fn apply_create_task(
     .bind(
         draft
             .reminder_minutes_before
+            .map(i16::try_from)
+            .transpose()
+            .map_err(|_| ApiError::Internal)?,
+    )
+    .bind(draft.repeat_rule.map(|rule| rule.as_str().to_owned()))
+    .bind(
+        draft
+            .travel_minutes_before
             .map(i16::try_from)
             .transpose()
             .map_err(|_| ApiError::Internal)?,
@@ -2446,6 +2461,8 @@ async fn apply_create_task(
         updated_at: now,
         time_block: draft.time_block,
         reminder_minutes_before: draft.reminder_minutes_before,
+        repeat_rule: draft.repeat_rule,
+        travel_minutes_before: draft.travel_minutes_before,
     })
 }
 
@@ -2465,7 +2482,7 @@ async fn update_task(
         lock_project_for_write(tx, actor, project_id, parsed.envelope.expected_revision).await?;
     let current_revision = project.current_revision_u64()?;
     require_write_role(tx, actor, project_id).await?;
-    let (existing, updated) = apply_update_task(
+    let (existing, updated, next_occurrence) = apply_update_task(
         tx,
         actor,
         project_id,
@@ -2476,15 +2493,21 @@ async fn update_task(
     )
     .await?;
     let revision = bump_revision(tx, project_id, current_revision, updated.updated_at).await?;
+    let mut changes = vec![Change::TaskUpdated {
+        task: updated.clone(),
+    }];
+    if let Some(next_task) = &next_occurrence {
+        changes.push(Change::TaskCreated {
+            task: next_task.clone(),
+        });
+    }
     let event = ChangeEvent {
         project_id,
         revision,
         schema_version: SCHEMA_VERSION,
         command_id: parsed.envelope.command_id,
         occurred_at: updated.updated_at,
-        changes: vec![Change::TaskUpdated {
-            task: updated.clone(),
-        }],
+        changes,
     };
     insert_event(tx, &event, retention_days).await?;
     insert_audit(
@@ -2498,6 +2521,19 @@ async fn update_task(
         updated.updated_at,
     )
     .await?;
+    if let Some(next_task) = &next_occurrence {
+        insert_audit(
+            tx,
+            actor,
+            parsed,
+            "task",
+            next_task.id,
+            None,
+            Some(serde_json::to_value(next_task).map_err(|_| ApiError::Internal)?),
+            updated.updated_at,
+        )
+        .await?;
+    }
     tracing::info!(
         request_id = %request_id,
         client_id = %parsed.envelope.client_id,
@@ -2519,7 +2555,7 @@ async fn apply_update_task(
     task_id: Uuid,
     expected_entity_version: u64,
     patch: &TaskPatch,
-) -> Result<(Task, Task), ApiError> {
+) -> Result<(Task, Task, Option<Task>), ApiError> {
     let existing = lock_task(tx, project_id, task_id, current_revision).await?;
     if existing.version != expected_entity_version {
         return Err(ApiError::Conflict {
@@ -2568,7 +2604,9 @@ async fn apply_update_task(
             updated_at = $14,
             time_block_start_minute = $15,
             time_block_duration_minutes = $16,
-            reminder_minutes_before = $17
+            reminder_minutes_before = $17,
+            repeat_rule = $18,
+            travel_minutes_before = $19
         WHERE id = $1 AND project_id = $2 AND deleted_at IS NULL
         "#,
     )
@@ -2595,6 +2633,14 @@ async fn apply_update_task(
             .transpose()
             .map_err(|_| ApiError::Internal)?,
     )
+    .bind(updated.repeat_rule.map(|rule| rule.as_str().to_owned()))
+    .bind(
+        updated
+            .travel_minutes_before
+            .map(i16::try_from)
+            .transpose()
+            .map_err(|_| ApiError::Internal)?,
+    )
     .execute(&mut **tx)
     .await
     .map_err(|error| command_database_error(error, "update task"))?;
@@ -2605,7 +2651,61 @@ async fn apply_update_task(
         &updated.dependency_task_ids,
     )
     .await?;
-    Ok((existing, updated))
+    let next_occurrence =
+        if existing.status != TaskStatus::Done && updated.status == TaskStatus::Done {
+            create_next_recurring_occurrence(tx, actor, project_id, &updated, updated.updated_at)
+                .await?
+        } else {
+            None
+        };
+    Ok((existing, updated, next_occurrence))
+}
+
+async fn create_next_recurring_occurrence(
+    tx: &mut Transaction<'_, Postgres>,
+    actor: &AuthenticatedUser,
+    project_id: Uuid,
+    completed: &Task,
+    now: DateTime<Utc>,
+) -> Result<Option<Task>, ApiError> {
+    let Some(next) = domain::next_recurring_task(completed, actor.id, now) else {
+        return Ok(None);
+    };
+    let already_exists =
+        sqlx::query_scalar::<_, bool>("SELECT EXISTS(SELECT 1 FROM kshift.task WHERE id = $1)")
+            .bind(next.id)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(|error| database_error(error, "check recurring task identity"))?;
+    if already_exists {
+        return Ok(None);
+    }
+    let created = apply_create_task(
+        tx,
+        actor,
+        project_id,
+        TaskDraft {
+            task_id: next.id,
+            title: &next.title,
+            description_markdown: &next.description_markdown,
+            status: next.status,
+            priority: next.priority,
+            assignee_ids: &next.assignee_ids,
+            planned_on: next.planned_on,
+            starts_on: next.starts_on,
+            due_on: next.due_on,
+            tags: &next.tags,
+            parent_task_id: next.parent_task_id,
+            dependency_task_ids: &next.dependency_task_ids,
+            time_block: next.time_block,
+            reminder_minutes_before: next.reminder_minutes_before,
+            repeat_rule: next.repeat_rule,
+            travel_minutes_before: next.travel_minutes_before,
+        },
+        now,
+    )
+    .await?;
+    Ok(Some(created))
 }
 
 async fn delete_task(
@@ -2702,6 +2802,8 @@ async fn batch_update_tasks(
                 dependency_task_ids,
                 time_block,
                 reminder_minutes_before,
+                repeat_rule,
+                travel_minutes_before,
             } => {
                 let task = apply_create_task(
                     tx,
@@ -2722,6 +2824,8 @@ async fn batch_update_tasks(
                         dependency_task_ids,
                         time_block: *time_block,
                         reminder_minutes_before: *reminder_minutes_before,
+                        repeat_rule: *repeat_rule,
+                        travel_minutes_before: *travel_minutes_before,
                     },
                     now,
                 )
@@ -2744,7 +2848,7 @@ async fn batch_update_tasks(
                 expected_entity_version,
                 patch,
             } => {
-                let (existing, updated) = apply_update_task(
+                let (existing, updated, next_occurrence) = apply_update_task(
                     tx,
                     actor,
                     project_id,
@@ -2765,7 +2869,23 @@ async fn batch_update_tasks(
                     updated.updated_at,
                 )
                 .await?;
+                if let Some(next_task) = &next_occurrence {
+                    insert_audit(
+                        tx,
+                        actor,
+                        parsed,
+                        "task",
+                        next_task.id,
+                        None,
+                        Some(serde_json::to_value(next_task).map_err(|_| ApiError::Internal)?),
+                        updated.updated_at,
+                    )
+                    .await?;
+                }
                 changes.push(Change::TaskUpdated { task: updated });
+                if let Some(next_task) = next_occurrence {
+                    changes.push(Change::TaskCreated { task: next_task });
+                }
             }
             domain::TaskMutation::DeleteTask {
                 task_id,
@@ -3099,7 +3219,7 @@ async fn load_project_tasks(
                planned_on, starts_on, due_on, tags, parent_task_id, version,
                created_by, updated_by, created_at, updated_at,
                time_block_start_minute, time_block_duration_minutes,
-               reminder_minutes_before
+               reminder_minutes_before, repeat_rule, travel_minutes_before
         FROM kshift.task
         WHERE project_id = $1 AND deleted_at IS NULL
         ORDER BY planned_on, created_at, id
@@ -3205,7 +3325,7 @@ async fn lock_task(
                planned_on, starts_on, due_on, tags, parent_task_id, version,
                created_by, updated_by, created_at, updated_at,
                time_block_start_minute, time_block_duration_minutes,
-               reminder_minutes_before
+               reminder_minutes_before, repeat_rule, travel_minutes_before
         FROM kshift.task
         WHERE id = $1 AND project_id = $2 AND deleted_at IS NULL
         FOR UPDATE
@@ -4204,6 +4324,8 @@ struct TaskSummaryDbRow {
     time_block_start_minute: Option<i16>,
     time_block_duration_minutes: Option<i16>,
     reminder_minutes_before: Option<i16>,
+    repeat_rule: Option<String>,
+    travel_minutes_before: Option<i16>,
 }
 
 impl TaskSummaryDbRow {
@@ -4233,6 +4355,8 @@ impl TaskSummaryDbRow {
                     self.time_block_duration_minutes,
                 )?,
                 reminder_minutes_before: task_reminder_from_column(self.reminder_minutes_before)?,
+                repeat_rule: task_repeat_rule_from_column(self.repeat_rule.as_deref())?,
+                travel_minutes_before: task_travel_minutes_from_column(self.travel_minutes_before)?,
             },
         })
     }
@@ -4364,6 +4488,23 @@ fn task_time_block_from_columns(
     }
 }
 
+fn task_repeat_rule_from_column(
+    value: Option<&str>,
+) -> Result<Option<domain::TaskRepeatRule>, ApiError> {
+    value
+        .map(|value| domain::TaskRepeatRule::parse(value).ok_or(ApiError::Internal))
+        .transpose()
+}
+
+fn task_travel_minutes_from_column(value: Option<i16>) -> Result<Option<u16>, ApiError> {
+    let Some(value) = value else {
+        return Ok(None);
+    };
+    let minutes = u16::try_from(value).map_err(|_| ApiError::Internal)?;
+    domain::validate_task_travel_minutes(minutes).map_err(|_| ApiError::Internal)?;
+    Ok(Some(minutes))
+}
+
 fn task_reminder_from_column(value: Option<i16>) -> Result<Option<u16>, ApiError> {
     let Some(value) = value else {
         return Ok(None);
@@ -4394,6 +4535,8 @@ struct TaskRow {
     time_block_start_minute: Option<i16>,
     time_block_duration_minutes: Option<i16>,
     reminder_minutes_before: Option<i16>,
+    repeat_rule: Option<String>,
+    travel_minutes_before: Option<i16>,
 }
 
 impl TaskRow {
@@ -4426,6 +4569,8 @@ impl TaskRow {
                 self.time_block_duration_minutes,
             )?,
             reminder_minutes_before: task_reminder_from_column(self.reminder_minutes_before)?,
+            repeat_rule: task_repeat_rule_from_column(self.repeat_rule.as_deref())?,
+            travel_minutes_before: task_travel_minutes_from_column(self.travel_minutes_before)?,
         })
     }
 }
@@ -4495,6 +4640,8 @@ mod runtime_read_cache_tests {
             version: 1,
             time_block: None,
             reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
         }
     }
 

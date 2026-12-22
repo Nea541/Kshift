@@ -1501,6 +1501,7 @@ impl KshiftApi {
             now,
         } = commit;
         let mut changes = Vec::with_capacity(mutations.len());
+        let mut generated = Vec::new();
         for (before, after, completion) in &mutations {
             if let Some(after) = after {
                 persist_plan_task(tx, after, *completion).await?;
@@ -1513,6 +1514,25 @@ impl KshiftApi {
                         task: after.clone(),
                     }
                 });
+                if restored_from.is_none()
+                    && before
+                        .as_ref()
+                        .is_some_and(|task| task.status != TaskStatus::Done)
+                    && after.status == TaskStatus::Done
+                {
+                    if let Some(next) = super::create_next_recurring_occurrence(
+                        tx,
+                        actor,
+                        identity.project,
+                        after,
+                        now,
+                    )
+                    .await?
+                    {
+                        changes.push(Change::TaskCreated { task: next.clone() });
+                        generated.push(next);
+                    }
+                }
             } else if let Some(before) = before {
                 let version = before.version.checked_add(1).ok_or(ApiError::Internal)?;
                 sqlx::query("UPDATE kshift.task SET deleted_at = $3, deleted_by = $4, updated_at = $3, updated_by = $4, version = $5 WHERE id = $1 AND project_id = $2")
@@ -1550,6 +1570,9 @@ impl KshiftApi {
                 .ok_or(ApiError::Internal)?
                 .id;
             insert_plan_audit(tx, &commit, "task", id, before.as_ref(), after.as_ref()).await?;
+        }
+        for task in &generated {
+            insert_plan_audit(tx, &commit, "task", task.id, None, Some(task)).await?;
         }
         if mutations.is_empty() || restored_from.is_some() {
             insert_plan_audit(tx, &commit, "project", identity.project, None, None).await?;
@@ -1763,11 +1786,18 @@ async fn persist_plan_task(
         .map(i16::try_from)
         .transpose()
         .map_err(|_| ApiError::Internal)?;
-    let result = sqlx::query("UPDATE kshift.task SET title = $3, description_markdown = $4, completed_at = CASE WHEN $15 THEN $16 WHEN $5 <> 'done' THEN NULL WHEN status <> 'done' THEN $14 ELSE completed_at END, status = $5, priority = $6, planned_on = $7, starts_on = $8, due_on = $9, tags = $10, parent_task_id = $11, version = $12, updated_by = $13, updated_at = $14, deleted_at = NULL, deleted_by = NULL, time_block_start_minute = $17, time_block_duration_minutes = $18, reminder_minutes_before = $19 WHERE id = $1 AND project_id = $2")
+    let travel_minutes_before = task
+        .travel_minutes_before
+        .map(i16::try_from)
+        .transpose()
+        .map_err(|_| ApiError::Internal)?;
+    let result = sqlx::query("UPDATE kshift.task SET title = $3, description_markdown = $4, completed_at = CASE WHEN $15 THEN $16 WHEN $5 <> 'done' THEN NULL WHEN status <> 'done' THEN $14 ELSE completed_at END, status = $5, priority = $6, planned_on = $7, starts_on = $8, due_on = $9, tags = $10, parent_task_id = $11, version = $12, updated_by = $13, updated_at = $14, deleted_at = NULL, deleted_by = NULL, time_block_start_minute = $17, time_block_duration_minutes = $18, reminder_minutes_before = $19, repeat_rule = $20, travel_minutes_before = $21 WHERE id = $1 AND project_id = $2")
         .bind(task.id).bind(task.project_id).bind(&task.title).bind(&task.description_markdown).bind(status_to_db(task.status)).bind(priority_to_db(task.priority))
         .bind(task.planned_on).bind(task.starts_on).bind(task.due_on).bind(&task.tags).bind(task.parent_task_id).bind(to_i64(task.version, "task version")?)
         .bind(task.updated_by).bind(task.updated_at).bind(completion.is_some()).bind(completion.flatten())
         .bind(time_block_start).bind(time_block_duration).bind(reminder_minutes_before)
+        .bind(task.repeat_rule.map(|rule| rule.as_str().to_owned()))
+        .bind(travel_minutes_before)
         .execute(&mut **tx).await.map_err(|e| command_database_error(e, "write authoritative plan task"))?;
     if result.rows_affected() != 1 {
         return Err(ApiError::Internal);

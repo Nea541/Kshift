@@ -200,6 +200,8 @@ mod tests {
             updated_at: now,
             time_block: None,
             reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
         }
     }
 

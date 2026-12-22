@@ -10,8 +10,8 @@ use contract::{
 use domain::{
     ChangeEvent, Command, CommandEnvelope, Maybe, Project, ProjectAuditEntry, ProjectMember,
     ProjectRole, ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch, TaskPriority,
-    TaskStatus, Workspace, WorkspaceCommandEnvelope, WorkspaceCommandResult, WorkspaceKind,
-    WorkspaceMember, WorkspaceRole, DEFAULT_WORKSPACE_MEMBER_SEARCH_LIMIT,
+    TaskRepeatRule, TaskStatus, Workspace, WorkspaceCommandEnvelope, WorkspaceCommandResult,
+    WorkspaceKind, WorkspaceMember, WorkspaceRole, DEFAULT_WORKSPACE_MEMBER_SEARCH_LIMIT,
     MAX_WORKSPACE_MEMBER_SEARCH_LIMIT, MAX_WORKSPACE_MEMBER_SEARCH_QUERY_CHARS,
     WORKSPACE_SNAPSHOT_SCHEMA_VERSION,
 };
@@ -1896,6 +1896,15 @@ fn task_summary_from_proto(
                 .reminder_minutes_before
                 .map(reminder_minutes_from_proto)
                 .transpose()?,
+            repeat_rule: task
+                .repeat_rule
+                .as_deref()
+                .map(|value| repeat_rule_from_proto("task.repeat_rule", value))
+                .transpose()?,
+            travel_minutes_before: task
+                .travel_minutes_before
+                .map(travel_minutes_from_proto)
+                .transpose()?,
         },
     ))
 }
@@ -2017,6 +2026,15 @@ fn task_from_proto(value: v1::Task) -> Result<Task, ClientError> {
             .reminder_minutes_before
             .map(reminder_minutes_from_proto)
             .transpose()?,
+        repeat_rule: value
+            .repeat_rule
+            .as_deref()
+            .map(|value| repeat_rule_from_proto("task.repeat_rule", value))
+            .transpose()?,
+        travel_minutes_before: value
+            .travel_minutes_before
+            .map(travel_minutes_from_proto)
+            .transpose()?,
     })
 }
 
@@ -2093,6 +2111,8 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
             dependency_task_ids,
             time_block,
             reminder_minutes_before,
+            repeat_rule,
+            travel_minutes_before,
         } => v1::command_envelope::Command::CreateTask(v1::CreateTaskCommand {
             task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
@@ -2112,6 +2132,8 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
                     .collect(),
                 time_block: time_block.as_ref().map(task_time_block_to_proto),
                 reminder_minutes_before: reminder_minutes_before.map(u32::from),
+                repeat_rule: repeat_rule.map(|value| value.as_str().to_owned()),
+                travel_minutes_before: travel_minutes_before.map(u32::from),
             }),
         }),
         Command::UpdateTask {
@@ -2165,6 +2187,8 @@ fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, Clie
             dependency_task_ids,
             time_block,
             reminder_minutes_before,
+            repeat_rule,
+            travel_minutes_before,
         } => v1::task_mutation::Mutation::CreateTask(v1::CreateTaskCommand {
             task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
@@ -2184,6 +2208,8 @@ fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, Clie
                     .collect(),
                 time_block: time_block.as_ref().map(task_time_block_to_proto),
                 reminder_minutes_before: reminder_minutes_before.map(u32::from),
+                repeat_rule: repeat_rule.map(|value| value.as_str().to_owned()),
+                travel_minutes_before: travel_minutes_before.map(u32::from),
             }),
         }),
         TaskMutation::UpdateTask {
@@ -2227,6 +2253,8 @@ fn task_patch_to_proto(patch: &TaskPatch) -> Result<v1::TaskPatch, ClientError> 
         dependency_task_ids: uuid_list_patch(&patch.dependency_task_ids)?,
         time_block: task_time_block_patch(&patch.time_block),
         reminder: task_reminder_patch(&patch.reminder_minutes_before)?,
+        repeat: task_repeat_patch(&patch.repeat_rule)?,
+        travel_time: task_travel_time_patch(&patch.travel_minutes_before)?,
     })
 }
 
@@ -2260,6 +2288,65 @@ fn task_reminder_patch(
                 action: Some(v1::task_reminder_patch::Action::MinutesBefore(u32::from(
                     *minutes,
                 ))),
+            }))
+        }
+    }
+}
+
+fn repeat_rule_from_proto(field: &str, value: &str) -> Result<TaskRepeatRule, ClientError> {
+    TaskRepeatRule::parse(value).ok_or_else(|| {
+        ClientError::Protocol(format!(
+            "{field} must be one of daily, weekly, monthly, yearly"
+        ))
+    })
+}
+
+fn travel_minutes_from_proto(value: u32) -> Result<u16, ClientError> {
+    let minutes = u16::try_from(value).map_err(|_| {
+        ClientError::Protocol("task.travel_minutes_before is out of range".to_owned())
+    })?;
+    if !(5..=1_440).contains(&minutes) || minutes % 5 != 0 {
+        return Err(ClientError::Protocol(
+            "task.travel_minutes_before must be a 5-minute step in 5..1440".to_owned(),
+        ));
+    }
+    Ok(minutes)
+}
+
+fn task_repeat_patch(
+    value: &Maybe<Option<TaskRepeatRule>>,
+) -> Result<Option<v1::TaskRepeatRulePatch>, ClientError> {
+    match value {
+        Maybe::Unset => Ok(None),
+        Maybe::Null | Maybe::Value(None) => Ok(Some(v1::TaskRepeatRulePatch {
+            action: Some(v1::task_repeat_rule_patch::Action::Clear(true)),
+        })),
+        Maybe::Value(Some(rule)) => Ok(Some(v1::TaskRepeatRulePatch {
+            action: Some(v1::task_repeat_rule_patch::Action::Rule(
+                rule.as_str().to_owned(),
+            )),
+        })),
+    }
+}
+
+fn task_travel_time_patch(
+    value: &Maybe<Option<u16>>,
+) -> Result<Option<v1::TaskTravelTimePatch>, ClientError> {
+    match value {
+        Maybe::Unset => Ok(None),
+        Maybe::Null | Maybe::Value(None) => Ok(Some(v1::TaskTravelTimePatch {
+            action: Some(v1::task_travel_time_patch::Action::Clear(true)),
+        })),
+        Maybe::Value(Some(minutes)) => {
+            if !(5..=1_440).contains(minutes) || *minutes % 5 != 0 {
+                return Err(ClientError::InvalidArgument(
+                    "travel_minutes_before must be a 5-minute step in 5..1440".to_owned(),
+                ));
+            }
+            Ok(Some(v1::TaskTravelTimePatch {
+                action: Some(v1::task_travel_time_patch::Action::MinutesBefore(
+                    u32::from(*minutes),
+                )),
             }))
         }
     }
@@ -2608,5 +2695,96 @@ mod watch_tests {
         let violation =
             tonic::Status::from_error(Box::new(h2::Error::from(h2::Reason::PROTOCOL_ERROR)));
         assert!(!watch_status(violation).retryable());
+    }
+}
+
+#[cfg(test)]
+mod repeat_travel_mapping_tests {
+    use super::*;
+
+    fn timestamp() -> Option<Timestamp> {
+        Some(Timestamp {
+            seconds: 1_795_000_000,
+            nanos: 0,
+        })
+    }
+
+    #[test]
+    fn task_patch_converts_repeat_and_travel_keep_clear_and_set() {
+        let unset = task_patch_to_proto(&TaskPatch::default()).unwrap();
+        assert!(unset.repeat.is_none());
+        assert!(unset.travel_time.is_none());
+
+        let set = task_patch_to_proto(&TaskPatch {
+            repeat_rule: Maybe::Value(Some(TaskRepeatRule::Monthly)),
+            travel_minutes_before: Maybe::Value(Some(45)),
+            ..TaskPatch::default()
+        })
+        .unwrap();
+        assert!(matches!(
+            set.repeat.and_then(|patch| patch.action),
+            Some(v1::task_repeat_rule_patch::Action::Rule(rule)) if rule == "monthly"
+        ));
+        assert!(matches!(
+            set.travel_time.and_then(|patch| patch.action),
+            Some(v1::task_travel_time_patch::Action::MinutesBefore(45))
+        ));
+
+        let clear = task_patch_to_proto(&TaskPatch {
+            repeat_rule: Maybe::Null,
+            travel_minutes_before: Maybe::Null,
+            ..TaskPatch::default()
+        })
+        .unwrap();
+        assert!(matches!(
+            clear.repeat.and_then(|patch| patch.action),
+            Some(v1::task_repeat_rule_patch::Action::Clear(true))
+        ));
+        assert!(matches!(
+            clear.travel_time.and_then(|patch| patch.action),
+            Some(v1::task_travel_time_patch::Action::Clear(true))
+        ));
+    }
+
+    #[test]
+    fn task_from_proto_round_trips_repeat_and_travel_and_rejects_invalid_values() {
+        let task_id = Uuid::new_v4();
+        let project_id = Uuid::new_v4();
+        let actor_id = Uuid::new_v4();
+        let wire = v1::Task {
+            id: task_id.to_string(),
+            project_id: project_id.to_string(),
+            title: "Recurring commute".to_owned(),
+            description_markdown: String::new(),
+            status: v1::TaskStatus::Todo as i32,
+            priority: v1::TaskPriority::Medium as i32,
+            assignee_ids: Vec::new(),
+            planned_on: "2026-12-24".to_owned(),
+            starts_on: None,
+            due_on: None,
+            tags: Vec::new(),
+            parent_task_id: None,
+            dependency_task_ids: Vec::new(),
+            version: 1,
+            created_by: actor_id.to_string(),
+            updated_by: actor_id.to_string(),
+            created_at: timestamp(),
+            updated_at: timestamp(),
+            time_block: None,
+            reminder_minutes_before: Some(15),
+            repeat_rule: Some("weekly".to_owned()),
+            travel_minutes_before: Some(30),
+        };
+        let task = task_from_proto(wire.clone()).unwrap();
+        assert_eq!(task.repeat_rule, Some(TaskRepeatRule::Weekly));
+        assert_eq!(task.travel_minutes_before, Some(30));
+
+        let mut invalid_repeat = wire.clone();
+        invalid_repeat.repeat_rule = Some("hourly".to_owned());
+        assert!(task_from_proto(invalid_repeat).is_err());
+
+        let mut invalid_travel = wire;
+        invalid_travel.travel_minutes_before = Some(6);
+        assert!(task_from_proto(invalid_travel).is_err());
     }
 }

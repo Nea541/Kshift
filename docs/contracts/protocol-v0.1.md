@@ -171,6 +171,14 @@ GitHub 导入 FFI 映射：
 - timed 任务以 `planned_on + time_block.start_minute` 的项目时区墙钟时间为锚点，全天任务以 `planned_on` 项目时区 `09:00` 为锚点；提醒时间为锚点减去 `reminder_minutes_before`，不改写日期或时间块。
 - 提醒字段属于 `kshift.v1` additive 扩展，不提升 snapshot/event `SCHEMA_VERSION`；旧客户端可忽略，旧快照解码为不提醒。Core / Server 是权威；客户端本地通知只是设备投影，不得伪造送达或持有第二套任务事实。
 
+### 3.5 任务循环与路程时间
+
+- `Task.repeat_rule`（field 21）、`TaskDraft.repeat_rule`（field 14）与 `TaskSummary.repeat_rule`（field 14）为 optional `string`，合法值为 `daily`、`weekly`、`monthly`、`yearly`；缺省表示不重复。
+- `TaskPatch.repeat`（field 14）使用 `TaskRepeatRulePatch`：缺省保持，`clear = true` 清除，`rule` 设置；同时 clear 与 rule、非法值或未知字段返回 `INVALID_ARGUMENT`。
+- `Task.travel_minutes_before`（field 22）、`TaskDraft.travel_minutes_before`（field 15）与 `TaskSummary.travel_minutes_before`（field 15）为 optional `uint32`；缺省表示无路程时间，合法范围 `5...1440` 且必须为 5 的倍数。
+- `TaskPatch.travel_time`（field 15）使用 `TaskTravelTimePatch`：缺省保持，`clear = true` 清除，`minutes_before` 设置；同时 clear 与值、越界或非 5 分钟步进返回 `INVALID_ARGUMENT`。
+- 完成带循环规则的任务时，同一事务返回源任务 `task_updated` 与下一实例 `task_created` 两个 change；下一实例状态为 `todo`，日期按规则推进并保留用户编排元数据。循环任务与路程时间同样属于 additive 扩展，旧快照缺失字段解码为不重复/无路程时间。
+
 ## 4. 写入
 
 ### 4.1 命令信封

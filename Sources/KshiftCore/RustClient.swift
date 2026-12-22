@@ -747,7 +747,9 @@ public final class RustClient:
                     parentTaskID: value.parentTaskID,
                     dependencyTaskIDs: value.dependencyTaskIDs,
                     timeBlock: value.timeBlock,
-                    reminderMinutesBefore: value.reminderMinutesBefore
+                    reminderMinutesBefore: value.reminderMinutesBefore,
+                    repeatRule: value.repeatRule,
+                    travelMinutesBefore: value.travelMinutesBefore
                 )
             )
         case let .update(value):
@@ -769,7 +771,11 @@ public final class RustClient:
                     timeBlock: value.timeBlock,
                     clearTimeBlock: value.clearTimeBlock,
                     reminderMinutesBefore: value.reminderMinutesBefore,
-                    clearReminder: value.clearReminder
+                    clearReminder: value.clearReminder,
+                    repeatRule: value.repeatRule,
+                    clearRepeat: value.clearRepeat,
+                    travelMinutesBefore: value.travelMinutesBefore,
+                    clearTravel: value.clearTravel
                 )
             )
         case let .delete(taskID, expectedTaskVersion):
@@ -1095,7 +1101,9 @@ public final class RustClient:
                     )
                 },
                 timeBlock: task.timeBlock,
-                reminderMinutesBefore: task.reminderMinutesBefore
+                reminderMinutesBefore: task.reminderMinutesBefore,
+                repeatRule: task.repeatRule,
+                travelMinutesBefore: task.travelMinutesBefore
             )
         }
         return ProjectSnapshot(project: project, people: members, tasks: tasks, audit: audit)
@@ -1368,6 +1376,8 @@ private struct OfficialTask: Decodable {
     let updatedAt: String
     let timeBlock: TaskTimeBlock?
     let reminderMinutesBefore: Int?
+    let repeatRule: TaskRepeatRule?
+    let travelMinutesBefore: Int?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -1388,6 +1398,8 @@ private struct OfficialTask: Decodable {
         case updatedAt = "updated_at"
         case timeBlock = "time_block"
         case reminderMinutesBefore = "reminder_minutes_before"
+        case repeatRule = "repeat_rule"
+        case travelMinutesBefore = "travel_minutes_before"
     }
 }
 
@@ -1585,6 +1597,8 @@ private struct FFICreateTask: Encodable {
     let dependencyTaskIDs: [String]
     let timeBlock: TaskTimeBlock?
     let reminderMinutesBefore: Int?
+    let repeatRule: TaskRepeatRule?
+    let travelMinutesBefore: Int?
 
     enum CodingKeys: String, CodingKey {
         case title
@@ -1600,6 +1614,8 @@ private struct FFICreateTask: Encodable {
         case dependencyTaskIDs = "dependency_task_ids"
         case timeBlock = "time_block"
         case reminderMinutesBefore = "reminder_minutes_before"
+        case repeatRule = "repeat_rule"
+        case travelMinutesBefore = "travel_minutes_before"
     }
 }
 
@@ -1621,6 +1637,10 @@ private struct FFIUpdateTask: Encodable {
     let clearTimeBlock: Bool
     let reminderMinutesBefore: Int?
     let clearReminder: Bool
+    let repeatRule: TaskRepeatRule?
+    let clearRepeat: Bool
+    let travelMinutesBefore: Int?
+    let clearTravel: Bool
 
     init(
         taskID: String,
@@ -1639,7 +1659,11 @@ private struct FFIUpdateTask: Encodable {
         timeBlock: TaskTimeBlock? = nil,
         clearTimeBlock: Bool = false,
         reminderMinutesBefore: Int? = nil,
-        clearReminder: Bool = false
+        clearReminder: Bool = false,
+        repeatRule: TaskRepeatRule? = nil,
+        clearRepeat: Bool = false,
+        travelMinutesBefore: Int? = nil,
+        clearTravel: Bool = false
     ) {
         self.taskID = taskID
         self.expectedEntityVersion = expectedEntityVersion
@@ -1658,6 +1682,10 @@ private struct FFIUpdateTask: Encodable {
         self.clearTimeBlock = clearTimeBlock
         self.reminderMinutesBefore = reminderMinutesBefore
         self.clearReminder = clearReminder
+        self.repeatRule = repeatRule
+        self.clearRepeat = clearRepeat
+        self.travelMinutesBefore = travelMinutesBefore
+        self.clearTravel = clearTravel
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1676,6 +1704,8 @@ private struct FFIUpdateTask: Encodable {
         case dependencyTaskIDs = "dependency_task_ids"
         case timeBlock = "time_block"
         case reminderMinutesBefore = "reminder_minutes_before"
+        case repeatRule = "repeat_rule"
+        case travelMinutesBefore = "travel_minutes_before"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -1702,6 +1732,16 @@ private struct FFIUpdateTask: Encodable {
             try container.encodeNil(forKey: .reminderMinutesBefore)
         } else {
             try container.encodeIfPresent(reminderMinutesBefore, forKey: .reminderMinutesBefore)
+        }
+        if clearRepeat {
+            try container.encodeNil(forKey: .repeatRule)
+        } else {
+            try container.encodeIfPresent(repeatRule, forKey: .repeatRule)
+        }
+        if clearTravel {
+            try container.encodeNil(forKey: .travelMinutesBefore)
+        } else {
+            try container.encodeIfPresent(travelMinutesBefore, forKey: .travelMinutesBefore)
         }
     }
 }

@@ -1066,3 +1066,51 @@ async fn task_reminder_migration_adds_nullable_column_and_constraint() {
     assert_eq!(constraints, vec!["task_reminder_range_check".to_owned()]);
     db.cleanup().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn task_repeat_travel_migration_adds_nullable_columns_and_constraints() {
+    let Some(db) = common::TestDatabase::create().await else {
+        return;
+    };
+    let columns: Vec<(String, String)> = sqlx::query_as(
+        r#"
+        SELECT column_name, is_nullable
+        FROM information_schema.columns
+        WHERE table_schema = 'kshift'
+          AND table_name = 'task'
+          AND column_name IN ('repeat_rule', 'travel_minutes_before')
+        ORDER BY column_name
+        "#,
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("repeat/travel columns should be queryable");
+    assert_eq!(
+        columns,
+        vec![
+            ("repeat_rule".to_owned(), "YES".to_owned()),
+            ("travel_minutes_before".to_owned(), "YES".to_owned()),
+        ]
+    );
+
+    let constraints: Vec<String> = sqlx::query_scalar(
+        r#"
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'kshift.task'::regclass
+          AND conname IN ('task_repeat_rule_check', 'task_travel_minutes_range_check')
+        ORDER BY conname
+        "#,
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("repeat/travel constraints should be queryable");
+    assert_eq!(
+        constraints,
+        vec![
+            "task_repeat_rule_check".to_owned(),
+            "task_travel_minutes_range_check".to_owned(),
+        ]
+    );
+    db.cleanup().await;
+}

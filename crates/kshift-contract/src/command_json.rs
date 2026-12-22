@@ -3,7 +3,8 @@
 use chrono::NaiveDate;
 use domain::{
     Change, ChangeEvent, Command, CommandEnvelope, Maybe, ProjectRole, TaskMutation, TaskPatch,
-    TaskPriority, TaskStatus, WorkspaceCommand, WorkspaceCommandEnvelope, WorkspaceRole,
+    TaskPriority, TaskRepeatRule, TaskStatus, WorkspaceCommand, WorkspaceCommandEnvelope,
+    WorkspaceRole,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -99,6 +100,10 @@ struct CreateTaskDto {
     time_block: Option<TaskTimeBlockDto>,
     #[serde(default)]
     reminder_minutes_before: Option<u16>,
+    #[serde(default)]
+    repeat_rule: Option<String>,
+    #[serde(default)]
+    travel_minutes_before: Option<u16>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -149,6 +154,10 @@ struct UpdateTaskPatchDto {
     time_block: PatchField<TaskTimeBlockDto>,
     #[serde(default)]
     reminder_minutes_before: PatchField<u16>,
+    #[serde(default)]
+    repeat_rule: PatchField<String>,
+    #[serde(default)]
+    travel_minutes_before: PatchField<u16>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -691,6 +700,15 @@ fn create_task_command(task_id: Uuid, value: CreateTaskDto) -> Result<Command, A
         dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
         time_block: value.time_block.map(parse_time_block_dto).transpose()?,
         reminder_minutes_before: value.reminder_minutes_before,
+        repeat_rule: value
+            .repeat_rule
+            .as_deref()
+            .map(|value| parse_repeat_rule("repeat_rule", value))
+            .transpose()?,
+        travel_minutes_before: value
+            .travel_minutes_before
+            .map(|value| parse_travel_minutes("travel_minutes_before", value))
+            .transpose()?,
     })
 }
 
@@ -718,6 +736,8 @@ fn task_mutation_with_seed(
                 dependency_task_ids,
                 time_block,
                 reminder_minutes_before,
+                repeat_rule,
+                travel_minutes_before,
             } = create_task_command(task_id, value)?
             else {
                 unreachable!("create_task_command must return a create command");
@@ -737,6 +757,8 @@ fn task_mutation_with_seed(
                 dependency_task_ids,
                 time_block,
                 reminder_minutes_before,
+                repeat_rule,
+                travel_minutes_before,
             })
         }
         TaskMutationDto::Update(value) => update_task_mutation(value),
@@ -781,6 +803,15 @@ fn task_mutation(value: TaskMutationDto) -> Result<TaskMutation, ApiError> {
                 )?,
                 time_block: value.time_block.map(parse_time_block_dto).transpose()?,
                 reminder_minutes_before: value.reminder_minutes_before,
+                repeat_rule: value
+                    .repeat_rule
+                    .as_deref()
+                    .map(|value| parse_repeat_rule("repeat_rule", value))
+                    .transpose()?,
+                travel_minutes_before: value
+                    .travel_minutes_before
+                    .map(|value| parse_travel_minutes("travel_minutes_before", value))
+                    .transpose()?,
             })
         }
         TaskMutationDto::Update(value) => update_task_mutation(value),
@@ -863,7 +894,48 @@ fn task_patch_from_dto(value: UpdateTaskPatchDto) -> Result<TaskPatch, ApiError>
             "reminder_minutes_before",
             value.reminder_minutes_before,
         )?,
+        repeat_rule: optional_repeat_rule("repeat_rule", value.repeat_rule)?,
+        travel_minutes_before: optional_travel_minutes(
+            "travel_minutes_before",
+            value.travel_minutes_before,
+        )?,
     })
+}
+
+fn parse_repeat_rule(field: &'static str, value: &str) -> Result<TaskRepeatRule, ApiError> {
+    TaskRepeatRule::parse(value).ok_or_else(|| {
+        ApiError::InvalidArgument(format!(
+            "{field} must be one of daily, weekly, monthly, yearly"
+        ))
+    })
+}
+
+fn parse_travel_minutes(field: &'static str, value: u16) -> Result<u16, ApiError> {
+    domain::validate_task_travel_minutes(value)
+        .map_err(|error| ApiError::InvalidArgument(format!("{field}: {error}")))?;
+    Ok(value)
+}
+
+fn optional_repeat_rule(
+    field: &'static str,
+    value: PatchField<String>,
+) -> Result<Maybe<Option<TaskRepeatRule>>, ApiError> {
+    match value {
+        PatchField::Unset => Ok(Maybe::Unset),
+        PatchField::Null => Ok(Maybe::Null),
+        PatchField::Value(value) => Ok(Maybe::Value(Some(parse_repeat_rule(field, &value)?))),
+    }
+}
+
+fn optional_travel_minutes(
+    field: &'static str,
+    value: PatchField<u16>,
+) -> Result<Maybe<Option<u16>>, ApiError> {
+    match value {
+        PatchField::Unset => Ok(Maybe::Unset),
+        PatchField::Null => Ok(Maybe::Null),
+        PatchField::Value(value) => Ok(Maybe::Value(Some(parse_travel_minutes(field, value)?))),
+    }
 }
 
 fn parse_time_block_dto(value: TaskTimeBlockDto) -> Result<domain::TaskTimeBlock, ApiError> {
@@ -1353,6 +1425,8 @@ mod tests {
                         .unwrap(),
                     time_block: None,
                     reminder_minutes_before: None,
+                    repeat_rule: None,
+                    travel_minutes_before: None,
                 },
             }],
         };
@@ -1551,5 +1625,130 @@ mod reminder_json_tests {
     fn invalid_reminder_is_rejected() {
         assert!(update(serde_json::json!({"task_id": TASK_ID, "expected_entity_version": 2, "reminder_minutes_before": 6})).is_err());
         assert!(update(serde_json::json!({"task_id": TASK_ID, "expected_entity_version": 2, "reminder_minutes_before": 10085})).is_err());
+    }
+}
+
+#[cfg(test)]
+mod repeat_travel_json_tests {
+    use super::*;
+
+    const CLIENT_ID: &str = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    const COMMAND_ID: &str = "99999999-8888-4777-8666-555555555555";
+    const PROJECT_ID: &str = "11111111-2222-4333-8444-555555555555";
+    const TASK_ID: &str = "22222222-2222-4222-8222-222222222222";
+
+    fn update(value: Value) -> Result<CommandEnvelope, ApiError> {
+        parse_command_json(
+            serde_json::to_vec(&serde_json::json!({
+                "client_id": CLIENT_ID,
+                "command_id": COMMAND_ID,
+                "project_id": PROJECT_ID,
+                "expected_project_revision": 7,
+                "command": {"type": "update_task", "value": value}
+            }))
+            .unwrap()
+            .as_slice(),
+        )
+    }
+
+    #[test]
+    fn create_task_parses_repeat_and_travel() {
+        let envelope = parse_command_json(
+            serde_json::to_vec(&serde_json::json!({
+                "client_id": CLIENT_ID,
+                "command_id": COMMAND_ID,
+                "project_id": PROJECT_ID,
+                "expected_project_revision": 7,
+                "command": {
+                    "type": "create_task",
+                    "value": {
+                        "title": "Recurring commute",
+                        "status": "todo",
+                        "priority": "medium",
+                        "planned_on": "2026-12-24",
+                        "repeat_rule": "weekly",
+                        "travel_minutes_before": 30
+                    }
+                }
+            }))
+            .unwrap()
+            .as_slice(),
+        )
+        .unwrap();
+        let Command::CreateTask {
+            repeat_rule,
+            travel_minutes_before,
+            ..
+        } = envelope.command
+        else {
+            panic!("expected create task");
+        };
+        assert_eq!(repeat_rule, Some(TaskRepeatRule::Weekly));
+        assert_eq!(travel_minutes_before, Some(30));
+    }
+
+    #[test]
+    fn update_task_distinguishes_keep_clear_and_set_repeat_and_travel() {
+        let Command::UpdateTask { patch, .. } = update(serde_json::json!({
+            "task_id": TASK_ID,
+            "expected_entity_version": 2,
+            "title": "Keep schedule options"
+        }))
+        .unwrap()
+        .command
+        else {
+            panic!("expected update");
+        };
+        assert_eq!(patch.repeat_rule, Maybe::Unset);
+        assert_eq!(patch.travel_minutes_before, Maybe::Unset);
+
+        let Command::UpdateTask { patch, .. } = update(serde_json::json!({
+            "task_id": TASK_ID,
+            "expected_entity_version": 2,
+            "repeat_rule": null,
+            "travel_minutes_before": null
+        }))
+        .unwrap()
+        .command
+        else {
+            panic!("expected update");
+        };
+        assert_eq!(patch.repeat_rule, Maybe::Null);
+        assert_eq!(patch.travel_minutes_before, Maybe::Null);
+
+        let Command::UpdateTask { patch, .. } = update(serde_json::json!({
+            "task_id": TASK_ID,
+            "expected_entity_version": 2,
+            "repeat_rule": "monthly",
+            "travel_minutes_before": 60
+        }))
+        .unwrap()
+        .command
+        else {
+            panic!("expected update");
+        };
+        assert_eq!(
+            patch.repeat_rule,
+            Maybe::Value(Some(TaskRepeatRule::Monthly))
+        );
+        assert_eq!(patch.travel_minutes_before, Maybe::Value(Some(60)));
+    }
+
+    #[test]
+    fn invalid_repeat_and_travel_are_rejected() {
+        assert!(update(serde_json::json!({
+            "task_id": TASK_ID,
+            "expected_entity_version": 2,
+            "repeat_rule": "hourly"
+        }))
+        .is_err());
+        for minutes in [0, 1, 6, 1_445, 65_535] {
+            assert!(update(serde_json::json!({
+                "task_id": TASK_ID,
+                "expected_entity_version": 2,
+                "travel_minutes_before": minutes
+            }))
+            .is_err());
+        }
     }
 }

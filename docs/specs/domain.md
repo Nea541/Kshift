@@ -112,6 +112,20 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 - `FR-RM-004`：提醒字段必须随 Task snapshot、command result、event、outbox、FFI/CLI/MCP 读取投影、Swift 与 Windows 模型一致传播；旧快照或旧客户端缺少该字段时解码为不提醒，不提升既有 schema version。
 - `FR-RM-005`：macOS / iOS 本地通知只是权威提醒字段的设备投影；授权被拒绝或系统投递失败不得改写任务提醒字段或声称已送达。关闭提醒、完成任务或删除任务后不得继续保留旧 pending 通知。
 
+### 4.3 任务循环
+
+- `FR-RPT-001`：Task 可以包含可选 `repeat_rule`，合法值仅为 `daily`、`weekly`、`monthly`、`yearly`；缺省表示不重复，非法值必须由 Domain / Server 拒绝。
+- `FR-RPT-002`：创建、修改和清除循环必须通过 typed command；更新 patch 中 `repeat_rule` 缺省表示保持、`null` 表示清除、合法字符串表示设置，旧快照缺失该字段时解码为不重复。
+- `FR-RPT-003`：当未完成任务首次转为 `done` 且存在 `repeat_rule` 时，Server 必须在同一权威写事务中创建下一实例：状态为 `todo`，`planned_on` 以及存在的 `starts_on`、`due_on` 按规则推进，保留标题、备注、优先级、负责人、标签、时间块、提醒、路程时间和循环规则，依赖集合为空，版本从 1 开始。
+- `FR-RPT-004`：日/周推进固定自然日；月/年推进使用自然月/自然年并在目标月无对应日期时收敛到月末（例如 1 月 31 日 -> 2 月 28/29 日，闰年 2 月 29 日 -> 次年 2 月 28 日）。同一源任务和目标 `planned_on` 必须产生稳定的下一实例身份，重开或重试不得重复生成。
+
+### 4.4 路程时间
+
+- `FR-TR-001`：Task 可以包含可选 `travel_minutes_before` 整数；缺省表示无路程时间，合法范围为 `5...1440` 且必须为 5 的倍数，`0` 或非法步进必须拒绝。
+- `FR-TR-002`：路程时间的事件锚点与提醒一致：带 `time_block` 时使用 `planned_on` 项目时区自然日 + `time_block.start_minute`，全天任务使用 `planned_on` 项目时区 `09:00`；出发提醒时间为锚点减去 `travel_minutes_before`，不得改写自然日期或时间块。
+- `FR-TR-003`：创建、修改和清除路程时间必须通过 typed command；更新 patch 中缺省表示保持、`null` 表示清除、整数表示设置；旧快照缺失该字段时解码为无路程时间。
+- `FR-TR-004`：macOS / iOS 对未完成任务在出发提醒时间晚于当前时间时调度一条本地通知；修改、清除、完成或删除任务后必须清理旧 pending，且不得把本地通知当作第二套权威事实。
+
 ## 5. 视图与查询
 
 - `FR-VIEW-001`：R2 必须保留人员与自然日期看板作为次级规划能力。

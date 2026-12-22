@@ -204,6 +204,8 @@ mod tests {
             updated_at: Utc.with_ymd_and_hms(2026, 12, 2, 1, 0, 0).unwrap(),
             time_block: None,
             reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
         }
     }
 

@@ -301,6 +301,8 @@ pub fn create_task(
                 dependency_task_ids: Vec::new(),
                 time_block: None,
                 reminder_minutes_before: None,
+                repeat_rule: None,
+                travel_minutes_before: None,
             }),
         }),
     )
@@ -333,6 +335,8 @@ pub fn create_task_with_assignees(
                 dependency_task_ids: Vec::new(),
                 time_block: None,
                 reminder_minutes_before: None,
+                repeat_rule: None,
+                travel_minutes_before: None,
             }),
         }),
     )
@@ -367,6 +371,8 @@ pub fn update_task_title(
                 dependency_task_ids: None,
                 time_block: None,
                 reminder: None,
+                repeat: None,
+                travel_time: None,
             }),
         }),
     )
@@ -403,6 +409,8 @@ pub fn update_task_assignees(
                 dependency_task_ids: None,
                 time_block: None,
                 reminder: None,
+                repeat: None,
+                travel_time: None,
             }),
         }),
     )
@@ -436,6 +444,8 @@ pub fn batch_update_status(
                         dependency_task_ids: None,
                         time_block: None,
                         reminder: None,
+                        repeat: None,
+                        travel_time: None,
                     }),
                 },
             )),

@@ -6,7 +6,7 @@ pub mod schedule;
 
 use std::str::FromStr;
 
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Days, Months, NaiveDate, Utc};
 use chrono_tz::Tz;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -176,6 +176,49 @@ impl TaskTimeBlock {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskRepeatRule {
+    Daily,
+    Weekly,
+    Monthly,
+    Yearly,
+}
+
+impl TaskRepeatRule {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Daily => "daily",
+            Self::Weekly => "weekly",
+            Self::Monthly => "monthly",
+            Self::Yearly => "yearly",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "daily" => Some(Self::Daily),
+            "weekly" => Some(Self::Weekly),
+            "monthly" => Some(Self::Monthly),
+            "yearly" => Some(Self::Yearly),
+            _ => None,
+        }
+    }
+
+    /// Advance one natural date by this recurrence rule.
+    ///
+    /// Monthly and yearly rules clamp to the last valid day in the target
+    /// month (for example Jan 31 -> Feb 28/29 and Feb 29 -> Feb 28).
+    pub fn advance(self, date: NaiveDate) -> Option<NaiveDate> {
+        match self {
+            Self::Daily => date.checked_add_days(Days::new(1)),
+            Self::Weekly => date.checked_add_days(Days::new(7)),
+            Self::Monthly => date.checked_add_months(Months::new(1)),
+            Self::Yearly => date.checked_add_months(Months::new(12)),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Task {
     pub id: Uuid,
@@ -200,6 +243,10 @@ pub struct Task {
     pub time_block: Option<TaskTimeBlock>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reminder_minutes_before: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat_rule: Option<TaskRepeatRule>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub travel_minutes_before: Option<u16>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -245,6 +292,8 @@ pub struct TaskPatch {
     pub dependency_task_ids: Maybe<Vec<Uuid>>,
     pub time_block: Maybe<Option<TaskTimeBlock>>,
     pub reminder_minutes_before: Maybe<Option<u16>>,
+    pub repeat_rule: Maybe<Option<TaskRepeatRule>>,
+    pub travel_minutes_before: Maybe<Option<u16>>,
 }
 
 impl TaskPatch {
@@ -262,6 +311,8 @@ impl TaskPatch {
             && matches!(self.dependency_task_ids, Maybe::Unset)
             && matches!(self.time_block, Maybe::Unset)
             && matches!(self.reminder_minutes_before, Maybe::Unset)
+            && matches!(self.repeat_rule, Maybe::Unset)
+            && matches!(self.travel_minutes_before, Maybe::Unset)
     }
 }
 
@@ -291,6 +342,8 @@ pub enum Command {
         dependency_task_ids: Vec<Uuid>,
         time_block: Option<TaskTimeBlock>,
         reminder_minutes_before: Option<u16>,
+        repeat_rule: Option<TaskRepeatRule>,
+        travel_minutes_before: Option<u16>,
     },
     UpdateTask {
         task_id: Uuid,
@@ -363,6 +416,7 @@ impl CommandEnvelope {
                 dependency_task_ids,
                 time_block,
                 reminder_minutes_before,
+                travel_minutes_before,
                 ..
             } => {
                 require_project_revision(self.expected_revision, "create_task")?;
@@ -381,6 +435,9 @@ impl CommandEnvelope {
                 }
                 if let Some(minutes) = reminder_minutes_before {
                     validate_task_reminder_minutes(*minutes)?;
+                }
+                if let Some(minutes) = travel_minutes_before {
+                    validate_task_travel_minutes(*minutes)?;
                 }
                 Ok(())
             }
@@ -615,6 +672,8 @@ pub enum TaskMutation {
         dependency_task_ids: Vec<Uuid>,
         time_block: Option<TaskTimeBlock>,
         reminder_minutes_before: Option<u16>,
+        repeat_rule: Option<TaskRepeatRule>,
+        travel_minutes_before: Option<u16>,
     },
     UpdateTask {
         task_id: Uuid,
@@ -673,6 +732,7 @@ fn validate_batch_mutations(mutations: &[TaskMutation]) -> Result<(), DomainErro
                 dependency_task_ids,
                 time_block,
                 reminder_minutes_before,
+                travel_minutes_before,
                 ..
             } => {
                 validate_task_title(title)?;
@@ -690,6 +750,9 @@ fn validate_batch_mutations(mutations: &[TaskMutation]) -> Result<(), DomainErro
                 }
                 if let Some(minutes) = reminder_minutes_before {
                     validate_task_reminder_minutes(*minutes)?;
+                }
+                if let Some(minutes) = travel_minutes_before {
+                    validate_task_travel_minutes(*minutes)?;
                 }
             }
             TaskMutation::UpdateTask {
@@ -820,6 +883,14 @@ pub fn update_task(task: &Task, patch: &TaskPatch, actor_id: Uuid) -> Result<Tas
     if let Some(minutes) = next.reminder_minutes_before {
         validate_task_reminder_minutes(minutes)?;
     }
+    apply_optional(&mut next.repeat_rule, &patch.repeat_rule)?;
+    apply_optional(
+        &mut next.travel_minutes_before,
+        &patch.travel_minutes_before,
+    )?;
+    if let Some(minutes) = next.travel_minutes_before {
+        validate_task_travel_minutes(minutes)?;
+    }
     validate_finite_date(next.planned_on, &next.starts_on, &next.due_on)?;
     validate_collection_invariants(
         &next.id,
@@ -913,6 +984,9 @@ fn validate_patch(patch: &TaskPatch) -> Result<(), DomainError> {
     if let Maybe::Value(Some(value)) = &patch.reminder_minutes_before {
         validate_task_reminder_minutes(*value)?;
     }
+    if let Maybe::Value(Some(value)) = &patch.travel_minutes_before {
+        validate_task_travel_minutes(*value)?;
+    }
     Ok(())
 }
 
@@ -967,6 +1041,75 @@ pub fn validate_task_reminder_minutes(minutes: u16) -> Result<(), DomainError> {
     if minutes % 5 != 0 {
         return Err(validation(
             "reminder_minutes_before must use 5-minute boundaries",
+        ));
+    }
+    Ok(())
+}
+
+/// Deterministic identity for the next occurrence of a recurring task.
+///
+/// The source task and target planned date form the recurrence identity. If a
+/// completed task is reopened and completed again without moving to a new
+/// period, the same ID is produced so the server can skip duplicate creation.
+pub fn recurring_task_id(source_task_id: Uuid, planned_on: NaiveDate) -> Uuid {
+    Uuid::new_v5(
+        &source_task_id,
+        format!("recurrence:{planned_on}").as_bytes(),
+    )
+}
+
+/// Build the next occurrence for a completed repeating task.
+///
+/// The next occurrence is a fresh todo task with advanced natural dates while
+/// preserving the user-authored schedule metadata. Dependencies are not copied
+/// because they describe the completed occurrence, not the next one.
+pub fn next_recurring_task(task: &Task, actor_id: Uuid, now: DateTime<Utc>) -> Option<Task> {
+    if task.status != TaskStatus::Done {
+        return None;
+    }
+    let rule = task.repeat_rule?;
+    let planned_on = rule.advance(task.planned_on)?;
+    let starts_on = match task.starts_on {
+        Some(date) => Some(rule.advance(date)?),
+        None => None,
+    };
+    let due_on = match task.due_on {
+        Some(date) => Some(rule.advance(date)?),
+        None => None,
+    };
+    Some(Task {
+        id: recurring_task_id(task.id, planned_on),
+        project_id: task.project_id,
+        title: task.title.clone(),
+        description_markdown: task.description_markdown.clone(),
+        status: TaskStatus::Todo,
+        priority: task.priority,
+        assignee_ids: task.assignee_ids.clone(),
+        planned_on,
+        starts_on,
+        due_on,
+        tags: task.tags.clone(),
+        parent_task_id: task.parent_task_id,
+        dependency_task_ids: Vec::new(),
+        version: 1,
+        created_by: actor_id,
+        updated_by: actor_id,
+        created_at: now,
+        updated_at: now,
+        time_block: task.time_block,
+        reminder_minutes_before: task.reminder_minutes_before,
+        repeat_rule: Some(rule),
+        travel_minutes_before: task.travel_minutes_before,
+    })
+}
+
+pub fn validate_task_travel_minutes(minutes: u16) -> Result<(), DomainError> {
+    if !(5..=1_440).contains(&minutes) {
+        return Err(validation("travel_minutes_before must be in 5..1440"));
+    }
+    if minutes % 5 != 0 {
+        return Err(validation(
+            "travel_minutes_before must use 5-minute boundaries",
         ));
     }
     Ok(())
@@ -1114,6 +1257,8 @@ mod tests {
             updated_at: now,
             time_block: None,
             reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
         }
     }
 
@@ -1300,6 +1445,8 @@ mod time_block_tests {
             updated_at: now,
             time_block,
             reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
         }
     }
 
@@ -1443,6 +1590,8 @@ mod reminder_tests {
                 duration_minutes: 60,
             }),
             reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
         }
     }
 
@@ -1491,5 +1640,184 @@ mod reminder_tests {
         )
         .unwrap();
         assert_eq!(cleared.reminder_minutes_before, None);
+    }
+}
+
+#[cfg(test)]
+mod repeat_travel_tests {
+    use super::*;
+    use chrono::Utc;
+
+    fn task() -> Task {
+        let now = Utc::now();
+        Task {
+            id: Uuid::new_v4(),
+            project_id: Uuid::new_v4(),
+            title: "Schedule options".to_owned(),
+            description_markdown: String::new(),
+            status: TaskStatus::Todo,
+            priority: TaskPriority::Medium,
+            assignee_ids: Vec::new(),
+            planned_on: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
+            starts_on: None,
+            due_on: None,
+            tags: Vec::new(),
+            parent_task_id: None,
+            dependency_task_ids: Vec::new(),
+            version: 1,
+            created_by: Uuid::new_v4(),
+            updated_by: Uuid::new_v4(),
+            created_at: now,
+            updated_at: now,
+            time_block: None,
+            reminder_minutes_before: None,
+            repeat_rule: None,
+            travel_minutes_before: None,
+        }
+    }
+
+    #[test]
+    fn validates_travel_minutes() {
+        for minutes in [5, 15, 30, 60, 120, 1_440] {
+            assert!(validate_task_travel_minutes(minutes).is_ok());
+        }
+        for minutes in [0, 1, 6, 1_445, u16::MAX] {
+            assert!(validate_task_travel_minutes(minutes).is_err());
+        }
+    }
+
+    #[test]
+    fn repeat_rule_round_trips_stable_names() {
+        for rule in [
+            TaskRepeatRule::Daily,
+            TaskRepeatRule::Weekly,
+            TaskRepeatRule::Monthly,
+            TaskRepeatRule::Yearly,
+        ] {
+            assert_eq!(TaskRepeatRule::parse(rule.as_str()), Some(rule));
+            let json = serde_json::to_string(&rule).unwrap();
+            assert_eq!(json, format!("\"{}\"", rule.as_str()));
+        }
+    }
+
+    #[test]
+    fn patch_can_set_preserve_and_clear_repeat_and_travel() {
+        let set = update_task(
+            &task(),
+            &TaskPatch {
+                repeat_rule: Maybe::Value(Some(TaskRepeatRule::Weekly)),
+                travel_minutes_before: Maybe::Value(Some(30)),
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(set.repeat_rule, Some(TaskRepeatRule::Weekly));
+        assert_eq!(set.travel_minutes_before, Some(30));
+
+        let preserved = update_task(
+            &set,
+            &TaskPatch {
+                title: Maybe::Value("Renamed".to_owned()),
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(preserved.repeat_rule, Some(TaskRepeatRule::Weekly));
+        assert_eq!(preserved.travel_minutes_before, Some(30));
+
+        let cleared = update_task(
+            &preserved,
+            &TaskPatch {
+                repeat_rule: Maybe::Null,
+                travel_minutes_before: Maybe::Null,
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(cleared.repeat_rule, None);
+        assert_eq!(cleared.travel_minutes_before, None);
+    }
+
+    #[test]
+    fn repeat_rules_advance_natural_dates_with_month_end_clamping() {
+        let jan_31 = NaiveDate::from_ymd_opt(2026, 1, 31).unwrap();
+        assert_eq!(
+            TaskRepeatRule::Daily.advance(jan_31),
+            NaiveDate::from_ymd_opt(2026, 2, 1)
+        );
+        assert_eq!(
+            TaskRepeatRule::Weekly.advance(jan_31),
+            NaiveDate::from_ymd_opt(2026, 2, 7)
+        );
+        assert_eq!(
+            TaskRepeatRule::Monthly.advance(jan_31),
+            NaiveDate::from_ymd_opt(2026, 2, 28)
+        );
+        assert_eq!(
+            TaskRepeatRule::Yearly.advance(jan_31),
+            NaiveDate::from_ymd_opt(2027, 1, 31)
+        );
+        let leap_day = NaiveDate::from_ymd_opt(2028, 2, 29).unwrap();
+        assert_eq!(
+            TaskRepeatRule::Yearly.advance(leap_day),
+            NaiveDate::from_ymd_opt(2029, 2, 28)
+        );
+    }
+
+    #[test]
+    fn next_recurring_task_preserves_metadata_and_advances_dates() {
+        let mut source = task();
+        source.status = TaskStatus::Done;
+        source.priority = TaskPriority::High;
+        source.repeat_rule = Some(TaskRepeatRule::Weekly);
+        source.starts_on = Some(NaiveDate::from_ymd_opt(2026, 12, 23).unwrap());
+        source.due_on = Some(NaiveDate::from_ymd_opt(2026, 12, 25).unwrap());
+        source.tags = vec!["routine".to_owned()];
+        source.dependency_task_ids = vec![Uuid::new_v4()];
+        source.time_block = Some(TaskTimeBlock {
+            start_minute: 540,
+            duration_minutes: 60,
+        });
+        source.reminder_minutes_before = Some(15);
+        source.travel_minutes_before = Some(30);
+        let actor = Uuid::new_v4();
+        let now = Utc::now();
+
+        let next = next_recurring_task(&source, actor, now).unwrap();
+        assert_eq!(next.id, recurring_task_id(source.id, next.planned_on));
+        assert_eq!(next.status, TaskStatus::Todo);
+        assert_eq!(next.priority, source.priority);
+        assert_eq!(
+            next.planned_on,
+            NaiveDate::from_ymd_opt(2026, 12, 31).unwrap()
+        );
+        assert_eq!(
+            next.starts_on,
+            Some(NaiveDate::from_ymd_opt(2026, 12, 30).unwrap())
+        );
+        assert_eq!(
+            next.due_on,
+            Some(NaiveDate::from_ymd_opt(2027, 1, 1).unwrap())
+        );
+        assert_eq!(next.tags, source.tags);
+        assert_eq!(next.time_block, source.time_block);
+        assert_eq!(next.reminder_minutes_before, Some(15));
+        assert_eq!(next.travel_minutes_before, Some(30));
+        assert_eq!(next.repeat_rule, Some(TaskRepeatRule::Weekly));
+        assert!(next.dependency_task_ids.is_empty());
+        assert_eq!(next.version, 1);
+        assert_eq!(next.created_by, actor);
+        assert_eq!(next.created_at, now);
+    }
+
+    #[test]
+    fn next_recurring_task_requires_done_and_repeat_rule() {
+        let mut source = task();
+        assert!(next_recurring_task(&source, Uuid::new_v4(), Utc::now()).is_none());
+        source.status = TaskStatus::Done;
+        assert!(next_recurring_task(&source, Uuid::new_v4(), Utc::now()).is_none());
     }
 }

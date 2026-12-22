@@ -372,14 +372,23 @@ public actor DemoKshiftClient:
                 updatedBy: envelope.actorID,
                 history: [],
                 timeBlock: command.timeBlock,
-                reminderMinutesBefore: command.reminderMinutesBefore
+                reminderMinutesBefore: command.reminderMinutesBefore,
+                repeatRule: command.repeatRule,
+                travelMinutesBefore: command.travelMinutesBefore
             )
             snapshot = replacing(snapshot, tasks: snapshot.tasks + [task], revision: nextRevision)
             affected = [task.id]
         case let .update(command):
+            var generated: [TaskItem] = []
             let tasks = snapshot.tasks.map { task in
                 guard task.id == command.taskID else { return task }
-                return TaskItem(
+                let repeatRule = command.clearRepeat
+                    ? nil
+                    : (command.repeatRule ?? task.repeatRule)
+                let travelMinutesBefore = command.clearTravel
+                    ? nil
+                    : (command.travelMinutesBefore ?? task.travelMinutesBefore)
+                let updated = TaskItem(
                     id: task.id,
                     projectID: task.projectID,
                     title: command.title,
@@ -401,11 +410,21 @@ public actor DemoKshiftClient:
                     timeBlock: command.clearTimeBlock ? nil : (command.timeBlock ?? task.timeBlock),
                     reminderMinutesBefore: command.clearReminder
                         ? nil
-                        : (command.reminderMinutesBefore ?? task.reminderMinutesBefore)
+                        : (command.reminderMinutesBefore ?? task.reminderMinutesBefore),
+                    repeatRule: repeatRule,
+                    travelMinutesBefore: travelMinutesBefore
                 )
+                if task.status != .done, updated.status == .done,
+                   let next = Self.recurringNextTask(from: updated, actorID: envelope.actorID) {
+                    generated.append(next)
+                }
+                return updated
             }
-            snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
-            affected = [command.taskID]
+            let combined = tasks + generated.filter { next in
+                !snapshot.tasks.contains(where: { $0.id == next.id })
+            }
+            snapshot = replacing(snapshot, tasks: combined, revision: nextRevision)
+            affected = [command.taskID] + generated.map(\.id)
         case let .delete(taskID, _):
             snapshot = replacing(
                 snapshot,
@@ -436,7 +455,9 @@ public actor DemoKshiftClient:
                     updatedBy: envelope.actorID,
                     history: task.history,
                     timeBlock: task.timeBlock,
-                    reminderMinutesBefore: task.reminderMinutesBefore
+                    reminderMinutesBefore: task.reminderMinutesBefore,
+                    repeatRule: task.repeatRule,
+                    travelMinutesBefore: task.travelMinutesBefore
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
@@ -464,16 +485,19 @@ public actor DemoKshiftClient:
                     updatedBy: envelope.actorID,
                     history: task.history,
                     timeBlock: task.timeBlock,
-                    reminderMinutesBefore: task.reminderMinutesBefore
+                    reminderMinutesBefore: task.reminderMinutesBefore,
+                    repeatRule: task.repeatRule,
+                    travelMinutesBefore: task.travelMinutesBefore
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
             affected = [ref.taskID]
         case let .setStatus(command):
             let items = Dictionary(uniqueKeysWithValues: command.items.map { ($0.taskID, $0.expectedTaskVersion) })
+            var generated: [TaskItem] = []
             let tasks = snapshot.tasks.map { task in
                 guard items[task.id] != nil else { return task }
-                return TaskItem(
+                let updated = TaskItem(
                     id: task.id,
                     projectID: task.projectID,
                     title: task.title,
@@ -493,11 +517,26 @@ public actor DemoKshiftClient:
                     updatedBy: envelope.actorID,
                     history: task.history,
                     timeBlock: task.timeBlock,
-                    reminderMinutesBefore: task.reminderMinutesBefore
+                    reminderMinutesBefore: task.reminderMinutesBefore,
+                    repeatRule: task.repeatRule,
+                    travelMinutesBefore: task.travelMinutesBefore
                 )
+                if task.status != .done, updated.status == .done,
+                   let next = Self.recurringNextTask(from: updated, actorID: envelope.actorID) {
+                    generated.append(next)
+                }
+                return updated
             }
-            snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
-            affected = command.items.map(\.taskID)
+            let newOccurrences = generated.filter { next in
+                !snapshot.tasks.contains(where: { $0.id == next.id })
+                    && !tasks.contains(where: { $0.id == next.id })
+            }
+            snapshot = replacing(
+                snapshot,
+                tasks: tasks + newOccurrences,
+                revision: nextRevision
+            )
+            affected = command.items.map(\.taskID) + newOccurrences.map(\.id)
         }
 
         snapshots[projectID] = snapshot
@@ -1100,7 +1139,9 @@ public actor DemoKshiftClient:
         dependencyTaskIDs: [String] = [],
         plannedOn: String? = nil,
         timeBlock: TaskTimeBlock? = nil,
-        reminderMinutesBefore: Int? = nil
+        reminderMinutesBefore: Int? = nil,
+        repeatRule: TaskRepeatRule? = nil,
+        travelMinutesBefore: Int? = nil
     ) -> TaskItem {
         TaskItem(
             id: id,
@@ -1122,8 +1163,82 @@ public actor DemoKshiftClient:
             updatedBy: "person-mia",
             history: [],
             timeBlock: timeBlock,
-            reminderMinutesBefore: reminderMinutesBefore
+            reminderMinutesBefore: reminderMinutesBefore,
+            repeatRule: repeatRule,
+            travelMinutesBefore: travelMinutesBefore
         )
+    }
+
+    private static func recurringNextTask(
+        from task: TaskItem,
+        actorID: String
+    ) -> TaskItem? {
+        guard let rule = task.repeatRule else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let plannedString = task.plannedOn ?? task.startsOn ?? task.dueDate
+        guard let plannedDate = KshiftDate.date(from: plannedString, calendar: calendar),
+              let nextPlanned = rule.nextDate(after: plannedDate, calendar: calendar)
+        else {
+            return nil
+        }
+        let nextStarts = task.startsOn
+            .flatMap { KshiftDate.date(from: $0, calendar: calendar) }
+            .flatMap { rule.nextDate(after: $0, calendar: calendar) }
+            .map { KshiftDate.isoString(from: $0, calendar: calendar) }
+        let nextDue = KshiftDate.date(from: task.dueDate, calendar: calendar)
+            .flatMap { rule.nextDate(after: $0, calendar: calendar) }
+            .map { KshiftDate.isoString(from: $0, calendar: calendar) }
+        let nextPlannedString = KshiftDate.isoString(from: nextPlanned, calendar: calendar)
+        return TaskItem(
+            id: recurringTaskID(sourceID: task.id, plannedOn: nextPlannedString),
+            projectID: task.projectID,
+            title: task.title,
+            notes: task.notes,
+            status: .todo,
+            priority: task.priority,
+            assigneeIDs: task.assigneeIDs,
+            dueDate: nextDue ?? nextPlannedString,
+            startsOn: nextStarts,
+            plannedOn: nextPlannedString,
+            tags: task.tags,
+            parentID: task.parentID,
+            dependencyTaskIDs: [],
+            position: task.position,
+            version: 1,
+            updatedAt: timestamp,
+            updatedBy: actorID,
+            history: [],
+            timeBlock: task.timeBlock,
+            reminderMinutesBefore: task.reminderMinutesBefore,
+            repeatRule: rule,
+            travelMinutesBefore: task.travelMinutesBefore
+        )
+    }
+
+    private static func recurringTaskID(sourceID: String, plannedOn: String) -> String {
+        let input = Array("\(sourceID):\(plannedOn)".utf8)
+        var first: UInt64 = 14_695_981_039_346_656_037
+        var second: UInt64 = 10_995_116_282_111
+        for byte in input {
+            first = (first ^ UInt64(byte)) &* 1_099_511_628_211
+            second = (second ^ UInt64(byte)) &* 1_099_511_628_211
+        }
+        var bytes = [UInt8](repeating: 0, count: 16)
+        for index in 0..<8 {
+            bytes[index] = UInt8(truncatingIfNeeded: first >> (index * 8))
+            bytes[index + 8] = UInt8(truncatingIfNeeded: second >> (index * 8))
+        }
+        bytes[6] = (bytes[6] & 0x0f) | 0x40
+        bytes[8] = (bytes[8] & 0x3f) | 0x80
+        let hex = bytes.map { String(format: "%02x", $0) }.joined()
+        return [
+            String(hex.prefix(8)),
+            String(hex.dropFirst(8).prefix(4)),
+            String(hex.dropFirst(12).prefix(4)),
+            String(hex.dropFirst(16).prefix(4)),
+            String(hex.dropFirst(20).prefix(12)),
+        ].joined(separator: "-")
     }
 }
 

@@ -134,3 +134,12 @@ keeps the compatible snapshot/event schema version unchanged.
 its `0...10080` / 5-minute step constraint for Feature #536 / Task #538. Existing
 rows remain without a reminder, and the additive contract keeps snapshot/event
 schema version `3` unchanged.
+
+
+## Task repeat and travel time
+
+`0023_task_repeat_travel.sql` adds nullable `repeat_rule text` and
+`travel_minutes_before smallint` columns with their enum and `5...1440` / 5-minute
+step constraints for Feature #536 / Task #545. Existing rows remain non-repeating
+with no travel buffer, and the additive contract keeps snapshot/event schema
+version `3` unchanged.

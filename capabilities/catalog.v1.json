@@ -6828,6 +6828,16 @@
                 "minimum": 0,
                 "maximum": 10080,
                 "multipleOf": 5
+              },
+              "repeat_rule": {
+                "type": ["string", "null"],
+                "enum": ["daily", "weekly", "monthly", "yearly", null]
+              },
+              "travel_minutes_before": {
+                "type": ["integer", "null"],
+                "minimum": 5,
+                "maximum": 1440,
+                "multipleOf": 5
               }
             },
             "additionalProperties": false
@@ -7502,6 +7512,16 @@
                 "minimum": 0,
                 "maximum": 10080,
                 "multipleOf": 5
+              },
+              "repeat_rule": {
+                "type": ["string", "null"],
+                "enum": ["daily", "weekly", "monthly", "yearly", null]
+              },
+              "travel_minutes_before": {
+                "type": ["integer", "null"],
+                "minimum": 5,
+                "maximum": 1440,
+                "multipleOf": 5
               }
             },
             "additionalProperties": false
@@ -7744,6 +7764,16 @@
                         "type": ["integer", "null"],
                         "minimum": 0,
                         "maximum": 10080,
+                        "multipleOf": 5
+                      },
+                      "repeat_rule": {
+                        "type": ["string", "null"],
+                        "enum": ["daily", "weekly", "monthly", "yearly", null]
+                      },
+                      "travel_minutes_before": {
+                        "type": ["integer", "null"],
+                        "minimum": 5,
+                        "maximum": 1440,
                         "multipleOf": 5
                       }
                     },
