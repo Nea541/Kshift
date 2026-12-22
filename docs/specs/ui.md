@@ -135,7 +135,7 @@ flowchart TB
 
 - `UI-RM-001`：任务编辑器的排期 Section 在排期行之后、标签行之前提供原生「提醒」Menu 行，简约、详情、compact 与 Accessibility 回退均可用。未设置时显示 secondary `bell` 与 `不提醒`；已设置时显示 accent `bell.fill` 与对应提前量。Menu 必须列出 `不提醒`、`开始时`、`提前 5 分钟`、`提前 15 分钟`、`提前 30 分钟`、`提前 1 小时`、`提前 2 小时`、`提前 1 天`，当前项带 checkmark。Menu 使用 `task-reminder` AX identifier、`提醒` label 与当前摘要 value；不得用自定义彩色胶囊替代原生 Menu。
 - `UI-RM-002`：当用户保存带提醒任务时，macOS / iOS 请求本地通知授权，并仅为未完成且提醒时间晚于当前时间的任务调度一条本地通知；同一任务重复同步不得产生重复 pending notification。修改提醒、关闭提醒、完成任务或删除任务后必须清理旧 pending notification；授权拒绝或投递失败不得伪装成功，也不得移除或篡改权威提醒字段。
-- `QA-UI-031`：任务提醒必须通过合同/迁移/跨适配器测试、`TaskReminderPolicy` 时间计算单测、SwiftUI 结构测试、Light/Dark/Accessibility 3 视觉夹具与真实 App AX audit：验证 icon 的 `bell` / `bell.fill` 激活态、Menu 提前量选项与 checkmark、全天 09:00 与 timed 锚点、saving/reopen/clear round-trip、pending 同步与清理、授权失败不伪造成功、无重复 AX identifier、无裁切。
+- `QA-UI-032`：任务提醒必须通过合同/迁移/跨适配器测试、`TaskReminderPolicy` 时间计算单测、SwiftUI 结构测试、Light/Dark/Accessibility 3 视觉夹具与真实 App AX audit：验证 icon 的 `bell` / `bell.fill` 激活态、Menu 提前量选项与 checkmark、全天 09:00 与 timed 锚点、saving/reopen/clear round-trip、pending 同步与清理、授权失败不伪造成功、无重复 AX identifier、无裁切。
 
 ### 4.2 Workspace 项目 Tab
 
