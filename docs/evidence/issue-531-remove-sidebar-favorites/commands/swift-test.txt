@@ -1,0 +1,11 @@
+Final sanitized output lines (command exit 0)
+$ CARGO_HOME="$PWD/.build/cargo-home" env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+Test Suite 'KshiftFFITests' passed at 2026-12-22 17:09:49.254.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.009 (0.009) seconds
+Test Suite 'WorkspaceSwiftUISourceTests' passed at 2026-12-22 17:10:00.262.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.052 (0.053) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-22 17:10:00.262.
+	 Executed 317 tests, with 17 tests skipped and 0 failures (0 unexpected) in 10.107 (10.136) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-22 17:10:02.281.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 1.855 (1.857) seconds
+✔ Test run with 7 tests in 2 suites passed after 0.014 seconds.
