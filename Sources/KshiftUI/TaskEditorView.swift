@@ -202,9 +202,13 @@ struct TaskEditorView: View {
 
             Section {
                 assigneeFormRow
-                allDayFormRow
-                eventStartFormRow
-                eventEndFormRow
+                if usesDetailScheduleRow {
+                    detailScheduleRow
+                } else {
+                    allDayFormRow
+                    eventStartFormRow
+                    eventEndFormRow
+                }
                 tagFormRow
             }
 
@@ -332,18 +336,22 @@ struct TaskEditorView: View {
         }
     }
 
+    private var allDayControl: some View {
+        allDayToggle
+            .frame(
+                width: isCompactWidth ? 44 : 32,
+                height: isCompactWidth ? 44 : 32,
+                alignment: .leading
+            )
+            .contentShape(Rectangle())
+            .accessibilityLabel("全天")
+            .accessibilityValue(draft.timeBlock == nil ? "已勾选" : "未勾选")
+            .accessibilityIdentifier("task-all-day")
+    }
+
     private var allDayFormRow: some View {
         LabeledContent("全天") {
-            allDayToggle
-                .frame(
-                    width: isCompactWidth ? 44 : 32,
-                    height: isCompactWidth ? 44 : 32,
-                    alignment: .leading
-                )
-                .contentShape(Rectangle())
-                .accessibilityLabel("全天")
-                .accessibilityValue(draft.timeBlock == nil ? "已勾选" : "未勾选")
-                .accessibilityIdentifier("task-all-day")
+            allDayControl
         }
     }
 
@@ -395,38 +403,89 @@ struct TaskEditorView: View {
         )
     }
 
+    private var eventStartControl: some View {
+        eventDateTimeControl(
+            dateSelection: eventStartDateBinding,
+            startTimeSelection: eventStartTimeBinding,
+            timeKind: .start,
+            dateTitle: "开始日期",
+            timeTitle: "开始时间",
+            dateIdentifier: "task-start-date",
+            timeIdentifier: "task-event-start-time",
+            includesTime: draft.timeBlock != nil,
+            isPlaceholder: draft.timeBlock == nil && draft.startDate == nil
+        )
+        .accessibilityIdentifier("task-event-start")
+    }
+
     private var eventStartFormRow: some View {
         LabeledContent("开始") {
-            eventDateTimeControl(
-                dateSelection: eventStartDateBinding,
-                startTimeSelection: eventStartTimeBinding,
-                timeKind: .start,
-                dateTitle: "开始日期",
-                timeTitle: "开始时间",
-                dateIdentifier: "task-start-date",
-                timeIdentifier: "task-event-start-time",
-                includesTime: draft.timeBlock != nil,
-                isPlaceholder: draft.timeBlock == nil && draft.startDate == nil
-            )
-            .accessibilityIdentifier("task-event-start")
+            eventStartControl
         }
+    }
+
+    private var eventEndControl: some View {
+        eventDateTimeControl(
+            dateSelection: eventEndDateBinding,
+            startTimeSelection: nil,
+            timeKind: .end,
+            dateTitle: "结束日期",
+            timeTitle: "结束时间",
+            dateIdentifier: "task-due-date",
+            timeIdentifier: "task-event-end-time",
+            includesTime: draft.timeBlock != nil,
+            isPlaceholder: false
+        )
+        .accessibilityIdentifier("task-event-end")
     }
 
     private var eventEndFormRow: some View {
         LabeledContent("结束") {
-            eventDateTimeControl(
-                dateSelection: eventEndDateBinding,
-                startTimeSelection: nil,
-                timeKind: .end,
-                dateTitle: "结束日期",
-                timeTitle: "结束时间",
-                dateIdentifier: "task-due-date",
-                timeIdentifier: "task-event-end-time",
-                includesTime: draft.timeBlock != nil,
-                isPlaceholder: false
-            )
-            .accessibilityIdentifier("task-event-end")
+            eventEndControl
         }
+    }
+
+    private var usesDetailScheduleRow: Bool {
+        layoutMode == .detail && !isCompactWidth && !dynamicTypeSize.isAccessibilitySize
+    }
+
+    private var detailScheduleRow: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 2) {
+                Text("全天")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                allDayControl
+            }
+
+            Divider()
+                .frame(height: 20)
+
+            HStack(spacing: 6) {
+                Text("开始")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                eventStartControl
+            }
+
+            Divider()
+                .frame(height: 20)
+
+            HStack(spacing: 6) {
+                Text("结束")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                eventEndControl
+            }
+
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-detail-schedule-row")
     }
 
     private var eventDateTimeLayout: AnyLayout {
@@ -983,7 +1042,7 @@ struct TaskEditorView: View {
             maxHeight: isCompactWidth ? .infinity : nil
         )
         .frame(
-            width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : (layoutMode == .detail ? 680 : 420),
+            width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : (layoutMode == .detail ? 720 : 420),
             height: isCompactWidth ? (presentation == .anchoredPopover ? 520 : nil) : (layoutMode == .detail ? 720 : 680)
         )
         .background(.background)
