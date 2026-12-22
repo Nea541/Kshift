@@ -44,7 +44,7 @@ struct BatchUpdateTasksDto {
 #[serde(tag = "type", content = "value", rename_all = "snake_case")]
 enum TaskMutationDto {
     #[serde(rename = "create_task")]
-    Create(CreateTaskDto),
+    Create(Box<CreateTaskDto>),
     #[serde(rename = "update_task")]
     Update(Value),
     #[serde(rename = "delete_task")]
@@ -97,6 +97,8 @@ struct CreateTaskDto {
     dependency_task_ids: Vec<String>,
     #[serde(default)]
     time_block: Option<TaskTimeBlockDto>,
+    #[serde(default)]
+    reminder_minutes_before: Option<u16>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -145,6 +147,8 @@ struct UpdateTaskPatchDto {
     dependency_task_ids: PatchField<Vec<String>>,
     #[serde(default)]
     time_block: PatchField<TaskTimeBlockDto>,
+    #[serde(default)]
+    reminder_minutes_before: PatchField<u16>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -686,6 +690,7 @@ fn create_task_command(task_id: Uuid, value: CreateTaskDto) -> Result<Command, A
             .transpose()?,
         dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
         time_block: value.time_block.map(parse_time_block_dto).transpose()?,
+        reminder_minutes_before: value.reminder_minutes_before,
     })
 }
 
@@ -696,6 +701,7 @@ fn task_mutation_with_seed(
 ) -> Result<TaskMutation, ApiError> {
     match value {
         TaskMutationDto::Create(value) => {
+            let value = *value;
             let task_id = deterministic_entity_id(command_id, index + 1);
             let Command::CreateTask {
                 task_id: _,
@@ -711,6 +717,7 @@ fn task_mutation_with_seed(
                 parent_task_id,
                 dependency_task_ids,
                 time_block,
+                reminder_minutes_before,
             } = create_task_command(task_id, value)?
             else {
                 unreachable!("create_task_command must return a create command");
@@ -729,6 +736,7 @@ fn task_mutation_with_seed(
                 parent_task_id,
                 dependency_task_ids,
                 time_block,
+                reminder_minutes_before,
             })
         }
         TaskMutationDto::Update(value) => update_task_mutation(value),
@@ -741,33 +749,40 @@ fn task_mutation_with_seed(
 
 fn task_mutation(value: TaskMutationDto) -> Result<TaskMutation, ApiError> {
     match value {
-        TaskMutationDto::Create(value) => Ok(TaskMutation::CreateTask {
-            task_id: Uuid::new_v4(),
-            title: value.title,
-            description_markdown: value.description_markdown,
-            status: task_status(value.status),
-            priority: task_priority(value.priority),
-            assignee_ids: parse_uuid_list("assignee_ids", value.assignee_ids)?,
-            planned_on: parse_date("planned_on", &value.planned_on)?,
-            starts_on: value
-                .starts_on
-                .as_deref()
-                .map(|value| parse_date("starts_on", value))
-                .transpose()?,
-            due_on: value
-                .due_on
-                .as_deref()
-                .map(|value| parse_date("due_on", value))
-                .transpose()?,
-            tags: value.tags,
-            parent_task_id: value
-                .parent_task_id
-                .as_deref()
-                .map(|value| parse_uuid("parent_task_id", value))
-                .transpose()?,
-            dependency_task_ids: parse_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
-            time_block: value.time_block.map(parse_time_block_dto).transpose()?,
-        }),
+        TaskMutationDto::Create(value) => {
+            let value = *value;
+            Ok(TaskMutation::CreateTask {
+                task_id: Uuid::new_v4(),
+                title: value.title,
+                description_markdown: value.description_markdown,
+                status: task_status(value.status),
+                priority: task_priority(value.priority),
+                assignee_ids: parse_uuid_list("assignee_ids", value.assignee_ids)?,
+                planned_on: parse_date("planned_on", &value.planned_on)?,
+                starts_on: value
+                    .starts_on
+                    .as_deref()
+                    .map(|value| parse_date("starts_on", value))
+                    .transpose()?,
+                due_on: value
+                    .due_on
+                    .as_deref()
+                    .map(|value| parse_date("due_on", value))
+                    .transpose()?,
+                tags: value.tags,
+                parent_task_id: value
+                    .parent_task_id
+                    .as_deref()
+                    .map(|value| parse_uuid("parent_task_id", value))
+                    .transpose()?,
+                dependency_task_ids: parse_uuid_list(
+                    "dependency_task_ids",
+                    value.dependency_task_ids,
+                )?,
+                time_block: value.time_block.map(parse_time_block_dto).transpose()?,
+                reminder_minutes_before: value.reminder_minutes_before,
+            })
+        }
         TaskMutationDto::Update(value) => update_task_mutation(value),
         TaskMutationDto::Delete(value) => Ok(TaskMutation::DeleteTask {
             task_id: parse_uuid("task_id", &value.task_id)?,
@@ -844,6 +859,10 @@ fn task_patch_from_dto(value: UpdateTaskPatchDto) -> Result<TaskPatch, ApiError>
         parent_task_id: optional_uuid("parent_task_id", value.parent_task_id)?,
         dependency_task_ids: required_uuid_list("dependency_task_ids", value.dependency_task_ids)?,
         time_block: optional_time_block("time_block", value.time_block)?,
+        reminder_minutes_before: optional_scalar(
+            "reminder_minutes_before",
+            value.reminder_minutes_before,
+        )?,
     })
 }
 
@@ -885,6 +904,17 @@ fn required_scalar<T, U>(
         PatchField::Unset => Ok(Maybe::Unset),
         PatchField::Null => Err(patch_null_error(field)),
         PatchField::Value(value) => Ok(Maybe::Value(map(value))),
+    }
+}
+
+fn optional_scalar<T>(
+    _field: &'static str,
+    value: PatchField<T>,
+) -> Result<Maybe<Option<T>>, ApiError> {
+    match value {
+        PatchField::Unset => Ok(Maybe::Unset),
+        PatchField::Null => Ok(Maybe::Null),
+        PatchField::Value(value) => Ok(Maybe::Value(Some(value))),
     }
 }
 
@@ -1322,6 +1352,7 @@ mod tests {
                         .single()
                         .unwrap(),
                     time_block: None,
+                    reminder_minutes_before: None,
                 },
             }],
         };
@@ -1439,5 +1470,86 @@ mod time_block_json_tests {
         ] {
             assert!(matches!(update(patch), Err(ApiError::InvalidArgument(_))));
         }
+    }
+}
+
+#[cfg(test)]
+mod reminder_json_tests {
+    use super::*;
+
+    const CLIENT_ID: &str = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    const COMMAND_ID: &str = "99999999-8888-4777-8666-555555555555";
+    const PROJECT_ID: &str = "11111111-2222-4333-8444-555555555555";
+    const TASK_ID: &str = "22222222-2222-4222-8222-222222222222";
+
+    fn update(value: Value) -> Result<CommandEnvelope, ApiError> {
+        parse_command_json(
+            serde_json::to_vec(&serde_json::json!({
+                "client_id": CLIENT_ID,
+                "command_id": COMMAND_ID,
+                "project_id": PROJECT_ID,
+                "expected_project_revision": 7,
+                "command": {"type": "update_task", "value": value}
+            }))
+            .unwrap()
+            .as_slice(),
+        )
+    }
+
+    #[test]
+    fn create_task_parses_reminder() {
+        let envelope = parse_command_json(
+            serde_json::to_vec(&serde_json::json!({
+                "client_id": CLIENT_ID,
+                "command_id": COMMAND_ID,
+                "project_id": PROJECT_ID,
+                "expected_project_revision": 7,
+                "command": {
+                    "type": "create_task",
+                    "value": {
+                        "title": "Reminder",
+                        "status": "todo",
+                        "priority": "medium",
+                        "planned_on": "2026-12-24",
+                        "reminder_minutes_before": 15
+                    }
+                }
+            }))
+            .unwrap()
+            .as_slice(),
+        )
+        .unwrap();
+        let Command::CreateTask {
+            reminder_minutes_before,
+            ..
+        } = envelope.command
+        else {
+            panic!("expected create task");
+        };
+        assert_eq!(reminder_minutes_before, Some(15));
+    }
+
+    #[test]
+    fn update_task_distinguishes_keep_clear_and_set_reminder() {
+        let Command::UpdateTask { patch, .. } = update(serde_json::json!({"task_id": TASK_ID, "expected_entity_version": 2, "title": "Reminder task"})).unwrap().command else {
+            panic!("expected update");
+        };
+        assert_eq!(patch.reminder_minutes_before, Maybe::Unset);
+
+        let Command::UpdateTask { patch, .. } = update(serde_json::json!({"task_id": TASK_ID, "expected_entity_version": 2, "title": "Reminder task", "reminder_minutes_before": null})).unwrap().command else {
+            panic!("expected update");
+        };
+        assert_eq!(patch.reminder_minutes_before, Maybe::Null);
+
+        let Command::UpdateTask { patch, .. } = update(serde_json::json!({"task_id": TASK_ID, "expected_entity_version": 2, "title": "Reminder task", "reminder_minutes_before": 30})).unwrap().command else {
+            panic!("expected update");
+        };
+        assert_eq!(patch.reminder_minutes_before, Maybe::Value(Some(30)));
+    }
+
+    #[test]
+    fn invalid_reminder_is_rejected() {
+        assert!(update(serde_json::json!({"task_id": TASK_ID, "expected_entity_version": 2, "reminder_minutes_before": 6})).is_err());
+        assert!(update(serde_json::json!({"task_id": TASK_ID, "expected_entity_version": 2, "reminder_minutes_before": 10085})).is_err());
     }
 }

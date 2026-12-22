@@ -164,6 +164,14 @@ message TaskTimeBlockPatch {
   }
 }
 
+// TaskReminderPatch uses oneof presence to distinguish keep, clear and set.
+message TaskReminderPatch {
+  oneof action {
+    bool clear = 1;
+    uint32 minutes_before = 2;
+  }
+}
+
 // Task is the shared planning unit.
 message Task {
   string id = 1;
@@ -187,6 +195,8 @@ message Task {
   google.protobuf.Timestamp updated_at = 18;
   // Optional timed block; absent means all-day/untimed.
   TaskTimeBlock time_block = 19;
+  // Optional reminder offset in minutes before the task start; absent means none.
+  optional uint32 reminder_minutes_before = 20;
 }
 
 // TaskDraft is the input for a new task.
@@ -205,6 +215,8 @@ message TaskDraft {
   repeated string dependency_task_ids = 11;
   // Optional wall-clock block on planned_on; absent means no timed block.
   TaskTimeBlock time_block = 12;
+  // Optional reminder offset in minutes before the task start; absent means none.
+  optional uint32 reminder_minutes_before = 13;
 }
 
 // TaskPatch changes only fields with presence.
@@ -223,6 +235,8 @@ message TaskPatch {
   optional StringList dependency_task_ids = 11;
   // Absent keeps, clear=true clears, value sets. Never send both.
   TaskTimeBlockPatch time_block = 12;
+  // Absent keeps, clear=true clears, value sets. Never send both.
+  TaskReminderPatch reminder = 13;
 }
 
 // CreateProjectCommand creates one project.
@@ -385,6 +399,7 @@ message TaskSummary {
   repeated string dependency_task_ids = 10;
   uint64 version = 11;
   TaskTimeBlock time_block = 12;
+  optional uint32 reminder_minutes_before = 13;
 }
 
 // GetTaskResponse returns one compact task summary at a project revision.

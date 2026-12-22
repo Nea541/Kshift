@@ -497,6 +497,44 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(taskEditor.contains("markdownPaneHeight"), "Layout modes must own their Markdown pane height")
   }
 
+  func testTaskEditorReminderMenuAndLocalNotificationPolicyUseNativeControls() throws {
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    let reminder = try source("Sources/KshiftUI/TaskReminderScheduler.swift")
+    let formStart = try XCTUnwrap(taskEditor.range(of: "reminderFormRow")?.lowerBound)
+    let tagsStart = try XCTUnwrap(taskEditor.range(of: "tagFormRow")?.lowerBound)
+    XCTAssertLessThan(formStart, tagsStart, "Reminder row must appear before the tag row")
+
+    for marker in [
+      "private var reminderFormRow: some View",
+      "private var reminderMenu: some View",
+      "ForEach(TaskReminderPolicy.options)",
+      "Image(systemName: isActive ? \"bell.fill\" : \"bell\")",
+      "Color.accentColor : Color.secondary",
+      "TaskReminderPolicy.title(for: draft.reminderMinutesBefore)",
+      "accessibilityIdentifier(\"task-reminder\")",
+    ] {
+      XCTAssertTrue(taskEditor.contains(marker), "Missing task reminder UI marker: \(marker)")
+    }
+
+    for marker in [
+      "static let options: [TaskReminderOption]",
+      "提前 5 分钟",
+      "提前 15 分钟",
+      "提前 30 分钟",
+      "提前 1 小时",
+      "提前 2 小时",
+      "提前 1 天",
+      "static func fireDate(for task: TaskItem",
+      "static func fireDate(for draft: TaskDraft",
+      "UNCalendarNotificationTrigger",
+      "requestAuthorization",
+      "pendingNotificationRequests",
+      "identifierPrefix + task.id",
+    ] {
+      XCTAssertTrue(reminder.contains(marker), "Missing task reminder policy marker: \(marker)")
+    }
+  }
+
   func testTaskTagPickerUsesNativeMenuStyleAndCheckmarkPopover() throws {
     let tags = try source("Sources/KshiftUI/TaskTagsView.swift")
     guard let pickerStart = tags.range(of: "struct TaskTagPicker: View {")?.lowerBound,

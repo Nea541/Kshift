@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
+      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, native reminder bell menu with inactive/active state and lead-time options, and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task detail sheet and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends rows using project-local date and 24-hour time, view-preset timed/all-day defaults, shared Markdown workspace, semantic priority/status controls and authoritative task.update save",
+      "surface": "Task detail sheet and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, native reminder bell menu with inactive/active state and lead-time options, shared Markdown workspace, semantic priority/status controls and authoritative task.update save",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("

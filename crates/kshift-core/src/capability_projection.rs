@@ -64,6 +64,8 @@ pub struct TaskSummaryProjection {
     pub version: u64,
     /// Optional timed block anchored to planned_on.
     pub time_block: Option<domain::TaskTimeBlock>,
+    /// Optional reminder offset in minutes before task start.
+    pub reminder_minutes_before: Option<u16>,
 }
 
 /// Bounded task-search result bound to one project revision.
@@ -189,6 +191,7 @@ pub fn task_summary(task: &Task) -> TaskSummaryProjection {
         dependency_task_ids: task.dependency_task_ids.clone(),
         version: task.version,
         time_block: task.time_block,
+        reminder_minutes_before: task.reminder_minutes_before,
     }
 }
 
@@ -287,6 +290,7 @@ mod tests {
             created_at: now,
             updated_at: now,
             time_block: None,
+            reminder_minutes_before: None,
         }
     }
 

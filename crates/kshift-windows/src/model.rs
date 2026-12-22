@@ -630,6 +630,9 @@ pub struct Task {
     /// Optional timed block; absent means all-day/untimed.
     #[serde(default)]
     pub time_block: Option<TaskTimeBlock>,
+    /// Optional reminder offset in minutes before task start.
+    #[serde(default)]
+    pub reminder_minutes_before: Option<u16>,
 }
 
 /// Task status.

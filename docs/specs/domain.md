@@ -103,6 +103,15 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 - `FR-TB-007`：已完成任务可以保留时间块并继续编辑；状态变为 `done` 不得自动清除时间块。
 - `FR-TB-008`：时间块必须随 Task snapshot、command result、event、outbox、FFI/CLI/MCP 投影和 Swift/Windows 模型一致传播；旧快照或旧客户端缺少该字段时解码为无时间块。
 
+
+### 4.2 任务提醒
+
+- `FR-RM-001`：Task 可以包含可选的 `reminder_minutes_before` 非负整数；缺省表示不提醒，`0` 表示开始时提醒；有效范围为 `0...10080` 且必须为 5 的倍数，非法值必须由 Domain / Server 拒绝。
+- `FR-RM-002`：带 `time_block` 的任务以 `planned_on` 项目时区自然日 + `time_block.start_minute` 为事件起点；无时间块的全天任务以 `planned_on` 项目时区 `09:00` 为锚点。提醒时间均为锚点减去 `reminder_minutes_before`，不得改写 `planned_on`、`starts_on`、`due_on` 或 `time_block`。
+- `FR-RM-003`：创建、修改和清除提醒必须通过 typed command；更新 patch 中 `reminder_minutes_before` 缺省表示保持、`null` 表示清除、整数表示设置。Core / Server 是提醒配置的权威，客户端不得保存第二套任务提醒事实。
+- `FR-RM-004`：提醒字段必须随 Task snapshot、command result、event、outbox、FFI/CLI/MCP 读取投影、Swift 与 Windows 模型一致传播；旧快照或旧客户端缺少该字段时解码为不提醒，不提升既有 schema version。
+- `FR-RM-005`：macOS / iOS 本地通知只是权威提醒字段的设备投影；授权被拒绝或系统投递失败不得改写任务提醒字段或声称已送达。关闭提醒、完成任务或删除任务后不得继续保留旧 pending 通知。
+
 ## 5. 视图与查询
 
 - `FR-VIEW-001`：R2 必须保留人员与自然日期看板作为次级规划能力。

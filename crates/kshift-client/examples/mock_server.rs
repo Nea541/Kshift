@@ -64,6 +64,7 @@ fn seed_task() -> Task {
         created_at: now(),
         updated_at: now(),
         time_block: None,
+        reminder_minutes_before: None,
     }
 }
 
@@ -456,6 +457,7 @@ impl contract::KshiftService for MockService {
                 parent_task_id,
                 dependency_task_ids,
                 time_block,
+                reminder_minutes_before,
             } => Task {
                 id: task_id,
                 project_id: project_id(),
@@ -476,6 +478,7 @@ impl contract::KshiftService for MockService {
                 created_at: now(),
                 updated_at: now(),
                 time_block,
+                reminder_minutes_before,
             },
             Command::UpdateTask {
                 task_id,

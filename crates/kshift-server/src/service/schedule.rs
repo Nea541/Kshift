@@ -1758,11 +1758,16 @@ async fn persist_plan_task(
             Some(i16::try_from(block.duration_minutes).map_err(|_| ApiError::Internal)?),
         ),
     };
-    let result = sqlx::query("UPDATE kshift.task SET title = $3, description_markdown = $4, completed_at = CASE WHEN $15 THEN $16 WHEN $5 <> 'done' THEN NULL WHEN status <> 'done' THEN $14 ELSE completed_at END, status = $5, priority = $6, planned_on = $7, starts_on = $8, due_on = $9, tags = $10, parent_task_id = $11, version = $12, updated_by = $13, updated_at = $14, deleted_at = NULL, deleted_by = NULL, time_block_start_minute = $17, time_block_duration_minutes = $18 WHERE id = $1 AND project_id = $2")
+    let reminder_minutes_before = task
+        .reminder_minutes_before
+        .map(i16::try_from)
+        .transpose()
+        .map_err(|_| ApiError::Internal)?;
+    let result = sqlx::query("UPDATE kshift.task SET title = $3, description_markdown = $4, completed_at = CASE WHEN $15 THEN $16 WHEN $5 <> 'done' THEN NULL WHEN status <> 'done' THEN $14 ELSE completed_at END, status = $5, priority = $6, planned_on = $7, starts_on = $8, due_on = $9, tags = $10, parent_task_id = $11, version = $12, updated_by = $13, updated_at = $14, deleted_at = NULL, deleted_by = NULL, time_block_start_minute = $17, time_block_duration_minutes = $18, reminder_minutes_before = $19 WHERE id = $1 AND project_id = $2")
         .bind(task.id).bind(task.project_id).bind(&task.title).bind(&task.description_markdown).bind(status_to_db(task.status)).bind(priority_to_db(task.priority))
         .bind(task.planned_on).bind(task.starts_on).bind(task.due_on).bind(&task.tags).bind(task.parent_task_id).bind(to_i64(task.version, "task version")?)
         .bind(task.updated_by).bind(task.updated_at).bind(completion.is_some()).bind(completion.flatten())
-        .bind(time_block_start).bind(time_block_duration)
+        .bind(time_block_start).bind(time_block_duration).bind(reminder_minutes_before)
         .execute(&mut **tx).await.map_err(|e| command_database_error(e, "write authoritative plan task"))?;
     if result.rows_affected() != 1 {
         return Err(ApiError::Internal);

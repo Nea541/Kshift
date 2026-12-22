@@ -371,7 +371,8 @@ public actor DemoKshiftClient:
                 updatedAt: Self.timestamp,
                 updatedBy: envelope.actorID,
                 history: [],
-                timeBlock: command.timeBlock
+                timeBlock: command.timeBlock,
+                reminderMinutesBefore: command.reminderMinutesBefore
             )
             snapshot = replacing(snapshot, tasks: snapshot.tasks + [task], revision: nextRevision)
             affected = [task.id]
@@ -397,7 +398,10 @@ public actor DemoKshiftClient:
                     updatedAt: Self.timestamp,
                     updatedBy: envelope.actorID,
                     history: task.history,
-                    timeBlock: command.clearTimeBlock ? nil : (command.timeBlock ?? task.timeBlock)
+                    timeBlock: command.clearTimeBlock ? nil : (command.timeBlock ?? task.timeBlock),
+                    reminderMinutesBefore: command.clearReminder
+                        ? nil
+                        : (command.reminderMinutesBefore ?? task.reminderMinutesBefore)
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
@@ -431,7 +435,8 @@ public actor DemoKshiftClient:
                     updatedAt: Self.timestamp,
                     updatedBy: envelope.actorID,
                     history: task.history,
-                    timeBlock: task.timeBlock
+                    timeBlock: task.timeBlock,
+                    reminderMinutesBefore: task.reminderMinutesBefore
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
@@ -458,7 +463,8 @@ public actor DemoKshiftClient:
                     updatedAt: Self.timestamp,
                     updatedBy: envelope.actorID,
                     history: task.history,
-                    timeBlock: task.timeBlock
+                    timeBlock: task.timeBlock,
+                    reminderMinutesBefore: task.reminderMinutesBefore
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
@@ -486,7 +492,8 @@ public actor DemoKshiftClient:
                     updatedAt: Self.timestamp,
                     updatedBy: envelope.actorID,
                     history: task.history,
-                    timeBlock: task.timeBlock
+                    timeBlock: task.timeBlock,
+                    reminderMinutesBefore: task.reminderMinutesBefore
                 )
             }
             snapshot = replacing(snapshot, tasks: tasks, revision: nextRevision)
@@ -975,7 +982,7 @@ public actor DemoKshiftClient:
                 tags: ["launch"],
                 timeBlock: TaskTimeBlock(startMinute: 540, durationMinutes: 90)
             ),
-            task(id: "task-voiceover", projectID: focus.id, title: "VoiceOver", status: .blocked, assigneeIDs: ["person-noah"], date: today, startsOn: today, position: 2_048, tags: ["review"], parentID: "task-launch-brief", dependencyTaskIDs: ["task-schedule"], timeBlock: TaskTimeBlock(startMinute: 615, durationMinutes: 75)),
+            task(id: "task-voiceover", projectID: focus.id, title: "VoiceOver", status: .blocked, assigneeIDs: ["person-noah"], date: today, startsOn: today, position: 2_048, tags: ["review"], parentID: "task-launch-brief", dependencyTaskIDs: ["task-schedule"], timeBlock: TaskTimeBlock(startMinute: 615, durationMinutes: 75), reminderMinutesBefore: 15),
             task(id: "task-done", projectID: focus.id, title: "Done item", status: .done, date: today, position: 3_072, tags: ["launch"], timeBlock: TaskTimeBlock(startMinute: 840, durationMinutes: 60)),
             task(id: "task-tomorrow", projectID: focus.id, title: "Tomorrow", assigneeIDs: [], date: tomorrow),
             task(id: "task-schedule", projectID: focus.id, title: "Schedule launch window", status: .inProgress, priority: .urgent, date: threeDaysLater, startsOn: today, position: 4_096, tags: ["launch", "schedule"], timeBlock: TaskTimeBlock(startMinute: 1_380, durationMinutes: 150)),
@@ -1092,7 +1099,8 @@ public actor DemoKshiftClient:
         parentID: String? = nil,
         dependencyTaskIDs: [String] = [],
         plannedOn: String? = nil,
-        timeBlock: TaskTimeBlock? = nil
+        timeBlock: TaskTimeBlock? = nil,
+        reminderMinutesBefore: Int? = nil
     ) -> TaskItem {
         TaskItem(
             id: id,
@@ -1113,7 +1121,8 @@ public actor DemoKshiftClient:
             updatedAt: timestamp,
             updatedBy: "person-mia",
             history: [],
-            timeBlock: timeBlock
+            timeBlock: timeBlock,
+            reminderMinutesBefore: reminderMinutesBefore
         )
     }
 }

@@ -1892,6 +1892,10 @@ fn task_summary_from_proto(
                 .as_ref()
                 .map(time_block_from_proto)
                 .transpose()?,
+            reminder_minutes_before: task
+                .reminder_minutes_before
+                .map(reminder_minutes_from_proto)
+                .transpose()?,
         },
     ))
 }
@@ -2009,6 +2013,10 @@ fn task_from_proto(value: v1::Task) -> Result<Task, ClientError> {
             .as_ref()
             .map(time_block_from_proto)
             .transpose()?,
+        reminder_minutes_before: value
+            .reminder_minutes_before
+            .map(reminder_minutes_from_proto)
+            .transpose()?,
     })
 }
 
@@ -2084,6 +2092,7 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
             parent_task_id,
             dependency_task_ids,
             time_block,
+            reminder_minutes_before,
         } => v1::command_envelope::Command::CreateTask(v1::CreateTaskCommand {
             task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
@@ -2102,6 +2111,7 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
                     .map(ToString::to_string)
                     .collect(),
                 time_block: time_block.as_ref().map(task_time_block_to_proto),
+                reminder_minutes_before: reminder_minutes_before.map(u32::from),
             }),
         }),
         Command::UpdateTask {
@@ -2154,6 +2164,7 @@ fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, Clie
             parent_task_id,
             dependency_task_ids,
             time_block,
+            reminder_minutes_before,
         } => v1::task_mutation::Mutation::CreateTask(v1::CreateTaskCommand {
             task_id: Some(task_id.to_string()),
             draft: Some(v1::TaskDraft {
@@ -2172,6 +2183,7 @@ fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, Clie
                     .map(ToString::to_string)
                     .collect(),
                 time_block: time_block.as_ref().map(task_time_block_to_proto),
+                reminder_minutes_before: reminder_minutes_before.map(u32::from),
             }),
         }),
         TaskMutation::UpdateTask {
@@ -2214,7 +2226,43 @@ fn task_patch_to_proto(patch: &TaskPatch) -> Result<v1::TaskPatch, ClientError> 
         parent_task_id: optional_uuid_patch(&patch.parent_task_id)?,
         dependency_task_ids: uuid_list_patch(&patch.dependency_task_ids)?,
         time_block: task_time_block_patch(&patch.time_block),
+        reminder: task_reminder_patch(&patch.reminder_minutes_before)?,
     })
+}
+
+fn reminder_minutes_from_proto(value: u32) -> Result<u16, ClientError> {
+    let minutes = u16::try_from(value).map_err(|_| {
+        ClientError::Protocol("task.reminder_minutes_before is out of range".to_owned())
+    })?;
+    if minutes > 10_080 || minutes % 5 != 0 {
+        return Err(ClientError::Protocol(
+            "task.reminder_minutes_before must be a 5-minute step in 0..10080".to_owned(),
+        ));
+    }
+    Ok(minutes)
+}
+
+fn task_reminder_patch(
+    value: &Maybe<Option<u16>>,
+) -> Result<Option<v1::TaskReminderPatch>, ClientError> {
+    match value {
+        Maybe::Unset => Ok(None),
+        Maybe::Null | Maybe::Value(None) => Ok(Some(v1::TaskReminderPatch {
+            action: Some(v1::task_reminder_patch::Action::Clear(true)),
+        })),
+        Maybe::Value(Some(minutes)) => {
+            if *minutes > 10_080 || *minutes % 5 != 0 {
+                return Err(ClientError::InvalidArgument(
+                    "reminder_minutes_before must be a 5-minute step in 0..10080".to_owned(),
+                ));
+            }
+            Ok(Some(v1::TaskReminderPatch {
+                action: Some(v1::task_reminder_patch::Action::MinutesBefore(u32::from(
+                    *minutes,
+                ))),
+            }))
+        }
+    }
 }
 
 fn time_block_from_proto(value: &v1::TaskTimeBlock) -> Result<domain::TaskTimeBlock, ClientError> {

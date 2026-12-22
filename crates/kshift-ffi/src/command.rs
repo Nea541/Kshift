@@ -360,6 +360,7 @@ mod tests {
                         start_minute: 540,
                         duration_minutes: 90,
                     })),
+                    reminder_minutes_before: Maybe::Value(Some(15)),
                     ..
                 },
                 ..

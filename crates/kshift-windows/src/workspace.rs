@@ -931,6 +931,7 @@ mod tests {
                 version: 1,
                 updated_at: String::new(),
                 time_block: None,
+                reminder_minutes_before: None,
             }],
         }
     }

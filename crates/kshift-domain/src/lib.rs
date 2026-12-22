@@ -198,6 +198,8 @@ pub struct Task {
     pub updated_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_block: Option<TaskTimeBlock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reminder_minutes_before: Option<u16>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -242,6 +244,7 @@ pub struct TaskPatch {
     pub parent_task_id: Maybe<Option<Uuid>>,
     pub dependency_task_ids: Maybe<Vec<Uuid>>,
     pub time_block: Maybe<Option<TaskTimeBlock>>,
+    pub reminder_minutes_before: Maybe<Option<u16>>,
 }
 
 impl TaskPatch {
@@ -258,6 +261,7 @@ impl TaskPatch {
             && matches!(self.parent_task_id, Maybe::Unset)
             && matches!(self.dependency_task_ids, Maybe::Unset)
             && matches!(self.time_block, Maybe::Unset)
+            && matches!(self.reminder_minutes_before, Maybe::Unset)
     }
 }
 
@@ -286,6 +290,7 @@ pub enum Command {
         parent_task_id: Option<Uuid>,
         dependency_task_ids: Vec<Uuid>,
         time_block: Option<TaskTimeBlock>,
+        reminder_minutes_before: Option<u16>,
     },
     UpdateTask {
         task_id: Uuid,
@@ -357,6 +362,7 @@ impl CommandEnvelope {
                 parent_task_id,
                 dependency_task_ids,
                 time_block,
+                reminder_minutes_before,
                 ..
             } => {
                 require_project_revision(self.expected_revision, "create_task")?;
@@ -372,6 +378,9 @@ impl CommandEnvelope {
                 )?;
                 if let Some(block) = time_block {
                     validate_task_time_block(block)?;
+                }
+                if let Some(minutes) = reminder_minutes_before {
+                    validate_task_reminder_minutes(*minutes)?;
                 }
                 Ok(())
             }
@@ -605,6 +614,7 @@ pub enum TaskMutation {
         parent_task_id: Option<Uuid>,
         dependency_task_ids: Vec<Uuid>,
         time_block: Option<TaskTimeBlock>,
+        reminder_minutes_before: Option<u16>,
     },
     UpdateTask {
         task_id: Uuid,
@@ -662,6 +672,7 @@ fn validate_batch_mutations(mutations: &[TaskMutation]) -> Result<(), DomainErro
                 parent_task_id,
                 dependency_task_ids,
                 time_block,
+                reminder_minutes_before,
                 ..
             } => {
                 validate_task_title(title)?;
@@ -676,6 +687,9 @@ fn validate_batch_mutations(mutations: &[TaskMutation]) -> Result<(), DomainErro
                 )?;
                 if let Some(block) = time_block {
                     validate_task_time_block(block)?;
+                }
+                if let Some(minutes) = reminder_minutes_before {
+                    validate_task_reminder_minutes(*minutes)?;
                 }
             }
             TaskMutation::UpdateTask {
@@ -799,6 +813,13 @@ pub fn update_task(task: &Task, patch: &TaskPatch, actor_id: Uuid) -> Result<Tas
     if let Some(block) = &next.time_block {
         validate_task_time_block(block)?;
     }
+    apply_optional(
+        &mut next.reminder_minutes_before,
+        &patch.reminder_minutes_before,
+    )?;
+    if let Some(minutes) = next.reminder_minutes_before {
+        validate_task_reminder_minutes(minutes)?;
+    }
     validate_finite_date(next.planned_on, &next.starts_on, &next.due_on)?;
     validate_collection_invariants(
         &next.id,
@@ -889,6 +910,9 @@ fn validate_patch(patch: &TaskPatch) -> Result<(), DomainError> {
     if let Maybe::Value(Some(value)) = &patch.time_block {
         validate_task_time_block(value)?;
     }
+    if let Maybe::Value(Some(value)) = &patch.reminder_minutes_before {
+        validate_task_reminder_minutes(*value)?;
+    }
     Ok(())
 }
 
@@ -932,6 +956,18 @@ fn validate_finite_date(
         if due_on < starts_on {
             return Err(validation("due_on must not be before starts_on"));
         }
+    }
+    Ok(())
+}
+
+pub fn validate_task_reminder_minutes(minutes: u16) -> Result<(), DomainError> {
+    if minutes > 10_080 {
+        return Err(validation("reminder_minutes_before must be in 0..10080"));
+    }
+    if minutes % 5 != 0 {
+        return Err(validation(
+            "reminder_minutes_before must use 5-minute boundaries",
+        ));
     }
     Ok(())
 }
@@ -1077,6 +1113,7 @@ mod tests {
             created_at: now,
             updated_at: now,
             time_block: None,
+            reminder_minutes_before: None,
         }
     }
 
@@ -1262,6 +1299,7 @@ mod time_block_tests {
             created_at: now,
             updated_at: now,
             time_block,
+            reminder_minutes_before: None,
         }
     }
 
@@ -1371,5 +1409,87 @@ mod time_block_tests {
         .unwrap();
         assert_eq!(updated.status, TaskStatus::Done);
         assert_eq!(updated.time_block, Some(block));
+    }
+}
+
+#[cfg(test)]
+mod reminder_tests {
+    use super::*;
+    use chrono::Utc;
+
+    fn task() -> Task {
+        let now = Utc::now();
+        Task {
+            id: Uuid::new_v4(),
+            project_id: Uuid::new_v4(),
+            title: "Reminder task".to_owned(),
+            description_markdown: String::new(),
+            status: TaskStatus::Todo,
+            priority: TaskPriority::Medium,
+            assignee_ids: Vec::new(),
+            planned_on: NaiveDate::from_ymd_opt(2026, 12, 24).unwrap(),
+            starts_on: None,
+            due_on: None,
+            tags: Vec::new(),
+            parent_task_id: None,
+            dependency_task_ids: Vec::new(),
+            version: 1,
+            created_by: Uuid::new_v4(),
+            updated_by: Uuid::new_v4(),
+            created_at: now,
+            updated_at: now,
+            time_block: Some(TaskTimeBlock {
+                start_minute: 540,
+                duration_minutes: 60,
+            }),
+            reminder_minutes_before: None,
+        }
+    }
+
+    #[test]
+    fn validates_reminder_offsets() {
+        for minutes in [0, 5, 15, 30, 60, 1440, 10_080] {
+            assert!(validate_task_reminder_minutes(minutes).is_ok());
+        }
+        for minutes in [1, 6, 10_081, u16::MAX] {
+            assert!(validate_task_reminder_minutes(minutes).is_err());
+        }
+    }
+
+    #[test]
+    fn patch_can_set_preserve_and_clear_reminder() {
+        let created = task();
+        let set = update_task(
+            &created,
+            &TaskPatch {
+                reminder_minutes_before: Maybe::Value(Some(15)),
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(set.reminder_minutes_before, Some(15));
+
+        let unchanged = update_task(
+            &set,
+            &TaskPatch {
+                title: Maybe::Value("Renamed".to_owned()),
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(unchanged.reminder_minutes_before, Some(15));
+
+        let cleared = update_task(
+            &unchanged,
+            &TaskPatch {
+                reminder_minutes_before: Maybe::Null,
+                ..TaskPatch::default()
+            },
+            Uuid::new_v4(),
+        )
+        .unwrap();
+        assert_eq!(cleared.reminder_minutes_before, None);
     }
 }

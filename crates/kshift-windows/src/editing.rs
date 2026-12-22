@@ -497,6 +497,7 @@ mod tests {
             version: 3,
             updated_at: String::new(),
             time_block: None,
+            reminder_minutes_before: None,
         }
     }
 
