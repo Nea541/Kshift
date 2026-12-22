@@ -171,13 +171,13 @@ struct TaskEditorView: View {
 
     private var compactSheetContent: some View {
         taskEditorForm(
-            paneHeight: layoutMode == .compact ? 96 : (isCompactWidth ? 360 : 448)
+            paneHeight: layoutMode == .compact ? (isCompactWidth ? 96 : 144) : (isCompactWidth ? 360 : 448)
         )
     }
 
     private var popoverFormContent: some View {
         taskEditorForm(
-            paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280),
+            paneHeight: layoutMode == .compact ? (isCompactWidth ? 64 : 120) : (isCompactWidth ? 220 : 280),
             showsValidationMessage: false
         )
     }

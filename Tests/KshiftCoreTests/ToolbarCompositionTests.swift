@@ -247,8 +247,8 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(taskEditor.contains("model.platformCapabilities.platform == .macOS ? .menu : .segmented"))
     XCTAssertTrue(taskEditor.contains("showsBackground: false"))
     XCTAssertTrue(taskEditor.contains("toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch"))
-    XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280)"))
-    XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? 96 : (isCompactWidth ? 360 : 448)"))
+    XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? (isCompactWidth ? 64 : 120) : (isCompactWidth ? 220 : 280)"))
+    XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? (isCompactWidth ? 96 : 144) : (isCompactWidth ? 360 : 448)"))
     XCTAssertTrue(taskEditor.contains("showsHeader: layoutMode == .detail"))
     XCTAssertTrue(taskEditor.contains("showsToolbar: true"))
     XCTAssertFalse(taskEditor.contains("detailSheetContent"))
@@ -453,8 +453,8 @@ final class ToolbarCompositionTests: XCTestCase {
       ".accessibilityIdentifier(\"task-editor-layout-mode\")",
       "editorLayoutControl(width: 132)",
       "editorLayoutControl(width: isCompactWidth ? 112 : 132)",
-      "paneHeight: layoutMode == .compact ? 96 : (isCompactWidth ? 360 : 448)",
-      "paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280)",
+      "paneHeight: layoutMode == .compact ? (isCompactWidth ? 96 : 144) : (isCompactWidth ? 360 : 448)",
+      "paneHeight: layoutMode == .compact ? (isCompactWidth ? 64 : 120) : (isCompactWidth ? 220 : 280)",
       "showsHeader: layoutMode == .detail",
       "showsToolbar: true",
       "layoutMode == .detail ? 900 : 680",
@@ -606,7 +606,7 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "private var popoverFormContent: some View",
       "taskEditorForm(",
-      "paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280)",
+      "paneHeight: layoutMode == .compact ? (isCompactWidth ? 64 : 120) : (isCompactWidth ? 220 : 280)",
       "showsValidationMessage: false",
       "private func taskEditorForm(",
       "priorityFormRow",
