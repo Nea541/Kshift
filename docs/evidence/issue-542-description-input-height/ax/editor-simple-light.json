@@ -1,0 +1,55 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 352,
+  "exemptions" : {
+    "native-date-picker" : 2,
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "save-task",
+    "task-all-day",
+    "task-detail-schedule-row",
+    "task-event-end",
+    "task-event-start",
+    "task-title"
+  ],
+  "interactive_element_count" : 72,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 47,
+    "AXCheckBox" : 1,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 25,
+    "AXHeading" : 3,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 12,
+    "AXMenuItem" : 192,
+    "AXPopover" : 1,
+    "AXRadioButton" : 10,
+    "AXRadioGroup" : 1,
+    "AXScrollArea" : 7,
+    "AXScrollBar" : 1,
+    "AXStaticText" : 8,
+    "AXTabGroup" : 2,
+    "AXTextArea" : 1,
+    "AXTextField" : 2,
+    "AXUnknown" : 12,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

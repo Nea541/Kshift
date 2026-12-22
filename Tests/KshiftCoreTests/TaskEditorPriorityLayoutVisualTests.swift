@@ -86,6 +86,14 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
             appearance: .aqua,
             output: output
         )
+        let editorSimpleSheet = try await capture(
+            TaskEditorView(model: model, initialDraft: allDayDraft, presentation: .sheet, layoutMode: .compact)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 680, height: 720),
+            name: "editor-simple-sheet-680x720-light",
+            appearance: .aqua,
+            output: output
+        )
         let editorCompactAccessibility = try await capture(
             TaskEditorView(model: model, initialDraft: timedDraft, presentation: .popover, layoutMode: .compact)
                 .dynamicTypeSize(.accessibility3)
@@ -132,6 +140,7 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         for image in [
             scheduleRegular, scheduleNarrow, scheduleDark, scheduleAccessibility,
             editorCompactLight, editorCompactDark, editorCompactTimedLight, editorCompactAccessibility,
+            editorSimpleSheet,
             editorDetailLight, editorDetailDark, editorDetailAccessibility, editorDetailTimed,
         ] {
             XCTAssertGreaterThan(image.count, 20_000)
