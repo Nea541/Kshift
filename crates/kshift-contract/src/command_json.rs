@@ -905,7 +905,7 @@ fn task_patch_from_dto(value: UpdateTaskPatchDto) -> Result<TaskPatch, ApiError>
 fn parse_repeat_rule(field: &'static str, value: &str) -> Result<TaskRepeatRule, ApiError> {
     TaskRepeatRule::parse(value).ok_or_else(|| {
         ApiError::InvalidArgument(format!(
-            "{field} must be one of daily, weekly, monthly, yearly"
+            "{field} must be daily, weekly, monthly, yearly, or every:N:(day|week|month|year)"
         ))
     })
 }
@@ -1666,7 +1666,7 @@ mod repeat_travel_json_tests {
                         "status": "todo",
                         "priority": "medium",
                         "planned_on": "2026-12-24",
-                        "repeat_rule": "weekly",
+                        "repeat_rule": "every:2:week",
                         "travel_minutes_before": 30
                     }
                 }
@@ -1683,7 +1683,13 @@ mod repeat_travel_json_tests {
         else {
             panic!("expected create task");
         };
-        assert_eq!(repeat_rule, Some(TaskRepeatRule::Weekly));
+        assert_eq!(
+            repeat_rule,
+            Some(TaskRepeatRule::Every {
+                interval: 2,
+                unit: domain::TaskRepeatUnit::Week,
+            })
+        );
         assert_eq!(travel_minutes_before, Some(30));
     }
 
@@ -1719,7 +1725,7 @@ mod repeat_travel_json_tests {
         let Command::UpdateTask { patch, .. } = update(serde_json::json!({
             "task_id": TASK_ID,
             "expected_entity_version": 2,
-            "repeat_rule": "monthly",
+            "repeat_rule": "every:1:month",
             "travel_minutes_before": 60
         }))
         .unwrap()
@@ -1736,12 +1742,19 @@ mod repeat_travel_json_tests {
 
     #[test]
     fn invalid_repeat_and_travel_are_rejected() {
-        assert!(update(serde_json::json!({
-            "task_id": TASK_ID,
-            "expected_entity_version": 2,
-            "repeat_rule": "hourly"
-        }))
-        .is_err());
+        for invalid in [
+            "hourly",
+            "every:0:day",
+            "every:100:day",
+            "every:2:fortnight",
+        ] {
+            assert!(update(serde_json::json!({
+                "task_id": TASK_ID,
+                "expected_entity_version": 2,
+                "repeat_rule": invalid
+            }))
+            .is_err());
+        }
         for minutes in [0, 1, 6, 1_445, 65_535] {
             assert!(update(serde_json::json!({
                 "task_id": TASK_ID,

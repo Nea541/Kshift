@@ -143,3 +143,11 @@ schema version `3` unchanged.
 step constraints for Feature #536 / Task #545. Existing rows remain non-repeating
 with no travel buffer, and the additive contract keeps snapshot/event schema
 version `3` unchanged.
+
+
+## Custom repeat rule
+
+`0024_task_repeat_rule_custom.sql` replaces `task_repeat_rule_check` so
+`repeat_rule` accepts the original `daily/weekly/monthly/yearly` plus canonical
+custom values `every:N:(day|week|month|year)` for N 2–99. N=1 is normalized by
+Domain before persistence. Existing rows and schema version remain unchanged.

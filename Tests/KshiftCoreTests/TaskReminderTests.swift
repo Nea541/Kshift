@@ -14,7 +14,7 @@ final class TaskReminderTests: XCTestCase {
         XCTAssertEqual(
             TaskReminderPolicy.options.map(\.title),
             [
-                "不提醒",
+                "无",
                 "开始时",
                 "提前 5 分钟",
                 "提前 15 分钟",
@@ -136,15 +136,24 @@ final class TaskReminderTests: XCTestCase {
     func testRepeatTravelAndAlertOptionsUseExpectedTitles() {
         XCTAssertEqual(
             TaskRepeatPolicy.options.map(\.title),
-            ["不重复", "每天", "每周", "每月", "每年"]
+            ["无", "每天", "每周", "每月", "每年"]
         )
         XCTAssertEqual(
             TaskTravelPolicy.options.map(\.title),
-            ["无路程", "5 分钟", "15 分钟", "30 分钟", "1 小时", "2 小时"]
+            ["无", "5 分钟", "15 分钟", "30 分钟", "1 小时", "2 小时"]
         )
+        XCTAssertEqual(TaskRepeatPolicy.title(for: nil), "无")
+        XCTAssertEqual(TaskTravelPolicy.title(for: nil), "无")
+        XCTAssertEqual(TaskReminderPolicy.title(for: nil), "无")
+        XCTAssertEqual(
+            TaskRepeatPolicy.title(for: .every(interval: 2, unit: .week)),
+            "每 2 周"
+        )
+        XCTAssertEqual(TaskTravelPolicy.title(for: 45), "45 分钟")
         XCTAssertEqual(TaskReminderPolicy.compactTitle(for: 0), "开始时")
         XCTAssertEqual(TaskReminderPolicy.compactTitle(for: 30), "30 分钟")
         XCTAssertEqual(TaskReminderPolicy.compactTitle(for: 1_440), "1 天")
+        XCTAssertEqual(TaskReminderPolicy.compactTitle(for: 45), "45 分钟")
         XCTAssertEqual(
             TaskTravelPolicy.notificationBody(for: 30),
             "该出发了（预留 30 分钟）"
@@ -173,6 +182,32 @@ final class TaskReminderTests: XCTestCase {
         )
     }
 
+    func testCustomRepeatRuleSerializesAndAdvancesByInterval() throws {
+        let rule = try XCTUnwrap(TaskRepeatRule(wireValue: "every:2:week"))
+        XCTAssertEqual(rule, .every(interval: 2, unit: .week))
+        XCTAssertEqual(rule.wireValue, "every:2:week")
+        XCTAssertTrue(rule.isCustom)
+        XCTAssertEqual(
+            TaskRepeatRule(wireValue: "every:1:month"),
+            .monthly
+        )
+        XCTAssertNil(TaskRepeatRule(wireValue: "every:0:day"))
+        XCTAssertNil(TaskRepeatRule(wireValue: "every:01:week"))
+        XCTAssertNil(TaskRepeatRule(wireValue: "every:100:week"))
+        XCTAssertNil(TaskRepeatRule(wireValue: "every:2:fortnight"))
+
+        let start = try XCTUnwrap(KshiftDate.date(from: "2026-12-24", calendar: calendar))
+        let next = try XCTUnwrap(rule.nextDate(after: start, calendar: calendar))
+        XCTAssertEqual(
+            KshiftDate.isoString(from: next, calendar: calendar),
+            "2027-01-07"
+        )
+        let threeMonths = TaskRepeatRule.every(interval: 3, unit: .month)
+        XCTAssertEqual(threeMonths.wireValue, "every:3:month")
+        let encoded = try JSONEncoder().encode(threeMonths)
+        XCTAssertEqual(try JSONDecoder().decode(TaskRepeatRule.self, from: encoded), threeMonths)
+    }
+
     func testTravelTimeUsesSameEventAnchorAsReminder() throws {
         let task = TaskItem(
             id: "travel-time",
@@ -191,7 +226,7 @@ final class TaskReminderTests: XCTestCase {
             history: [],
             timeBlock: TaskTimeBlock(startMinute: 9 * 60, durationMinutes: 60),
             reminderMinutesBefore: 15,
-            repeatRule: .weekly,
+            repeatRule: .every(interval: 2, unit: .week),
             travelMinutesBefore: 30
         )
         let alert = try XCTUnwrap(TaskReminderPolicy.fireDate(for: task, calendar: calendar))
@@ -240,12 +275,12 @@ final class TaskReminderTests: XCTestCase {
             updatedBy: "person",
             history: [],
             reminderMinutesBefore: 15,
-            repeatRule: .monthly,
+            repeatRule: .every(interval: 3, unit: .month),
             travelMinutesBefore: 30
         )
         let encoded = try JSONEncoder().encode(original)
         let roundTripped = try JSONDecoder().decode(TaskItem.self, from: encoded)
-        XCTAssertEqual(roundTripped.repeatRule, .monthly)
+        XCTAssertEqual(roundTripped.repeatRule, .every(interval: 3, unit: .month))
         XCTAssertEqual(roundTripped.travelMinutesBefore, 30)
 
         var object = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
@@ -265,7 +300,7 @@ final class TaskReminderTests: XCTestCase {
         let project = try XCTUnwrap(projects.first)
         let initial = try await client.snapshot(projectID: project.id)
         let create = CreateTaskCommand(
-            title: "Weekly recurring commute",
+            title: "Biweekly recurring commute",
             notes: "Bring badge",
             status: .todo,
             priority: .high,
@@ -276,7 +311,7 @@ final class TaskReminderTests: XCTestCase {
             tags: ["routine"],
             timeBlock: TaskTimeBlock(startMinute: 540, durationMinutes: 60),
             reminderMinutesBefore: 15,
-            repeatRule: .weekly,
+            repeatRule: .every(interval: 2, unit: .week),
             travelMinutesBefore: 30
         )
         let createdResponse = try await client.execute(
@@ -289,9 +324,9 @@ final class TaskReminderTests: XCTestCase {
         )
         let createdSnapshot = try XCTUnwrap(createdResponse.snapshot)
         let task = try XCTUnwrap(createdSnapshot.tasks.first {
-            $0.title == "Weekly recurring commute"
+            $0.title == "Biweekly recurring commute"
         })
-        XCTAssertEqual(task.repeatRule, .weekly)
+        XCTAssertEqual(task.repeatRule, .every(interval: 2, unit: .week))
         XCTAssertEqual(task.travelMinutesBefore, 30)
 
         func statusCommand(_ status: TaskStatus, version: UInt64) -> UpdateTaskCommand {
@@ -327,15 +362,15 @@ final class TaskReminderTests: XCTestCase {
         )
         let completedSnapshot = try XCTUnwrap(completedResponse.snapshot)
         let occurrences = completedSnapshot.tasks.filter {
-            $0.title == "Weekly recurring commute"
+            $0.title == "Biweekly recurring commute"
         }
         XCTAssertEqual(occurrences.count, 2)
         let next = try XCTUnwrap(occurrences.first { $0.id != task.id })
         XCTAssertEqual(next.status, .todo)
-        XCTAssertEqual(next.plannedOn, "2026-12-31")
-        XCTAssertEqual(next.startsOn, "2026-12-30")
-        XCTAssertEqual(next.dueDate, "2027-01-01")
-        XCTAssertEqual(next.repeatRule, .weekly)
+        XCTAssertEqual(next.plannedOn, "2027-01-07")
+        XCTAssertEqual(next.startsOn, "2027-01-06")
+        XCTAssertEqual(next.dueDate, "2027-01-08")
+        XCTAssertEqual(next.repeatRule, .every(interval: 2, unit: .week))
         XCTAssertEqual(next.travelMinutesBefore, 30)
         XCTAssertEqual(next.reminderMinutesBefore, 15)
         XCTAssertEqual(next.timeBlock, task.timeBlock)
@@ -359,7 +394,7 @@ final class TaskReminderTests: XCTestCase {
             )
         )
         let finalOccurrences = try XCTUnwrap(completedAgain.snapshot).tasks.filter {
-            $0.title == "Weekly recurring commute"
+            $0.title == "Biweekly recurring commute"
         }
         XCTAssertEqual(finalOccurrences.count, 2)
     }

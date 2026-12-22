@@ -512,6 +512,9 @@ final class ToolbarCompositionTests: XCTestCase {
       "activeSystemName: \"bell.fill\"",
       "Color.accentColor : Color.secondary",
       "TaskReminderPolicy.title(for: draft.reminderMinutesBefore)",
+      "TaskReminderPolicy.compactTitle(for: draft.reminderMinutesBefore)",
+      "customCalendarOption = .reminder",
+      "Label(\"自定义…\"",
       "accessibilityIdentifier(\"task-reminder\")",
     ] {
       XCTAssertTrue(taskEditor.contains(marker), "Missing task reminder UI marker: \(marker)")
@@ -534,6 +537,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "travelIdentifierPrefix + task.id",
       "TaskTravelPolicy.fireDate(for: task",
       "TaskTravelPolicy.notificationBody",
+      "static func compactTitle(for minutes: Int?)",
     ] {
       XCTAssertTrue(reminder.contains(marker), "Missing task reminder policy marker: \(marker)")
     }
@@ -1522,6 +1526,18 @@ final class ToolbarCompositionTests: XCTestCase {
       "TaskRepeatPolicy.options",
       "TaskTravelPolicy.options",
       "TaskReminderPolicy.options",
+      "customCalendarOption = .repeatRule",
+      "customCalendarOption = .travelTime",
+      "customCalendarOption = .reminder",
+      "Label(\"自定义…\"",
+      "maxWidth: showsChevron ? 320 : nil",
+      "TaskCalendarOptionCustomEditorView",
+      "task-calendar-option-custom-editor",
+      "task-repeat-custom-interval",
+      "task-repeat-custom-unit",
+      "task-travel-custom-minutes",
+      "task-reminder-custom-minutes",
+      "task-calendar-option-custom-save",
       "arrow.2.squarepath",
       "car.fill",
       "bell.fill",
@@ -1545,9 +1561,47 @@ final class ToolbarCompositionTests: XCTestCase {
       .first ?? ""
     XCTAssertTrue(optionsRow.contains("HStack(spacing: 0)"))
     XCTAssertTrue(optionsRow.contains("Divider()"))
+    XCTAssertTrue(optionsRow.contains(".frame(height: 16)"))
+    XCTAssertTrue(optionsRow.contains(".padding(.horizontal, 6)"))
+    XCTAssertTrue(optionsRow.contains("Spacer(minLength: 0)"))
     XCTAssertTrue(optionsRow.contains("repeatMenu(showsChevron: false)"))
     XCTAssertTrue(optionsRow.contains("travelTimeMenu(showsChevron: false)"))
     XCTAssertTrue(optionsRow.contains("reminderMenu(compactSummary: true, showsChevron: false)"))
+  }
+
+  func testCalendarRendersTravelTimeBlockAndCompactBadges() throws {
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+    for marker in [
+      "PlannerCalendarTravelTimeBlock",
+      "PlannerTravelTimeHatch",
+      "PlannerCalendarTravelBadge",
+      "travelTimeBlock(item, columnWidth: columnWidth)",
+      "PlannerCalendarTravelLayout.block(for: item.layout.segment)",
+      "行程时间 \\(travel)",
+      "configuredDurationMinutes",
+    ] {
+      XCTAssertTrue(timeline.contains(marker), "Missing travel time timeline marker: \(marker)")
+    }
+    let layout = try source("Sources/KshiftUI/CalendarTimeLayout.swift")
+    for marker in [
+      "struct PlannerCalendarTravelBlock",
+      "enum PlannerCalendarTravelLayout",
+      "visibleStartMinute: visibleStart",
+      "isClipped: rawStart < 0",
+      "static func travelLabel(for task: TaskItem)",
+    ] {
+      XCTAssertTrue(layout.contains(marker), "Missing travel time layout marker: \(marker)")
+    }
+    let calendar = try source("Sources/KshiftUI/CalendarView.swift")
+    for marker in [
+      "PlannerCalendarTravelBadge(minutes: travel, compact: true)",
+      "PlannerCalendarTravelBadge(minutes: travel, compact: false)",
+      "calendarTravelAccessibilitySuffix(for: task)",
+    ] {
+      XCTAssertTrue(calendar.contains(marker), "Missing travel time month/list marker: \(marker)")
+    }
+    let inspector = try source("Sources/KshiftUI/CalendarDayInspector.swift")
+    XCTAssertTrue(inspector.contains("inspectorFormRow(\"行程\")"))
   }
 
   private func source(_ relativePath: String) throws -> String {

@@ -1,6 +1,10 @@
 import KshiftCore
 import SwiftUI
 
+private func calendarTravelAccessibilitySuffix(for task: TaskItem) -> String {
+    PlannerCalendarTimeLayout.travelLabel(for: task).map { "，行程时间 \($0)" } ?? ""
+}
+
 struct PlannerCalendarGridDay: Identifiable, Hashable {
     let date: Date
     let belongsToDisplayedMonth: Bool
@@ -299,6 +303,9 @@ private struct PlannerCalendarMonthView: View {
                     if let timePrefix {
                         chipTimePrefix(timePrefix)
                     }
+                    if let travel = task.travelMinutesBefore {
+                        PlannerCalendarTravelBadge(minutes: travel, compact: true)
+                    }
                     chipTitle(task)
                     Spacer(minLength: 0)
                     chipPriority(task)
@@ -308,8 +315,18 @@ private struct PlannerCalendarMonthView: View {
                     if let timePrefix {
                         chipTimePrefix(timePrefix)
                     }
+                    if let travel = task.travelMinutesBefore {
+                        PlannerCalendarTravelBadge(minutes: travel, compact: true)
+                    }
                     chipTitle(task)
                     Spacer(minLength: 0)
+                }
+                HStack(spacing: 4) {
+                    chipStatusIcon(task)
+                    if let travel = task.travelMinutesBefore {
+                        PlannerCalendarTravelBadge(minutes: travel, compact: true)
+                    }
+                    chipTitle(task)
                 }
                 HStack(spacing: 4) {
                     chipStatusIcon(task)
@@ -342,10 +359,10 @@ private struct PlannerCalendarMonthView: View {
             }
         }
         .accessibilityLabel(
-            "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
+            "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(calendarTravelAccessibilitySuffix(for: task))"
         )
         .accessibilityHint("打开任务快速编辑浮层。拖拽到其他日期可改期。")
-        .help("\(task.title) · \(timeLabel) · \(task.status.title)")
+        .help("\(task.title) · \(timeLabel) · \(task.status.title)\(calendarTravelAccessibilitySuffix(for: task))")
         .accessibilityIdentifier("calendar-month-task-\(dayKey)-\(task.id)")
         .taskEditorPopover(
             model: model,
@@ -591,6 +608,10 @@ private struct PlannerCalendarListView: View {
 
                     listTimeMetadata(entry, font: .caption)
 
+                    if let travel = task.travelMinutesBefore {
+                        PlannerCalendarTravelBadge(minutes: travel, compact: false)
+                    }
+
                     Text(model.assigneeNames(for: task))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -622,7 +643,7 @@ private struct PlannerCalendarListView: View {
             }
         }
         .accessibilityLabel(
-            "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))"
+            "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(calendarTravelAccessibilitySuffix(for: task))"
         )
         .accessibilityHint("打开任务快速编辑浮层。拖拽到其他日期分组可改期。")
         .accessibilityIdentifier("calendar-list-task-\(dayKey)-\(task.id)")

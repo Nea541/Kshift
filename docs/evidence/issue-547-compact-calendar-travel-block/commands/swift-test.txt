@@ -1,0 +1,21 @@
+# Issue #547 — Swift verification
+# Date: 2026-12-22
+
+env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_CA_PEM -u KSHIFT_TOKEN \
+  -u KSHIFT_ACTOR_ID -u KSHIFT_DEMO_MODE -u KSHIFT_INITIAL_VIEW_MODE \
+  make swift-test
+RESULT: PASS
+- KshiftFFITests: 5 executed, 0 failed
+- KshiftCoreTests: 334 executed, 17 skipped, 0 failed
+- KshiftAdapterBoundaryTests: 11 executed, 0 failed
+- Workflow Swift Testing suites: 7 executed, 0 failed
+
+Focused coverage:
+- CalendarTravelTimeTests: 3 passed
+- TaskReminderTests: 10 passed
+- ToolbarCompositionTests: 32 passed
+- TaskEditorPriorityLayoutVisualTests: rendered 13 PNG fixtures
+- DayInspectorVisualTests / travel calendar fixtures: rendered 8 files
+
+Note: external live KSHIFT_* variables were cleared so the live FFI test skips
+instead of targeting an unrelated local endpoint.

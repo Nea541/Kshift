@@ -1,0 +1,25 @@
+# Issue #547 — Rust / PostgreSQL / cross-adapter verification
+# Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-547-compact-calendar-travel-block
+# Date: 2026-12-22
+
+cargo fmt --all -- --check
+RESULT: PASS
+
+cargo clippy --workspace --all-targets --offline -- -D warnings
+RESULT: PASS
+
+TEST_DATABASE_URL=postgresql://wyz@127.0.0.1:5432/postgres cargo test --workspace --offline
+RESULT: PASS
+- migration_integration: 11 passed
+- service_integration: 18 passed
+- kshift-domain: 30 passed
+- kshift-contract: 68 passed
+- kshift-client: 15 passed, 1 ignored
+- kshift-ffi: 18 passed
+- kshift-windows: 53 passed
+
+Coverage:
+- custom repeat wire round-trip and malformed-value rejection
+- PostgreSQL migration 0024 check constraint
+- next recurring occurrence with every:2:week
+- travel_minutes_before and alert_minutes_before round-trip

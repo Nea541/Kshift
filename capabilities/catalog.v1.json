@@ -6831,7 +6831,7 @@
               },
               "repeat_rule": {
                 "type": ["string", "null"],
-                "enum": ["daily", "weekly", "monthly", "yearly", null]
+                "pattern": "^(daily|weekly|monthly|yearly|every:([1-9]|[1-9][0-9]):(day|week|month|year))$"
               },
               "travel_minutes_before": {
                 "type": ["integer", "null"],
@@ -7515,7 +7515,7 @@
               },
               "repeat_rule": {
                 "type": ["string", "null"],
-                "enum": ["daily", "weekly", "monthly", "yearly", null]
+                "pattern": "^(daily|weekly|monthly|yearly|every:([1-9]|[1-9][0-9]):(day|week|month|year))$"
               },
               "travel_minutes_before": {
                 "type": ["integer", "null"],
@@ -7768,7 +7768,7 @@
                       },
                       "repeat_rule": {
                         "type": ["string", "null"],
-                        "enum": ["daily", "weekly", "monthly", "yearly", null]
+                        "pattern": "^(daily|weekly|monthly|yearly|every:([1-9]|[1-9][0-9]):(day|week|month|year))$"
                       },
                       "travel_minutes_before": {
                         "type": ["integer", "null"],

@@ -403,6 +403,10 @@ struct PlannerCalendarTimelineView: View {
             blankSlotLayer(days: days, columnWidth: columnWidth)
 
             ForEach(positioned) { item in
+                travelTimeBlock(item, columnWidth: columnWidth)
+            }
+
+            ForEach(positioned) { item in
                 timeBlock(item, days: days, columnWidth: columnWidth)
             }
 
@@ -521,6 +525,31 @@ struct PlannerCalendarTimelineView: View {
             ).map { layout in
                 PlannerPositionedSegment(dayIndex: index, layout: layout)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func travelTimeBlock(
+        _ item: PlannerPositionedSegment,
+        columnWidth: CGFloat
+    ) -> some View {
+        if let travel = PlannerCalendarTravelLayout.block(for: item.layout.segment) {
+            let laneWidth = columnWidth / CGFloat(max(item.layout.laneCount, 1))
+            let blockWidth = max(laneWidth - 4, 20)
+            let rawHeight = CGFloat(travel.visibleEndMinute - travel.visibleStartMinute) * pointsPerMinute - 2
+            let blockHeight = max(rawHeight, 18)
+            let eventStartY = CGFloat(travel.visibleEndMinute) * pointsPerMinute
+            let y = max(0, eventStartY - blockHeight)
+            let x = CGFloat(item.dayIndex) * columnWidth
+                + CGFloat(item.layout.lane) * laneWidth
+                + 2
+            PlannerCalendarTravelTimeBlock(
+                task: travel.task,
+                configuredDurationMinutes: travel.configuredDurationMinutes
+            )
+            .frame(width: blockWidth, height: blockHeight)
+            .position(x: x + blockWidth / 2, y: y + blockHeight / 2)
+            .allowsHitTesting(false)
         }
     }
 
@@ -929,6 +958,10 @@ private struct PlannerCalendarAllDayChip: View {
         )
     }
 
+    private var travelAccessibilitySuffix: String {
+        PlannerCalendarTimeLayout.travelLabel(for: task).map { "，行程时间 \($0)" } ?? ""
+    }
+
     var body: some View {
         Button {
             onSelected()
@@ -946,6 +979,9 @@ private struct PlannerCalendarAllDayChip: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if let travel = task.travelMinutesBefore {
+                    PlannerCalendarTravelBadge(minutes: travel, compact: true)
+                }
                 Text(task.priority.code)
                     .font(.caption2.monospaced().weight(.semibold))
                     .foregroundStyle(task.priority.tint)
@@ -986,12 +1022,140 @@ private struct PlannerCalendarAllDayChip: View {
                 editDraft = model.editDraft(for: task)
             }
         }
-        .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))")
-        .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))")
+        .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))\(travelAccessibilitySuffix)")
+        .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(travelAccessibilitySuffix)")
         .accessibilityHint(opensDetailsOnTap ? "打开任务快速编辑浮层。拖拽到其他日期或时间轴时段可改期。" : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽到其他日期或时间轴时段可改期。")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("calendar-all-day-task-\(dayKey)-\(task.id)")
         .taskEditorPopover(model: model, draft: $editDraft, arrowEdge: .top)
+    }
+}
+
+struct PlannerCalendarTravelBadge: View {
+    let minutes: Int
+    var compact = true
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) {
+                Image(systemName: "car.fill")
+                Text(label)
+            }
+            Image(systemName: "car.fill")
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .accessibilityHidden(true)
+    }
+
+    private var label: String {
+        guard compact else {
+            return "行程 \(PlannerCalendarTimeLayout.durationLabel(minutes: minutes))"
+        }
+        let hours = minutes / 60
+        let remainder = minutes % 60
+        if hours > 0 {
+            return remainder > 0 ? "\(hours)h\(remainder)m" : "\(hours)h"
+        }
+        return "\(remainder)m"
+    }
+}
+
+private struct PlannerCalendarTravelTimeBlock: View {
+    let task: TaskItem
+    let configuredDurationMinutes: Int
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+
+    private var reducedTransparency: Bool {
+        reduceTransparency || forceReduceTransparency
+    }
+
+    private var fillOpacity: Double {
+        if reducedTransparency {
+            return colorScheme == .dark ? 0.18 : 0.11
+        }
+        return colorScheme == .dark ? 0.12 : 0.07
+    }
+
+    private var hatchOpacity: Double {
+        if contrast == .increased {
+            return colorScheme == .dark ? 0.40 : 0.30
+        }
+        return colorScheme == .dark ? 0.20 : 0.12
+    }
+
+    private var borderOpacity: Double {
+        contrast == .increased ? 0.72 : (colorScheme == .dark ? 0.46 : 0.34)
+    }
+
+    private var fullLabel: String {
+        "行程 \(PlannerCalendarTimeLayout.durationLabel(minutes: configuredDurationMinutes))"
+    }
+
+    private var compactLabel: String {
+        PlannerCalendarTimeLayout.compactDurationLabel(minutes: configuredDurationMinutes)
+    }
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.accentColor.opacity(fillOpacity))
+            PlannerTravelTimeHatch(opacity: hatchOpacity)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(
+                    contrast == .increased
+                        ? AnyShapeStyle(.primary)
+                        : AnyShapeStyle(Color.accentColor.opacity(borderOpacity)),
+                    style: StrokeStyle(
+                        lineWidth: contrast == .increased ? 1.5 : 1,
+                        dash: [4, 3]
+                    )
+                )
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    Image(systemName: "car.fill")
+                    Text(fullLabel)
+                }
+                HStack(spacing: 3) {
+                    Image(systemName: "car.fill")
+                    Text(compactLabel)
+                }
+                Image(systemName: "car.fill")
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(Color.accentColor)
+            .lineLimit(1)
+            .padding(.horizontal, 5)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct PlannerTravelTimeHatch: View {
+    let opacity: Double
+
+    var body: some View {
+        Canvas { context, size in
+            var path = Path()
+            let spacing: CGFloat = 8
+            for offset in stride(from: -size.height, through: size.width + size.height, by: spacing) {
+                path.move(to: CGPoint(x: offset, y: size.height))
+                path.addLine(to: CGPoint(x: offset + size.height, y: 0))
+            }
+            context.stroke(
+                path,
+                with: .color(Color.accentColor.opacity(opacity)),
+                lineWidth: 0.75
+            )
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -1058,6 +1222,11 @@ private struct PlannerCalendarTimeBlock: View {
         PlannerCalendarTimeLayout.durationLabel(minutes: segment.fullDurationMinutes)
     }
 
+    private var timeBlockHelpText: String {
+        let travel = PlannerCalendarTimeLayout.travelLabel(for: task).map { " · 行程 \($0)" } ?? ""
+        return "\(task.title) · \(timeLabel) · \(task.status.title)\(travel)"
+    }
+
     private var accessibilityText: String {
         let dateText = segment.date.formatted(
             Date.FormatStyle(timeZone: model.projectTimeZone)
@@ -1075,6 +1244,9 @@ private struct PlannerCalendarTimeBlock: View {
             task.priority.code,
             model.assigneeNames(for: task),
         ]
+        if let travel = PlannerCalendarTimeLayout.travelLabel(for: task) {
+            parts.append("行程时间 \(travel)")
+        }
         if segment.isContinuation {
             parts.append("续段")
         }
@@ -1144,7 +1316,7 @@ private struct PlannerCalendarTimeBlock: View {
                     Swift.Task { _ = await model.clearTimeBlock(taskID: task.id) }
                 }
             }
-            .help("\(task.title) · \(timeLabel) · \(task.status.title)")
+            .help(timeBlockHelpText)
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityAddTraits(isSelected ? .isSelected : [])

@@ -2132,7 +2132,7 @@ fn command_envelope_to_proto(value: &CommandEnvelope) -> Result<v1::CommandEnvel
                     .collect(),
                 time_block: time_block.as_ref().map(task_time_block_to_proto),
                 reminder_minutes_before: reminder_minutes_before.map(u32::from),
-                repeat_rule: repeat_rule.map(|value| value.as_str().to_owned()),
+                repeat_rule: repeat_rule.map(|value| value.wire_value()),
                 travel_minutes_before: travel_minutes_before.map(u32::from),
             }),
         }),
@@ -2208,7 +2208,7 @@ fn task_mutation_to_proto(value: &TaskMutation) -> Result<v1::TaskMutation, Clie
                     .collect(),
                 time_block: time_block.as_ref().map(task_time_block_to_proto),
                 reminder_minutes_before: reminder_minutes_before.map(u32::from),
-                repeat_rule: repeat_rule.map(|value| value.as_str().to_owned()),
+                repeat_rule: repeat_rule.map(|value| value.wire_value()),
                 travel_minutes_before: travel_minutes_before.map(u32::from),
             }),
         }),
@@ -2296,7 +2296,7 @@ fn task_reminder_patch(
 fn repeat_rule_from_proto(field: &str, value: &str) -> Result<TaskRepeatRule, ClientError> {
     TaskRepeatRule::parse(value).ok_or_else(|| {
         ClientError::Protocol(format!(
-            "{field} must be one of daily, weekly, monthly, yearly"
+            "{field} must be daily, weekly, monthly, yearly, or every:N:(day|week|month|year)"
         ))
     })
 }
@@ -2322,9 +2322,7 @@ fn task_repeat_patch(
             action: Some(v1::task_repeat_rule_patch::Action::Clear(true)),
         })),
         Maybe::Value(Some(rule)) => Ok(Some(v1::TaskRepeatRulePatch {
-            action: Some(v1::task_repeat_rule_patch::Action::Rule(
-                rule.as_str().to_owned(),
-            )),
+            action: Some(v1::task_repeat_rule_patch::Action::Rule(rule.wire_value())),
         })),
     }
 }
@@ -2716,14 +2714,17 @@ mod repeat_travel_mapping_tests {
         assert!(unset.travel_time.is_none());
 
         let set = task_patch_to_proto(&TaskPatch {
-            repeat_rule: Maybe::Value(Some(TaskRepeatRule::Monthly)),
+            repeat_rule: Maybe::Value(Some(TaskRepeatRule::Every {
+                interval: 2,
+                unit: domain::TaskRepeatUnit::Week,
+            })),
             travel_minutes_before: Maybe::Value(Some(45)),
             ..TaskPatch::default()
         })
         .unwrap();
         assert!(matches!(
             set.repeat.and_then(|patch| patch.action),
-            Some(v1::task_repeat_rule_patch::Action::Rule(rule)) if rule == "monthly"
+            Some(v1::task_repeat_rule_patch::Action::Rule(rule)) if rule == "every:2:week"
         ));
         assert!(matches!(
             set.travel_time.and_then(|patch| patch.action),
@@ -2772,11 +2773,17 @@ mod repeat_travel_mapping_tests {
             updated_at: timestamp(),
             time_block: None,
             reminder_minutes_before: Some(15),
-            repeat_rule: Some("weekly".to_owned()),
+            repeat_rule: Some("every:3:month".to_owned()),
             travel_minutes_before: Some(30),
         };
         let task = task_from_proto(wire.clone()).unwrap();
-        assert_eq!(task.repeat_rule, Some(TaskRepeatRule::Weekly));
+        assert_eq!(
+            task.repeat_rule,
+            Some(TaskRepeatRule::Every {
+                interval: 3,
+                unit: domain::TaskRepeatUnit::Month,
+            })
+        );
         assert_eq!(task.travel_minutes_before, Some(30));
 
         let mut invalid_repeat = wire.clone();

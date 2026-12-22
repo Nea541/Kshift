@@ -1796,7 +1796,7 @@ async fn persist_plan_task(
         .bind(task.planned_on).bind(task.starts_on).bind(task.due_on).bind(&task.tags).bind(task.parent_task_id).bind(to_i64(task.version, "task version")?)
         .bind(task.updated_by).bind(task.updated_at).bind(completion.is_some()).bind(completion.flatten())
         .bind(time_block_start).bind(time_block_duration).bind(reminder_minutes_before)
-        .bind(task.repeat_rule.map(|rule| rule.as_str().to_owned()))
+        .bind(task.repeat_rule.map(|rule| rule.wire_value()))
         .bind(travel_minutes_before)
         .execute(&mut **tx).await.map_err(|e| command_database_error(e, "write authoritative plan task"))?;
     if result.rows_affected() != 1 {

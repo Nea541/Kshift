@@ -1,0 +1,22 @@
+# Issue #547 — rendered visual fixtures
+# Date: 2026-12-22
+
+Editor fixtures: /tmp/kshift-547-editor-1797947475
+- 13 PNGs covering compact 420x680, detail 720x720, simple sheet,
+  Light / Dark / Accessibility 3, timed and all-day states.
+
+Calendar fixtures: /tmp/kshift-547-day2-1797947691
+- calendar-travel-week-light.png
+- calendar-travel-week-dark.png
+- calendar-travel-week-accessibility3.png
+- calendar-travel-month-light.png
+- calendar-travel-list-light.png
+- day-inspector-light.png
+- day-inspector-dark.png
+- day-inspector-accessibility3.png
+
+Reviewed key outputs:
+- travel block precedes the timed event by the configured duration
+- month/list surfaces expose the compact car badge
+- day inspector lists 行程 / 提前 N 分钟
+- editor options row remains intrinsic-width and compact

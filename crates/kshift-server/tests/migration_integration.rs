@@ -1114,3 +1114,38 @@ async fn task_repeat_travel_migration_adds_nullable_columns_and_constraints() {
     );
     db.cleanup().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn task_repeat_rule_custom_migration_accepts_canonical_custom_values() {
+    let Some(db) = common::TestDatabase::create().await else {
+        return;
+    };
+    let definition: String = sqlx::query_scalar(
+        r#"
+        SELECT pg_get_constraintdef(oid)
+        FROM pg_constraint
+        WHERE conrelid = 'kshift.task'::regclass
+          AND conname = 'task_repeat_rule_check'
+        "#,
+    )
+    .fetch_one(&db.pool)
+    .await
+    .expect("repeat-rule constraint should be queryable");
+    assert!(definition.contains("every:"));
+    assert!(definition.contains("day|week|month|year"));
+    let canonical_valid: bool = sqlx::query_scalar(
+        r#"SELECT 'every:2:week' ~ '^every:([2-9]|[1-9][0-9]):(day|week|month|year)$'"#,
+    )
+    .fetch_one(&db.pool)
+    .await
+    .expect("custom repeat regex should be queryable");
+    let canonical_invalid: bool = sqlx::query_scalar(
+        r#"SELECT 'every:1:week' ~ '^every:([2-9]|[1-9][0-9]):(day|week|month|year)$'"#,
+    )
+    .fetch_one(&db.pool)
+    .await
+    .expect("custom repeat regex should be queryable");
+    assert!(canonical_valid);
+    assert!(!canonical_invalid);
+    db.cleanup().await;
+}
