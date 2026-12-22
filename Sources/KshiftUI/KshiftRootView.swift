@@ -217,11 +217,23 @@ private struct GitHubSyncStatusBanner: View {
 private struct WorkspaceTabContentView: View {
     @ObservedObject var workspace: WorkspaceModel
     @ObservedObject var tab: ProjectTabSession
+    @StateObject private var launcherState: ProjectLauncherState
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    init(workspace: WorkspaceModel, tab: ProjectTabSession) {
+        _workspace = ObservedObject(wrappedValue: workspace)
+        _tab = ObservedObject(wrappedValue: tab)
+        _launcherState = StateObject(
+            wrappedValue: ProjectLauncherState(workspace: workspace)
+        )
+    }
 
     var body: some View {
         if usesMacFullHeightShell && !hasReadyWorkspace {
-            MacWorkspaceLauncherShell(workspace: workspace) {
+            MacWorkspaceLauncherShell(
+                workspace: workspace,
+                launcherState: launcherState
+            ) {
                 nonReadyDetail
             }
         } else {
@@ -233,7 +245,11 @@ private struct WorkspaceTabContentView: View {
     private var tabContent: some View {
         switch tab.state {
         case .launcher:
-            ProjectLauncherView(workspace: workspace, context: .tab)
+            ProjectLauncherView(
+                workspace: workspace,
+                launcherState: launcherState,
+                context: .tab
+            )
         case .idle, .loading:
             ProgressView("正在加载 \(tab.projectName)…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

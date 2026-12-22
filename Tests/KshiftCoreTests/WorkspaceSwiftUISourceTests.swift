@@ -103,10 +103,12 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let root = try read("Sources/KshiftUI/KshiftRootView.swift")
         for marker in [
             "&& workspace.activeTab != nil",
-            "MacWorkspaceLauncherShell(workspace: workspace)",
+            "MacWorkspaceLauncherShell(",
+            "launcherState: launcherState",
+            "ProjectLauncherState(workspace: workspace)",
             "private var nonReadyDetail",
             "private var hasReadyWorkspace",
-            "ProjectLauncherView(workspace: workspace, context: .tab)",
+            "ProjectLauncherView(",
         ] {
             XCTAssertTrue(root.contains(marker), "Missing root launcher-shell marker: \(marker)")
         }
@@ -120,7 +122,14 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "struct MacWorkspaceLauncherShell",
             "WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)",
             "ProjectTabBar(workspace: workspace, presentation: .windowTitle)",
-            "MacWorkspaceLauncherSidebarView(workspace: workspace)",
+            "MacWorkspaceLauncherSidebarView(",
+            "project-search",
+            "launcher-project-\\(project.id)",
+            "LauncherSidebarProjectRow",
+            "LauncherSidebarActionRow",
+            "TapGesture(count: 2)",
+            "project-create-entry",
+            "project-github-import-entry",
             "mac-launcher-sidebar-empty",
             "mac-workspace-launcher-status",
             "MacWorkspaceSidebarToggleButton",
@@ -128,42 +137,47 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(shell.contains(marker), "Missing launcher-shell marker: \(marker)")
         }
+        XCTAssertEqual(
+            shell.components(separatedBy: "WorkspaceSwitcherButton").count - 1,
+            1,
+            "Launcher Sidebar must keep the Workspace Switcher as the only top switcher"
+        )
         XCTAssertFalse(
             shell.contains("ProjectSwitcherButton"),
-            "Launcher Sidebar must keep the Workspace Switcher as the only top switcher"
+            "Launcher Sidebar must not render a second project switcher"
         )
     }
 
-    func testMacProjectLauncherUsesNativeTwoPaneBrowser() throws {
+    func testMacProjectLauncherUsesSidebarBrowserAndFocusedContent() throws {
         let source = try read("Sources/KshiftUI/Workspace/ProjectLauncherView.swift")
         let macSource = source.components(
             separatedBy: "// MARK: - Compact / iOS / Project Switcher fallback"
         ).first ?? ""
         for marker in [
+            "final class ProjectLauncherState",
+            "@Published var selectedProjectID",
+            "func selectProject(",
+            "func showCreateProject(",
             "private var macOSProjectBrowser",
-            "ScrollView {",
-            "LazyVStack(spacing: 2)",
-            "selectedRowFill",
-            "project-browser-list",
-            #"launcher-project-\(project.id)"#,
+            "private var macContentHeader",
+            "macProjectHero",
             "project-browser-detail",
-            "project-create-entry",
-            "project-github-import-entry",
-            "macProjectPreview",
-            "TapGesture(count: 2)",
+            "launcher-open-project",
             "keyboardShortcut(.defaultAction)",
             "projectDetailRow",
-            "macSidebarEmptyState",
             "macEmptyProjects",
             "macEmptySearch",
-            "macModeHeader",
+            "createProjectForm",
             "lastSelectedProjectID",
+            "project-launcher-workspace-context",
             "Form {",
             ".formStyle(.grouped)",
             "GitHubImportFlowView(",
         ] {
-            XCTAssertTrue(macSource.contains(marker), "Missing native project-browser marker: \(marker)")
+            XCTAssertTrue(macSource.contains(marker), "Missing native project-launcher marker: \(marker)")
         }
+        XCTAssertFalse(macSource.contains("LazyVStack"))
+        XCTAssertFalse(macSource.contains("project-browser-list"))
         XCTAssertFalse(macSource.contains("Picker(\"项目入口\""))
         XCTAssertFalse(macSource.contains("Button(restricted ? \"查看访问\" : \"打开\")"))
         XCTAssertFalse(macSource.contains("background(Color.secondary.opacity(0.08)"))

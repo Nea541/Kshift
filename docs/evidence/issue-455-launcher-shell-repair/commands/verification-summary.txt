@@ -55,22 +55,22 @@ $ git diff --check
 PASS
 
 AX audits (external AX tree, final Debug App, macOS):
-  ax/launcher-light.json           267 elements / 16 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
-  ax/create-light.json             264 elements / 19 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
-  ax/github-light.json             269 elements / 26 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
-  ax/launcher-dark.json            267 elements / 16 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
-  ax/launcher-accessibility3.json  267 elements / 16 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/launcher-light.json           259 elements / 16 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/create-light.json             258 elements / 19 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/github-light.json             262 elements / 26 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/launcher-dark.json            259 elements / 16 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/launcher-accessibility3.json  262 elements / 16 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
 
 Real-app walkthrough (bundled DemoKshiftClient, final Debug App):
   - New project Tab keeps the full-height sidebar and 44pt titlebar.
-  - Sidebar top has only WorkspaceSwitcher and an explicit "未打开项目" empty state.
+  - Sidebar top has WorkspaceSwitcher, then a native-style project search field, project list, and New section.
   - Tab title is single-line "新项目"; no duplicate "新项目 / 新项目" subtitle.
-  - Project browser shows two panes, selected project preview, and one primary action.
-  - Single click changes selected project; search no-match and clear work; selection survives Create -> Back.
+  - The Main area is a single focused project Welcome/Overview, not a second project list or three-column layout.
+  - Single click selects a project and updates the centered project overview; search no-match shows a main empty state with clear action; sidebar clear button restores the list.
   - Double-click and Return open the selected project; Create Project creates and opens "Launcher Test".
-  - GitHub import mode renders the existing authorization/repository/target flow.
-  - Creating a project while already in a launcher tab replaces it with the new project; sidebar collapse/restore works.
-  - Return-to-ready workspace toolbar renders normally after opening/creating a project.
+  - Create Project uses a grouped Form; GitHub import stays in the main area and preserves the existing authorization/repository/target flow.
+  - Sidebar collapse/restore works and the launcher content expands to the window edge.
+  - Returning from Create or GitHub restores the previously selected project.
 
 Skipped / not run:
   - Live PostgreSQL/FFI integration was not run; env-gated live FFI cases were skipped in full make swift-test.

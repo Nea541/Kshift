@@ -1592,7 +1592,7 @@
       "id": "swiftui.workspace.projects.list",
       "platform": "shared-swiftui",
       "capability": "workspace.projects.list",
-      "surface": "Workspace-scoped ProjectSwitcher, native macOS two-pane Project Launcher and per-Workspace project cache",
+      "surface": "Workspace-scoped ProjectSwitcher, native macOS full-height Sidebar project browser, focused project welcome panel and per-Workspace project cache",
       "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
       "markers": [
         "client.listWorkspaceProjects(workspaceID: workspace.id)",

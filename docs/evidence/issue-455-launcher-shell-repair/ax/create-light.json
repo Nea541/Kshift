@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 264,
+  "element_count" : 258,
   "exemptions" : {
     "native-window-chrome" : 3
   },
@@ -14,12 +14,10 @@
     "launcher-back-to-projects",
     "launcher-project-project-customer",
     "launcher-project-project-focus",
-    "mac-launcher-sidebar-empty",
     "mac-sidebar-toggle",
     "mac-workspace-launcher-status",
     "new-project-tab",
     "project-browser-create",
-    "project-browser-list",
     "project-create-entry",
     "project-github-import-entry",
     "project-launcher",
@@ -40,14 +38,13 @@
     "AXApplication" : 1,
     "AXButton" : 16,
     "AXGroup" : 9,
-    "AXHeading" : 1,
-    "AXMenu" : 14,
+    "AXHeading" : 3,
+    "AXMenu" : 13,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
-    "AXMenuItem" : 194,
-    "AXOpaqueProviderGroup" : 1,
+    "AXMenuItem" : 192,
     "AXScrollArea" : 3,
-    "AXStaticText" : 11,
+    "AXStaticText" : 7,
     "AXTextField" : 3,
     "AXWindow" : 1
   },
