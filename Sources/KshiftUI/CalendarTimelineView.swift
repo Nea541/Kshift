@@ -47,9 +47,7 @@ struct PlannerCalendarTimelineView: View {
     @State private var manipulation: PlannerTimelineManipulation?
     @State private var selectedSegmentID: String?
     @State private var newTimedEventDraft: TaskDraft?
-    @State private var newTimedEventAnchor: UnitPoint = .center
     @State private var newAllDayDraft: TaskDraft?
-    @State private var newAllDayAnchor: UnitPoint = .center
 
     private var calendar: Calendar { model.projectCalendar }
     private var days: [Date] {
@@ -73,7 +71,10 @@ struct PlannerCalendarTimelineView: View {
     private var hourHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 64 : 52 }
     private var pointsPerMinute: CGFloat { hourHeight / 60 }
     private var gutterWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 60 : 50 }
-    private var allDayHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 76 : 58 }
+    private var allDayHeight: CGFloat {
+        let base: CGFloat = dynamicTypeSize.isAccessibilitySize ? 76 : 58
+        return newAllDayDraft == nil ? base : base + 28
+    }
     private var totalHeight: CGFloat { 24 * hourHeight }
     private var timeSpaceName: String { "calendar-timeline-\(presentation.rawValue)" }
 
@@ -227,12 +228,6 @@ struct PlannerCalendarTimelineView: View {
             }
         }
         .frame(width: gutterWidth + daysWidth, height: allDayHeight, alignment: .topLeading)
-        .taskEditorPopover(
-            model: model,
-            draft: $newAllDayDraft,
-            arrowEdge: .top,
-            attachmentAnchor: .point(newAllDayAnchor)
-        )
     }
 
     private func allDayColumn(
@@ -246,7 +241,8 @@ struct PlannerCalendarTimelineView: View {
             on: day,
             calendar: calendar
         )
-        let limit = dynamicTypeSize.isAccessibilitySize ? 2 : 2
+        let draft = allDayDraft(for: day)
+        let limit = draft == nil ? 2 : 1
         let visible = Array(tasks.prefix(limit))
         let hidden = Array(tasks.dropFirst(limit))
         let key = dayKey(day)
@@ -260,29 +256,30 @@ struct PlannerCalendarTimelineView: View {
         )
 
         return ZStack(alignment: .topLeading) {
-            Button {
-                guard let draft = model.newCalendarEventDraft(
-                    assigneeIDs: [],
-                    date: day,
-                    forcedAllDay: true
-                ) else { return }
-                newAllDayAnchor = UnitPoint(
-                    x: (gutterWidth + (CGFloat(dayIndex) + 0.5) * columnWidth)
-                        / max(gutterWidth + CGFloat(dayCount) * columnWidth, 1),
-                    y: 0.5
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    SpatialTapGesture(count: 2)
+                        .onEnded { _ in createAllDayDraft(for: day) }
                 )
-                newAllDayDraft = draft
-            } label: {
-                Color.clear
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("点击空白处新建全天事件")
-            .accessibilityLabel("在 \(dayTitle) 新建全天事件")
-            .accessibilityHint("打开任务编辑器并预选全天，不设置时间块。")
-            .accessibilityIdentifier("calendar-all-day-create-\(key)")
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("在 \(dayTitle) 新建全天事件")
+                .accessibilityValue("双击空白区域")
+                .accessibilityHint("双击空白区域，或激活此辅助功能操作来新建全天事件。")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { createAllDayDraft(for: day) }
+                .accessibilityIdentifier("calendar-all-day-create-\(key)")
 
             VStack(alignment: .leading, spacing: 3) {
+                if let draft {
+                    PlannerCalendarAllDayDraftChip(draft: draft, dayKey: key)
+                        .taskEditorPopover(
+                            model: model,
+                            draft: $newAllDayDraft,
+                            arrowEdge: .top
+                        )
+                }
                 ForEach(visible) { task in
                     PlannerCalendarAllDayChip(
                         model: model,
@@ -410,13 +407,15 @@ struct PlannerCalendarTimelineView: View {
                 timeBlock(item, days: days, columnWidth: columnWidth)
             }
 
+            draftTimeBlock(days: days, columnWidth: columnWidth)
+
             if let manipulation {
                 manipulationPreview(manipulation, columnWidth: columnWidth)
             }
 
             currentTimeIndicator(days: days, columnWidth: columnWidth)
 
-            if model.filteredTasks.isEmpty, !model.isLoading {
+            if model.filteredTasks.isEmpty, !model.isLoading, newTimedEventDraft == nil {
                 emptyTimelineState
                     .frame(width: min(daysWidth - 20, 320))
                     .position(x: daysWidth / 2, y: totalHeight / 2)
@@ -424,12 +423,6 @@ struct PlannerCalendarTimelineView: View {
         }
         .frame(width: daysWidth, height: totalHeight, alignment: .topLeading)
         .coordinateSpace(name: timeSpaceName)
-        .taskEditorPopover(
-            model: model,
-            draft: $newTimedEventDraft,
-            arrowEdge: .top,
-            attachmentAnchor: .point(newTimedEventAnchor)
-        )
         .dropDestination(for: String.self) { taskIDs, location in
             handleTimedDrop(
                 taskIDs,
@@ -474,38 +467,93 @@ struct PlannerCalendarTimelineView: View {
         .accessibilityHidden(true)
     }
 
+    private func createTimedDraft(
+        at location: CGPoint,
+        days: [Date],
+        columnWidth: CGFloat
+    ) {
+        guard !days.isEmpty else { return }
+        let dayIndex = min(
+            max(Int(location.x / max(columnWidth, 1)), 0),
+            days.count - 1
+        )
+        let minute = PlannerCalendarTimeLayout.snapStartMinute(
+            Double(location.y / pointsPerMinute)
+        )
+        guard let draft = model.newTaskDraft(
+            assigneeIDs: [],
+            date: days[dayIndex],
+            timeBlock: TaskTimeBlock(
+                startMinute: minute,
+                durationMinutes: TaskEventSchedulePolicy.defaultDurationMinutes
+            )
+        ) else { return }
+        newTimedEventDraft = draft
+    }
+
+    private func createAllDayDraft(for day: Date) {
+        guard let draft = model.newCalendarEventDraft(
+            assigneeIDs: [],
+            date: day,
+            forcedAllDay: true
+        ) else { return }
+        newAllDayDraft = draft
+    }
+
+    private func allDayDraft(for day: Date) -> TaskDraft? {
+        guard let draft = newAllDayDraft,
+              draft.timeBlock == nil,
+              let draftDay = draft.plannedDate ?? draft.startDate,
+              calendar.isDate(draftDay, inSameDayAs: day)
+        else { return nil }
+        return draft
+    }
+
+    @ViewBuilder
+    private func draftTimeBlock(
+        days: [Date],
+        columnWidth: CGFloat
+    ) -> some View {
+        if let draft = newTimedEventDraft,
+           let block = draft.timeBlock,
+           let draftDay = draft.plannedDate ?? draft.startDate,
+           let dayIndex = days.firstIndex(where: {
+               calendar.isDate($0, inSameDayAs: draftDay)
+           }) {
+            let blockWidth = max(columnWidth - 4, 20)
+            let blockHeight = max(
+                CGFloat(block.durationMinutes) * pointsPerMinute - 2,
+                22
+            )
+            let x = CGFloat(dayIndex) * columnWidth + 2
+            let y = CGFloat(block.startMinute) * pointsPerMinute
+            PlannerCalendarDraftTimeBlock(
+                draft: draft,
+                dayKey: dayKey(draftDay)
+            )
+            .frame(width: blockWidth, height: blockHeight)
+            .taskEditorPopover(
+                model: model,
+                draft: $newTimedEventDraft,
+                arrowEdge: .leading
+            )
+            .offset(x: x, y: y)
+        }
+    }
+
     private func blankSlotLayer(days: [Date], columnWidth: CGFloat) -> some View {
         let gridWidth = max(columnWidth * CGFloat(days.count), 1)
         return Color.clear
             .frame(width: gridWidth, height: totalHeight)
             .contentShape(Rectangle())
             .gesture(
-                SpatialTapGesture(coordinateSpace: .named(timeSpaceName))
+                SpatialTapGesture(count: 2, coordinateSpace: .named(timeSpaceName))
                     .onEnded { value in
-                        guard !days.isEmpty else { return }
-                        let dayIndex = min(
-                            max(Int(value.location.x / max(columnWidth, 1)), 0),
-                            days.count - 1
+                        createTimedDraft(
+                            at: value.location,
+                            days: days,
+                            columnWidth: columnWidth
                         )
-                        let minute = PlannerCalendarTimeLayout.snapStartMinute(
-                            Double(value.location.y / pointsPerMinute)
-                        )
-                        guard let draft = model.newTaskDraft(
-                            assigneeIDs: [],
-                            date: days[dayIndex],
-                            timeBlock: TaskTimeBlock(
-                                startMinute: minute,
-                                durationMinutes: 60
-                            )
-                        ) else { return }
-                        newTimedEventAnchor = UnitPoint(
-                            x: (CGFloat(dayIndex) + 0.5) * columnWidth / gridWidth,
-                            y: min(
-                                max((CGFloat(minute) + 30) * pointsPerMinute / totalHeight, 0),
-                                1
-                            )
-                        )
-                        newTimedEventDraft = draft
                     }
             )
             .accessibilityHidden(true)
@@ -701,7 +749,7 @@ struct PlannerCalendarTimelineView: View {
                 .accessibilityHidden(true)
             Text("暂无已排期任务")
                 .font(.headline.weight(.semibold))
-            Text("点击空白时段新建时间块，点击全天区域新建全天事件；拖拽可改期或调整时长。")
+            Text("双击空白时段新建时间块，双击全天区域新建全天事件；拖拽可改期或调整时长。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -926,6 +974,170 @@ struct PlannerCalendarTimelineView: View {
         if isToday { parts.append("今天") }
         if isSelected { parts.append("已选择") }
         return parts.joined(separator: "，")
+    }
+}
+
+private struct PlannerCalendarAllDayDraftChip: View {
+    let draft: TaskDraft
+    let dayKey: String
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+
+    private var displayTitle: String {
+        let trimmed = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "新建任务" : trimmed
+    }
+
+    private var fillOpacity: Double {
+        PlannerCalendarTaskSurface.fillOpacity(
+            priority: draft.priority,
+            isSelectedOrFocused: true,
+            isHovering: false,
+            isDark: colorScheme == .dark,
+            reduceTransparency: reduceTransparency || forceReduceTransparency
+        )
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: draft.status.symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(draft.status.tint)
+                .accessibilityHidden(true)
+            Text(displayTitle)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            Text(draft.priority.code)
+                .font(.caption2.monospaced().weight(.semibold))
+                .foregroundStyle(draft.priority.tint)
+        }
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+        .background(
+            draft.priority.tint.opacity(fillOpacity),
+            in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+        )
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                .fill(draft.priority.tint)
+                .frame(
+                    width: PlannerCalendarTaskSurface.allDaySpineWidth(
+                        isSelectedOrFocused: true
+                    )
+                )
+                .padding(.vertical, 2)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("新建全天任务")
+        .accessibilityValue("\(displayTitle)，\(draft.priority.code)")
+        .accessibilityIdentifier("calendar-all-day-draft-\(dayKey)")
+    }
+}
+
+private struct PlannerCalendarDraftTimeBlock: View {
+    let draft: TaskDraft
+    let dayKey: String
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
+
+    private var displayTitle: String {
+        let trimmed = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "新建任务" : trimmed
+    }
+
+    private var timeLabel: String? {
+        guard let block = draft.timeBlock else { return nil }
+        return PlannerCalendarTimeLayout.timeRangeLabel(
+            startMinute: block.startMinute,
+            durationMinutes: block.durationMinutes
+        )
+    }
+
+    private var fillOpacity: Double {
+        PlannerCalendarTaskSurface.fillOpacity(
+            priority: draft.priority,
+            isSelectedOrFocused: true,
+            isHovering: false,
+            isDark: colorScheme == .dark,
+            reduceTransparency: reduceTransparency || forceReduceTransparency
+        )
+    }
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 1) {
+                titleRow
+                timeLabelView
+                    .font(.caption2.monospacedDigit().weight(.medium))
+                    .foregroundStyle(Color.primary.opacity(0.82))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            titleRow
+            titleText
+        }
+        .padding(.horizontal, 5)
+        .padding(.vertical, 3)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(
+            draft.priority.tint.opacity(fillOpacity),
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+        )
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                .fill(draft.priority.tint)
+                .frame(
+                    width: PlannerCalendarTaskSurface.timeBlockSpineWidth(
+                        isSelectedOrFocused: true
+                    )
+                )
+                .padding(.vertical, 2)
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(draft.priority.tint.opacity(0.26), lineWidth: 0.75)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("新建任务")
+        .accessibilityValue("\(displayTitle)，\(timeLabel ?? "")，\(draft.priority.code)")
+        .accessibilityIdentifier(
+            "calendar-time-block-draft-\(dayKey)-\(draft.timeBlock?.startMinute ?? 0)"
+        )
+    }
+
+    private var titleRow: some View {
+        HStack(spacing: 4) {
+            Image(systemName: draft.status.symbol)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(draft.status.tint)
+                .accessibilityHidden(true)
+            Text(displayTitle)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+        }
+    }
+
+    private var titleText: some View {
+        Text(displayTitle)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var timeLabelView: some View {
+        if let timeLabel {
+            Text(timeLabel)
+        }
     }
 }
 

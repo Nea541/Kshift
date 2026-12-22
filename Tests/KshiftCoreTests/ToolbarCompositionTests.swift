@@ -1250,8 +1250,10 @@ final class ToolbarCompositionTests: XCTestCase {
       "model.newCalendarEventDraft(",
       "model.newTaskDraft(",
       "timeBlock: TaskTimeBlock(",
+      "SpatialTapGesture(count: 2, coordinateSpace: .named(timeSpaceName))",
+      "PlannerCalendarDraftTimeBlock(",
       "calendar-all-day-create-",
-      "点击空白时段新建时间块，点击全天区域新建全天事件",
+      "双击空白时段新建时间块，双击全天区域新建全天事件",
       "TaskCreationButton(",
     ] {
       XCTAssertTrue(timeline.contains(marker), "Missing day/week event preset entry marker: \(marker)")
@@ -1272,7 +1274,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "struct PlannerCalendarTimelineView",
       "PlannerCalendarTimeLayout.timedSegments",
       "PlannerCalendarTimeLayout.overlapLayout",
-      "SpatialTapGesture(coordinateSpace: .named(timeSpaceName))",
+      "SpatialTapGesture(count: 2, coordinateSpace: .named(timeSpaceName))",
       "DragGesture(minimumDistance: 6)",
       "highPriorityGesture",
       "TimelineView(.periodic(from: .now, by: 60))",
@@ -1284,13 +1286,19 @@ final class ToolbarCompositionTests: XCTestCase {
       "calendar-time-block-",
       "calendar-all-day-task-",
       "calendar-all-day-create-",
+      "calendar-time-block-draft-",
+      "calendar-all-day-draft-",
+      "PlannerCalendarDraftTimeBlock(",
+      "PlannerCalendarAllDayDraftChip(",
+      "draftTimeBlock(days: days, columnWidth: columnWidth)",
+      "createTimedDraft(",
+      "createAllDayDraft(for:",
       "model.newCalendarEventDraft(",
       "model.newTaskDraft(",
+      "TaskEventSchedulePolicy.defaultDurationMinutes",
       "TaskCreationButton(",
-      "newTimedEventAnchor",
-      "newAllDayAnchor",
       "taskEditorPopover",
-      "点击空白时段新建时间块，点击全天区域新建全天事件",
+      "双击空白时段新建时间块，双击全天区域新建全天事件",
       "calendar-timeline-empty",
       "compactTimeLabel",
       "timeLabelView",
@@ -1367,13 +1375,14 @@ final class ToolbarCompositionTests: XCTestCase {
 
     for marker in [
       "@State private var newTimedEventDraft: TaskDraft?",
-      "@State private var newTimedEventAnchor: UnitPoint = .center",
       "@State private var newAllDayDraft: TaskDraft?",
-      "@State private var newAllDayAnchor: UnitPoint = .center",
-      "attachmentAnchor: .point(newTimedEventAnchor)",
-      "attachmentAnchor: .point(newAllDayAnchor)",
-      "newTimedEventAnchor = UnitPoint(",
-      "newAllDayAnchor = UnitPoint(",
+      "SpatialTapGesture(count: 2, coordinateSpace: .named(timeSpaceName))",
+      "createTimedDraft(",
+      "createAllDayDraft(for:",
+      "PlannerCalendarDraftTimeBlock(",
+      "PlannerCalendarAllDayDraftChip(",
+      "draft: $newTimedEventDraft",
+      "draft: $newAllDayDraft",
       "newTimedEventDraft = draft",
       "newAllDayDraft = draft",
       "private struct PlannerCalendarAllDayChip: View",
@@ -1383,6 +1392,10 @@ final class ToolbarCompositionTests: XCTestCase {
     ] {
       XCTAssertTrue(timeline.contains(marker), "Missing calendar anchored-popover marker: \(marker)")
     }
+
+    XCTAssertFalse(timeline.contains("newTimedEventAnchor"))
+    XCTAssertFalse(timeline.contains("newAllDayAnchor"))
+    XCTAssertFalse(timeline.contains("attachmentAnchor: .point("))
 
     let block = timeline.components(separatedBy: "private struct PlannerCalendarTimeBlock: View {").last ?? ""
     XCTAssertTrue(
@@ -1449,6 +1462,68 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(timeline.contains("model.presentNewCalendarEvent("))
     XCTAssertFalse(timeline.contains("model.presentEdit("))
     XCTAssertFalse(model.contains("public func presentEdit("))
+  }
+
+  func testCalendarBlankAreaDoubleClickShowsDraftCardsAnchoredToEditor() throws {
+    let timeline = try source("Sources/KshiftUI/CalendarTimelineView.swift")
+
+    for marker in [
+      "SpatialTapGesture(count: 2, coordinateSpace: .named(timeSpaceName))",
+      "SpatialTapGesture(count: 2)",
+      "private func createTimedDraft(",
+      "private func createAllDayDraft(for day: Date)",
+      "PlannerCalendarTimeLayout.snapStartMinute(",
+      "durationMinutes: TaskEventSchedulePolicy.defaultDurationMinutes",
+      "model.newTaskDraft(",
+      "forcedAllDay: true",
+      "private func draftTimeBlock(",
+      "draft: $newTimedEventDraft",
+      "draft: $newAllDayDraft",
+      "arrowEdge: .leading",
+      "arrowEdge: .top",
+      "calendar-time-block-draft-",
+      "calendar-all-day-draft-",
+      "newTimedEventDraft == nil",
+      "双击空白时段新建时间块，双击全天区域新建全天事件",
+    ] {
+      XCTAssertTrue(timeline.contains(marker), "Missing blank-area double-click draft marker: \(marker)")
+    }
+    XCTAssertFalse(timeline.contains("SpatialTapGesture(coordinateSpace: .named(timeSpaceName))"))
+    XCTAssertFalse(timeline.contains("attachmentAnchor: .point("))
+
+    let timedDraft = timeline
+      .components(separatedBy: "private struct PlannerCalendarDraftTimeBlock: View {")
+      .last?
+      .components(separatedBy: "private struct PlannerCalendarAllDayChip: View {")
+      .first ?? ""
+    for marker in [
+      "PlannerCalendarTaskSurface.fillOpacity(",
+      "isSelectedOrFocused: true",
+      "draft.priority.tint.opacity(fillOpacity)",
+      ".fill(draft.priority.tint)",
+      "draft.status.symbol",
+      "PlannerCalendarTaskSurface.timeBlockSpineWidth(",
+      "calendar-time-block-draft-",
+    ] {
+      XCTAssertTrue(timedDraft.contains(marker), "Missing draft timed task card marker: \(marker)")
+    }
+
+    let allDayDraft = timeline
+      .components(separatedBy: "private struct PlannerCalendarAllDayDraftChip: View {")
+      .last?
+      .components(separatedBy: "private struct PlannerCalendarDraftTimeBlock: View {")
+      .first ?? ""
+    for marker in [
+      "PlannerCalendarTaskSurface.fillOpacity(",
+      "isSelectedOrFocused: true",
+      "draft.priority.tint.opacity(fillOpacity)",
+      ".fill(draft.priority.tint)",
+      "draft.status.symbol",
+      "PlannerCalendarTaskSurface.allDaySpineWidth(",
+      "calendar-all-day-draft-",
+    ] {
+      XCTAssertTrue(allDayDraft.contains(marker), "Missing draft all-day task card marker: \(marker)")
+    }
   }
 
   func testCalendarTimeBlocksUseNativeFillFocusWithoutSystemFocusRing() throws {
