@@ -63,7 +63,7 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         var timedDraft = draft
         timedDraft.timeBlock = TaskTimeBlock(startMinute: 540, durationMinutes: 90)
         let editorCompactLight = try await capture(
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
+            TaskEditorView(model: model, initialDraft: allDayDraft, presentation: .popover, layoutMode: .compact)
                 .preferredColorScheme(.light),
             size: CGSize(width: 420, height: 680),
             name: "editor-compact-420x680-light",
@@ -71,15 +71,23 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
             output: output
         )
         let editorCompactDark = try await capture(
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
+            TaskEditorView(model: model, initialDraft: timedDraft, presentation: .popover, layoutMode: .compact)
                 .preferredColorScheme(.dark),
             size: CGSize(width: 420, height: 680),
             name: "editor-compact-420x680-dark",
             appearance: .darkAqua,
             output: output
         )
+        let editorCompactTimedLight = try await capture(
+            TaskEditorView(model: model, initialDraft: timedDraft, presentation: .popover, layoutMode: .compact)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 420, height: 680),
+            name: "editor-compact-420x680-timed-light",
+            appearance: .aqua,
+            output: output
+        )
         let editorCompactAccessibility = try await capture(
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
+            TaskEditorView(model: model, initialDraft: timedDraft, presentation: .popover, layoutMode: .compact)
                 .dynamicTypeSize(.accessibility3)
                 .preferredColorScheme(.light),
             size: CGSize(width: 420, height: 680),
@@ -96,7 +104,7 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
             output: output
         )
         let editorDetailDark = try await capture(
-            TaskEditorView(model: model, initialDraft: allDayDraft, presentation: .popover, layoutMode: .detail)
+            TaskEditorView(model: model, initialDraft: timedDraft, presentation: .popover, layoutMode: .detail)
                 .preferredColorScheme(.dark),
             size: CGSize(width: 720, height: 720),
             name: "editor-detail-720x720-dark",
@@ -123,7 +131,7 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
 
         for image in [
             scheduleRegular, scheduleNarrow, scheduleDark, scheduleAccessibility,
-            editorCompactLight, editorCompactDark, editorCompactAccessibility,
+            editorCompactLight, editorCompactDark, editorCompactTimedLight, editorCompactAccessibility,
             editorDetailLight, editorDetailDark, editorDetailAccessibility, editorDetailTimed,
         ] {
             XCTAssertGreaterThan(image.count, 20_000)

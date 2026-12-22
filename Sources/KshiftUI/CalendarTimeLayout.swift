@@ -349,6 +349,16 @@ enum PlannerCalendarTimeLayout {
         return "\(remainder) 分钟"
     }
 
+    static func compactDurationLabel(minutes: Int) -> String {
+        let normalized = max(minutes, 0)
+        let hours = normalized / 60
+        let remainder = normalized % 60
+        if hours > 0 {
+            return remainder > 0 ? "\(hours)h\(remainder)min" : "\(hours)h"
+        }
+        return "\(remainder)min"
+    }
+
     static func dayKey(for date: Date, calendar: Calendar) -> String {
         KshiftDate.isoString(from: date, calendar: calendar)
     }
