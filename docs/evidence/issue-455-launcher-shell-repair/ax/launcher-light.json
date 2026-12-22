@@ -1,0 +1,50 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 259,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "launcher-open-project",
+    "launcher-project-project-customer",
+    "launcher-project-project-focus",
+    "mac-sidebar-toggle",
+    "mac-workspace-launcher-status",
+    "new-project-tab",
+    "project-browser-detail",
+    "project-create-entry",
+    "project-github-import-entry",
+    "project-launcher",
+    "project-launcher-workspace-context",
+    "project-search",
+    "project-tabs",
+    "workspace-switcher"
+  ],
+  "interactive_element_count" : 16,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 15,
+    "AXGroup" : 7,
+    "AXHeading" : 2,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 192,
+    "AXScrollArea" : 3,
+    "AXStaticText" : 14,
+    "AXTextField" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

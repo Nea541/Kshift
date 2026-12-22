@@ -1,0 +1,141 @@
+#if os(macOS)
+import AppKit
+import CoreGraphics
+import Foundation
+import KshiftPresentation
+import SwiftUI
+import XCTest
+@testable import KshiftCore
+@testable import KshiftUI
+
+@MainActor
+final class WorkspaceLauncherVisualTests: XCTestCase {
+    func testMacLauncherRendersAcrossWidthsDarkModeAndAccessibility3() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for launcher visual evidence.")
+        }
+
+        let workspace = try await makeLauncherWorkspace()
+
+        let regular = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "launcher-1142-light",
+            appearance: .aqua,
+            output: output
+        )
+        let narrow = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 940, height: 760),
+            name: "launcher-940-light",
+            appearance: .aqua,
+            output: output
+        )
+        let dark = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 1_142, height: 845),
+            name: "launcher-1142-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let accessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "launcher-1142-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+
+        XCTAssertGreaterThan(regular.count, 20_000)
+        XCTAssertGreaterThan(narrow.count, 20_000)
+        XCTAssertGreaterThan(dark.count, 20_000)
+        XCTAssertGreaterThan(accessibility.count, 20_000)
+        XCTAssertNotEqual(regular, narrow)
+        XCTAssertNotEqual(regular, dark)
+    }
+
+    private func makeLauncherWorkspace() async throws -> WorkspaceModel {
+        let suiteName = "WorkspaceLauncherVisualTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.removePersistentDomain(forName: suiteName)
+        let client = Fixture.client()
+        let platform = KshiftNoopPlatformCapabilities(platform: .macOS)
+        let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
+        let workspace = WorkspaceModel(
+            client: client,
+            platform: platform,
+            tabModelFactory: { _ in
+                AppModel(
+                    client: client,
+                    platform: platform,
+                    now: { Date(timeIntervalSince1970: 1_794_528_000) },
+                    scheduleFirstWeekday: 2,
+                    initialViewMode: .board,
+                    preferencesStore: plannerStore
+                )
+            },
+            preferencesStore: WorkspacePreferencesStore(defaults: defaults),
+            workListPreferencesStore: WorkListPreferencesStore(defaults: defaults)
+        )
+        await workspace.bootstrap()
+        workspace.openLauncherInNewTab()
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        return workspace
+    }
+
+    private func capture<V: View>(
+        _ view: V,
+        size: CGSize,
+        name: String,
+        appearance: NSAppearance.Name,
+        output: String
+    ) async throws -> Data {
+        _ = NSApplication.shared
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(
+            contentRect: NSRect(origin: CGPoint(x: 40, y: 40), size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: appearance)
+        window.contentView = host
+        window.setContentSize(size)
+        window.orderFront(nil)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(450))
+        host.layoutSubtreeIfNeeded()
+        host.displayIfNeeded()
+        let image = try XCTUnwrap(windowImage(window))
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        let directory = URL(fileURLWithPath: output, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try png.write(to: directory.appendingPathComponent("\(name).png"))
+        return png
+    }
+
+    private func windowImage(_ window: NSWindow) -> CGImage? {
+        typealias WindowImageFunction = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+        guard let handle = dlopen(
+            "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+            RTLD_LAZY
+        ), let symbol = dlsym(handle, "CGWindowListCreateImage") else {
+            return nil
+        }
+        defer { dlclose(handle) }
+        let createImage = unsafeBitCast(symbol, to: WindowImageFunction.self)
+        return createImage(.null, 8, UInt32(window.windowNumber), 9)?.takeRetainedValue()
+    }
+}
+#endif

@@ -131,11 +131,21 @@ private struct ProjectSwitcherPresentationModifier: ViewModifier {
 private struct ProjectSwitcherView: View {
     @ObservedObject var workspace: WorkspaceModel
     let onClose: () -> Void
+    @StateObject private var launcherState: ProjectLauncherState
+
+    init(workspace: WorkspaceModel, onClose: @escaping () -> Void) {
+        _workspace = ObservedObject(wrappedValue: workspace)
+        self.onClose = onClose
+        _launcherState = StateObject(
+            wrappedValue: ProjectLauncherState(workspace: workspace)
+        )
+    }
 
     var body: some View {
         NavigationStack {
             ProjectLauncherView(
                 workspace: workspace,
+                launcherState: launcherState,
                 context: .switcher,
                 onFinished: onClose
             )

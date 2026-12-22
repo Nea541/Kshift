@@ -99,6 +99,101 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertTrue(planner.contains("workspaceContextText"))
     }
 
+    func testMacLauncherKeepsFullHeightShellAcrossNonReadyTabs() throws {
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "&& workspace.activeTab != nil",
+            "MacWorkspaceLauncherShell(",
+            "launcherState: launcherState",
+            "ProjectLauncherState(workspace: workspace)",
+            "private var nonReadyDetail",
+            "private var hasReadyWorkspace",
+            "ProjectLauncherView(",
+        ] {
+            XCTAssertTrue(root.contains(marker), "Missing root launcher-shell marker: \(marker)")
+        }
+        XCTAssertFalse(
+            root.contains("&& workspace.activeModel != nil"),
+            "Regular macOS shell must not depend on activeModel or launcher tabs will unmount it"
+        )
+
+        let shell = try read("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+        for marker in [
+            "struct MacWorkspaceLauncherShell",
+            "WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)",
+            "ProjectTabBar(workspace: workspace, presentation: .windowTitle)",
+            "MacWorkspaceLauncherSidebarView(",
+            "project-search",
+            "launcher-project-\\(project.id)",
+            "LauncherSidebarProjectRow",
+            "LauncherSidebarActionRow",
+            "TapGesture(count: 2)",
+            "project-create-entry",
+            "project-github-import-entry",
+            "mac-launcher-sidebar-empty",
+            "mac-workspace-launcher-status",
+            "MacWorkspaceSidebarToggleButton",
+            ".background(.background)",
+        ] {
+            XCTAssertTrue(shell.contains(marker), "Missing launcher-shell marker: \(marker)")
+        }
+        XCTAssertEqual(
+            shell.components(separatedBy: "WorkspaceSwitcherButton").count - 1,
+            1,
+            "Launcher Sidebar must keep the Workspace Switcher as the only top switcher"
+        )
+        XCTAssertFalse(
+            shell.contains("ProjectSwitcherButton"),
+            "Launcher Sidebar must not render a second project switcher"
+        )
+    }
+
+    func testMacProjectLauncherUsesSidebarBrowserAndFocusedContent() throws {
+        let source = try read("Sources/KshiftUI/Workspace/ProjectLauncherView.swift")
+        let macSource = source.components(
+            separatedBy: "// MARK: - Compact / iOS / Project Switcher fallback"
+        ).first ?? ""
+        for marker in [
+            "final class ProjectLauncherState",
+            "@Published var selectedProjectID",
+            "func selectProject(",
+            "func showCreateProject(",
+            "private var macOSProjectBrowser",
+            "private var macContentHeader",
+            "macProjectHero",
+            "project-browser-detail",
+            "launcher-open-project",
+            "keyboardShortcut(.defaultAction)",
+            "projectDetailRow",
+            "macEmptyProjects",
+            "macEmptySearch",
+            "createProjectForm",
+            "lastSelectedProjectID",
+            "project-launcher-workspace-context",
+            "Form {",
+            ".formStyle(.grouped)",
+            "GitHubImportFlowView(",
+        ] {
+            XCTAssertTrue(macSource.contains(marker), "Missing native project-launcher marker: \(marker)")
+        }
+        XCTAssertFalse(macSource.contains("LazyVStack"))
+        XCTAssertFalse(macSource.contains("project-browser-list"))
+        XCTAssertFalse(macSource.contains("Picker(\"项目入口\""))
+        XCTAssertFalse(macSource.contains("Button(restricted ? \"查看访问\" : \"打开\")"))
+        XCTAssertFalse(macSource.contains("background(Color.secondary.opacity(0.08)"))
+    }
+
+    func testProjectTabBarSuppressesDuplicateLauncherSubtitle() throws {
+        let tabs = try read("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+        for marker in [
+            "private var secondaryLine: String?",
+            "if case .launcher = tab.state",
+            #"return "\(tab.projectName)，项目启动器""#,
+        ] {
+            XCTAssertTrue(tabs.contains(marker), "Missing launcher tab marker: \(marker)")
+        }
+    }
+
     func testWorkspaceModelOwnsScopedSelectionDraftConfirmationAndPermissionFallback() throws {
         let source = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
         for marker in [

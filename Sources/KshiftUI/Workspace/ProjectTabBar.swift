@@ -126,15 +126,10 @@ private struct ProjectTabChip: View {
                             Text(tab.projectName)
                                 .lineLimit(1)
                                 .font(.callout.weight(isActive ? .semibold : .regular))
-                            if let githubLine = githubLine {
-                                Text(githubLine)
+                            if let secondaryLine {
+                                Text(secondaryLine)
                                     .font(.caption2)
                                     .foregroundStyle(githubLineColor)
-                                    .lineLimit(1)
-                            } else if !tab.state.isReady {
-                                Text(tab.state.title)
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
                                     .lineLimit(1)
                             }
                         }
@@ -232,6 +227,18 @@ private struct ProjectTabChip: View {
         tab.repositoryFullName
     }
 
+    private var secondaryLine: String? {
+        if let githubLine {
+            return githubLine
+        }
+        guard !tab.state.isReady else { return nil }
+        if case .launcher = tab.state {
+            return nil
+        }
+        let title = tab.state.title
+        return title == tab.projectName ? nil : title
+    }
+
     private var githubLineColor: Color {
         .secondary
     }
@@ -248,6 +255,9 @@ private struct ProjectTabChip: View {
     }
 
     private var tabAccessibilityLabel: String {
+        if case .launcher = tab.state {
+            return "\(tab.projectName)，项目启动器"
+        }
         if let message = tab.state.errorMessage {
             return "\(tab.projectName)，\(tab.state.title)，\(message)"
         }
