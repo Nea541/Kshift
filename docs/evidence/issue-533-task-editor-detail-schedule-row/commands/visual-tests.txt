@@ -1,0 +1,8 @@
+Final sanitized output lines (command exit 0)
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR=/tmp/kshift-533-final-fixtures KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter TaskEditorPriorityLayoutVisualTests
+Build complete! (1.74 sec)
+Test Suite 'TaskEditorPriorityLayoutVisualTests' started at 2026-12-22 17:44:27.039.
+Test Case '-[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts]' passed (7.033 seconds).
+Test Suite 'TaskEditorPriorityLayoutVisualTests' passed at 2026-12-22 17:44:34.073.
+	 Executed 1 test, with 0 failures (0 unexpected) in 7.033 (7.034) seconds
+Generated: 11 fixture PNGs in /tmp/kshift-533-final-fixtures; archived under after/fixture/.

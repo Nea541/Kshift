@@ -1,0 +1,66 @@
+Issue #533 verification summary
+Date: 2026-12-22
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-533-task-editor-detail-schedule-row
+Branch: issue/533-task-editor-detail-schedule-row
+Base: 9a7c4091 (origin/main before #532 merge)
+
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 316 executed, 17 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 11 tests, 0 failures
+  Swift Testing: 7 tests in 2 suites, 0 failures
+  Included: ToolbarCompositionTests 29 tests, 0 failures
+
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR=/tmp/kshift-533-final-fixtures KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter TaskEditorPriorityLayoutVisualTests
+PASS - 1 test, 0 failures, 11 fixture PNGs
+
+$ KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS - ** BUILD SUCCEEDED **
+
+$ KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS - ** BUILD SUCCEEDED **
+
+$ ./scripts/check-r0.sh
+PASS - R0 checks passed
+
+$ python3 scripts/check_spec_governance.py
+PASS - Active specs: 8; Unique rule IDs: 712; Unique rule texts: 712
+
+$ python3 scripts/check_docs.py
+PASS - docs: 273 Markdown files checked; json: 18 JSON files parsed; slugs: 270 unique slugs
+
+$ python3 scripts/check_capability_catalog.py
+PASS - 78 capabilities, 54 RPCs
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS - 2 platforms, 81 mappings, 15 exceptions
+
+$ python3 scripts/check_reverse_coverage.py
+PASS - 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities
+
+$ ./scripts/test-cli-contract.sh
+PASS - CLI contract checks passed
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 533
+PASS - 1 subject, 0 errors, 0 warnings
+
+$ git diff --check
+PASS
+
+Real-app walkthrough (bundled DemoKshiftClient, final macOS Debug App):
+  - Compact/简约 Popover outer bounds 446x706 (content 420x680); 全天 / 开始 / 结束 remain three rows.
+  - Switching to 详情 resizes Popover outer bounds to 746x746 (content 720x720).
+  - All-day detail: task-all-day, task-event-start, and task-event-end share y=677; 全天 / 开始 / 结束 render on one row; fixed 取消 / 保存 footer fully visible.
+  - Timed detail after unchecking 全天: task-all-day, task-start-date, task-event-start-time, task-due-date, and task-event-end-time all share y=677; date + 24-hour time menus remain on one row with no truncation.
+  - Simple/compact and Accessibility fallback remain on the separated rows.
+
+AX audits (external AX tree, final Debug App, macOS):
+  ax/editor-detail-light.json       362 elements / 79 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  Expected IDs: task-title, task-detail-schedule-row, task-all-day, task-event-start, task-event-end, save-task
+
+Skipped / not run:
+  - Live PostgreSQL/FFI integration was not run; env-gated live cases were skipped in full make swift-test.
+  - iOS physical-device touch and physical DPI were not manually run; iOS Simulator Debug build passed.
+  - Dark and Accessibility 3 detail states are covered by rendered visual fixtures; final real-app AX audit covers Light 720x720 detail state.
+  - Windows gpui is not affected and was not run.
