@@ -15,4 +15,10 @@ final class TaskTagTests: XCTestCase {
             ["launch", "review"]
         )
     }
+
+    func testTogglingTagAddsAndRemovesCaseInsensitively() {
+        XCTAssertEqual(TaskTagValues.toggling(" review ", in: ["launch"]), ["launch", "review"])
+        XCTAssertEqual(TaskTagValues.toggling("REVIEW", in: ["launch", "review"]), ["launch"])
+        XCTAssertEqual(TaskTagValues.toggling("   ", in: ["launch"]), ["launch"])
+    }
 }

@@ -3,23 +3,15 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 306,
+  "element_count" : 303,
   "exemptions" : {
     "native-date-picker" : 2,
     "native-stepper" : 2,
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
-    "people-schedule-view",
-    "schedule-density",
-    "schedule-next",
-    "schedule-period",
-    "schedule-person-person-mia",
-    "schedule-presentation",
-    "schedule-previous",
-    "schedule-status-task-schedule",
     "schedule-task-task-schedule",
-    "schedule-today"
+    "settings-button"
   ],
   "interactive_element_count" : 44,
   "issue_count" : 0,
@@ -36,11 +28,11 @@
     "AXGroup" : 17,
     "AXHeading" : 3,
     "AXIncrementor" : 1,
-    "AXMenu" : 14,
+    "AXMenu" : 13,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 11,
-    "AXMenuItem" : 194,
+    "AXMenuItem" : 192,
     "AXScrollArea" : 4,
     "AXStaticText" : 4,
     "AXTextField" : 1,

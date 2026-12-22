@@ -81,6 +81,183 @@ struct TaskTagEditor: View {
     }
 }
 
+struct TaskTagPicker: View {
+    @Binding var tags: [String]
+    let availableTags: [String]
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var isShowingPicker = false
+    @State private var input = ""
+
+    private var rowHeight: CGFloat {
+        horizontalSizeClass == .compact ? 44 : 28
+    }
+
+    private var allTags: [String] {
+        var merged = availableTags
+        for tag in tags where !merged.contains(where: { $0.caseInsensitiveCompare(tag) == .orderedSame }) {
+            merged.append(tag)
+        }
+        return merged.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    private var summary: String {
+        guard let first = tags.first else { return "无标签" }
+        if tags.count == 1 { return "#\(first)" }
+        return "#\(first) +\(tags.count - 1)"
+    }
+
+    private var fullSummary: String {
+        tags.isEmpty ? "无标签" : tags.map { "#\($0)" }.joined(separator: "，")
+    }
+
+    var body: some View {
+        Button {
+            isShowingPicker = true
+        } label: {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(tags.isEmpty ? Color.secondary.opacity(0.28) : Color.accentColor)
+                    .frame(width: 8, height: 8)
+                    .frame(width: 18, height: rowHeight)
+                    .accessibilityHidden(true)
+
+                Text(summary)
+                    .font(.callout)
+                    .foregroundStyle(tags.isEmpty ? .secondary : .primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                Spacer(minLength: 6)
+
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("标签")
+        .accessibilityValue(fullSummary)
+        .accessibilityHint("打开标签选择器")
+        .accessibilityIdentifier("task-tags-picker")
+        .help(fullSummary)
+        .popover(isPresented: $isShowingPicker, arrowEdge: .bottom) {
+            TaskTagPickerPopover(
+                tags: $tags,
+                allTags: allTags,
+                input: $input,
+                rowHeight: rowHeight,
+                onAdd: addInputTags,
+                onToggle: toggle,
+                onClear: { tags.removeAll() },
+                onDone: { isShowingPicker = false }
+            )
+            .frame(width: 280)
+            .presentationCompactAdaptation(.popover)
+        }
+        .onChange(of: input) { _, value in
+            guard value.contains(where: { $0 == "," || $0 == "，" || $0 == "\n" }) else { return }
+            addInputTags()
+        }
+    }
+
+    private func addInputTags() {
+        tags = TaskTagValues.adding(input, to: tags)
+        input = ""
+    }
+
+    private func toggle(_ tag: String) {
+        tags = TaskTagValues.toggling(tag, in: tags)
+    }
+}
+
+private struct TaskTagPickerPopover: View {
+    @Binding var tags: [String]
+    let allTags: [String]
+    @Binding var input: String
+    let rowHeight: CGFloat
+    let onAdd: () -> Void
+    let onToggle: (String) -> Void
+    let onClear: () -> Void
+    let onDone: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                TextField("新建标签", text: $input)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(onAdd)
+                    .accessibilityLabel("新建标签")
+                    .accessibilityIdentifier("task-tag-input")
+
+                Button(action: onAdd) {
+                    Image(systemName: "plus")
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.bordered)
+                .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityLabel("添加标签")
+                .accessibilityIdentifier("task-tag-add")
+            }
+
+            Divider()
+
+            if allTags.isEmpty {
+                Text("暂无标签，输入名称创建")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+            } else {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(allTags, id: \.self) { tag in
+                            let selected = tags.contains { $0.caseInsensitiveCompare(tag) == .orderedSame }
+                            Button {
+                                onToggle(tag)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                                        .accessibilityHidden(true)
+                                    Text("#\(tag)")
+                                        .font(.callout)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 8)
+                                .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("标签 \(tag)")
+                            .accessibilityValue(selected ? "已选择" : "未选择")
+                            .accessibilityIdentifier("task-tag-option-\(tag)")
+                        }
+                    }
+                }
+                .frame(maxHeight: 220)
+            }
+
+            Divider()
+
+            HStack {
+                if !tags.isEmpty {
+                    Button("清除", role: .destructive, action: onClear)
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("task-tags-clear")
+                }
+                Spacer()
+                Button("完成", action: onDone)
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("task-tags-done")
+            }
+        }
+        .padding(12)
+    }
+}
+
 enum TaskTagValues {
     static func adding(_ input: String, to tags: [String]) -> [String] {
         var result = tags
@@ -99,6 +276,17 @@ enum TaskTagValues {
 
     private static func contains(_ value: String, in tags: [String]) -> Bool {
         tags.contains { $0.caseInsensitiveCompare(value) == .orderedSame }
+    }
+
+    static func toggling(_ tag: String, in tags: [String]) -> [String] {
+        let normalizedTag = tag.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalizedTag.isEmpty else { return tags }
+        if let index = tags.firstIndex(where: { $0.caseInsensitiveCompare(normalizedTag) == .orderedSame }) {
+            var updated = tags
+            updated.remove(at: index)
+            return updated
+        }
+        return tags + [normalizedTag]
     }
 }
 

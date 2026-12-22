@@ -247,9 +247,11 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(taskEditor.contains("model.platformCapabilities.platform == .macOS ? .menu : .segmented"))
     XCTAssertTrue(taskEditor.contains("showsBackground: false"))
     XCTAssertTrue(taskEditor.contains("toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch"))
-    XCTAssertTrue(taskEditor.contains("paneHeight: 96"))
-    XCTAssertTrue(taskEditor.contains("descriptionWorkspace(paneHeight: isCompactWidth ? 360 : 448)"))
-    XCTAssertTrue(taskEditor.contains("private var markdownPaneHeight: CGFloat {\n        132\n    }"))
+    XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280)"))
+    XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? 96 : (isCompactWidth ? 360 : 448)"))
+    XCTAssertTrue(taskEditor.contains("showsHeader: layoutMode == .detail"))
+    XCTAssertTrue(taskEditor.contains("showsToolbar: layoutMode == .detail"))
+    XCTAssertFalse(taskEditor.contains("detailSheetContent"))
     XCTAssertTrue(taskEditor.contains("headerLeadingInset: 8"))
     XCTAssertFalse(taskEditor.contains("编辑基于任务版本"), "Task editor must not expose internal task version metadata")
     XCTAssertFalse(taskEditor.contains("draft.taskID != nil || validationMessage != nil"), "Status sections must only appear for actionable validation or conflict messages")
@@ -413,8 +415,8 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(taskEditor.contains("durationUnit"), "Event schedule must not reintroduce a competing work-hours unit")
     XCTAssertEqual(
       taskEditor.components(separatedBy: ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))").count - 1,
-      2,
-      "All LabeledContent task-editor rows must share the primary label column"
+      1,
+      "The shared task-editor form must apply one primary label column to all rows"
     )
     XCTAssertTrue(taskEditor.contains("[.urgent, .high, .medium, .low]"), "Priority segments must keep the compact P0/P1/P2/P3 order")
     XCTAssertTrue(taskEditor.contains("[.todo, .inProgress, .blocked, .done]"), "Status segments must keep the linear status order")
@@ -435,6 +437,69 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(capsule.contains("Text(\"\\(slice.dayCount) 天\")"))
     XCTAssertTrue(capsule.contains("task.priority.code"), "VoiceOver must still announce priority")
     XCTAssertTrue(capsule.contains("palette.fill.opacity"), "Priority tint remains the task-bar surface color")
+  }
+
+  func testTaskEditorModesUseNativeControlAndPreserveDraft() throws {
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    for marker in [
+      "enum TaskEditorLayoutMode: String, CaseIterable, Identifiable",
+      "case .compact: \"简约\"",
+      "case .detail: \"详情\"",
+      "private var layoutModeBinding: Binding<TaskEditorLayoutMode>",
+      "private func editorLayoutControl(width: CGFloat) -> some View",
+      ".pickerStyle(.segmented)",
+      ".accessibilityIdentifier(\"task-editor-layout-mode\")",
+      "editorLayoutControl(width: 132)",
+      "editorLayoutControl(width: isCompactWidth ? 112 : 132)",
+      "paneHeight: layoutMode == .compact ? 96 : (isCompactWidth ? 360 : 448)",
+      "paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280)",
+      "showsHeader: layoutMode == .detail",
+      "showsToolbar: layoutMode == .detail",
+      "layoutMode == .detail ? 900 : 680",
+      "layoutMode == .detail ? 760 : 720",
+      "layoutMode == .detail ? 680 : 420",
+      "layoutMode == .detail ? 720 : 640",
+    ] {
+      XCTAssertTrue(taskEditor.contains(marker), "Missing task editor layout mode marker: \(marker)")
+    }
+    XCTAssertFalse(taskEditor.contains("detailSheetContent"), "Detail mode must keep the full metadata form, not a description-only sheet")
+    XCTAssertFalse(taskEditor.contains("markdownPaneHeight"), "Layout modes must own their Markdown pane height")
+  }
+
+  func testTaskTagPickerUsesNativeMenuStyleAndCheckmarkPopover() throws {
+    let tags = try source("Sources/KshiftUI/TaskTagsView.swift")
+    guard let pickerStart = tags.range(of: "struct TaskTagPicker: View {")?.lowerBound,
+          let popoverStart = tags.range(of: "private struct TaskTagPickerPopover: View {")?.lowerBound,
+          pickerStart < popoverStart
+    else {
+      return XCTFail("Expected TaskTagPicker and TaskTagPickerPopover")
+    }
+    let picker = String(tags[pickerStart..<popoverStart])
+    for marker in [
+      "Circle()",
+      "chevron.up.chevron.down",
+      ".buttonStyle(.plain)",
+      ".accessibilityIdentifier(\"task-tags-picker\")",
+      "TaskTagPickerPopover(",
+      "allTags: allTags",
+    ] {
+      XCTAssertTrue(picker.contains(marker), "Native tag row missing marker: \(marker)")
+    }
+    XCTAssertFalse(picker.contains("Capsule()"), "Tag row must not use custom capsule chips")
+    XCTAssertFalse(tags.contains(".accessibilityIdentifier(\"task-tags-popover\")"), "Container IDs must not override child identifiers")
+    for marker in [
+      "TextField(\"新建标签\", text: $input)",
+      "checkmark.circle.fill",
+      ".accessibilityIdentifier(\"task-tags-done\")",
+      ".accessibilityIdentifier(\"task-tag-option-\\(tag)\")",
+      "Button(\"完成\", action: onDone)",
+    ] {
+      XCTAssertTrue(tags.contains(marker), "Tag picker popover missing marker: \(marker)")
+    }
+    XCTAssertTrue(
+      try source("Sources/KshiftUI/TaskEditorView.swift").contains("TaskTagPicker(tags: $draft.tags, availableTags: model.availableTags)"),
+      "Task editor must render the native tag picker row"
+    )
   }
 
   func testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility() throws {
@@ -510,7 +575,7 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "private var popoverFormContent: some View",
       "taskEditorForm(",
-      "paneHeight: 96",
+      "paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280)",
       "showsValidationMessage: false",
       "private func taskEditorForm(",
       "priorityFormRow",
@@ -523,9 +588,15 @@ final class ToolbarCompositionTests: XCTestCase {
       "task-event-end",
       "presentation == .anchoredPopover ? 320 : nil",
       "presentation: .anchoredPopover",
+      "editorLayoutControl(width: isCompactWidth ? 112 : 132)",
+      "layoutModeBinding",
+      "layoutMode == .detail ? 680 : 420",
+      "layoutMode == .detail ? 720 : 640",
+      "tagFormRow",
+      "TaskTagPicker(tags: $draft.tags, availableTags: model.availableTags)",
       "popoverFormContent\n\n            Divider()\n\n            popoverFooter",
-      "width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : 560",
-      "height: isCompactWidth ? (presentation == .anchoredPopover ? 480 : nil) : 700",
+      "width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : (layoutMode == .detail ? 680 : 420)",
+      "height: isCompactWidth ? (presentation == .anchoredPopover ? 520 : nil) : (layoutMode == .detail ? 720 : 640)",
       ".formStyle(.grouped)",
       ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))",
       ".accessibilityIdentifier(\"task-editor-popover\")",
@@ -542,6 +613,9 @@ final class ToolbarCompositionTests: XCTestCase {
       "popoverMarkdownSection",
       "startDueDateRow",
       "ScrollView {\n                popoverFields",
+      "TaskTagEditor(tags: $draft.tags",
+      "Section(\"标签\")",
+      "TaskTagChip",
     ] {
       XCTAssertFalse(taskEditor.contains(forbidden), "Task editor popover must not retain legacy card form marker: \(forbidden)")
     }

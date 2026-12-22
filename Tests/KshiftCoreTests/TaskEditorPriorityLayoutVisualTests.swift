@@ -56,42 +56,71 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         )
 
         let model = try XCTUnwrap(workspace.activeModel)
-        let draft = try XCTUnwrap(model.tasks.first.map { model.editDraft(for: $0) })
-        let editorLight = try await capture(
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
+        var draft = try XCTUnwrap(model.tasks.first.map { model.editDraft(for: $0) })
+        draft.tags = ["launch", "review"]
+        let editorCompactLight = try await capture(
+            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 560, height: 700),
-            name: "editor-popover-560x700-light",
+            size: CGSize(width: 420, height: 640),
+            name: "editor-compact-420x640-light",
             appearance: .aqua,
             output: output
         )
-        let editorDark = try await capture(
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
+        let editorCompactDark = try await capture(
+            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
                 .preferredColorScheme(.dark),
-            size: CGSize(width: 560, height: 700),
-            name: "editor-popover-560x700-dark",
+            size: CGSize(width: 420, height: 640),
+            name: "editor-compact-420x640-dark",
             appearance: .darkAqua,
             output: output
         )
-        let editorAccessibility = try await capture(
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
+        let editorCompactAccessibility = try await capture(
+            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
                 .dynamicTypeSize(.accessibility3)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 560, height: 700),
-            name: "editor-popover-560x700-accessibility3",
+            size: CGSize(width: 420, height: 640),
+            name: "editor-compact-420x640-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+        let editorDetailLight = try await capture(
+            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .detail)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 680, height: 720),
+            name: "editor-detail-680x720-light",
+            appearance: .aqua,
+            output: output
+        )
+        let editorDetailDark = try await capture(
+            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .detail)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 680, height: 720),
+            name: "editor-detail-680x720-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let editorDetailAccessibility = try await capture(
+            TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .detail)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 680, height: 720),
+            name: "editor-detail-680x720-accessibility3",
             appearance: .aqua,
             output: output
         )
 
         for image in [
             scheduleRegular, scheduleNarrow, scheduleDark, scheduleAccessibility,
-            editorLight, editorDark, editorAccessibility,
+            editorCompactLight, editorCompactDark, editorCompactAccessibility,
+            editorDetailLight, editorDetailDark, editorDetailAccessibility,
         ] {
             XCTAssertGreaterThan(image.count, 20_000)
         }
         XCTAssertNotEqual(scheduleRegular, scheduleNarrow)
         XCTAssertNotEqual(scheduleRegular, scheduleDark)
-        XCTAssertNotEqual(editorLight, editorDark)
+        XCTAssertNotEqual(editorCompactLight, editorCompactDark)
+        XCTAssertNotEqual(editorCompactLight, editorDetailLight)
+        XCTAssertNotEqual(editorDetailLight, editorDetailDark)
     }
 
     private func makePeopleScheduleWorkspace() async throws -> WorkspaceModel {
