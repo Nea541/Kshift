@@ -4,10 +4,6 @@ import SwiftUI
 struct MacWorkspaceShell<Detail: View>: View {
     @ObservedObject var model: AppModel
     @ObservedObject var workspace: WorkspaceModel
-    let workflowEntryTitle: String?
-    let onOpenWorkflow: (() -> Void)?
-    let onOpenPlanDepth: (() -> Void)?
-    let onOpenProjectAudit: (() -> Void)?
     private let detail: Detail
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,18 +13,10 @@ struct MacWorkspaceShell<Detail: View>: View {
     init(
         model: AppModel,
         workspace: WorkspaceModel,
-        workflowEntryTitle: String?,
-        onOpenWorkflow: (() -> Void)?,
-        onOpenPlanDepth: (() -> Void)?,
-        onOpenProjectAudit: (() -> Void)?,
         @ViewBuilder detail: () -> Detail
     ) {
         self.model = model
         self.workspace = workspace
-        self.workflowEntryTitle = workflowEntryTitle
-        self.onOpenWorkflow = onOpenWorkflow
-        self.onOpenPlanDepth = onOpenPlanDepth
-        self.onOpenProjectAudit = onOpenProjectAudit
         self.detail = detail()
     }
 
@@ -75,11 +63,7 @@ struct MacWorkspaceShell<Detail: View>: View {
 
             MacFullHeightSidebarView(
                 model: model,
-                workspace: workspace,
-                workflowEntryTitle: workflowEntryTitle,
-                onOpenWorkflow: onOpenWorkflow,
-                onOpenPlanDepth: onOpenPlanDepth,
-                onOpenProjectAudit: onOpenProjectAudit
+                workspace: workspace
             )
         }
         .background(.bar)

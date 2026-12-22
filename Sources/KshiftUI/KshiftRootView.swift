@@ -616,11 +616,7 @@ struct ProjectWorkspaceContentView: View {
         if usesFullHeightMacShell {
             MacWorkspaceShell(
                 model: model,
-                workspace: workspace,
-                workflowEntryTitle: workflowEntryTitle,
-                onOpenWorkflow: workflowEntryTitle == nil ? nil : { isShowingWorkflowCockpit = true },
-                onOpenPlanDepth: { isShowingPlanDepth = true },
-                onOpenProjectAudit: { isShowingProjectAudit = true }
+                workspace: workspace
             ) {
                 macWorkspaceDetail
             }

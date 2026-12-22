@@ -1,0 +1,9 @@
+0a8294ed77e681322a0c9778f9598a69078d2a5204408901976bf811811ab8cd  ./README.md
+1d88be8033c89ca579f39595b3f6b681ff5d3ce67e9eab9ed596933a1256311d  ./after/sidebar-no-favorites.png
+5b48745c56d1990f035ca44cf59d1f8c6e8ab4a2f5923df68608b7fd7ce3a062  ./after/unified-task-editor.png
+6134aa21371e30871ddec68444b5472e1858a81e66d5a10f69447b5d41d53ae7  ./ax/sidebar-no-favorites-light.json
+7dcd6ec48c93c71d182a8fdc94087df1cfeb1cc90125c8a4b9a6741d492036c3  ./before/sidebar-favorites.png
+3298a4581629fac774ff33894ae47dc2119981f69917ccdcb3537131a761ea9a  ./commands/ios-build.txt
+6534c60cb0174337ca4bf74dcfd6b9c65021b63f59c1339162a1ecc8f03da6df  ./commands/macos-build.txt
+c5cc89746c10f9cd0fafbe5a28f6974ab42977b5d92876cbdf1d2113d1a0cdba  ./commands/swift-test.txt
+5ae2693b3de7f3d18d5d0f79e3dc9706ffb742daca8790b0275f51965d941ae5  ./commands/verification-summary.txt

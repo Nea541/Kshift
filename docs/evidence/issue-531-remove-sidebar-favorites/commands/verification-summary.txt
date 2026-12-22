@@ -1,0 +1,58 @@
+Issue #531 verification summary
+Date: 2026-12-22
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-531-remove-sidebar-favorites
+Branch: issue/531-remove-sidebar-favorites
+Base: origin/main@9a7c4091 (branch originally cut from 4a374e71; synced with #528)
+
+$ CARGO_HOME="$PWD/.build/cargo-home" env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 317 tests, 17 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 11 tests, 0 failures
+  WorkspaceSwiftUISourceTests: 10 tests, 0 failures
+  Swift Testing: 7 tests in 2 suites, 0 failures
+
+$ CARGO_HOME="$PWD/.build/cargo-home" KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS - ** BUILD SUCCEEDED **
+
+$ CARGO_HOME="$PWD/.build/cargo-home" KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS - ** BUILD SUCCEEDED **
+
+$ ./scripts/check-r0.sh
+PASS - R0 checks passed
+
+$ python3 scripts/check_spec_governance.py
+PASS - Active specs: 8; Unique rule IDs: 712; Unique rule texts: 712
+
+$ python3 scripts/check_docs.py
+PASS - docs: 273 Markdown files checked; json: 18 JSON files parsed; slugs: 270 unique slugs
+
+$ python3 scripts/check_capability_catalog.py
+PASS - 78 capabilities, 54 RPCs
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS - 2 platforms, 81 mappings, 15 exceptions
+
+$ python3 scripts/check_reverse_coverage.py
+PASS - 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities
+
+$ ./scripts/test-cli-contract.sh
+PASS - CLI contract checks passed
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 531
+PASS - 1 subject, 0 errors, 0 warnings
+
+$ git diff --check
+PASS
+
+Real-app walkthrough (unified macOS Debug App containing #525 + #528 + #531):
+  - Sidebar shows only Workspace Switcher, fixed navigation, current team, and bottom profile/settings.
+  - No 收藏 section; no 项目审计 or 交付链路样例 sidebar items.
+  - AX search finds 0 occurrences of project-audit, sidebar-workflow, or sidebar-plan-depth.
+  - + 新建任务 opens the latest editor with 简约 / 详情 segmented control, Markdown formatting toolbar, separate Priority and Status rows, and native tag row.
+  - AX audit: 302 elements / 42 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS.
+
+Skipped / not run:
+  - iOS physical device and system-level Dark/Accessibility 3 were not separately captured for this Sidebar-only change; iOS Simulator Debug build passed.
+  - Real PostgreSQL + FFI live integration was not run; environment-gated live tests were skipped in full make swift-test.
+  - Windows gpui is unaffected and was not run.

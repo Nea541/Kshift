@@ -92,6 +92,40 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertNotNil(sidebar.range(of: "ProjectSwitcherButton"))
     }
 
+    func testMacFullHeightSidebarOmitsFavoritesWhileAdvancedToolsRemainReachable() throws {
+        let sidebar = try read("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
+        for forbidden in [
+            "收藏",
+            "favoritesSection",
+            "favoriteItems",
+            "SidebarFavoriteItem",
+            "sidebarDivider",
+            "sidebar-workflow",
+            "sidebar-plan-depth",
+            "project-audit",
+        ] {
+            XCTAssertFalse(sidebar.contains(forbidden), "Sidebar favorites content was reintroduced: \(forbidden)")
+        }
+
+        let shell = try read("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+        for forbidden in [
+            "workflowEntryTitle",
+            "onOpenWorkflow",
+            "onOpenPlanDepth",
+            "onOpenProjectAudit",
+        ] {
+            XCTAssertFalse(shell.contains(forbidden), "Sidebar-only favorites plumbing should be removed: \(forbidden)")
+        }
+
+        let schedule = try read("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+        let workList = try read("Sources/KshiftUI/WorkList/WorkListView.swift")
+        let planner = try read("Sources/KshiftUI/PlannerView.swift")
+        XCTAssertTrue(schedule.contains("项目审计"))
+        XCTAssertTrue(workList.contains("项目审计"))
+        XCTAssertTrue(planner.contains("onOpenPlanDepth"))
+        XCTAssertTrue(planner.contains("workflowEntryTitle"))
+    }
+
     func testCompactAndCompactRegularContextDisplayCurrentWorkspace() throws {
         let planner = try read("Sources/KshiftUI/PlannerView.swift")
         XCTAssertTrue(planner.contains("WorkspaceSwitcherButton(workspace: workspace, style: .compact)"))

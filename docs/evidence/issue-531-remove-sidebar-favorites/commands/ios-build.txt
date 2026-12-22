@@ -1,0 +1,3 @@
+Final sanitized output lines (command exit 0)
+$ CARGO_HOME="$PWD/.build/cargo-home" KSHIFT_CARGO_OFFLINE=1 make ios-build
+** BUILD SUCCEEDED **
