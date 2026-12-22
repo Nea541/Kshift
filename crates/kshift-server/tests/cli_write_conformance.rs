@@ -314,6 +314,7 @@ async fn cli_task_update_matches_core_grpc_ffi_on_postgresql() {
                         values: vec![task_ids[5].to_string()],
                     }),
                     time_block: None,
+                    reminder: None,
                 },
             ),
             api.token(admin_id),

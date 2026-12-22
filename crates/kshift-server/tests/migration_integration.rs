@@ -1028,3 +1028,41 @@ async fn task_time_block_migration_adds_nullable_columns_and_constraints() {
     );
     db.cleanup().await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn task_reminder_migration_adds_nullable_column_and_constraint() {
+    let Some(db) = common::TestDatabase::create().await else {
+        return;
+    };
+    let columns: Vec<(String, String)> = sqlx::query_as(
+        r#"
+        SELECT column_name, is_nullable
+        FROM information_schema.columns
+        WHERE table_schema = 'kshift'
+          AND table_name = 'task'
+          AND column_name = 'reminder_minutes_before'
+        ORDER BY column_name
+        "#,
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("reminder column should be queryable");
+    assert_eq!(
+        columns,
+        vec![("reminder_minutes_before".to_owned(), "YES".to_owned())]
+    );
+
+    let constraints: Vec<String> = sqlx::query_scalar(
+        r#"
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'kshift.task'::regclass
+          AND conname = 'task_reminder_range_check'
+        "#,
+    )
+    .fetch_all(&db.pool)
+    .await
+    .expect("reminder constraint should be queryable");
+    assert_eq!(constraints, vec!["task_reminder_range_check".to_owned()]);
+    db.cleanup().await;
+}

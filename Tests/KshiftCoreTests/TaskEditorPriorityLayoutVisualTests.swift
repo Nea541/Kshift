@@ -62,6 +62,7 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         allDayDraft.timeBlock = nil
         var timedDraft = draft
         timedDraft.timeBlock = TaskTimeBlock(startMinute: 540, durationMinutes: 90)
+        timedDraft.reminderMinutesBefore = 15
         let editorCompactLight = try await capture(
             TaskEditorView(model: model, initialDraft: allDayDraft, presentation: .popover, layoutMode: .compact)
                 .preferredColorScheme(.light),

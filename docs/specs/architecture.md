@@ -108,6 +108,13 @@ flowchart LR
 - `ARC-TB-003`：时间块写入必须经 Core/Server typed command 与现有事务、幂等、版本冲突、审计和授权路径；snapshot、event、outbox、FFI JSON、CLI/MCP read 投影、Swift client 与 Windows model 只能消费同一权威值，不得保存第二套本地事实。
 - `ARC-TB-004`：时间块 additive 扩展不提升 snapshot/event `SCHEMA_VERSION`（当前 3）；`kshift-contract`、`kshift-ffi`、`kshift-windows` 与 Swift `TaskItem` 必须对缺失字段使用无时间块默认解码，并在 CI 中验证旧 JSON 兼容。
 
+
+### 2.4.1 任务提醒架构
+
+- `ARC-RM-001`：Task 提醒是 `kshift.v1` additive 扩展：`Task` 增加 optional `reminder_minutes_before`（field 20），`TaskDraft` 增加 optional 同名字段（field 13），`TaskSummary` 增加 optional 同名字段（field 13）；`TaskPatch` 增加 `TaskReminderPatch`（field 13，oneof clear/minutes_before）。旧 protobuf/JSON 客户端忽略新字段，旧快照解码为不提醒，不提升 snapshot/event `SCHEMA_VERSION`。
+- `ARC-RM-002`：PostgreSQL `kshift.task` 增加可空 `reminder_minutes_before smallint` 与 CHECK（`0...10080` 且 `% 5 = 0`）；迁移只新增可空列与约束，不回填、不改变既有日期、版本、审计或 revision。
+- `ARC-RM-003`：提醒写入必须经 Core / Server typed command 与现有事务、幂等、版本冲突、授权和审计路径；client、FFI JSON、CLI/MCP 读取投影、Swift 与 Windows 模型只消费同一权威值；本地通知不得成为第二业务事实。
+
 ### 2.5 文件化 Markdown 文档与本地镜像
 
 - `ARC-DOC-001`：PostgreSQL 与 Core API 是 Task / Note 文档身份、相对路径、Markdown 正文、元数据、版本与审计的唯一权威；本地 `.md` 文件和 SwiftUI / Windows 临时状态不得成为第二业务事实。

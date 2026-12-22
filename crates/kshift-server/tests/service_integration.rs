@@ -1274,6 +1274,7 @@ async fn task_planning_fields_and_relations_round_trip() {
                                     parent_task_id: Some(dependency_id.to_string()),
                                     dependency_task_ids: vec![dependency_id.to_string()],
                                     time_block: None,
+                                    reminder_minutes_before: None,
                                 }),
                             },
                         )),
@@ -1319,6 +1320,7 @@ async fn task_planning_fields_and_relations_round_trip() {
                                         values: Vec::new(),
                                     }),
                                     time_block: None,
+                                    reminder: None,
                                 }),
                             },
                         )),
@@ -1626,6 +1628,7 @@ async fn task_time_block_round_trip_validation_and_conflict() {
                             start_minute: 540,
                             duration_minutes: 90,
                         }),
+                        reminder_minutes_before: None,
                     }),
                 },
             )),
@@ -1673,6 +1676,7 @@ async fn task_time_block_round_trip_validation_and_conflict() {
                                 time_block: action.map(|action| v1::TaskTimeBlockPatch {
                                     action: Some(action),
                                 }),
+                                reminder: None,
                             }),
                         },
                     )),
@@ -1752,6 +1756,163 @@ async fn task_time_block_round_trip_validation_and_conflict() {
                         duration_minutes: 60,
                     },
                 )),
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect_err("stale entity version must conflict");
+    assert_eq!(conflict.code(), Code::Aborted);
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn task_reminder_round_trip_validation_and_conflict() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let admin_id = Uuid::new_v4();
+    db.seed_user(admin_id, "Admin", true).await;
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([(admin_id, "admin-token".to_owned())]),
+    );
+    let project_id = Uuid::new_v4();
+    api.api
+        .execute_command(request(
+            create_project(project_id, Uuid::new_v4(), "Task reminders"),
+            api.token(admin_id),
+        ))
+        .await
+        .expect("project should be created");
+    let task_id = Uuid::new_v4();
+
+    let create = v1::ExecuteCommandRequest {
+        command: Some(v1::CommandEnvelope {
+            client_id: Uuid::new_v4().to_string(),
+            command_id: Uuid::new_v4().to_string(),
+            project_id: project_id.to_string(),
+            expected_project_revision: Some(1),
+            command: Some(v1::command_envelope::Command::CreateTask(
+                v1::CreateTaskCommand {
+                    task_id: Some(task_id.to_string()),
+                    draft: Some(v1::TaskDraft {
+                        title: "Reminder task".to_owned(),
+                        description_markdown: String::new(),
+                        status: v1::TaskStatus::Todo as i32,
+                        priority: v1::TaskPriority::Medium as i32,
+                        assignee_ids: Vec::new(),
+                        planned_on: "2026-12-24".to_owned(),
+                        starts_on: None,
+                        due_on: None,
+                        tags: Vec::new(),
+                        parent_task_id: None,
+                        dependency_task_ids: Vec::new(),
+                        time_block: Some(v1::TaskTimeBlock {
+                            start_minute: 540,
+                            duration_minutes: 60,
+                        }),
+                        reminder_minutes_before: Some(15),
+                    }),
+                },
+            )),
+        }),
+    };
+    let created = created_task(
+        api.api
+            .execute_command(request(create, api.token(admin_id)))
+            .await
+            .expect("reminder task should be created")
+            .into_inner(),
+    );
+    assert_eq!(created.reminder_minutes_before, Some(15));
+
+    let update_reminder =
+        |revision: u64, version: u64, action: Option<v1::task_reminder_patch::Action>| {
+            v1::ExecuteCommandRequest {
+                command: Some(v1::CommandEnvelope {
+                    client_id: Uuid::new_v4().to_string(),
+                    command_id: Uuid::new_v4().to_string(),
+                    project_id: project_id.to_string(),
+                    expected_project_revision: Some(revision),
+                    command: Some(v1::command_envelope::Command::UpdateTask(
+                        v1::UpdateTaskCommand {
+                            task_id: task_id.to_string(),
+                            expected_entity_version: version,
+                            patch: Some(v1::TaskPatch {
+                                title: None,
+                                description_markdown: None,
+                                status: None,
+                                priority: None,
+                                assignee_ids: None,
+                                planned_on: None,
+                                starts_on: None,
+                                due_on: None,
+                                tags: None,
+                                parent_task_id: None,
+                                dependency_task_ids: None,
+                                time_block: None,
+                                reminder: action.map(|action| v1::TaskReminderPatch {
+                                    action: Some(action),
+                                }),
+                            }),
+                        },
+                    )),
+                }),
+            }
+        };
+
+    let updated = created_task(
+        api.api
+            .execute_command(request(
+                update_reminder(
+                    2,
+                    1,
+                    Some(v1::task_reminder_patch::Action::MinutesBefore(30)),
+                ),
+                api.token(admin_id),
+            ))
+            .await
+            .expect("valid reminder should commit")
+            .into_inner(),
+    );
+    assert_eq!(updated.reminder_minutes_before, Some(30));
+    assert_eq!(updated.version, 2);
+
+    let invalid = api
+        .api
+        .execute_command(request(
+            update_reminder(
+                3,
+                2,
+                Some(v1::task_reminder_patch::Action::MinutesBefore(6)),
+            ),
+            api.token(admin_id),
+        ))
+        .await
+        .expect_err("misaligned reminder must be rejected");
+    assert_eq!(invalid.code(), Code::InvalidArgument);
+
+    let cleared = created_task(
+        api.api
+            .execute_command(request(
+                update_reminder(3, 2, Some(v1::task_reminder_patch::Action::Clear(true))),
+                api.token(admin_id),
+            ))
+            .await
+            .expect("reminder clear should commit")
+            .into_inner(),
+    );
+    assert_eq!(cleared.reminder_minutes_before, None);
+    assert_eq!(cleared.version, 3);
+
+    let conflict = api
+        .api
+        .execute_command(request(
+            update_reminder(
+                4,
+                2,
+                Some(v1::task_reminder_patch::Action::MinutesBefore(60)),
             ),
             api.token(admin_id),
         ))

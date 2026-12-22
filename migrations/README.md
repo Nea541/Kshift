@@ -126,3 +126,11 @@ the added `Project.workspace_id` field. `GetWorkspaceSnapshot` has its own
 `time_block_duration_minutes` pair and its validation constraints for Research
 #474 Option A. Existing rows remain all-day/untimed, and the additive contract
 keeps the compatible snapshot/event schema version unchanged.
+
+
+## Task reminder
+
+`0022_task_reminder.sql` adds the nullable `reminder_minutes_before` smallint and
+its `0...10080` / 5-minute step constraint for Feature #536 / Task #538. Existing
+rows remain without a reminder, and the additive contract keeps snapshot/event
+schema version `3` unchanged.

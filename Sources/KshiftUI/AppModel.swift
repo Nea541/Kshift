@@ -172,6 +172,7 @@ public struct TaskDraft: Identifiable {
     public var dueDate: Date
     public var plannedDate: Date?
     public var timeBlock: TaskTimeBlock?
+    public var reminderMinutesBefore: Int?
     public var tags: [String]
     public var parentTaskID: String?
     public var dependencyTaskIDs: [String]
@@ -190,6 +191,7 @@ public struct TaskDraft: Identifiable {
         dueDate: Date,
         plannedDate: Date? = nil,
         timeBlock: TaskTimeBlock? = nil,
+        reminderMinutesBefore: Int? = nil,
         tags: [String] = [],
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String] = [],
@@ -207,6 +209,7 @@ public struct TaskDraft: Identifiable {
         self.dueDate = dueDate
         self.plannedDate = plannedDate
         self.timeBlock = timeBlock
+        self.reminderMinutesBefore = reminderMinutesBefore
         self.tags = tags
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
@@ -239,6 +242,7 @@ public final class AppModel: ObservableObject {
         didSet {
             invalidateWorkItemProjection()
             invalidateRuntimeTaskIndex()
+            refreshReminderNotifications(requestAuthorization: false)
         }
     }
     @Published public var selectedProjectID: String?
@@ -992,6 +996,7 @@ public final class AppModel: ObservableObject {
         )
         let existingTask = task(withID: draft.taskID)
         let clearTimeBlock = draft.timeBlock == nil && existingTask?.timeBlock != nil
+        let clearReminder = draft.reminderMinutesBefore == nil && existingTask?.reminderMinutesBefore != nil
         let command: TaskCommand
         if let taskID = draft.taskID {
             command = .update(
@@ -1011,7 +1016,9 @@ public final class AppModel: ObservableObject {
                     parentTaskID: draft.parentTaskID,
                     dependencyTaskIDs: draft.dependencyTaskIDs,
                     timeBlock: draft.timeBlock,
-                    clearTimeBlock: clearTimeBlock
+                    clearTimeBlock: clearTimeBlock,
+                    reminderMinutesBefore: draft.reminderMinutesBefore,
+                    clearReminder: clearReminder
                 )
             )
         } else {
@@ -1029,11 +1036,17 @@ public final class AppModel: ObservableObject {
                     tags: draft.tags,
                     parentTaskID: draft.parentTaskID,
                     dependencyTaskIDs: draft.dependencyTaskIDs,
-                    timeBlock: draft.timeBlock
+                    timeBlock: draft.timeBlock,
+                    reminderMinutesBefore: draft.reminderMinutesBefore
                 )
             )
         }
         guard let response = await send(command) else { return false }
+        if response.ok {
+            refreshReminderNotifications(
+                requestAuthorization: draft.reminderMinutesBefore != nil && draft.status != .done
+            )
+        }
         return response.ok
     }
 
@@ -1053,8 +1066,22 @@ public final class AppModel: ObservableObject {
             selectedTaskIDs.remove(task.id)
             detailTaskID = nil
             taskPendingDeletion = nil
+            refreshReminderNotifications(requestAuthorization: false)
         }
         return response.ok
+    }
+
+    private func refreshReminderNotifications(requestAuthorization: Bool) {
+        guard NSClassFromString("XCTestCase") == nil else { return }
+        guard ProcessInfo.processInfo.environment["KSHIFT_DISABLE_REMINDER_NOTIFICATIONS"] != "1" else { return }
+        let tasks = snapshot?.tasks ?? []
+        let calendar = projectCalendar
+        Swift.Task { @MainActor in
+            if requestAuthorization {
+                _ = await TaskReminderScheduler.shared.requestAuthorizationIfNeeded()
+            }
+            await TaskReminderScheduler.shared.sync(tasks: tasks, calendar: calendar)
+        }
     }
 
     public func reassignBoardTask(taskID: String, toAssigneeID assigneeID: String?) async {
@@ -1470,6 +1497,7 @@ public final class AppModel: ObservableObject {
                 calendar: projectCalendar
             ),
             timeBlock: task.timeBlock,
+            reminderMinutesBefore: task.reminderMinutesBefore,
             tags: task.tags,
             parentTaskID: task.parentID,
             dependencyTaskIDs: task.dependencyTaskIDs,

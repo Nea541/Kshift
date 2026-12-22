@@ -209,6 +209,7 @@ struct TaskEditorView: View {
                     eventStartFormRow
                     eventEndFormRow
                 }
+                reminderFormRow
                 tagFormRow
             }
 
@@ -334,6 +335,57 @@ struct TaskEditorView: View {
             .accessibilityValue(assigneeSummary)
             .accessibilityIdentifier("task-assignee")
         }
+    }
+
+    private var reminderFormRow: some View {
+        LabeledContent("提醒") {
+            reminderMenu
+        }
+    }
+
+    private var reminderMenu: some View {
+        let isActive = draft.reminderMinutesBefore != nil
+        return Menu {
+            ForEach(TaskReminderPolicy.options) { option in
+                Toggle(option.title, isOn: Binding(
+                    get: { draft.reminderMinutesBefore == option.minutesBefore },
+                    set: { isSelected in
+                        guard isSelected, draft.reminderMinutesBefore != option.minutesBefore else { return }
+                        selectReminder(option.minutesBefore)
+                    }
+                ))
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: isActive ? "bell.fill" : "bell")
+                    .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                Text(TaskReminderPolicy.title(for: draft.reminderMinutesBefore))
+                    .foregroundStyle(isActive ? Color.primary : Color.secondary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("提醒")
+            .accessibilityValue(TaskReminderPolicy.title(for: draft.reminderMinutesBefore))
+            .padding(.vertical, isCompactWidth ? 13 : 3)
+            .contentShape(Rectangle())
+            .frame(maxWidth: 320, alignment: .leading)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .frame(minHeight: isCompactWidth ? 44 : 24, alignment: .leading)
+        .accessibilityLabel("提醒")
+        .accessibilityValue(TaskReminderPolicy.title(for: draft.reminderMinutesBefore))
+        .accessibilityIdentifier("task-reminder")
+    }
+
+    private func selectReminder(_ minutes: Int?) {
+        draft.reminderMinutesBefore = minutes
     }
 
     private var allDayControl: some View {
@@ -966,6 +1018,7 @@ struct TaskEditorView: View {
             dueDate: draft.dueDate,
             plannedDate: draft.plannedDate,
             timeBlock: draft.timeBlock,
+            reminderMinutesBefore: draft.reminderMinutesBefore,
             tags: draft.tags,
             position: draft.position
         )

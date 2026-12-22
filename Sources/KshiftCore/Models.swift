@@ -300,6 +300,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
     public let updatedBy: String
     public let history: [TaskHistoryEntry]
     public let timeBlock: TaskTimeBlock?
+    public let reminderMinutesBefore: Int?
 
     public init(
         id: String,
@@ -320,7 +321,8 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         updatedAt: String,
         updatedBy: String,
         history: [TaskHistoryEntry],
-        timeBlock: TaskTimeBlock? = nil
+        timeBlock: TaskTimeBlock? = nil,
+        reminderMinutesBefore: Int? = nil
     ) {
         self.id = id
         self.projectID = projectID
@@ -341,6 +343,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         self.updatedBy = updatedBy
         self.history = history
         self.timeBlock = timeBlock
+        self.reminderMinutesBefore = reminderMinutesBefore
     }
 
     enum CodingKeys: String, CodingKey {
@@ -363,6 +366,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         case updatedBy = "updated_by"
         case history
         case timeBlock = "time_block"
+        case reminderMinutesBefore = "reminder_minutes_before"
     }
 
     public var descriptionMarkdown: String { notes }
@@ -394,6 +398,7 @@ public struct TaskItem: Codable, Identifiable, Hashable, Sendable {
         updatedBy = try container.decode(String.self, forKey: .updatedBy)
         history = try container.decode([TaskHistoryEntry].self, forKey: .history)
         timeBlock = try container.decodeIfPresent(TaskTimeBlock.self, forKey: .timeBlock)
+        reminderMinutesBefore = try container.decodeIfPresent(Int.self, forKey: .reminderMinutesBefore)
     }
 }
 
@@ -445,6 +450,7 @@ public struct CreateTaskCommand: Sendable {
     public let parentTaskID: String?
     public let dependencyTaskIDs: [String]
     public let timeBlock: TaskTimeBlock?
+    public let reminderMinutesBefore: Int?
 
     public init(
         title: String,
@@ -459,7 +465,8 @@ public struct CreateTaskCommand: Sendable {
         tags: [String] = [],
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String] = [],
-        timeBlock: TaskTimeBlock? = nil
+        timeBlock: TaskTimeBlock? = nil,
+        reminderMinutesBefore: Int? = nil
     ) {
         self.title = title
         self.notes = notes
@@ -474,6 +481,7 @@ public struct CreateTaskCommand: Sendable {
         self.parentTaskID = parentTaskID
         self.dependencyTaskIDs = dependencyTaskIDs
         self.timeBlock = timeBlock
+        self.reminderMinutesBefore = reminderMinutesBefore
     }
 }
 
@@ -494,6 +502,8 @@ public struct UpdateTaskCommand: Sendable {
     public let dependencyTaskIDs: [String]?
     public let timeBlock: TaskTimeBlock?
     public let clearTimeBlock: Bool
+    public let reminderMinutesBefore: Int?
+    public let clearReminder: Bool
 
     public init(
         taskID: String,
@@ -511,7 +521,9 @@ public struct UpdateTaskCommand: Sendable {
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String]? = nil,
         timeBlock: TaskTimeBlock? = nil,
-        clearTimeBlock: Bool = false
+        clearTimeBlock: Bool = false,
+        reminderMinutesBefore: Int? = nil,
+        clearReminder: Bool = false
     ) {
         self.taskID = taskID
         self.expectedTaskVersion = expectedTaskVersion
@@ -529,6 +541,8 @@ public struct UpdateTaskCommand: Sendable {
         self.dependencyTaskIDs = dependencyTaskIDs
         self.timeBlock = timeBlock
         self.clearTimeBlock = clearTimeBlock
+        self.reminderMinutesBefore = reminderMinutesBefore
+        self.clearReminder = clearReminder
     }
 }
 
@@ -627,6 +641,7 @@ extension TaskCommand: Encodable {
         case position
         case items
         case timeBlock = "time_block"
+        case reminderMinutesBefore = "reminder_minutes_before"
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -645,6 +660,7 @@ extension TaskCommand: Encodable {
             try container.encode(command.tags, forKey: .tags)
             try container.encodeIfPresent(command.position, forKey: .position)
             try container.encodeIfPresent(command.timeBlock, forKey: .timeBlock)
+            try container.encodeIfPresent(command.reminderMinutesBefore, forKey: .reminderMinutesBefore)
         case let .update(command):
             try container.encode("update_task", forKey: .kind)
             try container.encode(command.taskID, forKey: .taskID)
@@ -663,6 +679,11 @@ extension TaskCommand: Encodable {
                 try container.encodeNil(forKey: .timeBlock)
             } else {
                 try container.encodeIfPresent(command.timeBlock, forKey: .timeBlock)
+            }
+            if command.clearReminder {
+                try container.encodeNil(forKey: .reminderMinutesBefore)
+            } else {
+                try container.encodeIfPresent(command.reminderMinutesBefore, forKey: .reminderMinutesBefore)
             }
         case let .delete(taskID, expectedTaskVersion):
             try container.encode("delete_task", forKey: .kind)

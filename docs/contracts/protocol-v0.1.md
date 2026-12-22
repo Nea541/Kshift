@@ -164,6 +164,13 @@ GitHub 导入 FFI 映射：
 - `TaskPatch.time_block` 缺省表示保持不变；`TaskTimeBlockPatch.clear = true` 表示清除；`TaskTimeBlockPatch.value` 表示设置；两者不得同时出现。`TaskPatch` 的非法范围、部分字段、同时清除与写入或未知字段必须返回 `INVALID_ARGUMENT`。
 - `TaskTimeBlock` 是 `kshift.v1` additive 扩展，不提升 snapshot/event `SCHEMA_VERSION`；旧客户端可忽略，旧数据解码为无时间块。Core/Server 是唯一写入与校验权威。
 
+### 3.4 任务提醒
+
+- `Task.reminder_minutes_before`（field 20）、`TaskDraft.reminder_minutes_before`（field 13）与 `TaskSummary.reminder_minutes_before`（field 13）为 optional `uint32`；缺省表示不提醒，`0` 表示开始时提醒，范围 `0...10080` 且必须为 5 的倍数。
+- `TaskPatch.reminder`（field 13）使用 `TaskReminderPatch`：缺省表示保持，`clear = true` 表示清除，`minutes_before` 表示设置；两者不得同时出现，非法范围、非 5 分钟步进、部分字段或未知字段必须返回 `INVALID_ARGUMENT`。
+- timed 任务以 `planned_on + time_block.start_minute` 的项目时区墙钟时间为锚点，全天任务以 `planned_on` 项目时区 `09:00` 为锚点；提醒时间为锚点减去 `reminder_minutes_before`，不改写日期或时间块。
+- 提醒字段属于 `kshift.v1` additive 扩展，不提升 snapshot/event `SCHEMA_VERSION`；旧客户端可忽略，旧快照解码为不提醒。Core / Server 是权威；客户端本地通知只是设备投影，不得伪造送达或持有第二套任务事实。
+
 ## 4. 写入
 
 ### 4.1 命令信封

@@ -203,6 +203,7 @@ mod tests {
             created_at: Utc.with_ymd_and_hms(2026, 12, 2, 0, 0, 0).unwrap(),
             updated_at: Utc.with_ymd_and_hms(2026, 12, 2, 1, 0, 0).unwrap(),
             time_block: None,
+            reminder_minutes_before: None,
         }
     }
 

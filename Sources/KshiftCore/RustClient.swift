@@ -746,7 +746,8 @@ public final class RustClient:
                     tags: value.tags,
                     parentTaskID: value.parentTaskID,
                     dependencyTaskIDs: value.dependencyTaskIDs,
-                    timeBlock: value.timeBlock
+                    timeBlock: value.timeBlock,
+                    reminderMinutesBefore: value.reminderMinutesBefore
                 )
             )
         case let .update(value):
@@ -766,7 +767,9 @@ public final class RustClient:
                     parentTaskID: value.parentTaskID,
                     dependencyTaskIDs: value.dependencyTaskIDs,
                     timeBlock: value.timeBlock,
-                    clearTimeBlock: value.clearTimeBlock
+                    clearTimeBlock: value.clearTimeBlock,
+                    reminderMinutesBefore: value.reminderMinutesBefore,
+                    clearReminder: value.clearReminder
                 )
             )
         case let .delete(taskID, expectedTaskVersion):
@@ -1091,7 +1094,8 @@ public final class RustClient:
                         occurredAt: entry.occurredAt
                     )
                 },
-                timeBlock: task.timeBlock
+                timeBlock: task.timeBlock,
+                reminderMinutesBefore: task.reminderMinutesBefore
             )
         }
         return ProjectSnapshot(project: project, people: members, tasks: tasks, audit: audit)
@@ -1363,6 +1367,7 @@ private struct OfficialTask: Decodable {
     let updatedBy: String
     let updatedAt: String
     let timeBlock: TaskTimeBlock?
+    let reminderMinutesBefore: Int?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -1382,6 +1387,7 @@ private struct OfficialTask: Decodable {
         case updatedBy = "updated_by"
         case updatedAt = "updated_at"
         case timeBlock = "time_block"
+        case reminderMinutesBefore = "reminder_minutes_before"
     }
 }
 
@@ -1578,6 +1584,7 @@ private struct FFICreateTask: Encodable {
     let parentTaskID: String?
     let dependencyTaskIDs: [String]
     let timeBlock: TaskTimeBlock?
+    let reminderMinutesBefore: Int?
 
     enum CodingKeys: String, CodingKey {
         case title
@@ -1592,6 +1599,7 @@ private struct FFICreateTask: Encodable {
         case parentTaskID = "parent_task_id"
         case dependencyTaskIDs = "dependency_task_ids"
         case timeBlock = "time_block"
+        case reminderMinutesBefore = "reminder_minutes_before"
     }
 }
 
@@ -1611,6 +1619,8 @@ private struct FFIUpdateTask: Encodable {
     let dependencyTaskIDs: [String]?
     let timeBlock: TaskTimeBlock?
     let clearTimeBlock: Bool
+    let reminderMinutesBefore: Int?
+    let clearReminder: Bool
 
     init(
         taskID: String,
@@ -1627,7 +1637,9 @@ private struct FFIUpdateTask: Encodable {
         parentTaskID: String? = nil,
         dependencyTaskIDs: [String]? = nil,
         timeBlock: TaskTimeBlock? = nil,
-        clearTimeBlock: Bool = false
+        clearTimeBlock: Bool = false,
+        reminderMinutesBefore: Int? = nil,
+        clearReminder: Bool = false
     ) {
         self.taskID = taskID
         self.expectedEntityVersion = expectedEntityVersion
@@ -1644,6 +1656,8 @@ private struct FFIUpdateTask: Encodable {
         self.dependencyTaskIDs = dependencyTaskIDs
         self.timeBlock = timeBlock
         self.clearTimeBlock = clearTimeBlock
+        self.reminderMinutesBefore = reminderMinutesBefore
+        self.clearReminder = clearReminder
     }
 
     enum CodingKeys: String, CodingKey {
@@ -1661,6 +1675,7 @@ private struct FFIUpdateTask: Encodable {
         case parentTaskID = "parent_task_id"
         case dependencyTaskIDs = "dependency_task_ids"
         case timeBlock = "time_block"
+        case reminderMinutesBefore = "reminder_minutes_before"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -1682,6 +1697,11 @@ private struct FFIUpdateTask: Encodable {
             try container.encodeNil(forKey: .timeBlock)
         } else {
             try container.encodeIfPresent(timeBlock, forKey: .timeBlock)
+        }
+        if clearReminder {
+            try container.encodeNil(forKey: .reminderMinutesBefore)
+        } else {
+            try container.encodeIfPresent(reminderMinutesBefore, forKey: .reminderMinutesBefore)
         }
     }
 }

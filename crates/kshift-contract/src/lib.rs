@@ -431,6 +431,9 @@ pub fn parse_execute_command(
                     "dependency_task_ids",
                 )?,
                 time_block: parse_optional_time_block(draft.time_block.as_ref())?,
+                reminder_minutes_before: parse_optional_reminder_minutes(
+                    draft.reminder_minutes_before,
+                )?,
             }
         }
         v1::command_envelope::Command::UpdateTask(command) => Command::UpdateTask {
@@ -569,6 +572,7 @@ fn parse_task_patch(patch: Option<&v1::TaskPatch>) -> Result<TaskPatch, ApiError
             .transpose()?
             .map_or(Maybe::Unset, Maybe::Value),
         time_block: parse_task_time_block_patch(patch.time_block.as_ref())?,
+        reminder_minutes_before: parse_task_reminder_patch(patch.reminder.as_ref())?,
     })
 }
 
@@ -581,6 +585,8 @@ fn parse_task_mutation(value: v1::TaskMutation) -> Result<TaskMutation, ApiError
                 ApiError::InvalidArgument("batch create_task draft is required".to_owned())
             })?;
             let time_block = parse_optional_time_block(draft.time_block.as_ref())?;
+            let reminder_minutes_before =
+                parse_optional_reminder_minutes(draft.reminder_minutes_before)?;
             Ok(TaskMutation::CreateTask {
                 task_id: Uuid::new_v4(),
                 title: draft.title,
@@ -601,6 +607,7 @@ fn parse_task_mutation(value: v1::TaskMutation) -> Result<TaskMutation, ApiError
                     "dependency_task_ids",
                 )?,
                 time_block,
+                reminder_minutes_before,
             })
         }
         v1::task_mutation::Mutation::UpdateTask(command) => Ok(TaskMutation::UpdateTask {
@@ -795,6 +802,9 @@ pub fn task_summary_response_to_proto(
                 .collect(),
             version: value.version,
             time_block: value.time_block.as_ref().map(time_block_to_proto),
+            reminder_minutes_before: value
+                .reminder_minutes_before
+                .map(task_reminder_minutes_to_proto),
         }),
     }
 }
@@ -862,6 +872,9 @@ pub fn task_to_proto(value: &Task) -> v1::Task {
         created_at: Some(datetime_to_timestamp(value.created_at)),
         updated_at: Some(datetime_to_timestamp(value.updated_at)),
         time_block: value.time_block.as_ref().map(time_block_to_proto),
+        reminder_minutes_before: value
+            .reminder_minutes_before
+            .map(task_reminder_minutes_to_proto),
     }
 }
 
@@ -1043,7 +1056,44 @@ fn task_from_proto(value: v1::Task) -> Result<Task, ApiError> {
             .and_then(timestamp_to_datetime)
             .ok_or_else(|| ApiError::FailedPrecondition("task.updated_at is invalid".to_owned()))?,
         time_block: parse_optional_time_block(value.time_block.as_ref())?,
+        reminder_minutes_before: parse_optional_reminder_minutes(value.reminder_minutes_before)?,
     })
+}
+
+fn reminder_minutes_from_proto(value: u32) -> Result<u16, ApiError> {
+    let minutes = u16::try_from(value).map_err(|_| {
+        ApiError::InvalidArgument("reminder_minutes_before must be in 0..10080".to_owned())
+    })?;
+    domain::validate_task_reminder_minutes(minutes).map_err(ApiError::from)?;
+    Ok(minutes)
+}
+
+fn parse_optional_reminder_minutes(value: Option<u32>) -> Result<Option<u16>, ApiError> {
+    value.map(reminder_minutes_from_proto).transpose()
+}
+
+fn parse_task_reminder_patch(
+    value: Option<&v1::TaskReminderPatch>,
+) -> Result<Maybe<Option<u16>>, ApiError> {
+    let Some(value) = value else {
+        return Ok(Maybe::Unset);
+    };
+    match value.action.as_ref() {
+        Some(v1::task_reminder_patch::Action::Clear(true)) => Ok(Maybe::Null),
+        Some(v1::task_reminder_patch::Action::Clear(false)) => Err(ApiError::InvalidArgument(
+            "task_patch.reminder.clear must be true when present".to_owned(),
+        )),
+        Some(v1::task_reminder_patch::Action::MinutesBefore(minutes)) => {
+            Ok(Maybe::Value(Some(reminder_minutes_from_proto(*minutes)?)))
+        }
+        None => Err(ApiError::InvalidArgument(
+            "task_patch.reminder must specify clear or minutes_before".to_owned(),
+        )),
+    }
+}
+
+fn task_reminder_minutes_to_proto(value: u16) -> u32 {
+    u32::from(value)
 }
 
 fn time_block_from_proto(value: &v1::TaskTimeBlock) -> Result<TaskTimeBlock, ApiError> {

@@ -352,7 +352,13 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(
             nullable,
-            vec!["due_on", "parent_task_id", "starts_on", "time_block"]
+            vec![
+                "due_on",
+                "parent_task_id",
+                "reminder_minutes_before",
+                "starts_on",
+                "time_block",
+            ]
         );
         assert_eq!(
             patch["status"]["enum"],

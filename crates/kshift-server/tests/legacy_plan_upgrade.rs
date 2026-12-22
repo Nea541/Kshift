@@ -125,6 +125,7 @@ impl LegacyFixture {
                 created_at: now,
                 updated_at: now,
                 time_block: None,
+                reminder_minutes_before: None,
             });
         }
         let project = Project {

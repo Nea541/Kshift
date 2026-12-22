@@ -670,6 +670,7 @@ mod tests {
             created_at: chrono::Utc::now(),
             updated_at: chrono::Utc::now(),
             time_block: None,
+            reminder_minutes_before: None,
         };
         let summary = serde_json::to_value(kshift_core::task_summary(&task)).unwrap();
         assert_eq!(summary["status"], "in_progress");
