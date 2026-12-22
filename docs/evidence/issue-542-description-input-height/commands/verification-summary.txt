@@ -1,0 +1,65 @@
+Issue #542 verification summary
+Date: 2026-12-22
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-542-description-input-height
+Branch: issue/542-description-input-height
+Base: 6087f1c2 (origin/main)
+
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 317 executed, 17 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 11 tests, 0 failures
+  Swift Testing: 7 tests in 2 suites, 0 failures
+  Included: ToolbarCompositionTests 29 tests, 0 failures
+
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR=/tmp/kshift-542-final-fixtures-v2 KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter TaskEditorPriorityLayoutVisualTests
+PASS - 1 test, 0 failures, 13 fixture PNGs (including regular simple Sheet)
+
+$ KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS - ** BUILD SUCCEEDED **
+
+$ KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS - ** BUILD SUCCEEDED **
+
+$ ./scripts/check-r0.sh
+PASS - R0 checks passed
+
+$ python3 scripts/check_spec_governance.py
+PASS - Active specs: 8; Unique rule IDs: 712; Unique rule texts: 712
+
+$ python3 scripts/check_docs.py
+PASS - docs: 276 Markdown files checked; json: 18 JSON files parsed; slugs: 273 unique slugs
+
+$ python3 scripts/check_capability_catalog.py
+PASS - 78 capabilities, 54 RPCs
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS - 2 platforms, 81 mappings, 15 exceptions
+
+$ python3 scripts/check_reverse_coverage.py
+PASS - 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities
+
+$ ./scripts/test-cli-contract.sh
+PASS - CLI contract checks passed
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 542
+PASS - 1 subject, 0 errors, 0 warnings
+
+$ git diff --check
+PASS
+
+Real-app walkthrough (bundled DemoKshiftClient, final macOS Debug App):
+  - Popover outer bounds 446x706 (content 420x680), unchanged.
+  - Regular 简约 description pane now 120pt (was 64pt); AXTextArea is 364x104 and Markdown formatting toolbar remains visible.
+  - Metadata rows and footer 取消/保存 remain fully visible with no clipping.
+  - Detail mode remains 720x720 with the existing large Markdown workspace.
+
+AX audit (external AX tree, final Debug App, macOS):
+  ax/editor-simple-light.json    352 elements / 72 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  Expected IDs: task-title, task-detail-schedule-row, task-all-day, task-event-start, task-event-end, save-task
+
+Skipped / not run:
+  - Live PostgreSQL/FFI integration was not run; env-gated live cases were skipped in full make swift-test.
+  - iOS physical-device touch and physical DPI were not manually run; iOS Simulator Debug build passed.
+  - Dark and Accessibility 3 states are covered by rendered visual fixtures; final real-app AX audit covers regular simple state.
+  - Windows gpui is not affected and was not run.
