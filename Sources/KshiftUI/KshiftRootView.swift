@@ -97,7 +97,7 @@ public struct KshiftRootView: View {
     private var usesFullHeightMacShell: Bool {
         horizontalSizeClass == .regular
             && workspace.platform.platform == .macOS
-            && workspace.activeModel != nil
+            && workspace.activeTab != nil
     }
 
     private var usesMacFallbackTitlebarPadding: Bool {
@@ -217,8 +217,20 @@ private struct GitHubSyncStatusBanner: View {
 private struct WorkspaceTabContentView: View {
     @ObservedObject var workspace: WorkspaceModel
     @ObservedObject var tab: ProjectTabSession
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
+        if usesMacFullHeightShell && !hasReadyWorkspace {
+            MacWorkspaceLauncherShell(workspace: workspace) {
+                nonReadyDetail
+            }
+        } else {
+            tabContent
+        }
+    }
+
+    @ViewBuilder
+    private var tabContent: some View {
         switch tab.state {
         case .launcher:
             ProjectLauncherView(workspace: workspace, context: .tab)
@@ -242,6 +254,29 @@ private struct WorkspaceTabContentView: View {
         case let .failed(message):
             unavailableView(message)
         }
+    }
+
+    @ViewBuilder
+    private var nonReadyDetail: some View {
+        VStack(spacing: 0) {
+            if let binding = tab.githubBinding,
+               shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
+                GitHubSyncStatusBanner(workspace: workspace, tab: tab)
+            }
+
+            tabContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var usesMacFullHeightShell: Bool {
+        horizontalSizeClass == .regular
+            && workspace.platform.platform == .macOS
+    }
+
+    private var hasReadyWorkspace: Bool {
+        guard case .ready = tab.state else { return false }
+        return tab.model != nil && tab.workListSession != nil
     }
 
     private func restrictedProjectView(_ message: String) -> some View {
