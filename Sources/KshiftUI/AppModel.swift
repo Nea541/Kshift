@@ -310,7 +310,6 @@ public final class AppModel: ObservableObject {
     @Published public private(set) var lastLoadError: KshiftClientError?
     @Published public private(set) var isLoading = false
     @Published public private(set) var hasLoaded = false
-    @Published public private(set) var updateState: KshiftUpdateState = .idle
     @Published public internal(set) var externalWorkItems: [WorkItem] = [] {
         didSet { invalidateWorkItemProjection() }
     }
@@ -334,7 +333,7 @@ public final class AppModel: ObservableObject {
     private let preferencesStore: PlannerViewPreferencesStore
     private let initialViewMode: PlannerViewMode?
     private let initialCalendarPresentation: CalendarPresentation?
-    public let updateService: KshiftUpdateService
+    public let updateController: KshiftUpdateController
     private var hasBootstrapped = false
     private var isApplyingPreferences = false
     var runtimeTaskDataGeneration: UInt64 = 0
@@ -359,7 +358,7 @@ public final class AppModel: ObservableObject {
         initialViewMode: PlannerViewMode? = nil,
         initialCalendarPresentation: CalendarPresentation? = nil,
         preferencesStore: PlannerViewPreferencesStore = PlannerViewPreferencesStore(),
-        updateService: KshiftUpdateService? = nil
+        updateController: KshiftUpdateController? = nil
     ) {
         self.client = client
         self.workspaceID = workspaceID
@@ -372,9 +371,13 @@ public final class AppModel: ObservableObject {
         self.initialViewMode = initialViewMode
         self.initialCalendarPresentation = initialCalendarPresentation
         self.preferencesStore = preferencesStore
-        self.updateService = updateService ?? KshiftUpdateService(
-            configuration: KshiftUpdateConfiguration.from(platform: platform.platform),
-            fetch: platform.fetchReleaseResource
+        self.updateController = updateController ?? KshiftUpdateController(
+            service: KshiftUpdateService(
+                configuration: KshiftUpdateConfiguration.from(platform: platform.platform),
+                fetch: platform.fetchReleaseResource
+            ),
+            platform: platform,
+            allowsAutomaticChecks: false
         )
         self.viewMode = initialViewMode ?? .peopleSchedule
         self.calendarPresentation = initialCalendarPresentation ?? .week
@@ -706,48 +709,24 @@ public final class AppModel: ObservableObject {
         }
     }
 
+    public var updateService: KshiftUpdateService {
+        updateController.service
+    }
+
+    public var updateState: KshiftUpdateState {
+        updateController.state
+    }
+
     public func checkForUpdates() async {
-        updateState = .checking
-        let result = await updateService.checkForUpdates()
-        switch result {
-        case let .available(candidate):
-            updateState = .available(candidate)
-        case .noUpdate:
-            updateState = .noUpdate
-        case let .incompatible(version, reason):
-            updateState = .incompatible(version: version, reason: reason)
-        case let .failed(message):
-            updateState = .failed(message)
-        }
+        await updateController.checkForUpdates()
     }
 
     public func installAvailableUpdate() async {
-        guard case let .available(candidate) = updateState else { return }
-        updateState = .installing
-        do {
-            let data: Data
-            if updateService.configuration.platform == .iOS {
-                data = Data()
-            } else {
-                data = try await updateService.downloadAndVerify(candidate)
-            }
-            let result = await platform.installUpdate(candidate, data: data)
-            switch result {
-            case .opened:
-                updateState = .installed
-                platform.perform(.success)
-            case let .rejected(message), let .unsupported(message):
-                updateState = .failed(message)
-                platform.perform(.error)
-            }
-        } catch {
-            updateState = .failed(error.localizedDescription)
-            platform.perform(.error)
-        }
+        await updateController.installAvailableUpdate()
     }
 
     public func resetUpdateState() {
-        updateState = .idle
+        updateController.reset()
     }
 
     public func refresh() async {

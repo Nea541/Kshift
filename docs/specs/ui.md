@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-21"
+updated: "2026-12-22"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -100,6 +100,7 @@ flowchart TB
 - `UI-CAP-016`：App Update、release notes、系统无障碍设置、installer/browser handoff、print/export 和 Settings 页面只能作为 `platform_system` 或 `local_preference` 处理；不得借此新增业务状态或绕过 Core Runtime。
 - `UI-CAP-017`：`updateToken`、`clearToken` 和 launch-environment session bootstrap 是 `local_utility`；交互式登录、登出、凭证管理和 Keychain 会话仍是未实现的 future capability。
 - `UI-CAP-018`：Windows 当前缺失的项目切换、task command、GitHub、Plan 和 Settings/Update surface 必须在平台 manifest 中标记为 `not_applicable` 并指向后续 Issue，不得伪造 `ui-map.v1.json` entry。
+- `UI-SET-001`：Settings 的更新区域必须使用原生 grouped `Form` / 行控件，显示当前版本与 Build、自动检查开关、上次检查时间、当前更新状态（idle / checking / available / downloading / ready / installing / opened / installed / no-update / incompatible / failed）、发布说明入口与当前可执行动作。更新状态必须由应用级 `KshiftUpdateController` 在所有项目 Tab 与 Settings 间共享，禁止由单个项目 `AppModel` 持有易失状态。自动检查发现更新后可以后台下载并验证，但不得以模态弹窗打断用户；仅在用户确认“安装并重新启动”或“前往更新”后才执行安装/退出。侧边栏设置入口可在 available / downloading / ready 时显示克制的状态提示，但不得增加高饱和通知胶囊。所有状态使用中文主文案和系统语义图标，不只靠颜色；失败状态提供可操作重试，不兼容状态说明原因，release notes 可访问；iOS 必须使用“前往 App Store / TestFlight”语义，不得伪造客户端内安装。
 - `UI-CAP-019`：debug/evidence harness 不进入 product UI capability；其路径必须登记在平台 manifest 的 `excluded_product_surfaces`，且不得与 UI mapping 或 UI exception 重叠。
 
 ## 4. Workspace 与唯一规划 UI
@@ -270,6 +271,7 @@ flowchart TB
 - `QA-UI-027`：Task 时间块日历落地必须通过 domain/contract/FFI/AppModel 测试、`CalendarTimeBlockTests`、`PlannerBoardCalendarLayoutTests`、`ToolbarCompositionTests`、macOS/iOS Debug build、真实 App Before/After 与五视图 AX audit：覆盖创建、移动、resize、清除、跨午夜、重叠 lane、全天带、月历溢出、列表时间范围、冲突/权限失败、15 分钟吸附、编辑器 round-trip、Light/Dark/Accessibility 3、1142pt/窄屏和唯一 AX identifier；任何拖拽/缩放/清除不得使用本地伪状态或假成功。
 - `QA-UI-029`：Apple Calendar 式日视图必须通过结构测试、时间块测试、`ToolbarCompositionTests`、macOS/iOS Debug build、真实 App Before/After（人员排期 `.day` 与日历 `.day`）、Light / Dark / Accessibility 3、regular / 窄屏与 AX audit：验证时辰表、全天带、当前时间线、迷你月历、选中事项详情预览、点击选择 / 双击打开、紧凑详情回退与唯一 AX identifier；同时验证 `.week` / `.multiDay` / `.month` / `.year` / `.agenda` 不回归，且所有写入继续消费权威快照。
 - `QA-UI-030`：新事件视图预设与 Apple Calendar 事件表单必须通过结构测试、`CalendarTimeBlockTests`、`ToolbarCompositionTests`、macOS / iOS Debug build、真实 App Before/After（日 / 周、Light / Dark / Accessibility 3）和 AX audit：验证日 / 三日默认非全天且 60 分钟、周 / 月 / 列表默认全天、显式全天列与空白小时格仍按上下文预设、空白格与全天列 Popover 锚定点击区域、已有时间块 / 全天任务单击打开事件锚定 quick-edit Popover 而非 Sheet、日视图右栏使用紧凑 5/6 周月历并显示只读表单预览、Markdown 预览点击触发 anchored 编辑 Popover、日视图右栏编辑按钮打开 Popover、时间块键盘聚焦态无蓝色系统 focus ring 且通过优先级语义色填充强调而非外描边，常态 / 悬停 / 选中聚焦的填充层级明确可辨；状态仅由语义图标与文本表达、Tab / Return / Space 仍可定位与激活、全天 checkbox、日期按钮打开 graphical 日历 Popover、开始/结束时间下拉 Menu（30 分钟步进、结束相对时长与当前值勾选）、取消/勾选全天、既有日期范围 + 时间块任务 save/reopen 无损、跨午夜和 compact / Accessibility 回退；不得出现日期段落/小时段落行、裁切、重叠或重复 AX identifier。
+- `QA-UI-031`：自动更新 Settings 与状态流必须通过结构测试、`KshiftUpdateTests`、`KshiftAdapterBoundaryTests`、`make swift-test`、macOS / iOS Debug build、真实 App fixture 走查、Light / Dark / Accessibility 3 与 1142pt / 窄屏截图和 AX audit：验证启动/前台节流自动检查、开关关闭后停止自动请求、后台下载验证、ready 安装确认、失败重试、不兼容原因、release notes、iOS handoff 与 macOS 安装回退；所有状态在主文案/AX 中可区分，无裁切、重叠、重复 AX identifier，且更新操作不改变项目/任务/Workspace 数据。
 - `QA-UI-028`：文件化待办、日历与笔记工作空间必须通过文档合同 / 迁移 / 真实文件系统 / SwiftUI 结构测试、macOS 与 iOS Debug build、真实 Server App Before/After 截图与 AX audit：验证一级导航只有待办 / 日历 / 笔记且高级视图次级可达；创建 Task / Note 文件、重命名 / 移动 / 转换、Markdown 正文与 frontmatter 往返、个人 / 团队 Workspace 隔离、本地镜像冲突 / 权限失败、Light / Dark / Accessibility 3、1142pt / 窄屏与唯一 AX identifier；不得以 Demo 本地状态或未经 typed command 的镜像写入替代真实权威结果。
 
 - `QA-UI-011`：Liquid Glass toolbar 必须通过 semantic-group composition tests、macOS 与 iOS Debug build、真实 App Before/After 截图、AX audit 和 compact touch-target 检查；必须验证同一语义簇只有一个连续 container、不同组有明确 spacer、每个导航场景最多一个 primary action。

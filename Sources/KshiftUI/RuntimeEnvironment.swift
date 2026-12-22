@@ -149,6 +149,12 @@ public enum KshiftRuntimeEnvironment {
             configuration: KshiftUpdateConfiguration.from(platform: platform.platform, environment: environment),
             fetch: platform.fetchReleaseResource
         )
+        let updateController = KshiftUpdateController(
+            service: updateService,
+            platform: platform,
+            preferences: KshiftUpdatePreferences(defaults: defaults),
+            allowsAutomaticChecks: environment["KSHIFT_AUTO_UPDATE_CHECK"] != "0"
+        )
         let gitHubImportBoundary: any GitHubImportBoundary
         if environment["KSHIFT_DEMO_MODE"] == "1", environment["KSHIFT_USE_FFI"] != "1" {
             let mode = environment["KSHIFT_GITHUB_IMPORT_DEMO_STATE"]
@@ -179,12 +185,13 @@ public enum KshiftRuntimeEnvironment {
                     initialViewMode: initialViewMode,
                     initialCalendarPresentation: initialCalendarPresentation,
                     preferencesStore: preferencesStore,
-                    updateService: updateService
+                    updateController: updateController
                 )
             },
             preferencesStore: workspacePreferencesStore,
             selectionStore: workspaceSelectionStore,
             workListPreferencesStore: workListPreferencesStore,
+            updateController: updateController,
             gitHubImportBoundary: gitHubImportBoundary
         )
     }

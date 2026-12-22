@@ -48,8 +48,8 @@ description: 说明 Kshift 平台系统行为、本地偏好、未来能力、Wi
 
 | Surface | 分类 | 当前实现 |
 | --- | --- | --- |
-| Update check、download、SHA-256 verify | `platform_system` | `KshiftUpdateService`、`KshiftAppSettingsView`、AppKit/UIKit `fetchReleaseResource` |
-| Installer / App Store handoff | `platform_system` | `AppModel.installAvailableUpdate`、AppKit/UIKit `installUpdate` |
+| Update auto-check、download、SHA-256 verify、state machine | `platform_system` | `KshiftUpdateController`、`KshiftUpdateService`、`KshiftAppSettingsView`、AppKit/UIKit `fetchReleaseResource` |
+| macOS self-install / rollback、Installer / App Store handoff | `platform_system` | `KshiftUpdateController`、AppKit/UIKit `installUpdate` |
 | Release notes URL | `platform_system` | `KshiftAppSettingsView` + platform `openExternalURL` |
 | System accessibility settings | `platform_system` | `KshiftAppSettingsView` + `AppModel.openAccessibilitySettings` |
 | GitHub authorization / result URL | `platform_system` | `GitHubImportFlowView`、`GitHubWriteViews` + platform `openExternalURL` |

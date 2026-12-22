@@ -3,7 +3,7 @@ slug: /specs/release
 title: KS-RELEASE Kshift 质量与发布规范
 type: standard
 status: active
-updated: "2026-12-01"
+updated: "2026-12-22"
 owner: "@wyz541"
 keywords:
   - 质量门禁
@@ -79,6 +79,9 @@ flowchart TD
 - `REL-012`：没有 Apple Developer Program 分发环境时，iOS 只允许作为内部测试构建，不得成为 Stable required platform 或 Stable 资产。新增 iOS Stable 分发能力必须通过新的 Research/Task 决策并更新 policy。
 - `REL-013`：Stable 的 server 和 macOS 运行时 gate 必须由机器可读证据驱动。证据必须绑定平台独立的 `kshift-runtime-inputs-v1` 源码输入摘要；证据 host 上还必须校验实际二进制或应用摘要。平台 workflow 重建制品时使用 portable 校验：源码输入摘要、版本和平台构建身份必须一致，具体 CI 制品摘要由 fragment 独立记录。证据缺失、输入不匹配、身份不匹配或 gate 不完整时，平台 workflow、merge 和 Promote 必须 fail closed。
 - `REL-014`：Stable runtime evidence 固定保存在 `release/evidence/server-runtime.json` 和 `release/evidence/macos-runtime.json`，并作为对应 fragment 的 `evidence` 资产进入 Draft。平台 workflow 不得把 `skipped` 改写为 `passed`。
+- `REL-015`：Client update feed 只能读取已 Promote 的 Stable Release；Preview 不得占用 Stable latest。自动检查在应用启动、回到前台及距上次持久化检查至少 50 分钟后触发，用户可在 Settings 关闭自动检查和后台下载；关闭后仍保留显式手动检查。检查结果、上次检查时间与更新偏好只保存在客户端本地，不改变项目、任务或 Workspace 数据。
+- `REL-016`：自动下载和 macOS 自替换必须按当前平台、架构、最低系统版本和允许的签名状态选择 manifest 资产；任何解压或替换前必须校验精确字节数与 SHA-256，替换前还必须校验解压后的 `.app` bundle identifier、版本与代码签名。只有当前应用是位于可写安装位置的非 DerivedData `.app` 时才能自替换；替换必须先保留旧版本备份，并在替换或重新启动失败时恢复旧 `.app`。不满足条件、验证失败或写入失败时必须保持当前应用可用并回退到已签名安装包或发布页，不得伪装修复成功。
+- `REL-017`：iOS 客户端不得下载或安装应用二进制；更新动作只能打开 manifest 指定的已批准 App Store / TestFlight 分发 URL。更新检查、下载和安装不得上传项目/任务/Workspace 数据；取消、离线、校验失败或安装器拒绝都必须保留当前已安装版本和可重试入口。
 
 DEC-022 的决策见 [#173](https://github.com/wyz541/Kshift/issues/173)，配置回读和审批演练见 [#183](https://github.com/wyz541/Kshift/issues/183)。在第二位合格真人 reviewer 配置并通过正向受控演练前，不启动实际发布的 Promote。
 

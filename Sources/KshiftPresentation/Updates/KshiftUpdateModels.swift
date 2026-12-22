@@ -445,15 +445,41 @@ public enum KshiftUpdateState: Equatable, Sendable {
     case idle
     case checking
     case available(KshiftUpdateCandidate)
+    case downloading(KshiftUpdateCandidate)
+    case ready(KshiftUpdateCandidate)
     case noUpdate
     case incompatible(version: KshiftVersion, reason: String)
     case failed(String)
     case installing
+    case opened
     case installed
 
     public var isRetryable: Bool {
         if case .failed = self { return true }
         return false
+    }
+
+    public var isBusy: Bool {
+        switch self {
+        case .checking, .downloading, .installing: true
+        default: false
+        }
+    }
+
+    public var hasUpdateNotice: Bool {
+        switch self {
+        case .available, .downloading, .ready: true
+        default: false
+        }
+    }
+
+    public var candidate: KshiftUpdateCandidate? {
+        switch self {
+        case let .available(candidate), let .downloading(candidate), let .ready(candidate):
+            candidate
+        default:
+            nil
+        }
     }
 }
 
@@ -467,12 +493,12 @@ public enum KshiftUpdateError: LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case let .invalidManifest(message): return "Invalid release manifest: \(message)"
-        case let .network(message): return "Update check failed: \(message)"
-        case let .httpStatus(status): return "Update check failed with HTTP status \(status)."
-        case let .checksumMismatch(expected, actual): return "Checksum mismatch. Expected \(expected), received \(actual)."
-        case let .signatureInvalid(message): return "Signature verification failed: \(message)"
-        case let .installationFailed(message): return "Installation failed: \(message)"
+        case let .invalidManifest(message): return "更新清单无效：\(message)"
+        case let .network(message): return "检查更新失败：\(message)"
+        case let .httpStatus(status): return "检查更新失败（HTTP \(status)）。"
+        case .checksumMismatch: return "更新包完整性校验失败（大小或 SHA-256 不匹配），请重试。"
+        case let .signatureInvalid(message): return "更新包签名校验失败：\(message)"
+        case let .installationFailed(message): return "安装更新失败：\(message)"
         }
     }
 }
@@ -494,20 +520,26 @@ public struct KshiftUpdateService: Sendable {
             guard (200..<300).contains(status) else { throw KshiftUpdateError.httpStatus(status) }
             let manifest = try KshiftReleaseManifest(data: data)
             guard manifest.releaseStatus == "promoted", manifest.channel == "stable" else {
-                return .incompatible(version: manifest.version, reason: "Release is not a published Stable release.")
+                return .incompatible(version: manifest.version, reason: "该发布不是已发布的 Stable 版本。")
             }
             guard manifest.version > configuration.installed.version else {
                 return .noUpdate(installed: configuration.installed)
             }
             let platform = configuration.platform
             guard let minimum = manifest.minimumOS[platform], minimum <= configuration.operatingSystemVersion else {
-                return .incompatible(version: manifest.version, reason: "The release requires a newer operating system.")
+                return .incompatible(version: manifest.version, reason: "该版本需要更新的操作系统。")
             }
-            let compatible = manifest.assets.filter {
-                $0.platform.rawValue == platform.rawValue && $0.role == "application" && isArchitectureCompatible($0.architecture)
-            }
+            let compatible = manifest.assets
+                .filter {
+                    $0.platform.rawValue == platform.rawValue
+                        && $0.role == "application"
+                        && isArchitectureCompatible($0.architecture)
+                }
+                .sorted { lhs, rhs in
+                    assetPriority(lhs, for: platform) < assetPriority(rhs, for: platform)
+                }
             guard let asset = compatible.first else {
-                return .incompatible(version: manifest.version, reason: "No compatible application asset is published for this device.")
+                return .incompatible(version: manifest.version, reason: "该版本没有适用于此设备的应用资产。")
             }
             let signingAllowed: Bool
             switch platform {
@@ -519,7 +551,7 @@ public struct KshiftUpdateService: Sendable {
                 signingAllowed = ["signed", "testflight"].contains(asset.signingStatus) && ["signed", "testflight"].contains(manifest.signingStatus)
             }
             guard signingAllowed else {
-                return .incompatible(version: manifest.version, reason: "The release signing status is not allowed for this platform.")
+                return .incompatible(version: manifest.version, reason: "该版本的签名状态不被此平台允许。")
             }
             let distributionURL = manifest.releaseURL
                 ?? configuration.releaseBaseURL.appendingPathComponent("tag").appendingPathComponent(manifest.tag)
@@ -545,18 +577,32 @@ public struct KshiftUpdateService: Sendable {
     public func downloadAndVerify(_ candidate: KshiftUpdateCandidate) async throws -> Data {
         let (data, status) = try await fetch(candidate.assetURL)
         guard (200..<300).contains(status) else { throw KshiftUpdateError.httpStatus(status) }
+        try verifyDownloadedData(data, for: candidate)
+        return data
+    }
+
+    public func verifyDownloadedData(_ data: Data, for candidate: KshiftUpdateCandidate) throws {
         guard data.count == candidate.asset.sizeBytes else {
-            throw KshiftUpdateError.checksumMismatch(expected: candidate.asset.sha256, actual: "size mismatch")
+            throw KshiftUpdateError.checksumMismatch(expected: candidate.asset.sha256, actual: "文件大小不匹配")
         }
         let digest = SHA256Digest.hex(data)
         guard digest == candidate.asset.sha256.lowercased() else {
             throw KshiftUpdateError.checksumMismatch(expected: candidate.asset.sha256, actual: digest)
         }
-        return data
     }
 
     private func isArchitectureCompatible(_ assetArchitecture: String) -> Bool {
         assetArchitecture == configuration.architecture || assetArchitecture == "universal" || assetArchitecture == "all"
+    }
+
+    private func assetPriority(_ asset: KshiftReleaseAsset, for platform: KshiftUpdatePlatform) -> Int {
+        guard platform == .macOS else { return 0 }
+        let name = asset.name.lowercased()
+        if name.hasSuffix(".zip") { return 0 }
+        if name.hasSuffix(".app") { return 1 }
+        if name.hasSuffix(".dmg") { return 2 }
+        if name.hasSuffix(".pkg") { return 3 }
+        return 4
     }
 }
 
