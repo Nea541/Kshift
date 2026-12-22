@@ -1,0 +1,17 @@
+Final sanitized summaries
+$ CARGO_HOME=/Users/wyz/repo/Kshift/.build/cargo-home ./scripts/rust-toolchain.sh run cargo check --workspace --all-targets --offline
+PASS
+
+$ CARGO_HOME=/Users/wyz/repo/Kshift/.build/cargo-home ./scripts/rust-toolchain.sh run cargo test -p kshift-domain -p kshift-contract -p kshift-core -p kshift-ffi --offline
+PASS
+  kshift-domain: 24 passed
+  kshift-contract: 65 passed
+  kshift-ffi: 18 passed
+  kshift-core: unit tests passed
+  Includes reminder validation, JSON keep/clear/set, FFI fixture parse, and old projection compatibility.
+
+$ cargo test -p kshift-server --test migration_integration task_reminder --offline
+PASS (local gated binary; real PostgreSQL executed in CI)
+
+$ cargo test -p kshift-server --test service_integration task_reminder --offline
+PASS (local gated binary; real PostgreSQL executed in CI)

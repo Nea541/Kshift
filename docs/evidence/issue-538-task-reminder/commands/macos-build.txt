@@ -1,0 +1,5 @@
+Final sanitized summary (combined with main #543)
+$ KSHIFT_CARGO_OFFLINE=1 make mac-build
+... xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug ...
+** BUILD SUCCEEDED **
+Generated Kshift.xcodeproj/project.pbxproj changes were restored after build.

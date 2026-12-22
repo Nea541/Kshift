@@ -1,0 +1,84 @@
+Issue #538 verification summary
+Date: 2026-12-22
+Worktree: /Users/wyz/repo/_worktrees/Kshift/issue-538-task-reminder
+Branch: issue/538-task-reminder
+Base: 41c44a3c (origin/main after #543 merge)
+
+$ CARGO_HOME=/Users/wyz/repo/Kshift/.build/cargo-home ./scripts/rust-toolchain.sh run cargo check --workspace --all-targets --offline
+PASS
+
+$ CARGO_HOME=/Users/wyz/repo/Kshift/.build/cargo-home ./scripts/rust-toolchain.sh run cargo fmt --all -- --check
+PASS
+
+$ CARGO_HOME=/Users/wyz/repo/Kshift/.build/cargo-home ./scripts/rust-toolchain.sh run cargo test -p kshift-domain -p kshift-contract -p kshift-core -p kshift-ffi --offline
+PASS - domain 24 / contract 65 / FFI 18 / core unit tests all passed
+
+$ cargo test -p kshift-server --test migration_integration task_reminder --offline
+PASS (gated local test binary; real PostgreSQL runs in CI)
+
+$ cargo test -p kshift-server --test service_integration task_reminder --offline
+PASS (gated local test binary; real PostgreSQL runs in CI)
+
+$ env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN KSHIFT_CARGO_OFFLINE=1 make swift-test
+PASS
+  KshiftFFITests: 5 tests, 0 failures
+  KshiftCoreTests: 323 executed, 17 skipped, 0 failures
+  KshiftAdapterBoundaryTests: 11 tests, 0 failures
+  Swift Testing: 7 tests in 2 suites, 0 failures
+  Included: ToolbarCompositionTests 30 tests, TaskReminderTests 5 tests, all 0 failures
+
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR=/tmp/kshift-538-final-fixtures KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter TaskEditorPriorityLayoutVisualTests
+PASS - 1 test, 0 failures, 13 fixture PNGs
+
+$ KSHIFT_CARGO_OFFLINE=1 make mac-build
+PASS - ** BUILD SUCCEEDED **
+
+$ KSHIFT_CARGO_OFFLINE=1 make ios-build
+PASS - ** BUILD SUCCEEDED **
+
+$ ./scripts/check-r0.sh
+PASS - R0 checks passed
+
+$ python3 scripts/check_spec_governance.py
+PASS - Active specs: 8; Unique rule IDs: 723; Unique rule texts: 723
+
+$ python3 scripts/check_docs.py
+PASS - docs: 277 Markdown files checked; json: 18 JSON files parsed; slugs: 274 unique slugs
+
+$ python3 scripts/check_capability_catalog.py
+PASS - 78 capabilities, 54 RPCs
+
+$ python3 scripts/check_ui_capability_boundaries.py
+PASS - 2 platforms, 81 mappings, 15 exceptions
+
+$ python3 scripts/check_reverse_coverage.py
+PASS - 78 capabilities, 54 RPCs, 15 command variants, 55 client methods, 62 FFI symbols, 21 utilities
+
+$ ./scripts/test-cli-contract.sh
+PASS - CLI contract checks passed
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 538
+PASS - 1 subject, 0 errors, 0 warnings
+
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 536
+PASS - Feature #536 with native sub-issues #537, #538, #539, #540; 0 errors, 0 warnings
+
+$ git diff --check
+PASS
+
+Real-app walkthrough (bundled DemoKshiftClient, final unified macOS Debug App):
+  - New task popover 420x680 content; description pane remains 120pt.
+  - Reminder row sits after schedule and before tags; inactive state shows secondary `bell` + 不提醒.
+  - Native Menu lists 不提醒 / 开始时 / 提前 5 分钟 / 提前 15 分钟 / 提前 30 分钟 / 提前 1 小时 / 提前 2 小时 / 提前 1 天; current item shows checkmark.
+  - Selecting 提前 15 分钟 switches to accent `bell.fill` + 提前 15 分钟, with no clipping (AX task-reminder value = 提前 15 分钟).
+  - OS notification authorization is requested on save of a task with reminder; the automation did not grant system permission, so actual banner delivery remains a manual authorized acceptance check.
+
+AX audit (external AX tree, final Debug App, macOS):
+  ax/editor-reminder-light.json    353 elements / 73 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  Expected IDs: task-title, task-detail-schedule-row, task-all-day, task-event-start, task-event-end, task-reminder, save-task
+
+Skipped / not run:
+  - OS notification permission was not granted by automation and no notification banner delivery was observed end-to-end.
+  - Live PostgreSQL/FFI tests run in CI; local gated tests returned early without a test database.
+  - iOS physical-device touch/Dark/Accessibility 3 delivery was not manually run; iOS Simulator Debug build and rendered fixtures cover.
+  - Recurrence rules are intentionally out of scope for #538 and tracked by #539 / #537.
