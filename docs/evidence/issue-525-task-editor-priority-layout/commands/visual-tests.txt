@@ -1,27 +1,7 @@
-Building for debugging...
-[Computing dependencies]
-[1 / 5]
-Build complete! (0.63 sec)
-Test Suite 'Selected tests' started at 2026-12-22 14:52:57.343.
-Test Suite 'KshiftFFITests.xctest' started at 2026-12-22 14:52:57.344.
-Test Suite 'KshiftFFITests.xctest' passed at 2026-12-22 14:52:57.344.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-22 14:52:57.344.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'Selected tests' started at 2026-12-22 14:52:57.442.
-Test Suite 'KshiftCoreTests.xctest' started at 2026-12-22 14:52:57.443.
-Test Suite 'TaskEditorPriorityLayoutVisualTests' started at 2026-12-22 14:52:57.443.
+Final sanitized output lines (command exit 0)
+$ KSHIFT_TASK_EDITOR_VISUAL_DIR="$PWD/docs/evidence/issue-525-task-editor-priority-layout/after/fixture" KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" swift test --filter TaskEditorPriorityLayoutVisualTests
+Build complete! (0.47 sec)
+Test Suite 'TaskEditorPriorityLayoutVisualTests' started at 2026-12-22 15:12:58.796.
 Test Case '-[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts]' started.
-Test Case '-[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts]' passed (6.149 seconds).
-Test Suite 'TaskEditorPriorityLayoutVisualTests' passed at 2026-12-22 14:53:03.592.
-	 Executed 1 test, with 0 failures (0 unexpected) in 6.149 (6.149) seconds
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-22 14:53:03.592.
-	 Executed 1 test, with 0 failures (0 unexpected) in 6.149 (6.149) seconds
-Test Suite 'Selected tests' passed at 2026-12-22 14:53:03.592.
-	 Executed 1 test, with 0 failures (0 unexpected) in 6.149 (6.150) seconds
-Test Suite 'Selected tests' started at 2026-12-22 14:53:03.707.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-22 14:53:03.708.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-22 14:53:03.708.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-22 14:53:03.708.
-	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Case '-[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts]' passed (6.264 seconds).
+Test Suite 'TaskEditorPriorityLayoutVisualTests' passed at 2026-12-22 15:13:05.060.

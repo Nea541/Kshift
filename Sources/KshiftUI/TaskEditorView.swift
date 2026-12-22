@@ -231,7 +231,7 @@ struct TaskEditorView: View {
             mode: $markdownMode,
             title: "描述",
             showsHeader: layoutMode == .detail,
-            showsToolbar: layoutMode == .detail,
+            showsToolbar: true,
             paneHeight: paneHeight,
             showsBackground: false,
             modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented,
@@ -984,7 +984,7 @@ struct TaskEditorView: View {
         )
         .frame(
             width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : (layoutMode == .detail ? 680 : 420),
-            height: isCompactWidth ? (presentation == .anchoredPopover ? 520 : nil) : (layoutMode == .detail ? 720 : 640)
+            height: isCompactWidth ? (presentation == .anchoredPopover ? 520 : nil) : (layoutMode == .detail ? 720 : 680)
         )
         .background(.background)
         .interactiveDismissDisabled(isSaving)

@@ -50,13 +50,13 @@ PASS
 
 Real-app walkthrough (bundled DemoKshiftClient, final macOS Debug App):
   - Clicking "Schedule launch window" opens the anchored Quick Edit Popover; task bar shows the title and 4 天 without a P0-P3 text capsule while AX still announces P0.
-  - Compact mode renders at 420x640 with the mode segmented control, compact description, independent Priority/Status rows, native tags row, and fixed footer.
+  - Compact mode renders at 420x680 with the mode segmented control, visible compact Markdown formatting toolbar, compact description, independent Priority/Status rows, native tags row, and fixed footer.
   - Switching to Detail resizes the popover to 680x720 and shows the full Markdown header, formatting toolbar, and large editing viewport while retaining metadata rows.
   - Opening the native tag picker shows a new-tag field, checkmark multi-select rows (#launch/#review/#schedule), 清除, and 完成.
   - Closing the editor returns to People Schedule with the task bar unchanged and no P0 text tag.
 
 AX audits (external AX tree, final Debug App, macOS):
-  ax/editor-compact-light.json       347 elements / 65 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
+  ax/editor-compact-light.json       358 elements / 76 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS (includes markdown-format-toolbar)
   ax/editor-detail-light.json        366 elements / 81 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
   ax/editor-tag-picker-light.json    358 elements / 72 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS
   ax/people-schedule-light.json      303 elements / 44 interactive / 0 issues / 0 duplicate IDs / 0 missing IDs / PASS

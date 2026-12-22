@@ -3,19 +3,20 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 347,
+  "element_count" : 358,
   "exemptions" : {
     "native-date-picker" : 2,
     "native-stepper" : 2,
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
+    "markdown-format-toolbar",
     "save-task",
     "task-editor-layout-mode",
     "task-tags-picker",
     "task-title"
   ],
-  "interactive_element_count" : 65,
+  "interactive_element_count" : 76,
   "issue_count" : 0,
   "issues" : [
 
@@ -25,10 +26,10 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 38,
+    "AXButton" : 49,
     "AXCheckBox" : 1,
     "AXDateTimeArea" : 1,
-    "AXGroup" : 24,
+    "AXGroup" : 23,
     "AXHeading" : 4,
     "AXIncrementor" : 1,
     "AXMenu" : 13,
@@ -39,7 +40,7 @@
     "AXPopover" : 1,
     "AXRadioButton" : 10,
     "AXRadioGroup" : 1,
-    "AXScrollArea" : 6,
+    "AXScrollArea" : 7,
     "AXScrollBar" : 1,
     "AXStaticText" : 11,
     "AXTabGroup" : 2,

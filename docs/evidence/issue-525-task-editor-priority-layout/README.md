@@ -12,7 +12,7 @@ keywords:
   - Compact Mode
   - Detail Mode
   - HIG
-description: 记录任务编辑器简约/详情模式、原生标签行、优先级与状态独立分行，以及人员排期时间轴任务条移除 P0–P3 文本胶囊的最终视觉、AX、结构测试与构建证据。
+description: 记录任务编辑器简约/详情模式（两种模式均保留 Markdown formatting toolbar）、原生标签行、优先级与状态独立分行，以及人员排期时间轴任务条移除 P0–P3 文本胶囊的最终视觉、AX、结构测试与构建证据。
 ---
 
 # Issue #525 — 任务编辑简约/详情模式、原生标签行与人员排期任务条
@@ -23,7 +23,7 @@ PASS（最终实现、真实 App 走查、4 组 AX 审计、10 张视觉夹具�
 
 本轮同时完成用户追加反馈：
 
-- 任务编辑器提供原生 `简约 / 详情` 模式切换：简约模式面向日常 todo 和简单记录，进一步收窄到 regular `420pt × 640pt`（compact anchored `320pt × 520pt`），隐藏 Markdown formatting toolbar，只保留紧凑描述输入与完整元数据行；详情模式加宽到 `680pt × 720pt`，显示完整 Markdown workspace、formatting toolbar 与大编辑视口；Sheet 对应为 `680pt × 720pt` / `900pt × 760pt`。模式切换不丢失草稿。
+- 任务编辑器提供原生 `简约 / 详情` 模式切换：简约模式面向日常 todo 和简单记录，收窄到 regular `420pt × 680pt`（compact anchored `320pt × 520pt`），保留紧凑 Markdown formatting toolbar 与多行输入（可隐藏实时预览 header），并保留全部元数据行；详情模式加宽到 `680pt × 720pt`，显示完整 Markdown workspace、formatting toolbar 与大编辑视口；Sheet 对应为 `680pt × 720pt` / `900pt × 760pt`。模式切换不丢失草稿。
 - 标签从常驻自定义胶囊 + 内联输入重做为原生 menu-row：leading 状态圆点、`#tag +N` 摘要、trailing `chevron.up.chevron.down`；点击打开原生 popover，包含新建标签输入、checkmark 多选列表、清除与完成按钮。AX 标签列出完整已选标签。
 - 优先级与状态继续是独立行，状态固定位于优先级下方，共享同一 label/control 轴线。
 - 人员排期时间轴任务条继续移除 `P0`–`P3` 文本胶囊；优先级由底板语义色表达，VoiceOver 仍朗读优先级，保留状态图标、标题与 `N 天` 跨度。
@@ -31,7 +31,7 @@ PASS（最终实现、真实 App 走查、4 组 AX 审计、10 张视觉夹具�
 ## 根因与调整
 
 1. `TaskEditorLayoutMode` 原先只在 Sheet 中使用，且 `detail` 仅显示描述 Form，丢失标题与全部元数据；Popover 没有模式切换，固定 `560pt × 700pt` 仍然过宽且压缩纵向内容。
-2. 本轮把模式切换提升为共享 titlebar/header 控件；Sheet 与 Popover 共用 `taskEditorForm`，`简约` 仅隐藏 Markdown header/toolbar 并使用紧凑 pane，`详情` 显示完整 Markdown 工作区，两种模式都保留标题、优先级、状态、负责人、排期与标签行。
+2. 本轮把模式切换提升为共享 titlebar/header 控件；Sheet 与 Popover 共用 `taskEditorForm`，`简约` 隐藏实时预览 header、保留紧凑 Markdown formatting toolbar 并使用紧凑 pane，`详情` 显示完整 Markdown 工作区，两种模式都保留标题、优先级、状态、负责人、排期与标签行。
 3. 原 `TaskTagEditor` 以自定义 `Capsule` 和常驻输入框铺在 Form 中，窄宽度下与固定 footer 争抢空间。新增 `TaskTagPicker` / `TaskTagPickerPopover`，主行改为类似 `WorkspaceSwitcherButton` 的原生 menu-row；多选列表使用 checkmark 与独立 AX identifier，容器不再覆盖子控件 identifier。
 4. `TaskEditorView` 删除 `priorityStatusRow`、`classicInlineField` 与短标签列宽；`taskEditorForm` 始终渲染 `priorityFormRow` 后接 `statusFormRow`；标签从 `Section("标签")` 移入同一表单 Section 的 `tagFormRow`。
 5. `PeopleScheduleTaskCapsule` 移除 `showsPriorityBadge`、`priorityBadgeThreshold`、`priorityBadgeReservation` 与优先级文本胶囊；`ScheduleTaskMetrics.trailingReservation(showSpanLabel:)` 只计算跨度标签与右边距。
@@ -41,18 +41,18 @@ PASS（最终实现、真实 App 走查、4 组 AX 审计、10 张视觉夹具�
 
 | 场景 | Before | After |
 | --- | --- | --- |
-| 编辑任务 Popover · 简约 | 640×620，优先级与状态并排，无模式切换；[Before](before/editor-popover-priority-status-row.png) | regular 420×640，简约模式隐藏 Markdown toolbar，优先级/状态独立行，原生标签行；[真实 App Light](after/editor-popover-light.png) |
+| 编辑任务 Popover · 简约 | 640×620，优先级与状态并排，无模式切换；[Before](before/editor-popover-priority-status-row.png) | regular 420×680，简约模式保留紧凑 Markdown formatting toolbar（隐藏实时预览 header），优先级/状态独立行，原生标签行；[真实 App Light](after/editor-popover-light.png) |
 | 编辑任务 Popover · 详情 | 没有独立详情模式；[Before](before/editor-popover-priority-status-row.png) | regular 680×720，完整 Markdown header + formatting toolbar + 大编辑视口，下方保留全部元数据；[真实 App Light](after/editor-detail-light.png) |
 | 标签选择 | 常驻彩色胶囊 + 内联输入，窄宽度下占用 footer 空间 | 原生 menu-row 打开 checkmark 多选 popover + 新建标签输入与清除/完成；[真实 App Light](after/editor-tag-picker-light.png) |
 | 人员排期任务条 | 标题后显示 `4 天 • P0` 文本胶囊；[Before](before/task-bar-priority-tag.png) | 仅显示标题与 `4 天`，底板保持 P0 语义 tint；[真实 App Light](after/people-schedule-light.png) / [Dark](after/people-schedule-dark.png) / [Accessibility 3](after/people-schedule-accessibility3.png) |
 
-Before 截图为用户提交的复现材料；After 为最终 Debug App 与固定窗口视觉夹具输出。任务条 Dark / Accessibility 3 使用既有真实 App 捕获，本轮任务条代码未再改动；编辑器 Dark / Accessibility 3 使用最终视觉夹具覆盖。
+Before 截图为用户提交的复现材料；After 为最终 Debug App 与固定窗口视觉夹具输出。真实 App 简约 Popover 截图与 AX 已在最终构建上重跑，确认 Markdown formatting toolbar 可见；任务条 Dark / Accessibility 3 使用既有真实 App 捕获，本轮任务条代码未再改动；编辑器 Dark / Accessibility 3 使用最终视觉夹具覆盖。
 
 ## 实现结果
 
 - `Sources/KshiftUI/TaskEditorView.swift`
   - `TaskEditorLayoutMode` 为 `.compact`（简约）/ `.detail`（详情），在 Sheet titlebar 与 Popover header 渲染原生 segmented `Picker`（AX identifier `task-editor-layout-mode`）。
-  - 简约：Popover `420×640`、Sheet `680×720`，`showsHeader: false` / `showsToolbar: false`，紧凑描述 pane `64pt`（Popover）/ `96pt`（Sheet）。
+  - 简约：Popover `420×680`、Sheet `680×720`，`showsHeader: false` / `showsToolbar: true`，紧凑描述 pane `64pt`（Popover）/ `96pt`（Sheet）。
   - 详情：Popover `680×720`、Sheet `900×760`，完整 Markdown workspace + formatting toolbar + `280pt`（Popover）/ `448pt`（Sheet）大视口；元数据行继续在下方可滚动访问。
   - 优先级/状态独立行；标签使用 `LabeledContent("标签") { TaskTagPicker(...) }`，不再有 `Section("标签")` 或 `TaskTagEditor` 常驻胶囊行。
 - `Sources/KshiftUI/TaskTagsView.swift`
@@ -64,7 +64,7 @@ Before 截图为用户提交的复现材料；After 为最终 Debug App 与固�
   - `ToolbarCompositionTests` 29 tests：覆盖模式切换、尺寸、原生标签行、`priorityStatusRow` 禁止、任务条无优先级文本。
   - `PeopleScheduleTests` 30 tests：更新 trailing reservation（`42pt` / `10pt`）。
   - `TaskTagTests` 3 tests：标签拆分、去重与 toggle。
-  - `TaskEditorPriorityLayoutVisualTests`：1 test 生成 10 张最终夹具。
+  - `TaskEditorPriorityLayoutVisualTests`：1 test 生成 10 张最终夹具；简约 Popover 夹具尺寸为 `420×680`。
 
 ## 真实 App 走查
 
@@ -73,7 +73,7 @@ Before 截图为用户提交的复现材料；After 为最终 Debug App 与固�
 | 操作 | 实际结果 |
 | --- | --- |
 | 点击人员排期任务条 `Schedule launch window` | 打开 anchored Quick Edit Popover；任务条 AX 描述仍含 `P0` 语义，视觉上不再显示 `P0` 文本胶囊。 |
-| 简约模式 | Popover 为 regular 420×640，标题、紧凑描述、优先级、状态、负责人、全天/开始/结束、原生标签行与固定 footer 完整可见且无裁切。 |
+| 简约模式 | Popover 为 regular 420×680，标题、紧凑 Markdown formatting toolbar、描述输入、优先级、状态、负责人、全天/开始/结束、原生标签行与固定 footer 完整可见且无裁切。 |
 | 切换详情 | 窗口增长至 680×720；显示完整 Markdown header、formatting toolbar 与大编辑视口；优先级/状态与后续元数据仍可滚动访问。 |
 | 打开标签选择器 | 标签行显示蓝点、`#launch +1` 与 chevron；弹出层显示“新建标签”、checkmark 多选 `#launch` / `#review` / `#schedule`、`清除`、`完成`；AX 子控件 identifier 唯一。 |
 | 切换回简约 | 草稿内容与已选标签保持不变；模式 radio group 的 AX value 正确切换为“简约”。 |
@@ -85,7 +85,7 @@ Before 截图为用户提交的复现材料；After 为最终 Debug App 与固�
 
 | 场景 | 元素数 | 交互元素 | 结果 |
 | --- | ---: | ---: | --- |
-| Editor Compact Light | 347 | 65 | PASS — 0 issues / 0 duplicate IDs / 0 missing IDs |
+| Editor Compact Light | 358 | 76 | PASS — 0 issues / 0 duplicate IDs / 0 missing IDs（含 `markdown-format-toolbar`） |
 | Editor Detail Light | 366 | 81 | PASS — 0 issues / 0 duplicate IDs / 0 missing IDs |
 | Editor Tag Picker Light | 358 | 72 | PASS — 0 issues / 0 duplicate IDs / 0 missing IDs |
 | People Schedule Light | 303 | 44 | PASS — 0 issues / 0 duplicate IDs / 0 missing IDs |
@@ -96,9 +96,9 @@ Before 截图为用户提交的复现材料；After 为最终 Debug App 与固�
 
 `TaskEditorPriorityLayoutVisualTests` 在固定窗口尺寸下渲染最终视图：
 
-- [editor-compact-420x640-light.png](after/fixture/editor-compact-420x640-light.png)
-- [editor-compact-420x640-dark.png](after/fixture/editor-compact-420x640-dark.png)
-- [editor-compact-420x640-accessibility3.png](after/fixture/editor-compact-420x640-accessibility3.png)
+- [editor-compact-420x680-light.png](after/fixture/editor-compact-420x680-light.png)
+- [editor-compact-420x680-dark.png](after/fixture/editor-compact-420x680-dark.png)
+- [editor-compact-420x680-accessibility3.png](after/fixture/editor-compact-420x680-accessibility3.png)
 - [editor-detail-680x720-light.png](after/fixture/editor-detail-680x720-light.png)
 - [editor-detail-680x720-dark.png](after/fixture/editor-detail-680x720-dark.png)
 - [editor-detail-680x720-accessibility3.png](after/fixture/editor-detail-680x720-accessibility3.png)

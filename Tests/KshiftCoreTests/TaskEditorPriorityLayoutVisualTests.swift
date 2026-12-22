@@ -61,16 +61,16 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         let editorCompactLight = try await capture(
             TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 420, height: 640),
-            name: "editor-compact-420x640-light",
+            size: CGSize(width: 420, height: 680),
+            name: "editor-compact-420x680-light",
             appearance: .aqua,
             output: output
         )
         let editorCompactDark = try await capture(
             TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
                 .preferredColorScheme(.dark),
-            size: CGSize(width: 420, height: 640),
-            name: "editor-compact-420x640-dark",
+            size: CGSize(width: 420, height: 680),
+            name: "editor-compact-420x680-dark",
             appearance: .darkAqua,
             output: output
         )
@@ -78,8 +78,8 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
             TaskEditorView(model: model, initialDraft: draft, presentation: .popover, layoutMode: .compact)
                 .dynamicTypeSize(.accessibility3)
                 .preferredColorScheme(.light),
-            size: CGSize(width: 420, height: 640),
-            name: "editor-compact-420x640-accessibility3",
+            size: CGSize(width: 420, height: 680),
+            name: "editor-compact-420x680-accessibility3",
             appearance: .aqua,
             output: output
         )

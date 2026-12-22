@@ -250,7 +250,7 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280)"))
     XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? 96 : (isCompactWidth ? 360 : 448)"))
     XCTAssertTrue(taskEditor.contains("showsHeader: layoutMode == .detail"))
-    XCTAssertTrue(taskEditor.contains("showsToolbar: layoutMode == .detail"))
+    XCTAssertTrue(taskEditor.contains("showsToolbar: true"))
     XCTAssertFalse(taskEditor.contains("detailSheetContent"))
     XCTAssertTrue(taskEditor.contains("headerLeadingInset: 8"))
     XCTAssertFalse(taskEditor.contains("编辑基于任务版本"), "Task editor must not expose internal task version metadata")
@@ -454,11 +454,11 @@ final class ToolbarCompositionTests: XCTestCase {
       "paneHeight: layoutMode == .compact ? 96 : (isCompactWidth ? 360 : 448)",
       "paneHeight: layoutMode == .compact ? 64 : (isCompactWidth ? 220 : 280)",
       "showsHeader: layoutMode == .detail",
-      "showsToolbar: layoutMode == .detail",
+      "showsToolbar: true",
       "layoutMode == .detail ? 900 : 680",
       "layoutMode == .detail ? 760 : 720",
       "layoutMode == .detail ? 680 : 420",
-      "layoutMode == .detail ? 720 : 640",
+      "layoutMode == .detail ? 720 : 680",
     ] {
       XCTAssertTrue(taskEditor.contains(marker), "Missing task editor layout mode marker: \(marker)")
     }
@@ -591,12 +591,12 @@ final class ToolbarCompositionTests: XCTestCase {
       "editorLayoutControl(width: isCompactWidth ? 112 : 132)",
       "layoutModeBinding",
       "layoutMode == .detail ? 680 : 420",
-      "layoutMode == .detail ? 720 : 640",
+      "layoutMode == .detail ? 720 : 680",
       "tagFormRow",
       "TaskTagPicker(tags: $draft.tags, availableTags: model.availableTags)",
       "popoverFormContent\n\n            Divider()\n\n            popoverFooter",
       "width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : (layoutMode == .detail ? 680 : 420)",
-      "height: isCompactWidth ? (presentation == .anchoredPopover ? 520 : nil) : (layoutMode == .detail ? 720 : 640)",
+      "height: isCompactWidth ? (presentation == .anchoredPopover ? 520 : nil) : (layoutMode == .detail ? 720 : 680)",
       ".formStyle(.grouped)",
       ".labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: formPrimaryLabelWidth))",
       ".accessibilityIdentifier(\"task-editor-popover\")",
