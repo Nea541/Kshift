@@ -1,0 +1,22 @@
+{
+  "all_day_point" : [
+    765,
+    219
+  ],
+  "checks" : {
+    "all_day_double_click_shows_draft" : true,
+    "all_day_draft_screenshot" : true,
+    "all_day_escape_cleans_draft" : true,
+    "all_day_single_click_no_draft" : true,
+    "timed_double_click_shows_draft" : true,
+    "timed_draft_screenshot" : true,
+    "timed_escape_cleans_draft" : true,
+    "timed_single_click_no_draft" : true
+  },
+  "pid" : 99078,
+  "result" : "passed",
+  "timed_point" : [
+    740,
+    579.46000000000004
+  ]
+}

@@ -3,7 +3,7 @@ slug: /evidence/issue-522-calendar-double-click-card
 title: Issue #522 — 日历空白区域双击创建、草稿任务卡片与卡片锚定编辑器
 type: evidence
 status: review
-updated: "2026-12-22"
+updated: "2026-12-23"
 owner: "@wyz541"
 keywords:
   - Calendar
@@ -92,3 +92,23 @@ Before 来自用户提供的当前界面截图（空白 15:00–17:00 区域右�
 - 真实 App Before/After 使用 bundled `DemoKshiftClient`（`KSHIFT_DEMO_MODE=1`、`KSHIFT_USE_FFI=0`、`KSHIFT_ACTOR_ID=person-mia`）与当前日视图；不依赖 PostgreSQL 或远端服务。真实 PostgreSQL/FFI 联调测试在本次未单独运行；全量 `make swift-test` 中的 live FFI 用例因未配置 `KSHIFT_ENDPOINT` 按预期跳过。
 - macOS Debug App 已实际运行并完成单击、双击、保存、取消、Escape、外部关闭、时间草稿卡片、全天草稿卡片与 AX 检查；iOS Simulator Debug build 通过，iOS 真机触控 / VoiceOver / 物理设备 DPI 未人工运行。
 - 本 Issue 仅修改共享 SwiftUI 交互、测试、Spec 与证据；不新增 API、schema、Rust、proto 或持久化字段。
+
+## Rebase 后复验（2026-12-23）
+
+PR #523 原分支与 `main` 的 Settings 更新规则发生 `docs/specs/ui.md` 冲突；已将分支 rebase 到 `main@77ae4b65`，保留 `#551` 的 `UI-SET-001` / `QA-UI-031` 与 `#547` 的新事件排期行规则，同时保留本 Issue 的双击创建、草稿卡片与锚定 Popover 规则。
+
+- 复验提交：`51c173da`（`[#522] Require double-click and show draft cards for blank calendar slots`）
+- `swift test --filter 'ToolbarCompositionTests|CalendarTimeBlockTests|CalendarTravelTimeTests'`：PASS — 48 tests，0 failures
+- `env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN swift test`：PASS — FFI 5 / Core 354（17 skipped）/ Adapter 16 / Swift Testing 7
+- `KSHIFT_CARGO_OFFLINE=1 make mac-build` / `make ios-build`：PASS — 两个 `BUILD SUCCEEDED`
+- `./scripts/check-r0.sh`：PASS — `R0 checks passed`
+- `python3 scripts/check_spec_governance.py`：PASS — 8 Active Specs / 741 unique rule IDs
+- `python3 scripts/check_docs.py`：PASS — 282 Markdown / 18 JSON / 279 unique slugs
+- `python3 scripts/check_capability_catalog.py`：PASS — 78 capabilities / 54 RPCs
+- `python3 scripts/check_ui_capability_boundaries.py`：PASS — 2 platforms / 81 mappings / 15 exceptions
+- `python3 scripts/check_reverse_coverage.py`：PASS — 78 capabilities / 54 RPCs / 62 FFI symbols
+- `./scripts/test-cli-contract.sh`：PASS — `CLI contract checks passed`
+- `python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 522`：PASS — 0 errors / 0 warnings
+- 真实 App（重编后 Debug App + bundled DemoKshiftClient）：单击空白小时格 / 全天带均不出现草稿与 Popover；双击分别在对应位置出现时间草稿卡片 / 全天草稿卡片并打开 TaskEditor Popover；Escape 后两者同步清理。
+
+Rebase 后真实 App 复验报告：[rebased-double-click-verification.json](commands/rebased-double-click-verification.json)，截图：[时间草稿 Popover](after/rebased-timed-draft-popover.png)、[全天草稿 Popover](after/rebased-all-day-draft-popover.png)。
