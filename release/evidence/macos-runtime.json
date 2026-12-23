@@ -2,16 +2,16 @@
   "schema_version": "1",
   "kind": "runtime-release-evidence",
   "product": "Kshift",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "channel": "stable",
   "platform": "macos",
-  "generated_at": "2026-11-27T06:20:15Z",
+  "generated_at": "2026-12-23T08:10:32Z",
   "source": {
-    "commit": "0304570c42421bb62b64053e513bb926908c3bd8",
+    "commit": "b6ab4fe6441629486dff2ae00601a9147b165260",
     "tree_state": "clean",
     "input_algorithm": "kshift-runtime-inputs-v1",
     "input_scope": "macos",
-    "input_sha256": "fb44b9f381e2c62ca8f9d2dbc353a07b944bd743013f69a54dd43edcc5bf05ef"
+    "input_sha256": "37f9e6c8bf101db3737e9c13f7996c09e80120a6d27cb14175979f93ec6d93f0"
   },
   "host": {
     "os": "macOS",
@@ -21,11 +21,11 @@
   },
   "artifact": {
     "bundle_id": "com.wyz541.kshift.mac",
-    "short_version": "0.2.0",
-    "build_version": "0.2.0",
+    "short_version": "0.3.0",
+    "build_version": "0.3.0",
     "signature": "ad-hoc",
-    "executable_sha256": "0b4bf7ee40210b3a89697e04969f314148df861972ce2a368b75d93c9e563f04",
-    "application_payload_sha256": "f11a9438ba4ec38e726bbc2058c500a7e7749a3f0008b52af0ce73df46e718f7"
+    "executable_sha256": "6ce2012e0ed4410439822d1480430159b89f9affada790024ed5bb8b028f0c9f",
+    "application_payload_sha256": "98100c4ee0670deb15bfe526d60831266cc010fdef6c56bd13eb62cec30c64bf"
   },
   "gates": [
     {
@@ -35,8 +35,8 @@
         "installed": true,
         "launched": true,
         "source": "Stable DMG",
-        "candidate_version": "0.2.0",
-        "screenshot_sha256": "b4bc6430055f209e56b5460ac52356b06147fc5e5c462f13026db1f8e5afbd1e"
+        "candidate_version": "0.3.0",
+        "screenshot_sha256": "7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b"
       }
     },
     {
@@ -45,8 +45,8 @@
       "detail": {
         "replaced": true,
         "launched": true,
-        "previous_version": "0.1.0",
-        "candidate_version": "0.2.0"
+        "previous_version": "0.2.0",
+        "candidate_version": "0.3.0"
       }
     },
     {
@@ -64,7 +64,7 @@
       "detail": {
         "restored_previous": true,
         "launched": true,
-        "previous_version": "0.1.0"
+        "previous_version": "0.2.0"
       }
     },
     {
@@ -74,7 +74,7 @@
         "glass_container": true,
         "glass_regular": true,
         "reduce_transparency_fallback": true,
-        "screenshot_sha256": "b4bc6430055f209e56b5460ac52356b06147fc5e5c462f13026db1f8e5afbd1e",
+        "screenshot_sha256": "7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b",
         "modes": [
           "light",
           "dark",
@@ -88,30 +88,30 @@
       "detail": {
         "audit_passed": true,
         "issue_count": 0,
-        "element_count": 343,
+        "element_count": 301,
         "scope": "external-ax-tree",
-        "screenshot_sha256": "c8ca3a4c506b1b0ba650db221af7e8c67bd0c4d1843410ee049ce842c0bec95f"
+        "screenshot_sha256": "7fae3af32c9368c76ec9ac30a6c55ddd0d7ef0c04b0c7fd57859a84e81712ad4"
       }
     },
     {
       "name": "performance",
       "status": "passed",
       "detail": {
-        "average_ms": 3300.966194442784,
+        "average_ms": 1719.967180552582,
         "iterations": 3,
-        "maximum_ms": 5778.790375217795,
+        "maximum_ms": 1895.6903333310038,
         "metric": "launch-to-evidence-ready",
         "samples_ms": [
-          5778.790375217795,
-          1922.7789165452123,
-          2201.3292915653437
+          1552.0544166211039,
+          1712.1567917056382,
+          1895.6903333310038
         ]
       }
     }
   ],
   "limitations": [
     "Lifecycle gates use an isolated application directory on the internal Apple-silicon macOS host.",
-    "The previous artifact is v0.1.0-preview.4 and does not embed a CFBundleShortVersionString.",
+    "The previous Stable upgrade/rollback baseline is v0.2.0.",
     "Increase Contrast and Reduce Motion source branches are statically checked; system-level toggling was not automated."
   ]
 }
