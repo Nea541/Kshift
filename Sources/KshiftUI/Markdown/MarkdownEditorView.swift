@@ -69,6 +69,9 @@ struct MarkdownEditorView: View {
     @State private var liveSelection = AttributedTextSelection()
     @State private var activeFormats: Set<MarkdownFormattingCommand> = []
     @State private var stylingTask: Task<Void, Never>?
+    @State private var lastKnownSource: String
+    @State private var lastKnownSourceSelection = 0..<0
+    @State private var editHistory = MarkdownEditHistory()
     @State private var isModeControlHovered = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var isLiveFocused: Bool
@@ -102,6 +105,7 @@ struct MarkdownEditorView: View {
                 selections: []
             )
         )
+        _lastKnownSource = State(initialValue: text.wrappedValue)
     }
 
     var body: some View {
@@ -147,10 +151,11 @@ struct MarkdownEditorView: View {
             handleLiveTextChange()
         }
         .onChange(of: liveSelection) { _, _ in
-            refreshPresentation(revealingSelection: true)
+            recordSelectionIfTextIsStable()
+            schedulePresentationRefresh(revealingSelection: isLiveFocused)
         }
         .onChange(of: isLiveFocused) { _, _ in
-            refreshPresentation(revealingSelection: isLiveFocused)
+            schedulePresentationRefresh(revealingSelection: isLiveFocused)
         }
         .onChange(of: mode) { _, newMode in
             if newMode == .livePreview {
@@ -308,6 +313,21 @@ struct MarkdownEditorView: View {
                         .accessibilityHidden(true)
                 }
             }
+            .onKeyPress(phases: .down) { handleKeyPress($0) }
+            .background(alignment: .topLeading) {
+                if isLiveFocused {
+                    HStack(spacing: 0) {
+                        Button("撤销 Markdown 编辑") { _ = undoLastEdit() }
+                            .keyboardShortcut("z", modifiers: .command)
+                        Button("重做 Markdown 编辑") { _ = redoLastEdit() }
+                            .keyboardShortcut("z", modifiers: [.command, .shift])
+                    }
+                    .frame(width: 1, height: 1)
+                    .opacity(0.001)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+            }
             .accessibilityLabel("Markdown 实时预览")
             .accessibilityValue(activeFormats.map(\.title).sorted().joined(separator: "、"))
             .accessibilityIdentifier("markdown-live-preview-editor")
@@ -349,64 +369,237 @@ struct MarkdownEditorView: View {
 
     private func applyFormat(_ command: MarkdownFormattingCommand) {
         let source = MarkdownLivePreviewDisplayText.source(from: String(liveText.characters))
-        let ranges = MarkdownLivePreviewStyler.characterRanges(
-            from: liveSelection,
-            in: liveText
-        )
-        let selection = ranges.first ?? (source.count..<source.count)
+        let selection = currentSourceSelection(in: source)
         let result = MarkdownFormattingEngine.apply(command, to: source, selection: selection)
-        let styled = MarkdownLivePreviewStyler.style(result.text, selections: [result.selection])
-        text = result.text
-        liveText = styled
+        applyProgrammaticEditingResult(result)
+        Task { @MainActor in
+            isLiveFocused = true
+        }
+    }
+
+    private func handleKeyPress(_ press: KeyPress) -> KeyPress.Result {
+        let key = String(press.key.character).lowercased()
+        if press.modifiers.contains(.command), key == "z" {
+            if press.modifiers.contains(.shift) {
+                return redoLastEdit() ? .handled : .ignored
+            }
+            return undoLastEdit() ? .handled : .ignored
+        }
+
+        let source = MarkdownLivePreviewDisplayText.source(from: String(liveText.characters))
+        let selection = currentSourceSelection(in: source)
+        if press.key == .return,
+           let result = MarkdownLivePreviewEditing.handleReturn(
+               in: source,
+               selection: selection
+           ) {
+            applyProgrammaticEditingResult(result)
+            return .handled
+        }
+        if press.key == .delete,
+           let result = MarkdownLivePreviewEditing.handleDeleteBackward(
+               in: source,
+               selection: selection
+           ) {
+            applyProgrammaticEditingResult(result)
+            return .handled
+        }
+        return .ignored
+    }
+
+    private func undoLastEdit() -> Bool {
+        guard let previous = editHistory.undo(current: currentEditSnapshot()) else {
+            return false
+        }
+        applyProgrammaticEditingResult(
+            MarkdownFormattingResult(text: previous.text, selection: previous.selection),
+            recordHistory: false
+        )
+        return true
+    }
+
+    private func redoLastEdit() -> Bool {
+        guard let next = editHistory.redo(current: currentEditSnapshot()) else {
+            return false
+        }
+        applyProgrammaticEditingResult(
+            MarkdownFormattingResult(text: next.text, selection: next.selection),
+            recordHistory: false
+        )
+        return true
+    }
+
+    private func currentEditSnapshot() -> MarkdownEditSnapshot {
+        MarkdownEditSnapshot(
+            text: lastKnownSource,
+            selection: lastKnownSourceSelection
+        )
+    }
+
+    private func handleLiveTextChange() {
+        let source = MarkdownLivePreviewDisplayText.source(from: String(liveText.characters))
+        guard source != lastKnownSource else { return }
+        let selection = currentSourceSelection(in: source)
+
+        if let result = MarkdownLivePreviewEditing.handleInsertedNewline(
+            previousText: lastKnownSource,
+            previousSelection: lastKnownSourceSelection,
+            currentText: source
+        ) ?? MarkdownLivePreviewEditing.handleDeletedCharacter(
+            previousText: lastKnownSource,
+            previousSelection: lastKnownSourceSelection,
+            currentText: source
+        ) {
+            applyProgrammaticEditingResult(result)
+            return
+        }
+
+        editHistory.record(currentEditSnapshot())
+        if source != text {
+            text = source
+        }
+        lastKnownSource = source
+        lastKnownSourceSelection = selection
+        schedulePresentationRefresh(
+            revealingSelection: isLiveFocused,
+            source: source,
+            selection: selection
+        )
+    }
+
+    private func applyProgrammaticEditingResult(
+        _ result: MarkdownFormattingResult,
+        recordHistory: Bool = true
+    ) {
+        if recordHistory, lastKnownSource != result.text {
+            editHistory.record(currentEditSnapshot())
+        }
+        let styled = MarkdownLivePreviewStyler.style(
+            result.text,
+            selections: [result.selection]
+        )
+        lastKnownSource = result.text
+        lastKnownSourceSelection = result.selection
+        if text != result.text {
+            text = result.text
+        }
+        if liveText != styled {
+            liveText = styled
+        }
         liveSelection = MarkdownLivePreviewStyler.selection(
             for: [result.selection],
             in: styled
         )
         activeFormats = MarkdownLivePreviewDocument.parse(result.text)
             .activeFormats(for: [result.selection])
-        Task { @MainActor in
-            isLiveFocused = true
-        }
-    }
-
-    private func handleLiveTextChange() {
-        let source = MarkdownLivePreviewDisplayText.source(from: String(liveText.characters))
-        if source != text {
-            text = source
-        }
-        stylingTask?.cancel()
-        stylingTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(250))
-            guard !Task.isCancelled else { return }
-            refreshPresentation(revealingSelection: isLiveFocused)
-        }
     }
 
     private func synchronizeExternalText(_ source: String) {
-        guard String(liveText.characters) != source else { return }
-        let currentOffset = MarkdownLivePreviewStyler.characterRanges(
-            from: liveSelection,
-            in: liveText
-        ).first?.lowerBound ?? source.count
+        let presentationSource = MarkdownLivePreviewDisplayText.source(
+            from: String(liveText.characters)
+        )
+        guard presentationSource != source else { return }
+        let currentOffset = currentSourceSelection(in: source).lowerBound
         let offset = min(currentOffset, source.count)
-        let selections = mode == .livePreview
-            ? [offset..<offset]
-            : []
-        let styled = MarkdownLivePreviewStyler.style(source, selections: selections)
-        liveText = styled
-        liveSelection = MarkdownLivePreviewStyler.selection(for: selections, in: styled)
-        activeFormats = MarkdownLivePreviewDocument.parse(source).activeFormats(for: selections)
-    }
-
-    private func refreshPresentation(revealingSelection: Bool) {
-        let source = MarkdownLivePreviewDisplayText.source(from: String(liveText.characters))
-        let ranges = MarkdownLivePreviewStyler.characterRanges(from: liveSelection, in: liveText)
-        let selection = revealingSelection && mode == .livePreview ? ranges : []
-        let styled = MarkdownLivePreviewStyler.style(source, selections: selection)
-        activeFormats = MarkdownLivePreviewDocument.parse(source).activeFormats(for: selection)
-        if styled != liveText {
+        let ranges = [offset..<offset]
+        let revealRanges = mode == .livePreview ? ranges : []
+        let styled = MarkdownLivePreviewStyler.style(source, selections: revealRanges)
+        lastKnownSource = source
+        lastKnownSourceSelection = offset..<offset
+        if liveText != styled {
             liveText = styled
         }
+        liveSelection = MarkdownLivePreviewStyler.selection(for: ranges, in: styled)
+        activeFormats = MarkdownLivePreviewDocument.parse(source).activeFormats(for: revealRanges)
+    }
+
+    private func schedulePresentationRefresh(
+        revealingSelection: Bool,
+        source: String? = nil,
+        selection: Range<Int>? = nil
+    ) {
+        let resolvedSource = source ?? MarkdownLivePreviewDisplayText.source(
+            from: String(liveText.characters)
+        )
+        let resolvedSelection = selection ?? currentSourceSelection(in: resolvedSource)
+        stylingTask?.cancel()
+        stylingTask = Task { @MainActor in
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            refreshPresentation(
+                revealingSelection: revealingSelection,
+                source: resolvedSource,
+                selection: resolvedSelection
+            )
+        }
+    }
+
+    private func refreshPresentation(
+        revealingSelection: Bool,
+        source: String? = nil,
+        selection: Range<Int>? = nil
+    ) {
+        let resolvedSource = source ?? MarkdownLivePreviewDisplayText.source(
+            from: String(liveText.characters)
+        )
+        let resolvedSelection = selection ?? currentSourceSelection(in: resolvedSource)
+        let ranges = [resolvedSelection]
+        let revealRanges = revealingSelection && mode == .livePreview ? ranges : []
+        let styled = MarkdownLivePreviewStyler.style(
+            resolvedSource,
+            selections: revealRanges
+        )
+        let currentRanges = MarkdownLivePreviewStyler.characterRanges(
+            from: liveSelection,
+            in: liveText
+        )
+        let charactersMatch = Array(liveText.characters) == Array(styled.characters)
+        if charactersMatch {
+            if styled != liveText {
+                _ = MarkdownLivePreviewStyler.applyPresentation(
+                    to: &liveText,
+                    source: resolvedSource,
+                    selections: revealRanges
+                )
+            }
+            if currentRanges != ranges {
+                liveSelection = MarkdownLivePreviewStyler.selection(for: ranges, in: liveText)
+            }
+        } else {
+            liveText = styled
+            liveSelection = MarkdownLivePreviewStyler.selection(for: ranges, in: styled)
+        }
+        activeFormats = MarkdownLivePreviewDocument.parse(resolvedSource)
+            .activeFormats(for: revealRanges)
+        lastKnownSource = resolvedSource
+        lastKnownSourceSelection = resolvedSelection
+    }
+
+    private func currentSourceSelection(in source: String) -> Range<Int> {
+        if let range = MarkdownLivePreviewStyler.characterRanges(
+            from: liveSelection,
+            in: liveText
+        ).first {
+            return clampedSelection(range, to: source.count)
+        }
+        return lastKnownSourceSelection.lowerBound..<lastKnownSourceSelection.lowerBound
+    }
+
+    private func recordSelectionIfTextIsStable() {
+        let source = MarkdownLivePreviewDisplayText.source(from: String(liveText.characters))
+        guard source == lastKnownSource,
+              let range = MarkdownLivePreviewStyler.characterRanges(
+                  from: liveSelection,
+                  in: liveText
+              ).first
+        else { return }
+        lastKnownSourceSelection = clampedSelection(range, to: source.count)
+    }
+
+    private func clampedSelection(_ range: Range<Int>, to count: Int) -> Range<Int> {
+        let lower = min(max(range.lowerBound, 0), count)
+        let upper = min(max(range.upperBound, lower), count)
+        return lower..<upper
     }
 }
 

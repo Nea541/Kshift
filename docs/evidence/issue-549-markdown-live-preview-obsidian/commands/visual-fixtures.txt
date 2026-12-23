@@ -1,0 +1,20 @@
+# Issue #549 — visual fixtures
+# Date: 2026-12-23
+# Output: /private/tmp/kshift-549-visual-final-1797994584
+
+KSHIFT_TASK_EDITOR_VISUAL_DIR=<output> \
+KSHIFT_FFI_PATH="$PWD/.build/ffi/macos/libkshift_ffi.a" \
+swift test --filter TaskEditorPriorityLayoutVisualTests
+RESULT: PASS — 1 test, 16 PNG fixtures, 0 failures
+
+Issue-specific markdown fixtures:
+- editor-detail-720x720-markdown-light.png
+- editor-detail-720x720-markdown-dark.png
+- editor-detail-720x720-markdown-accessibility3.png
+
+Reviewed outputs:
+- heading rendered in place
+- inactive unordered TODO lines render ☐ / ☑ checkbox visuals
+- ordered TODO lines render number + ☐ / ☑
+- checked items use strikethrough and secondary text
+- Light / Dark / Accessibility 3 layouts remain readable without clipping

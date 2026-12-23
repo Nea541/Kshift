@@ -1,0 +1,27 @@
+# Issue #549 — Swift verification
+# Date: 2026-12-23
+
+env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_CA_PEM -u KSHIFT_TOKEN \
+  -u KSHIFT_ACTOR_ID -u KSHIFT_DEMO_MODE -u KSHIFT_INITIAL_VIEW_MODE \
+  make swift-test
+RESULT: PASS
+- KshiftFFITests: 5 executed, 0 failed
+- KshiftCoreTests: 346 executed, 17 skipped, 0 failed
+- KshiftAdapterBoundaryTests: 11 executed, 0 failed
+- Swift Testing workflow suites: 7 executed, 0 failed
+
+Focused suites:
+- MarkdownEditorTests: 30 executed, 0 failed
+- ToolbarCompositionTests: 33 executed, 0 failed
+
+Coverage added:
+- inactive TODO checkbox presentation and exact source round-trip
+- active-line raw marker reveal
+- Return continuation for bullet / numbered / todo / ordered todo / quote
+- indentation, checked-to-unchecked continuation, ordered number increment
+- empty-item Return exit and Backspace prefix removal
+- software-keyboard newline/backspace fallback
+- fenced-code exclusion
+- MarkdownEditHistory undo / redo / redo invalidation / limit
+- attribute-only presentation refresh preserving characters
+- verbatim task update save/reopen with TODO markers

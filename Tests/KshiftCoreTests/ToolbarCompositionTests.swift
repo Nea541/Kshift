@@ -236,9 +236,28 @@ final class ToolbarCompositionTests: XCTestCase {
       "shouldShowLivePlaceholder(for text: String, isFocused: Bool) -> Bool",
       "text.isEmpty && !isFocused",
       "输入描述，说明背景、范围或验收标准…",
+      "@State private var lastKnownSource: String",
+      ".onKeyPress(phases: .down)",
+      "private func handleKeyPress",
+      "press.modifiers.contains(.command)",
+      "MarkdownEditHistory",
+      "undoLastEdit",
+      "redoLastEdit",
+      "Button(\"撤销 Markdown 编辑\")",
+      "Button(\"重做 Markdown 编辑\")",
+      ".keyboardShortcut(\"z\", modifiers: .command)",
+      ".keyboardShortcut(\"z\", modifiers: [.command, .shift])",
+      "MarkdownLivePreviewStyler.applyPresentation",
+      "MarkdownLivePreviewEditing.handleInsertedNewline",
+      "MarkdownLivePreviewEditing.handleDeletedCharacter",
+      "await Task.yield()",
     ] {
       XCTAssertTrue(editor.contains(marker), "Missing Markdown editor refinement marker: \(marker)")
     }
+    XCTAssertFalse(
+      editor.contains("Task.sleep(for: .milliseconds(250))"),
+      "Live Preview must refresh within one render frame without the legacy 250ms debounce"
+    )
     XCTAssertEqual(editor.components(separatedBy: ".primary.opacity(0.035)").count - 1, 0)
     XCTAssertFalse(editor.contains("#if os"), "Shared Markdown editor must select platform metrics without conditional OS compilation")
     XCTAssertFalse(editor.contains("\"Live Preview\""), "UI strings must not mix English Live Preview with Chinese 源码")
@@ -724,6 +743,35 @@ final class ToolbarCompositionTests: XCTestCase {
       "taskCheckbox(checked: checked)",
     ] {
       XCTAssertTrue(editor.contains(marker), "Missing TODO toolbar or renderer marker: \(marker)")
+    }
+  }
+
+  func testObsidianStyleMarkdownCheckboxesAndListEditingAreWired() throws {
+    let livePreview = try source("Sources/KshiftUI/Markdown/MarkdownLivePreview.swift")
+    let editing = try source("Sources/KshiftUI/Markdown/MarkdownLivePreviewEditing.swift")
+    for marker in [
+      "checkboxBracketIndex",
+      "styleRenderedCheckbox",
+      "☐",
+      "☑",
+      "private static func isCheckbox",
+    ] {
+      XCTAssertTrue(livePreview.contains(marker), "Missing rendered checkbox marker: \(marker)")
+    }
+    for marker in [
+      "struct MarkdownListContext",
+      "case todo(marker: Character, checked: Bool)",
+      "case orderedTodo(number: Int, checked: Bool)",
+      "static func handleReturn",
+      "static func handleInsertedNewline",
+      "static func handleDeleteBackward",
+      "static func handleDeletedCharacter",
+      "isInsideFencedCode",
+      "struct MarkdownEditHistory",
+      "mutating func undo",
+      "mutating func redo",
+    ] {
+      XCTAssertTrue(editing.contains(marker), "Missing Obsidian list editing marker: \(marker)")
     }
   }
 

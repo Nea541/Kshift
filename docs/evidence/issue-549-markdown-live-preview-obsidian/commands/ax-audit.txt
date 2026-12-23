@@ -1,0 +1,23 @@
+# Issue #549 — external macOS AX audit
+# Date: 2026-12-23
+# Source: /private/tmp/kshift-549-ax-final.json
+
+audit_passed: true
+window_count: 1
+element_count: 399
+interactive_element_count: 85
+issue_count: 0
+duplicate_identifiers: []
+missing_identifiers: []
+expected_identifiers:
+- markdown-format-bold
+- markdown-format-orderedTodoList
+- markdown-format-todoList
+- markdown-format-toolbar
+- markdown-live-preview-editor
+- save-task
+
+Native control exemptions:
+- native-scroll-chrome: 2
+- native-stepper: 2
+- native-window-chrome: 3

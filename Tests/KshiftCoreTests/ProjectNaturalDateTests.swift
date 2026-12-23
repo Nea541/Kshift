@@ -146,7 +146,15 @@ final class ProjectNaturalDateTests: XCTestCase {
         await model.bootstrap()
 
         var draft = model.editDraft(for: task)
-        draft.notes = "# Release\n\n- Confirm **stage**\n- Update `copy`"
+        draft.notes = """
+        # Release
+
+        - Confirm **stage**
+        - [ ] Verify *checklist*
+        - [x] Ship release
+        1. [X] Archive notes
+        > Keep source verbatim
+        """
         let saved = await model.saveTask(draft)
         XCTAssertTrue(saved)
         let envelopes = await client.recordedEnvelopes
@@ -154,6 +162,9 @@ final class ProjectNaturalDateTests: XCTestCase {
             return XCTFail("expected update")
         }
         XCTAssertEqual(update.notes, draft.notes)
+        XCTAssertTrue(update.notes.contains("- [ ] Verify *checklist*"))
+        XCTAssertTrue(update.notes.contains("- [x] Ship release"))
+        XCTAssertTrue(update.notes.contains("1. [X] Archive notes"))
         XCTAssertEqual(MarkdownBlockParser.parse(update.notes).first, .heading(level: 1, text: "Release"))
     }
 
