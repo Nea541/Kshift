@@ -120,7 +120,7 @@ launch_with_evidence() {
     --env "KSHIFT_CAPTURE_PNG=$screenshot"
     --env "KSHIFT_CAPTURE_METRICS_PATH=$metrics"
   )
-  open "${args[@]}" "$app"
+  open "${args[@]}" "$app" --args -ApplePersistenceIgnoreState YES
   [[ -s "$screenshot" ]]
   [[ -s "$metrics" ]]
   [[ "$(jq -r '.model_loaded' "$metrics")" == 'true' ]]
@@ -132,7 +132,7 @@ launch_previous_app() {
   local app="$1"
   local real_app
   real_app="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$app")"
-  open -n "$app"
+  open -n "$app" --args -ApplePersistenceIgnoreState YES
   sleep 3
   pgrep -f "$real_app/Contents/MacOS/Kshift-macOS" >/dev/null
   pkill -f "$real_app/Contents/MacOS/Kshift-macOS" >/dev/null 2>&1 || true
@@ -157,7 +157,7 @@ open -n \
   --env "KSHIFT_USE_FFI=0" \
   --env "KSHIFT_ACTOR_ID=person-mia" \
   --env "KSHIFT_RESET_PLANNER_VIEW_STATE=1" \
-  "$installed_app"
+  "$installed_app" --args -ApplePersistenceIgnoreState YES
 accessibility_pid=''
 for _ in {1..40}; do
   accessibility_pid="$(pgrep -f "$real_installed_app/Contents/MacOS/Kshift-macOS" | head -1)"
@@ -166,7 +166,8 @@ for _ in {1..40}; do
 done
 [[ -n "$accessibility_pid" ]]
 sleep 2
-"$accessibility_audit_tool" "$accessibility_pid" "$accessibility_audit" >/dev/null
+"$accessibility_audit_tool" "$accessibility_pid" "$accessibility_audit" \
+  "mac-sidebar-toggle,workspace-switcher,sidebar-view-mode-board,settings-button,mac-workspace-toolbar,workspace-search-field,mac-workspace-filter-button,mac-workspace-overflow,toolbar-add-task,board-view" >/dev/null
 jq -e '.audit_passed == true and .issue_count == 0' "$accessibility_audit" >/dev/null
 kill "$accessibility_pid" >/dev/null 2>&1 || true
 cp "$accessibility_audit" "$assets/macos-accessibility-audit.json"
