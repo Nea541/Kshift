@@ -239,13 +239,14 @@ jobs:
     needs: check-scope
     if: ${{ inputs.operation == 'verify-draft' || inputs.operation == 'promote' }}
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 20
     outputs:
       manifest_sha256: ${{ steps.verify-manifest.outputs.sha256 }}
       inventory_sha256: ${{ steps.pin-attachments.outputs.sha256 }}
       inventory_artifact: ${{ steps.pin-attachments.outputs.artifact }}
     permissions:
-      contents: read
+      contents: write
       actions: read
     env:
       GH_TOKEN: ${{ github.token }}
