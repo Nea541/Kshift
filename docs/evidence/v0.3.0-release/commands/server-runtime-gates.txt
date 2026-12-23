@@ -1,0 +1,25 @@
+Issue #557 — Kshift v0.3.0 server runtime gates
+
+Command:
+  TEST_DATABASE_URL=postgresql://wyz@127.0.0.1:5432/kshift_release_gate_admin \
+  KSHIFT_PREVIOUS_SERVER_BUNDLE_ARCHIVE=<v0.2.0 server bundle> \
+  KSHIFT_VERSION=0.3.0 KSHIFT_CHANNEL=stable \
+  ./scripts/run-server-release-gates.sh
+
+Source commit: d62eac4592800d4fd65b5dc244ace4a07f94abef
+Source tree: clean
+Source input digest: kshift-runtime-inputs-v1/server 2f09b1d8837b27e5b22be9e7c2aea6e6c41eeda05ef441dfe4ba88ae18878883
+Host: macOS 27.0.1 arm64 (MacBookPro18,2)
+PostgreSQL: 18.6 (Homebrew)
+
+Result: PASS
+  health            passed (SERVING before/after restart, TLS)
+  migration         passed (v0.2.0 -> 0.3.0, schema version 3, 24 migrations, project rows preserved)
+  backup-restore    passed (restore, rollback, project count, migration digest)
+  startup-recovery  passed (LaunchAgent, SIGKILL, 2 runs, replayed event, revision advanced)
+  logs              passed (stdout/stderr present, no sensitive data, no panic, newsyslog config)
+
+Artifact:
+  server_sha256: d5605872b1e08ba36a1160794e93a95f9564b37e17ca4267cef3816ab85aee62
+  ops_sha256: e38f83da996c5eb9e1e1db36613592105c7ad96ad19d57916bcf12bbaf6730b8
+  bundle_payload_sha256: beb5ca1fa52102e1dddd515e8390f240856e57e7269e031983ed4207ac77dc20

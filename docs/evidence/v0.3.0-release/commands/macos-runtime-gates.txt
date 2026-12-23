@@ -1,0 +1,30 @@
+Issue #557 — Kshift v0.3.0 macOS runtime gates
+
+Command:
+  KSHIFT_VERSION=0.3.0 KSHIFT_CHANNEL=stable \
+  KSHIFT_MACOS_STABLE_DMG=<v0.3.0 DMG> \
+  KSHIFT_MACOS_STABLE_ZIP=<v0.3.0 ZIP> \
+  KSHIFT_MACOS_PREVIOUS_ZIP=<v0.2.0 ZIP> \
+  ./scripts/run-macos-release-gates.sh
+
+Source commit: b6ab4fe6441629486dff2ae00601a9147b165260
+Source tree: clean
+Source input digest: kshift-runtime-inputs-v1/macos 37f9e6c8bf101db3737e9c13f7996c09e80120a6d27cb14175979f93ec6d93f0
+Host: macOS 27.0.1 arm64 (MacBookPro18,2)
+Previous Stable baseline: v0.2.0
+Signature: ad-hoc, codesign verification passed
+
+Result: PASS
+  install        passed (Stable DMG, installed and launched, 0.3.0)
+  upgrade        passed (v0.2.0 -> 0.3.0)
+  uninstall      passed (isolated application directory, process stopped)
+  rollback       passed (v0.2.0 restored and launched)
+  liquid-glass   passed (light, dark, large-text, reduce-transparency fallback)
+  accessibility  passed (301 elements, 0 issues, 0 missing, 0 duplicate)
+  performance    passed (3 iterations; avg 1719.97 ms, max 1895.69 ms, threshold 5000/8000 ms)
+
+Artifact:
+  bundle_id: com.wyz541.kshift.mac
+  short_version / build_version: 0.3.0 / 0.3.0
+  executable_sha256: 6ce2012e0ed4410439822d1480430159b89f9affada790024ed5bb8b028f0c9f
+  application_payload_sha256: 98100c4ee0670deb15bfe526d60831266cc010fdef6c56bd13eb62cec30c64bf

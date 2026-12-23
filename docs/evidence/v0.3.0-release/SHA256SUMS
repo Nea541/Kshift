@@ -1,0 +1,12 @@
+5d0265a800c592a49ea24185d2a9e397c2891e0befb13ac21e0e4b1e04f1f03c  ./README.md
+039b06fd3a0de13d8dff3420be37e73cce6b3373546ba9b36243db9d900828e9  ./commands/macos-runtime-gates.txt
+d4bf499add2ec34ae5696e94d64701b8ce2d2a134a613b9732e1104003496310  ./commands/server-runtime-gates.txt
+9676810d889296ee4c2bc3996aef1eae3fb9a3a8581a0f293319007252f0f53c  ./macos-accessibility-audit.json
+7fae3af32c9368c76ec9ac30a6c55ddd0d7ef0c04b0c7fd57859a84e81712ad4  ./macos-accessibility.png
+85dd90b461f780706c5b0d9f60e5868b727f4f39e5e64daed3d7a8b5797b070c  ./macos-large-text.png
+e97607b530f5b6ee3e8800f1dfbcc19a531c50562b5fe611f30bef09880ed70c  ./macos-liquid-glass-dark.png
+7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b  ./macos-liquid-glass-light.png
+7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b  ./macos-performance-1.png
+7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b  ./macos-performance-2.png
+7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b  ./macos-performance-3.png
+7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b  ./macos-upgrade.png
