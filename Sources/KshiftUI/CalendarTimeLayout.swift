@@ -404,9 +404,9 @@ enum PlannerCalendarTimeLayout {
         let hours = normalized / 60
         let remainder = normalized % 60
         if hours > 0 {
-            return remainder > 0 ? "\(hours)h\(remainder)min" : "\(hours)h"
+            return remainder > 0 ? "\(hours)h\(remainder)m" : "\(hours)h"
         }
-        return "\(remainder)min"
+        return "\(remainder)m"
     }
 
     static func dayKey(for date: Date, calendar: Calendar) -> String {

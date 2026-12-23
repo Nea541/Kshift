@@ -1265,12 +1265,7 @@ struct PlannerCalendarTravelBadge: View {
         guard compact else {
             return "行程 \(PlannerCalendarTimeLayout.durationLabel(minutes: minutes))"
         }
-        let hours = minutes / 60
-        let remainder = minutes % 60
-        if hours > 0 {
-            return remainder > 0 ? "\(hours)h\(remainder)m" : "\(hours)h"
-        }
-        return "\(remainder)m"
+        return PlannerCalendarTimeLayout.compactDurationLabel(minutes: minutes)
     }
 }
 
