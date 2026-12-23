@@ -65,6 +65,17 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         timedDraft.reminderMinutesBefore = 45
         timedDraft.repeatRule = .every(interval: 2, unit: .week)
         timedDraft.travelMinutesBefore = 45
+        var markdownDraft = draft
+        markdownDraft.notes = """
+        # Launch checklist
+
+        - [ ] Confirm stage
+        - [x] Finish rehearsal
+        1. [ ] Review brief
+        2. [x] Send invites
+
+        > Ship at 09:00
+        """
         let editorCompactLight = try await capture(
             TaskEditorView(model: model, initialDraft: allDayDraft, presentation: .popover, layoutMode: .compact)
                 .preferredColorScheme(.light),
@@ -139,12 +150,38 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
             appearance: .aqua,
             output: output
         )
+        let editorDetailMarkdownLight = try await capture(
+            TaskEditorView(model: model, initialDraft: markdownDraft, presentation: .popover, layoutMode: .detail)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 720, height: 720),
+            name: "editor-detail-720x720-markdown-light",
+            appearance: .aqua,
+            output: output
+        )
+        let editorDetailMarkdownDark = try await capture(
+            TaskEditorView(model: model, initialDraft: markdownDraft, presentation: .popover, layoutMode: .detail)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 720, height: 720),
+            name: "editor-detail-720x720-markdown-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let editorDetailMarkdownAccessibility = try await capture(
+            TaskEditorView(model: model, initialDraft: markdownDraft, presentation: .popover, layoutMode: .detail)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 720, height: 720),
+            name: "editor-detail-720x720-markdown-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
 
         for image in [
             scheduleRegular, scheduleNarrow, scheduleDark, scheduleAccessibility,
             editorCompactLight, editorCompactDark, editorCompactTimedLight, editorCompactAccessibility,
             editorSimpleSheet,
             editorDetailLight, editorDetailDark, editorDetailAccessibility, editorDetailTimed,
+            editorDetailMarkdownLight, editorDetailMarkdownDark, editorDetailMarkdownAccessibility,
         ] {
             XCTAssertGreaterThan(image.count, 20_000)
         }
@@ -153,6 +190,8 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         XCTAssertNotEqual(editorCompactLight, editorCompactDark)
         XCTAssertNotEqual(editorCompactLight, editorDetailLight)
         XCTAssertNotEqual(editorDetailLight, editorDetailDark)
+        XCTAssertNotEqual(editorDetailMarkdownLight, editorDetailMarkdownDark)
+        XCTAssertNotEqual(editorDetailMarkdownLight, editorDetailMarkdownAccessibility)
     }
 
     private func makePeopleScheduleWorkspace() async throws -> WorkspaceModel {

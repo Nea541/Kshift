@@ -255,7 +255,23 @@ final class MarkdownEditorTests: XCTestCase {
         XCTAssertTrue(document.activeFormats(for: [11..<11]).contains(.orderedTodoList))
 
         let styled = MarkdownLivePreviewStyler.style(source, selections: [])
-        XCTAssertEqual(String(styled.characters), source)
+        let styledCharacters = Array(String(styled.characters))
+        XCTAssertEqual(styledCharacters[2], "☐")
+        XCTAssertEqual(styledCharacters[14], "☑")
+        XCTAssertEqual(
+            MarkdownLivePreviewDisplayText.source(from: String(styled.characters)),
+            source
+        )
+        let activeFirstLine = MarkdownLivePreviewStyler.style(source, selections: [0..<0])
+        XCTAssertEqual(Array(String(activeFirstLine.characters))[2], "[")
+        XCTAssertEqual(Array(String(activeFirstLine.characters))[14], "☑")
+        let activeSecondLine = MarkdownLivePreviewStyler.style(source, selections: [11..<11])
+        XCTAssertEqual(Array(String(activeSecondLine.characters))[2], "☐")
+        XCTAssertEqual(Array(String(activeSecondLine.characters))[14], "[")
+        XCTAssertEqual(
+            MarkdownLivePreviewDisplayText.source(from: String(activeSecondLine.characters)),
+            source
+        )
         let orderedSpan = document.spans.first { $0.kind == .orderedTodo(checked: true) }!
         let contentRange = styled.characters.index(
             styled.startIndex,
@@ -266,6 +282,20 @@ final class MarkdownEditorTests: XCTestCase {
         )
         XCTAssertEqual(styled[contentRange].strikethroughStyle, .single)
         XCTAssertEqual(styled[contentRange].foregroundColor, .secondary)
+    }
+
+    func testAttributeOnlyPresentationRefreshPreservesCharacters() {
+        let source = "- [ ] Open\n**Bold**"
+        var styled = MarkdownLivePreviewStyler.style(source, selections: [0..<0])
+        let before = String(styled.characters)
+        let applied = MarkdownLivePreviewStyler.applyPresentation(
+            to: &styled,
+            source: source,
+            selections: [0..<0]
+        )
+        XCTAssertTrue(applied)
+        XCTAssertEqual(String(styled.characters), before)
+        XCTAssertEqual(MarkdownLivePreviewDisplayText.source(from: before), source)
     }
 
     func testActiveFormatsReflectCurrentSpan() {
@@ -289,6 +319,237 @@ final class MarkdownEditorTests: XCTestCase {
         )
     }
 
+    func testInactiveTodoPresentationPreservesEverySourceMarker() {
+        let source = "* [ ] Open\n+ [X] Closed\n- [x] Done\n☐ literal stays literal"
+        let styled = MarkdownLivePreviewStyler.style(source, selections: [])
+        let characters = Array(String(styled.characters))
+
+        XCTAssertEqual(characters[2], "☐")
+        XCTAssertEqual(characters[13], "☑")
+        XCTAssertEqual(characters[26], "☑")
+        XCTAssertEqual(
+            MarkdownLivePreviewDisplayText.source(from: String(styled.characters)),
+            source
+        )
+        XCTAssertTrue(
+            MarkdownLivePreviewDocument.parse(source).activeFormats(for: [11..<11])
+                .contains(.todoList)
+        )
+    }
+
+    func testTodoToolbarInsertionKeepsValidPrefixAndCaret() {
+        let todo = MarkdownFormattingEngine.apply(.todoList, to: "", selection: 0..<0)
+        XCTAssertEqual(todo.text, "- [ ] ")
+        XCTAssertEqual(todo.selection, 6..<6)
+
+        let orderedTodo = MarkdownFormattingEngine.apply(
+            .orderedTodoList,
+            to: "",
+            selection: 0..<0
+        )
+        XCTAssertEqual(orderedTodo.text, "1. [ ] ")
+        XCTAssertEqual(orderedTodo.selection, 7..<7)
+    }
+
+    func testReturnContinuesObsidianStyleListsWithIndentAndNumbering() {
+        assertReturn(
+            "- One",
+            expectedText: "- One\n- ",
+            selection: 8..<8
+        )
+        assertReturn(
+            "1. One",
+            expectedText: "1. One\n2. ",
+            selection: 10..<10
+        )
+        assertReturn(
+            "- [ ] One",
+            expectedText: "- [ ] One\n- [ ] ",
+            selection: 16..<16
+        )
+        assertReturn(
+            "1. [ ] One",
+            expectedText: "1. [ ] One\n2. [ ] ",
+            selection: 18..<18
+        )
+        assertReturn(
+            "> Quote",
+            expectedText: "> Quote\n> ",
+            selection: 10..<10
+        )
+        assertReturn(
+            "  - [ ] Task",
+            expectedText: "  - [ ] Task\n  - [ ] ",
+            selection: 21..<21
+        )
+        assertReturn(
+            "- [x] Done",
+            expectedText: "- [x] Done\n- [ ] ",
+            selection: 17..<17
+        )
+    }
+
+    func testReturnOnEmptyListItemsExitsWithoutOrphanedMarkers() {
+        assertReturn(
+            "- One\n- [ ] ",
+            expectedText: "- One\n",
+            selection: 6..<6,
+            cursor: 12
+        )
+        assertReturn(
+            "1. One\n2. [ ] ",
+            expectedText: "1. One\n",
+            selection: 7..<7,
+            cursor: 14
+        )
+        assertReturn(
+            "- One\n- \nNext",
+            expectedText: "- One\n\nNext",
+            selection: 6..<6,
+            cursor: 8
+        )
+        assertReturn(
+            "> One\n> ",
+            expectedText: "> One\n",
+            selection: 6..<6,
+            cursor: 8
+        )
+    }
+
+    func testEmptyTodoToolbarInsertionThenReturnLeavesNoResidue() {
+        let todo = MarkdownFormattingEngine.apply(.todoList, to: "", selection: 0..<0)
+        let todoExit = MarkdownLivePreviewEditing.handleReturn(
+            in: todo.text,
+            selection: todo.selection
+        )
+        XCTAssertEqual(todoExit?.text, "")
+        XCTAssertEqual(todoExit?.selection, 0..<0)
+
+        let orderedTodo = MarkdownFormattingEngine.apply(
+            .orderedTodoList,
+            to: "",
+            selection: 0..<0
+        )
+        let orderedExit = MarkdownLivePreviewEditing.handleReturn(
+            in: orderedTodo.text,
+            selection: orderedTodo.selection
+        )
+        XCTAssertEqual(orderedExit?.text, "")
+        XCTAssertEqual(orderedExit?.selection, 0..<0)
+    }
+
+    func testSoftwareKeyboardNewlineFallbackContinuesAndExitsLists() {
+        let continued = MarkdownLivePreviewEditing.handleInsertedNewline(
+            previousText: "- [ ] Task",
+            previousSelection: 10..<10,
+            currentText: "- [ ] Task\n"
+        )
+        XCTAssertEqual(continued?.text, "- [ ] Task\n- [ ] ")
+        XCTAssertEqual(continued?.selection, 17..<17)
+
+        let exited = MarkdownLivePreviewEditing.handleInsertedNewline(
+            previousText: "- One\n- [ ] ",
+            previousSelection: 12..<12,
+            currentText: "- One\n- [ ] \n"
+        )
+        XCTAssertEqual(exited?.text, "- One\n")
+        XCTAssertEqual(exited?.selection, 6..<6)
+
+        let exitedBeforeContent = MarkdownLivePreviewEditing.handleInsertedNewline(
+            previousText: "- One\n- [ ] \nNext",
+            previousSelection: 12..<12,
+            currentText: "- One\n- [ ] \n\nNext"
+        )
+        XCTAssertEqual(exitedBeforeContent?.text, "- One\n\nNext")
+        XCTAssertEqual(exitedBeforeContent?.selection, 6..<6)
+    }
+
+    func testBackspaceAtListBoundaryRemovesMarkerAndMovesCaret() {
+        let emptyTodo = MarkdownLivePreviewEditing.handleDeleteBackward(
+            in: "- One\n- [ ] ",
+            selection: 12..<12
+        )
+        XCTAssertEqual(emptyTodo?.text, "- One\n")
+        XCTAssertEqual(emptyTodo?.selection, 6..<6)
+
+        let contentStart = MarkdownLivePreviewEditing.handleDeleteBackward(
+            in: "- Task",
+            selection: 2..<2
+        )
+        XCTAssertEqual(contentStart?.text, "Task")
+        XCTAssertEqual(contentStart?.selection, 0..<0)
+
+        XCTAssertNil(
+            MarkdownLivePreviewEditing.handleDeleteBackward(
+                in: "- Task",
+                selection: 3..<3
+            )
+        )
+    }
+
+    func testSoftwareKeyboardBackspaceFallbackRemovesListMarker() {
+        let emptyTodo = MarkdownLivePreviewEditing.handleDeletedCharacter(
+            previousText: "- One\n- [ ] ",
+            previousSelection: 12..<12,
+            currentText: "- One\n- [ ]"
+        )
+        XCTAssertEqual(emptyTodo?.text, "- One\n")
+        XCTAssertEqual(emptyTodo?.selection, 6..<6)
+
+        let contentStart = MarkdownLivePreviewEditing.handleDeletedCharacter(
+            previousText: "- Task",
+            previousSelection: 2..<2,
+            currentText: "-Task"
+        )
+        XCTAssertEqual(contentStart?.text, "Task")
+        XCTAssertEqual(contentStart?.selection, 0..<0)
+    }
+
+    func testEditHistoryUndoesRedoesAndClearsRedoOnNewEdit() {
+        let empty = MarkdownEditSnapshot(text: "", selection: 0..<0)
+        let first = MarkdownEditSnapshot(text: "a", selection: 1..<1)
+        let second = MarkdownEditSnapshot(text: "ab", selection: 2..<2)
+        var history = MarkdownEditHistory(limit: 3)
+
+        history.record(empty)
+        history.record(empty)
+        history.record(first)
+        XCTAssertEqual(history.undoStack, [empty, first])
+
+        XCTAssertEqual(history.undo(current: second), first)
+        XCTAssertEqual(history.redo(current: first), second)
+        XCTAssertEqual(history.undoStack, [empty, first])
+        XCTAssertTrue(history.redoStack.isEmpty)
+
+        XCTAssertEqual(history.undo(current: second), first)
+        XCTAssertFalse(history.redoStack.isEmpty)
+        history.record(first)
+        XCTAssertTrue(history.redoStack.isEmpty)
+        XCTAssertEqual(history.undoStack, [empty, first])
+
+        var limited = MarkdownEditHistory(limit: 2)
+        limited.record(empty)
+        limited.record(first)
+        limited.record(second)
+        XCTAssertEqual(limited.undoStack, [first, second])
+    }
+
+    func testListEditingDoesNotTransformFencedCodeBlocks() {
+        let source = "```\n- item\n```"
+        XCTAssertNil(
+            MarkdownLivePreviewEditing.handleReturn(
+                in: source,
+                selection: 10..<10
+            )
+        )
+        XCTAssertNil(
+            MarkdownLivePreviewEditing.handleDeleteBackward(
+                in: source,
+                selection: 10..<10
+            )
+        )
+    }
+
     func testStylerHidesInactiveMarkersAndRevealsActiveMarkers() {
         let source = "# A\n**B**"
         let hidden = MarkdownLivePreviewStyler.style(source, selections: [])
@@ -303,5 +564,21 @@ final class MarkdownEditorTests: XCTestCase {
         XCTAssertEqual(hidden[range(0..<2, in: hidden)].foregroundColor, .clear)
         XCTAssertEqual(revealed[range(0..<2, in: revealed)].foregroundColor, .clear)
         XCTAssertEqual(revealed[range(4..<6, in: revealed)].foregroundColor, .secondary)
+    }
+
+    private func assertReturn(
+        _ source: String,
+        expectedText: String,
+        selection expectedSelection: Range<Int>,
+        cursor: Int? = nil,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let result = MarkdownLivePreviewEditing.handleReturn(
+            in: source,
+            selection: (cursor ?? source.count)..<(cursor ?? source.count)
+        )
+        XCTAssertEqual(result?.text, expectedText, file: file, line: line)
+        XCTAssertEqual(result?.selection, expectedSelection, file: file, line: line)
     }
 }

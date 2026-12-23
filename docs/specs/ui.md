@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-22"
+updated: "2026-12-23"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -137,6 +137,7 @@ flowchart TB
 - `UI-RM-002`：当用户保存带 Alert 或 Travel Time 的任务时，macOS / iOS 请求本地通知授权，并为未完成任务分别调度提醒（事件锚点减 `reminder_minutes_before`）与出发提醒（同一事件锚点减 `travel_minutes_before`）；同一任务重复同步不得产生重复 pending notification。修改字段、关闭字段、完成任务或删除任务后必须清理对应旧 pending；授权拒绝或投递失败不得伪装成功，也不得移除或篡改权威字段。
 - `UI-TR-001`：日/三日/周时间轴为带 `time_block` 且 `travel_minutes_before > 0` 的任务在事件开始前绘制独立行程时间块：范围 `[start_minute - travel_minutes_before, start_minute)`，跨午夜截断到当天 00:00；块与事件同 lane、位于事件下层、不改变事件时间块/优先级/状态，使用克制的 accent 或中性色填充、斜线纹理与虚线轮廓、`car.fill` 与 `行程 N 分钟` 摘要，空间不足时可收为图标/紧凑时长但不得裁断。行程块不可阻挡任务点击；任务 AX label/value 必须包含行程摘要且不新增重复 AX identifier。月视图 chip、列表行和全天 chip 为带行程任务显示紧凑 `car.fill` + 时长徽标；日视图事件检查器显示 `行程 / 提前 N 分钟` 行；Light/Dark/Accessibility 3 下保持可读。
 - `QA-UI-032`：Repeat / Travel Time / Alert 与行程时间块必须通过合同/迁移/跨适配器测试、`TaskReminderPolicy` / `TaskTravelPolicy` 时间计算与循环日期单测、SwiftUI 结构测试、Light/Dark/Accessibility 3 视觉夹具和真实 App AX audit：验证紧凑单行、默认 `无`、原生菜单 checkmark、预设与自定义编辑 Popover、重复/路程/提醒范围校验与 N=1 规范化、saving/reopen/clear round-trip、循环下一实例与防重复、pending 同步与清理、timed 前置行程块与月/列表徽标、AX label/value、无重复 AX identifier、无裁切。
+- `QA-UI-033`：Obsidian 式 Markdown Live Preview 写作逻辑必须通过 parser / marker-visibility / checkbox round-trip / list-editing / toolbar-insertion 单元测试、ToolbarComposition 与 TaskEditor save/reopen 集成测试、Light/Dark/Accessibility 3 视觉夹具及真实 App Before/After 与 AX audit：验证文本/selection 变化后一帧内即时呈现、字符不变时 attribute-only 刷新与 Cmd+Z / Shift+Cmd+Z source+selection 往返、非活动 TODO 行显示未完成/已完成 checkbox 且活动行显露原始标记、`*`/`+`/`-` 与 `[x]`/`[X]` 源字符串无损往返、无序/有序/待办/有序待办/引用 Enter 续行与编号递增、空项 Enter 退出以及 Backspace 移除完整前缀、工具栏空文档/空行/选区插入与取消无额外换行或 `- []` 孤立标记。
 
 ### 4.2 Workspace 项目 Tab
 
@@ -351,6 +352,7 @@ flowchart TB
 
 - `UI-PPL-050`：shared Markdown formatting 必须支持 TODO 与有序 TODO。Toolbar block formatting 组在 bullet / numbered list 旁提供 `待办事项`（已创建 `- [ ] `）与 `有序待办`（已创建 `1. [ ] `、`2. [ ] ` 等递增前缀）命令；对当前行或多行选区应用时逐行写入前缀，再次应用同一命令必须移除完整前缀，在 bullet / numbered / todo / ordered todo 之间切换必须先移除旧列表标记，不得叠加双前缀。`MarkdownLivePreviewDocument` 必须识别无序 `- [ ]` / `* [ ]` / `+ [ ]`（含 `[x]` / `[X]`）与有序 `1. [ ]`（含 `[x]` / `[X]`）任务列表；Live Preview 必须返回对应 active format、保持 backing Markdown truth 与 selection / IME / undo 不变，render `[x]` 为完成态文本。`KshiftMarkdownText` 必须为两类 TODO 渲染可识别的 checkbox 图标，checked 项显示完成态；不得新增独立 Todo 数据模型或持久化合同。
 - `UI-PPL-051`：人员排期七种日历式视图必须保持单一视图选择入口与一致的人员排期语义。`年` 显示 12 个 mini-month 并允许点击月份进入 `月`；`月` 使用项目时区与系统首日的 6×7 网格；`周` 显示 7 个可按人员分组的日期列；`日` 必须复用 `UI-CAL-015` 的 Apple Calendar 式日视图工作台，不再按负责人分组；`多日` 显示从选中自然日起的 3 个日期列并按人员分组；`多周` 显示从当前周首日起的 4×7 网格；`日程` 按自然日期分组显示当前月内有任务的日期。`周 / 多日` 的日期列必须按人员分组显示任务，`月 / 多周 / 年` 的单元格直接投影覆盖该自然日的任务，跨日任务在覆盖的每一天可见。上一周期 / 今天 / 下一周期按 `年=1年`、`月=1月`、`周=1周`、`日=1日`、`日程=1月`、`多日=3天`、`多周=4周` 导航；时间轴 / 矩阵继续使用 `周 / 月` 周期。切换模式保留选中日期并持久化，旧偏好可解码。点击日期选择自然日；月 / 多周 / 多日支持进入日视图，年视图点击月份进入月视图。点击任务必须复用 Quick Edit，悬停显示共享任务预览，日期格或人员分组必须是 `moveScheduleTask` 的拖放目标，空白/选中位置可通过 `TaskDraft` 新建任务；不得在周 / 多日 / 月 / 多周 / 年等人员排期视图中实现与时间块合同冲突的小时轨道，`日` 的小时轴严格遵循 `UI-CAL-015`。所有视图必须支持键盘、VoiceOver、Light/Dark、Accessibility Dynamic Type、Reduce Transparency / Reduce Motion，在 1142pt 下完整显示，窄窗口下工具区不得裁切；周 / 多日正文保持可读列宽并允许内部横向滚动。
+- `UI-PPL-052`：Markdown Live Preview 必须遵循 Obsidian 式 in-place Markdown 写作逻辑。文本或 selection 每次变化后必须在一个渲染帧内刷新，不得使用 250ms 延迟；字符集合未变化时仅更新 AttributedString attributes，避免整串替换破坏原生编辑/撤销，并支持 `Cmd+Z` / `Shift+Cmd+Z` 恢复 source 与 selection；非活动无序 TODO 与有序 TODO 必须呈现未完成/已完成 checkbox 视觉并隐藏原始前缀，光标进入该行时必须显露 `- [ ]` / `1. [ ]` 原始语法；presentation/source 往返必须保持 `* [ ]` / `+ [ ]` / `- [ ]` 与 `[x]` / `[X]` 原样。无序、有序、待办、有序待办与引用项末尾按 Return 必须按当前缩进续写同类型下一项，有序/有序待办编号递增且待办续项始终为未完成；空列表项按 Return 退出列表，Backspace 在空项或内容起始边界移除完整前缀转为普通段落；工具栏对空文档、空行、当前 caret 或选区应用/取消格式时必须生成合法 Markdown、保持 caret/selection 与 source 等价，不得产生额外换行或孤立 `- []`。
 
 ### 7.2 GitHub 原文 Source Reader
 

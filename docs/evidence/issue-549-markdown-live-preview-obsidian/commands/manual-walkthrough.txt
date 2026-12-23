@@ -1,0 +1,38 @@
+# Issue #549 — real macOS Debug App walkthrough
+# Date: 2026-12-23
+
+Scenario: Done item quick-edit popover, bundled DemoKshiftClient, fixed project date.
+
+1. Paste Markdown:
+   # Launch
+   - [ ] Confirm stage
+   - [x] Finish rehearsal
+   1. [ ] Review brief
+
+   Result: heading rendered; first two TODO lines inactive and rendered as
+   ☐ / ☑; last line active and reveals raw `1. [ ] Review brief`; 71 chars.
+
+2. Press Return at end of `1. [ ] Review brief`.
+   Result: next ordered todo `2. [ ] ` is inserted; previous line becomes
+   inactive and renders `1. ☐ Review brief`; char count 71 -> 79.
+
+3. Press Return again on the empty `2. [ ] ` item.
+   Result: list prefix is removed; no orphaned `2. [ ]` / `- []` remains;
+   char count 72 (original 71 + one blank paragraph line).
+
+4. Toolbar on empty description:
+   - ordered todo: 0 -> 7 chars (`1. [ ] `), active format = 有序待办
+   - Return on that empty item: 7 -> 0 chars
+   - un-ordered todo: 0 -> 6 chars (`- [ ] `)
+   - Backspace on empty item: 7/6 -> 0 chars, full prefix removed
+
+5. Save and reopen Done item.
+   Result: revision 8 -> 9, description remains 72 chars; heading and
+   ☐ / ☑ TODO rows render identically after reopen.
+
+6. Undo / redo:
+   - Live Preview focused: type `hello` -> 5 chars
+   - Cmd+Z -> 1 char; Shift+Cmd+Z -> 5 chars
+   - Title field focused: rename `Done item` -> `Renamed`, Cmd+Z restores
+     `Done item`, confirming Markdown undo shortcuts do not hijack native
+     title-field undo.

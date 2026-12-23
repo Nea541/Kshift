@@ -615,14 +615,56 @@ enum MarkdownLivePreviewDisplayText {
                     case "▪": characters[index] = "+"
                     default: break
                     }
+                    if let checkbox = renderedCheckboxIndex(in: characters, startingAt: index) {
+                        characters[checkbox] = "["
+                    }
                 }
                 return String(characters)
             }
             .joined(separator: "\n")
     }
+
+    private static func renderedCheckboxIndex(
+        in characters: [Character],
+        startingAt first: Int
+    ) -> Int? {
+        if isBullet(characters[first]),
+           characters.indices.contains(first + 2),
+           characters[first + 1] == " ",
+           isCheckbox(characters[first + 2]) {
+            return first + 2
+        }
+
+        var cursor = first
+        while characters.indices.contains(cursor), characters[cursor].isNumber {
+            cursor += 1
+        }
+        if cursor > first,
+           characters.indices.contains(cursor + 2),
+           characters[cursor] == ".",
+           characters[cursor + 1] == " ",
+           isCheckbox(characters[cursor + 2]) {
+            return cursor + 2
+        }
+        return nil
+    }
+
+    private static func isBullet(_ character: Character) -> Bool {
+        character == "-" || character == "*" || character == "+"
+    }
+
+    private static func isCheckbox(_ character: Character) -> Bool {
+        character == "☐" || character == "☑"
+    }
 }
 
 enum MarkdownLivePreviewStyler {
+    private struct PreparedPresentation {
+        let document: MarkdownLivePreviewDocument
+        let activeMarkers: Set<Range<Int>>
+        let characters: [Character]
+    }
+
     @MainActor
     static func style(
         _ source: String,
@@ -635,25 +677,74 @@ enum MarkdownLivePreviewStyler {
             return plain
         }
 
+        let prepared = prepare(source, selections: selections)
+        var result = AttributedString(String(prepared.characters))
+        applyAttributes(source: source, prepared: prepared, to: &result)
+        return result
+    }
+
+    @MainActor
+    static func applyPresentation(
+        to result: inout AttributedString,
+        source: String,
+        selections: [Range<Int>]
+    ) -> Bool {
+        guard source.count <= 200_000 else { return false }
+        let prepared = prepare(source, selections: selections)
+        guard Array(result.characters) == prepared.characters else { return false }
+        applyAttributes(source: source, prepared: prepared, to: &result)
+        return true
+    }
+
+    private static func prepare(
+        _ source: String,
+        selections: [Range<Int>]
+    ) -> PreparedPresentation {
         let document = MarkdownLivePreviewDocument.parse(source)
         let activeMarkers = document.activeMarkerRanges(for: selections)
-        var presentationCharacters = Array(source)
+        let sourceCharacters = Array(source)
+        var presentationCharacters = sourceCharacters
         for span in document.spans {
-            guard case .bullet = span.kind,
-                  let marker = span.markerRanges.first,
-                  !activeMarkers.contains(marker),
-                  presentationCharacters.indices.contains(marker.lowerBound),
-                  presentationCharacters[marker.lowerBound] == "-"
-                    || presentationCharacters[marker.lowerBound] == "*"
-                    || presentationCharacters[marker.lowerBound] == "+"
+            guard let marker = span.markerRanges.first,
+                  !activeMarkers.contains(marker)
             else { continue }
-            presentationCharacters[marker.lowerBound] = switch presentationCharacters[marker.lowerBound] {
-            case "*": "◦"
-            case "+": "▪"
-            default: "•"
+
+            switch span.kind {
+            case .bullet:
+                guard presentationCharacters.indices.contains(marker.lowerBound),
+                      presentationCharacters[marker.lowerBound] == "-"
+                        || presentationCharacters[marker.lowerBound] == "*"
+                        || presentationCharacters[marker.lowerBound] == "+"
+                else { continue }
+                presentationCharacters[marker.lowerBound] = switch presentationCharacters[marker.lowerBound] {
+                case "*": "◦"
+                case "+": "▪"
+                default: "•"
+                }
+            case .todo(let checked), .orderedTodo(let checked):
+                guard let bracket = checkboxBracketIndex(
+                    in: marker,
+                    sourceCharacters: sourceCharacters
+                ) else { continue }
+                presentationCharacters[bracket] = checked ? "☑" : "☐"
+            default:
+                continue
             }
         }
-        var result = AttributedString(String(presentationCharacters))
+        return PreparedPresentation(
+            document: document,
+            activeMarkers: activeMarkers,
+            characters: presentationCharacters
+        )
+    }
+
+    private static func applyAttributes(
+        source: String,
+        prepared: PreparedPresentation,
+        to result: inout AttributedString
+    ) {
+        let document = prepared.document
+        let activeMarkers = prepared.activeMarkers
         result.font = .body
         result.foregroundColor = .primary
 
@@ -732,9 +823,24 @@ enum MarkdownLivePreviewStyler {
             for markerRange in span.markerRanges {
                 guard let range = attributedRange(markerRange, in: result) else { continue }
                 switch span.kind {
-                case .bullet, .numbered, .todo, .orderedTodo:
+                case .bullet, .numbered:
                     result[range].foregroundColor = .secondary
                     result[range].font = .body
+                case .todo(let checked), .orderedTodo(let checked):
+                    if activeMarkers.contains(markerRange) {
+                        result[range].foregroundColor = .secondary
+                        result[range].font = .body
+                    } else {
+                        styleRenderedCheckbox(
+                            markerRange: markerRange,
+                            checked: checked,
+                            ordered: {
+                                if case .orderedTodo = span.kind { return true }
+                                return false
+                            }(),
+                            in: &result
+                        )
+                    }
                 default:
                     if activeMarkers.contains(markerRange) {
                         result[range].foregroundColor = .secondary
@@ -746,7 +852,51 @@ enum MarkdownLivePreviewStyler {
                 }
             }
         }
-        return result
+    }
+
+    private static func checkboxBracketIndex(
+        in marker: Range<Int>,
+        sourceCharacters: [Character]
+    ) -> Int? {
+        marker.first { sourceCharacters.indices.contains($0) && sourceCharacters[$0] == "[" }
+    }
+
+    private static func styleRenderedCheckbox(
+        markerRange: Range<Int>,
+        checked: Bool,
+        ordered: Bool,
+        in result: inout AttributedString
+    ) {
+        let resultCharacters = Array(result.characters)
+        guard let bracketIndex = resultCharacters.indices.first(where: {
+            markerRange.contains($0) && (resultCharacters[$0] == "☐" || resultCharacters[$0] == "☑")
+        }) else { return }
+
+        if !ordered,
+           bracketIndex > markerRange.lowerBound,
+           let prefix = attributedRange(markerRange.lowerBound..<bracketIndex, in: result) {
+            result[prefix].foregroundColor = .clear
+            result[prefix].font = .system(size: 0.1)
+        }
+
+        if let checkbox = attributedRange(bracketIndex..<(bracketIndex + 1), in: result) {
+            result[checkbox].foregroundColor = checked ? .accentColor : .secondary
+            result[checkbox].font = .body.weight(.semibold)
+        }
+
+        var trailingSpace = markerRange.upperBound - 1
+        if trailingSpace >= bracketIndex + 1,
+           resultCharacters.indices.contains(trailingSpace),
+           resultCharacters[trailingSpace] == " " {
+            trailingSpace -= 1
+        }
+        let hiddenStart = bracketIndex + 1
+        let hiddenEnd = max(hiddenStart, trailingSpace + 1)
+        if hiddenStart < hiddenEnd,
+           let hidden = attributedRange(hiddenStart..<hiddenEnd, in: result) {
+            result[hidden].foregroundColor = .clear
+            result[hidden].font = .system(size: 0.1)
+        }
     }
 
     @MainActor
