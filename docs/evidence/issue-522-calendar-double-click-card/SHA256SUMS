@@ -1,0 +1,12 @@
+fdc3252dc3397fddd110ed553eb052272907f8208e3e177a000d58ce808bed69  ./README.md
+e16fc5fbf7a986fe4473ab3bf00a727efd1037e4e2773b061f7c9e79f6fe7e1c  ./after/all-day-draft-card-popover-light.png
+b5585303bdf310d7da173bcb62d15d329c81eaedb951f080ee43c4e0d3b31069  ./after/rebased-all-day-draft-popover.png
+44d7bd8ac19e31e434e4626c441539ab67b77f28e2744671bc7303ea7932da14  ./after/rebased-timed-draft-popover.png
+fa7c82b1072d4dda3d3d43d944304918d791f81c65dfb04be68eb78dbde657d8  ./after/saved-real-card-light.png
+f521f87c0d4a0a4d4acf47cd336e2121c14a399e9d478e74b0852874c50c96ce  ./after/timed-draft-card-popover-light.png
+dd1b13469d51eb055e4308ad8855b2f518952ea0efe7605dce38ce266c77c05d  ./ax/all-day-draft-popover.json
+cc04916edd560c25c5727715ccf0d6823e28c3dfdb0ce6dc4e42fe2865747af0  ./ax/day-after-save.json
+002eab7874908ef13590c29a69cde4c9ed477ad2e9041f360a8b1fec26f621d4  ./ax/timed-draft-popover.json
+a3c9ad5416184aa8fa81c4a4780d5192e26ea552da2076d3e42a03d28798c2bc  ./before/blank-area-current-popover.png
+f59131cba3b2479838e01e34e9245030bc6bf0197eb129b917db1881c6b42e44  ./commands/rebased-double-click-verification.json
+c67d463cb8e6eac0037de51aa7bd05adf39ea5ea68a41fa970b2159dcb721187  ./commands/verification-summary.txt
