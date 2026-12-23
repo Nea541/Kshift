@@ -236,8 +236,9 @@ if ! start_user_agent; then
 fi
 old_pid=''
 for _ in {1..100}; do
-  old_pid="$(read_running_pid)"
-  [[ -n "$old_pid" ]] && break
+  if old_pid="$(read_running_pid)"; then
+    break
+  fi
   sleep 0.2
 done
 [[ -n "$old_pid" ]]
@@ -247,10 +248,11 @@ run_probe prepare "$scratch/prepare.json"
 kill -KILL "$old_pid"
 new_pid=''
 for _ in {1..150}; do
-  candidate="$(read_running_pid)"
-  if [[ -n "$candidate" && "$candidate" != "$old_pid" ]]; then
-    new_pid="$candidate"
-    break
+  if candidate="$(read_running_pid)"; then
+    if [[ "$candidate" != "$old_pid" ]]; then
+      new_pid="$candidate"
+      break
+    fi
   fi
   sleep 0.2
 done
