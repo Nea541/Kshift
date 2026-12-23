@@ -343,7 +343,7 @@ PostgreSQL 集成测试需要 `KSHIFT_TEST_ADMIN_DATABASE_URL`。
 - UI 已通过 `kshift-ffi` 读取真实 gRPC/PostgreSQL server 数据。
 - iOS 没有 Apple Developer Program 分发环境，只做内部测试；iOS 不进入 Stable 资产。
 - `Nea541/Kshift` 是唯一发布权威仓库。对外仅 Preview 和 Stable；修复发新的 Stable patch，不启用独立 Hotfix 通道。
-- `release` 环境已禁止自审及管理员直接绕过，自审已在受控演练中被拒绝。仍缺第二位合格真人 reviewer，尚未验证非触发者可批准并继续 Promote；正向演练通过前不启动新的 Promote，见 [#183](https://github.com/wyz541/Kshift/issues/183)。
+- `release` 环境的配置 reviewer 为 `Nea541`；[#557](https://github.com/Nea541/Kshift/issues/557) 已确认单一 owner 足以批准发布，因此 `prevent_self_review=false` 允许其批准自身触发的运行，同时继续禁用管理员绕过（`can_admins_bypass=false`）。
 - 首轮试用不定量化业务阈值；发布按工程门禁，试用按 [P0 用户场景](docs/specs/core.md#31-p0-用户场景) 复盘。
 - 离机加密备份存储仍待决定（截止 **2026-12-18**，见 [#182](https://github.com/wyz541/Kshift/issues/182)）；本机加密备份只是暂行兜底，不算离机合规。
 - PostgreSQL 高可用集群不在首版范围。
