@@ -225,7 +225,7 @@ jq -n \
       }
     ],
     limitations: [
-      "Runtime gates ran on the internal Apple-silicon macOS host with PostgreSQL 18.7.",
+      "Runtime gates ran on the internal Apple-silicon macOS host with PostgreSQL \($check[0].postgres_version).",
       "Server artifacts remain unsigned and are distributed as internal server bundles."
     ]
   }' > "$report"
