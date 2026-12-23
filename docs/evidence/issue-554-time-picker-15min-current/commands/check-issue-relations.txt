@@ -1,0 +1,4 @@
+PASS #554 [Bug] 任务时间下拉改为 15 分钟刻度并优先定位当前值
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/554
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

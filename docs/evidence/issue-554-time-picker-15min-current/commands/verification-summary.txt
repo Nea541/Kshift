@@ -1,0 +1,34 @@
+Issue #554 — 15-minute time picker and current-value priority verification
+Base: main@5536f2f5
+
+Focused tests:
+  swift test --filter 'CalendarTimeBlockTests|ToolbarCompositionTests'
+  PASS — 45 tests, 0 failures (CalendarTimeBlockTests 11, ToolbarCompositionTests 34)
+
+Full Swift tests:
+  env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN swift test
+  PASS — FFI 5, Core 354 (17 skipped), Adapter 16, Swift Testing 7; 0 failures
+
+Builds:
+  KSHIFT_CARGO_OFFLINE=1 make mac-build
+  PASS — BUILD SUCCEEDED
+  KSHIFT_CARGO_OFFLINE=1 make ios-build
+  PASS — BUILD SUCCEEDED
+
+Governance:
+  ./scripts/check-r0.sh — PASS (R0 checks passed)
+  python3 scripts/check_spec_governance.py — PASS (8 active specs, 741 unique rule IDs)
+  python3 scripts/check_docs.py — PASS (283 Markdown, 18 JSON, 280 unique slugs)
+  python3 scripts/check_capability_catalog.py — PASS (78 capabilities, 54 RPCs)
+  python3 scripts/check_ui_capability_boundaries.py — PASS (2 platforms, 81 mappings, 15 exceptions)
+  python3 scripts/check_reverse_coverage.py — PASS (78 capabilities, 54 RPCs, 62 FFI symbols)
+  ./scripts/test-cli-contract.sh — PASS (CLI contract checks passed)
+  python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 554 — PASS (0 errors, 0 warnings)
+  git diff --check — PASS
+
+Real App (Debug build + bundled DemoKshiftClient, Day view, Ship brief 09:00–10:30, 1h30min):
+  task-event-start-time AX value: 09:00
+  task-event-end-time AX value: 10:30，1 小时 30 分钟
+  Start time menu: checked current 09:00 is first, followed by 09:15, 09:30, 09:45, 10:00, 10:15, 10:30, 10:45…
+  End time menu: checked current 10:30 · 1 小时 30 分钟 is first, followed by 10:45 · 1 小时 45 分钟, 11:00 · 2 小时, 11:15 · 2 小时 15 分钟…
+  AX audit: PASS — 448 elements, 0 issues, 0 missing identifiers, 0 duplicate identifiers
