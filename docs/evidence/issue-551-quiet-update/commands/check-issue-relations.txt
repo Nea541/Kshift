@@ -1,0 +1,4 @@
+PASS #551 [Task] 对齐 Arke 静默更新：自动下载、退出自动安装与状态恢复
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/551
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

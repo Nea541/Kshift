@@ -1,0 +1,147 @@
+{
+  "schema_version": "1",
+  "product": "Kshift",
+  "version": "0.2.0",
+  "channel": "stable",
+  "tag": "v0.2.0",
+  "source_commit": "04289a715c498e66c09480852e215cf92062229d",
+  "generated_at": "2026-11-27T06:35:14.750Z",
+  "minimum_os": {
+    "macos": "26.0",
+    "ios": "26.0"
+  },
+  "database": {
+    "engine": "postgresql",
+    "major": 18,
+    "exact_version": "18.7",
+    "schema_version": "3",
+    "migration_digest": "76d52640b1d854e9d18663b59f08522d6a60c48929b1c69c6424a782836bc164"
+  },
+  "assets": [
+    {
+      "name": "Kshift.zip",
+      "platform": "macos",
+      "architecture": "arm64",
+      "role": "application",
+      "signing_status": "ad-hoc",
+      "size_bytes": 25412529,
+      "sha256": "e28032d3b635669cf7dea51b4080259f7d76e2a524c9f7a3c4c52440729da306"
+    }
+  ],
+  "signing": {
+    "status": "ad-hoc",
+    "identity": null,
+    "notarization": "not-requested"
+  },
+  "sbom": {
+    "format": "spdx-json",
+    "file": "sbom.spdx.json",
+    "sha256": "693c093ba3d6a7f2f562bc814c5b808e716e318fe2b0f44a18b658316ed4cc76"
+  },
+  "provenance": {
+    "workflow": "release-orchestrate.yml",
+    "run_id": "45952650836",
+    "run_attempt": 1,
+    "artifact_id": "release-candidate-45952650836"
+  },
+  "gates": [
+    {
+      "name": "macos:build",
+      "status": "passed",
+      "evidence": "xcodebuild completed"
+    },
+    {
+      "name": "macos:signature",
+      "status": "passed",
+      "evidence": "codesign verification"
+    },
+    {
+      "name": "macos:install",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs fb44b9f381e2, gate install)"
+    },
+    {
+      "name": "macos:upgrade",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs fb44b9f381e2, gate upgrade)"
+    },
+    {
+      "name": "macos:uninstall",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs fb44b9f381e2, gate uninstall)"
+    },
+    {
+      "name": "macos:rollback",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs fb44b9f381e2, gate rollback)"
+    },
+    {
+      "name": "macos:liquid-glass",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs fb44b9f381e2, gate liquid-glass)"
+    },
+    {
+      "name": "macos:accessibility",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs fb44b9f381e2, gate accessibility)"
+    },
+    {
+      "name": "macos:performance",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs fb44b9f381e2, gate performance)"
+    },
+    {
+      "name": "server:build",
+      "status": "passed",
+      "evidence": "cargo build and archive creation"
+    },
+    {
+      "name": "server:health",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs c1a1712204fb, gate health)"
+    },
+    {
+      "name": "server:migration",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs c1a1712204fb, gate migration)"
+    },
+    {
+      "name": "server:backup-restore",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs c1a1712204fb, gate backup-restore)"
+    },
+    {
+      "name": "server:startup-recovery",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs c1a1712204fb, gate startup-recovery)"
+    },
+    {
+      "name": "server:logs",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs c1a1712204fb, gate logs)"
+    },
+    {
+      "name": "source:source-archive",
+      "status": "passed",
+      "evidence": "git archive from the candidate source commit"
+    }
+  ],
+  "limitations": [
+    "Internal network only.",
+    "External platform import is not supported.",
+    "Ad-hoc builds are intended for internal distribution and may be blocked by Gatekeeper outside the managed environment."
+  ],
+  "rollback": {
+    "strategy": "new-patch-release",
+    "notes": "Publish a new patch release and keep the original Stable release unchanged."
+  },
+  "release_notes": "Quiet update acceptance fixture 0.2.0",
+  "release_status": "promoted",
+  "missing_platforms": [],
+  "promotion": {
+    "approved_by": "wyz541",
+    "approved_at": "2026-12-23T00:00:00Z",
+    "run_id": "quiet-acceptance"
+  },
+  "release_url": "http://127.0.0.1:61959/releases/tag/v0.2.0"
+}

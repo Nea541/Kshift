@@ -1,0 +1,14 @@
+{
+  "checked_at" : "2026-12-23T03:52:00Z",
+  "pid" : 96243,
+  "ready_description_identifier" : true,
+  "result" : "passed",
+  "screenshot_written" : true,
+  "steps" : [
+    "settings-opened",
+    "updates-selected",
+    "update-ready",
+    "scheduled-copy",
+    "immediate-restart-action"
+  ]
+}

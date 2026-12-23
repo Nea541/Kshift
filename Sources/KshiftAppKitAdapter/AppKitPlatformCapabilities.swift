@@ -22,6 +22,16 @@
     private let currentBundleIdentifier: String
     private let launchApplication: (URL) -> Bool
     private let terminateApplication: () -> Void
+    private let launchInstallHelper: @MainActor (_ current: URL, _ staged: URL, _ root: URL) throws -> Void
+    private let temporaryDirectory: URL
+    private var quietInstallPlan: QuietInstallPlan?
+
+    private struct QuietInstallPlan {
+      let version: KshiftVersion
+      let stagedApp: URL
+      let root: URL
+      let observer: NSObjectProtocol
+    }
 
     public init(
       openURLHandler: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
@@ -40,7 +50,9 @@
       currentApplicationURL: URL = Bundle.main.bundleURL,
       currentBundleIdentifier: String = Bundle.main.bundleIdentifier ?? "com.wyz541.kshift.mac",
       launchApplication: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
-      terminateApplication: @escaping () -> Void = { NSApp.terminate(nil) }
+      terminateApplication: @escaping () -> Void = { NSApp.terminate(nil) },
+      launchInstallHelper: (@MainActor (_ current: URL, _ staged: URL, _ root: URL) throws -> Void)? = nil,
+      temporaryDirectory: URL = FileManager.default.temporaryDirectory
     ) {
       self.openURLHandler = openURLHandler
       self.feedbackHandler = feedbackHandler
@@ -48,6 +60,14 @@
       self.currentBundleIdentifier = currentBundleIdentifier
       self.launchApplication = launchApplication
       self.terminateApplication = terminateApplication
+      self.launchInstallHelper = launchInstallHelper ?? { current, staged, root in
+        try AppKitPlatformCapabilities.launchSelfInstallHelper(
+          current: current,
+          staged: staged,
+          root: root
+        )
+      }
+      self.temporaryDirectory = temporaryDirectory
     }
 
     public func installScrollWheelRouting() {
@@ -78,16 +98,87 @@
       }
     }
 
+    public func prepareAutomaticInstall(
+      _ candidate: KshiftUpdateCandidate,
+      data: Data
+    ) async -> KshiftUpdateInstallationResult {
+      guard hasValidMacOSSignature(candidate) else {
+        return .rejected("该版本没有有效的 macOS 签名。")
+      }
+      guard candidate.asset.name.lowercased().hasSuffix(".zip") else {
+        return .unsupported("该更新包需要手动运行安装程序，不能在退出时自动替换。")
+      }
+      guard canSelfInstall(candidate: candidate) else {
+        return .unsupported("当前构建位于只读或开发位置，无法在退出时自动替换；请手动打开安装程序或发布页。")
+      }
+
+      do {
+        if let existing = quietInstallPlan, existing.version == candidate.version {
+          return .scheduled
+        }
+        cancelAutomaticInstall()
+        let root = try writeUpdatePayload(data, name: candidate.asset.name)
+        let stagedApp = try extractApplication(from: root, candidate: candidate)
+        let observer = NotificationCenter.default.addObserver(
+          forName: NSApplication.willTerminateNotification,
+          object: nil,
+          queue: .main
+        ) { [weak self] _ in
+          _ = MainActor.assumeIsolated {
+            self?.applyQuietInstallOnTermination()
+          }
+        }
+        quietInstallPlan = QuietInstallPlan(
+          version: candidate.version,
+          stagedApp: stagedApp,
+          root: root,
+          observer: observer
+        )
+        return .scheduled
+      } catch {
+        return .rejected(error.localizedDescription)
+      }
+    }
+
+    public func cancelAutomaticInstall() {
+      guard let plan = quietInstallPlan else { return }
+      quietInstallPlan = nil
+      NotificationCenter.default.removeObserver(plan.observer)
+      try? FileManager.default.removeItem(at: plan.root)
+    }
+
+    @discardableResult
+    func applyQuietInstallOnTermination() -> Bool {
+      guard let plan = quietInstallPlan else { return false }
+      quietInstallPlan = nil
+      NotificationCenter.default.removeObserver(plan.observer)
+      do {
+        try launchInstallHelper(currentApplicationURL, plan.stagedApp, plan.root)
+        return true
+      } catch {
+        try? FileManager.default.removeItem(at: plan.root)
+        return false
+      }
+    }
+
     public func installUpdate(_ candidate: KshiftUpdateCandidate, data: Data) async -> KshiftUpdateInstallationResult {
-      let developerID =
-        candidate.manifest.signingStatus == "signed"
-        && ["signed", "notarized"].contains(candidate.asset.signingStatus)
-      let adHoc = candidate.manifest.signingStatus == "ad-hoc" && candidate.asset.signingStatus == "ad-hoc"
-      guard developerID || adHoc else {
+      guard hasValidMacOSSignature(candidate) else {
         return .rejected("该版本没有有效的 macOS 签名。")
       }
 
       do {
+        if candidate.asset.name.lowercased().hasSuffix(".zip"),
+           let plan = quietInstallPlan,
+           plan.version == candidate.version {
+          guard applyQuietInstallOnTermination() else {
+            return .rejected("无法启动更新安装程序，请稍后重试。")
+          }
+          terminateApplication()
+          return .installed
+        }
+        if quietInstallPlan != nil {
+          cancelAutomaticInstall()
+        }
         let root = try writeUpdatePayload(data, name: candidate.asset.name)
         if candidate.asset.name.lowercased().hasSuffix(".zip") {
           let stagedApp = try extractApplication(from: root, candidate: candidate)
@@ -118,12 +209,20 @@
       }
     }
 
+    private func hasValidMacOSSignature(_ candidate: KshiftUpdateCandidate) -> Bool {
+      let developerID =
+        candidate.manifest.signingStatus == "signed"
+        && ["signed", "notarized"].contains(candidate.asset.signingStatus)
+      let adHoc = candidate.manifest.signingStatus == "ad-hoc" && candidate.asset.signingStatus == "ad-hoc"
+      return developerID || adHoc
+    }
+
     private func writeUpdatePayload(_ data: Data, name: String) throws -> URL {
       let safeName = URL(fileURLWithPath: name).lastPathComponent
       guard !safeName.isEmpty, safeName != ".", safeName != "..", safeName == name else {
         throw KshiftUpdateError.installationFailed("更新包文件名不安全。")
       }
-      let root = FileManager.default.temporaryDirectory
+      let root = temporaryDirectory
         .appendingPathComponent("KshiftUpdate-\(UUID().uuidString)", isDirectory: true)
       try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
       try data.write(to: root.appendingPathComponent(safeName), options: .atomic)
@@ -190,6 +289,14 @@
     }
 
     private func scheduleSelfInstall(stagedApp: URL, root: URL) throws {
+      try launchInstallHelper(currentApplicationURL, stagedApp, root)
+    }
+
+    private static func launchSelfInstallHelper(
+      current: URL,
+      staged: URL,
+      root: URL
+    ) throws {
       let backup = root.appendingPathComponent("Previous.app", isDirectory: true)
       let script = Self.selfInstallScript()
       let process = Process()
@@ -199,8 +306,8 @@
         script,
         "kshift-update",
         String(ProcessInfo.processInfo.processIdentifier),
-        currentApplicationURL.path,
-        stagedApp.path,
+        current.path,
+        staged.path,
         backup.path,
         root.path,
         "/usr/bin/open",

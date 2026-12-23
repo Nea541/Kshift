@@ -1,0 +1,8 @@
+{
+  "base_url": "http://127.0.0.1:61959",
+  "asset_name": "Kshift.zip",
+  "asset_size": 25412529,
+  "asset_sha256": "e28032d3b635669cf7dea51b4080259f7d76e2a524c9f7a3c4c52440729da306",
+  "installed_version": "0.1.0",
+  "update_version": "0.2.0"
+}

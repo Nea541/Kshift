@@ -302,6 +302,178 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
     }
 
     @MainActor
+    func testAppKitQuietInstallPreparesStagingAndLaunchesOnceOnTermination() async throws {
+      _ = NSApplication.shared
+      let fixture = try makeQuietInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      var helperCalls: [(current: URL, staged: URL, root: URL)] = []
+      var terminationCount = 0
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: fixture.current,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: { terminationCount += 1 },
+        launchInstallHelper: { current, staged, root in
+          helperCalls.append((current, staged, root))
+        },
+        temporaryDirectory: fixture.temporaryDirectory
+      )
+      defer { adapter.cancelAutomaticInstall() }
+
+      let result = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
+
+      XCTAssertEqual(result, .scheduled)
+      XCTAssertTrue(helperCalls.isEmpty, "Preparing must not replace a running application")
+      let stagedRoots = try FileManager.default.contentsOfDirectory(
+        at: fixture.temporaryDirectory,
+        includingPropertiesForKeys: nil
+      )
+      XCTAssertEqual(stagedRoots.count, 1)
+      XCTAssertTrue(FileManager.default.fileExists(atPath: stagedRoots[0].path))
+
+      NotificationCenter.default.post(name: NSApplication.willTerminateNotification, object: nil)
+      NotificationCenter.default.post(name: NSApplication.willTerminateNotification, object: nil)
+
+      XCTAssertEqual(helperCalls.count, 1)
+      XCTAssertEqual(helperCalls.first?.current, fixture.current)
+      XCTAssertEqual(helperCalls.first?.staged.lastPathComponent, "Kshift.app")
+      XCTAssertEqual(
+        helperCalls.first?.root.resolvingSymlinksInPath(),
+        stagedRoots[0].resolvingSymlinksInPath()
+      )
+      XCTAssertEqual(terminationCount, 0, "Natural termination must not call terminate recursively")
+    }
+
+    @MainActor
+    func testAppKitCancelQuietInstallRemovesStagingWithoutLaunchingHelper() async throws {
+      _ = NSApplication.shared
+      let fixture = try makeQuietInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      var helperCalls = 0
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: fixture.current,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: {},
+        launchInstallHelper: { _, _, _ in helperCalls += 1 },
+        temporaryDirectory: fixture.temporaryDirectory
+      )
+      let result = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
+      XCTAssertEqual(result, .scheduled)
+
+      adapter.cancelAutomaticInstall()
+      NotificationCenter.default.post(name: NSApplication.willTerminateNotification, object: nil)
+
+      let remaining = try FileManager.default.contentsOfDirectory(
+        at: fixture.temporaryDirectory,
+        includingPropertiesForKeys: nil
+      )
+      XCTAssertTrue(remaining.isEmpty)
+      XCTAssertEqual(helperCalls, 0)
+    }
+
+    @MainActor
+    func testAppKitImmediateInstallReusesPreparedPlanWithoutDuplicateHelper() async throws {
+      _ = NSApplication.shared
+      let fixture = try makeQuietInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      var helperCalls = 0
+      var terminationCount = 0
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: fixture.current,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: { terminationCount += 1 },
+        launchInstallHelper: { _, _, _ in helperCalls += 1 },
+        temporaryDirectory: fixture.temporaryDirectory
+      )
+      let prepared = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
+      XCTAssertEqual(prepared, .scheduled)
+
+      let installed = await adapter.installUpdate(fixture.candidate, data: fixture.zipData)
+      NotificationCenter.default.post(name: NSApplication.willTerminateNotification, object: nil)
+
+      XCTAssertEqual(installed, .installed)
+      XCTAssertEqual(helperCalls, 1)
+      XCTAssertEqual(terminationCount, 1)
+    }
+
+    @MainActor
+    func testAppKitImmediateInstallReportsHelperLaunchFailureWithoutTerminating() async throws {
+      _ = NSApplication.shared
+      let fixture = try makeQuietInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      var terminationCount = 0
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: fixture.current,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: { terminationCount += 1 },
+        launchInstallHelper: { _, _, _ in
+          throw KshiftUpdateError.installationFailed("helper unavailable")
+        },
+        temporaryDirectory: fixture.temporaryDirectory
+      )
+      let prepared = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
+      XCTAssertEqual(prepared, .scheduled)
+
+      let installed = await adapter.installUpdate(fixture.candidate, data: fixture.zipData)
+
+      guard case .rejected = installed else {
+        return XCTFail("Expected helper launch failure to be surfaced, got \(installed)")
+      }
+      XCTAssertEqual(terminationCount, 0)
+    }
+
+    @MainActor
+    func testAppKitQuietInstallRejectsNonZipAndDerivedDataApplications() async throws {
+      let fixture = try makeQuietInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: fixture.current,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: {},
+        launchInstallHelper: { _, _, _ in XCTFail("Unsupported update must not launch a helper") },
+        temporaryDirectory: fixture.temporaryDirectory
+      )
+
+      for assetName in ["Kshift.dmg", "Kshift.pkg"] {
+        let candidate = try makeUpdateCandidate(version: "1.1.0", assetName: assetName)
+        let result = await adapter.prepareAutomaticInstall(candidate, data: Data())
+        guard case .unsupported = result else {
+          return XCTFail("Expected \(assetName) to stay manual, got \(result)")
+        }
+      }
+
+      let derived = fixture.root.appendingPathComponent(
+        "DerivedData/Build/Products/Release/Kshift.app",
+        isDirectory: true
+      )
+      try makeSignedApp(
+        at: derived,
+        bundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        version: "1.0.0",
+        displayName: "Kshift"
+      )
+      let derivedAdapter = AppKitPlatformCapabilities(
+        currentApplicationURL: derived,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: {},
+        launchInstallHelper: { _, _, _ in XCTFail("DerivedData must never self-install") },
+        temporaryDirectory: fixture.temporaryDirectory
+      )
+      let derivedResult = await derivedAdapter.prepareAutomaticInstall(
+        fixture.candidate,
+        data: fixture.zipData
+      )
+      guard case .unsupported = derivedResult else {
+        return XCTFail("Expected DerivedData to remain manual, got \(derivedResult)")
+      }
+    }
+
+    @MainActor
     func testAppKitSelfInstallScriptSwapsAndCleansUp() throws {
       let fixture = try makeSelfInstallFixture()
       defer { try? FileManager.default.removeItem(at: fixture.root) }
@@ -404,6 +576,45 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
       let staged: URL
       let backup: URL
       let cleanup: URL
+    }
+
+    private struct QuietInstallFixture {
+      let root: URL
+      let current: URL
+      let temporaryDirectory: URL
+      let candidate: KshiftUpdateCandidate
+      let zipData: Data
+    }
+
+    @MainActor
+    private func makeQuietInstallFixture() throws -> QuietInstallFixture {
+      let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("KshiftQuietInstall-\(UUID().uuidString)", isDirectory: true)
+      let current = root.appendingPathComponent("Applications/Kshift.app", isDirectory: true)
+      let updated = root.appendingPathComponent("Source/Kshift.app", isDirectory: true)
+      let zip = root.appendingPathComponent("Kshift.zip")
+      let temporaryDirectory = root.appendingPathComponent("UpdateTmp", isDirectory: true)
+      try FileManager.default.createDirectory(at: temporaryDirectory, withIntermediateDirectories: true)
+      try makeSignedApp(
+        at: current,
+        bundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        version: "1.0.0",
+        displayName: "Kshift"
+      )
+      try makeSignedApp(
+        at: updated,
+        bundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        version: "1.1.0",
+        displayName: "Kshift"
+      )
+      try makeZip(of: updated, at: zip)
+      return QuietInstallFixture(
+        root: root,
+        current: current,
+        temporaryDirectory: temporaryDirectory,
+        candidate: try makeUpdateCandidate(version: "1.1.0", assetName: "Kshift.zip"),
+        zipData: try Data(contentsOf: zip)
+      )
     }
 
     private func makeSelfInstallFixture() throws -> SelfInstallFixture {

@@ -1,0 +1,20 @@
+{
+  "result": "passed",
+  "root": "/private/tmp/kshift-quiet-acceptance-1797997827-96158",
+  "old_pid": 96243,
+  "relaunched_pid": 97424,
+  "staged_root": "/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdate-29AE4964-1D8D-4E6D-AC8A-BAF65E139B1A",
+  "staged_version": "0.2.0",
+  "installed_version_before": "0.1.0",
+  "installed_version_after": "0.2.0",
+  "update_version": "0.2.0",
+  "asset_size_bytes": 25412529,
+  "asset_sha256": "e28032d3b635669cf7dea51b4080259f7d76e2a524c9f7a3c4c52440729da306",
+  "relaunch_sentinel": "updated-v2",
+  "staging_cleaned_up": true,
+  "codesign_verified": true,
+  "natural_quit_event": true,
+  "ax_audit": "passed",
+  "scheduled_ui_observed": true,
+  "screenshot": "docs/evidence/issue-551-quiet-update/after/real-app-scheduled.png"
+}

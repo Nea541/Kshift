@@ -1,0 +1,65 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 342,
+  "exemptions" : {
+    "native-date-picker" : 2,
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "auto-check-updates",
+    "close-settings",
+    "install-update",
+    "settings-button",
+    "settings-category-about",
+    "settings-category-accessibility",
+    "settings-category-schedule",
+    "settings-category-updates",
+    "settings-pane-updates",
+    "update-ready",
+    "update-ready-description"
+  ],
+  "interactive_element_count" : 38,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 35,
+    "AXCell" : 4,
+    "AXCheckBox" : 1,
+    "AXColumn" : 1,
+    "AXDateTimeArea" : 1,
+    "AXGroup" : 27,
+    "AXHeading" : 5,
+    "AXIncrementor" : 1,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 1,
+    "AXMenuItem" : 192,
+    "AXOpaqueProviderGroup" : 5,
+    "AXOutline" : 1,
+    "AXRow" : 4,
+    "AXScrollArea" : 9,
+    "AXScrollBar" : 1,
+    "AXSheet" : 1,
+    "AXSplitGroup" : 1,
+    "AXSplitter" : 1,
+    "AXStaticText" : 22,
+    "AXTextField" : 1,
+    "AXUnknown" : 2,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

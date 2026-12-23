@@ -8,6 +8,7 @@ public enum KshiftPlatform: String, Sendable {
 public enum KshiftUpdateInstallationResult: Equatable, Sendable {
   case opened
   case installed
+  case scheduled
   case rejected(String)
   case unsupported(String)
 }
@@ -27,6 +28,8 @@ public protocol KshiftPlatformCapabilities: AnyObject {
   func exportImage(_ data: Data, suggestedFilename: String) async -> Bool
   func printHTML(_ html: String, jobName: String) async -> Bool
   func installUpdate(_ candidate: KshiftUpdateCandidate, data: Data) async -> KshiftUpdateInstallationResult
+  func prepareAutomaticInstall(_ candidate: KshiftUpdateCandidate, data: Data) async -> KshiftUpdateInstallationResult
+  func cancelAutomaticInstall()
 }
 
 public extension KshiftPlatformCapabilities {
@@ -51,6 +54,14 @@ public extension KshiftPlatformCapabilities {
     _ = data
     return .unsupported("This platform does not provide an installer.")
   }
+
+  func prepareAutomaticInstall(_ candidate: KshiftUpdateCandidate, data: Data) async -> KshiftUpdateInstallationResult {
+    _ = candidate
+    _ = data
+    return .unsupported("This platform does not support quiet installation.")
+  }
+
+  func cancelAutomaticInstall() {}
 }
 
 @MainActor

@@ -226,17 +226,42 @@ struct KshiftAppSettingsView: View {
     }
 
     private var updateConfirmationTitle: String {
-        isIOS ? "前往更新？" : "安装更新并重新启动？"
+        if isIOS {
+            return "前往 App Store / TestFlight？"
+        }
+        if updateController.automaticInstallScheduled {
+            return "立即重启并安装更新？"
+        }
+        if updateController.automaticInstallUnavailableReason != nil {
+            return "继续更新？"
+        }
+        return "安装更新并重新启动？"
     }
 
     private var updateConfirmationActionTitle: String {
-        isIOS ? "前往更新" : "安装并重新启动"
+        if isIOS {
+            return "前往 App Store / TestFlight"
+        }
+        if updateController.automaticInstallScheduled {
+            return "立即重启安装"
+        }
+        if updateController.automaticInstallUnavailableReason != nil {
+            return "继续更新"
+        }
+        return "安装并重新启动"
     }
 
     private var updateConfirmationMessage: String {
-        isIOS
-            ? "将打开已批准的 App Store / TestFlight 更新页面。"
-            : "Kshift 将安装已通过校验的更新包并重新启动。未保存的更改可能会丢失。"
+        if isIOS {
+            return "将打开已批准的 App Store / TestFlight 更新页面。"
+        }
+        if updateController.automaticInstallScheduled {
+            return "Kshift 将退出并安装已下载的更新，完成后会自动重新启动。未保存的更改可能会丢失。"
+        }
+        if updateController.automaticInstallUnavailableReason != nil {
+            return "Kshift 将打开已批准的安装程序或更新页面。当前构建不会在退出时自动替换应用。"
+        }
+        return "Kshift 将安装已通过校验的更新包并重新启动。未保存的更改可能会丢失。"
     }
 }
 
@@ -281,10 +306,10 @@ private struct KshiftUpdateSettingsSection: View {
         }
 
         Section {
-            Toggle("自动检查更新", isOn: $updateController.automaticallyChecksForUpdates)
+            Toggle(automaticUpdateToggleTitle, isOn: $updateController.automaticallyChecksForUpdates)
                 .toggleStyle(.switch)
                 .controlSize(.regular)
-                .accessibilityLabel("自动检查更新")
+                .accessibilityLabel(automaticUpdateToggleTitle)
                 .accessibilityIdentifier("auto-check-updates")
 
             if let lastCheckedAt = updateController.lastCheckedAt {
@@ -296,7 +321,7 @@ private struct KshiftUpdateSettingsSection: View {
         } header: {
             Text("自动更新")
         } footer: {
-            Text("启动时以及每 50 分钟检查 Stable 发布；发现更新后将在后台下载并验证。")
+            Text(automaticUpdateFooter)
         }
 
         Section("状态") {
@@ -362,7 +387,7 @@ private struct KshiftUpdateSettingsSection: View {
 
                 Spacer(minLength: 12)
 
-                Button(updateController.platform.platform == .iOS ? "前往更新" : "下载更新") {
+                Button(updateController.platform.platform == .iOS ? "前往 App Store / TestFlight" : "下载更新") {
                     if updateController.platform.platform == .iOS {
                         isShowingConfirmation = true
                     } else {
@@ -376,7 +401,7 @@ private struct KshiftUpdateSettingsSection: View {
 
         case let .downloading(candidate):
             KshiftUpdateStatusRow(
-                title: "正在下载并验证 \(candidate.version.description)…",
+                title: downloadingTitle(for: candidate),
                 systemImage: "arrow.down.circle",
                 showsProgress: true,
                 identifier: "update-downloading"
@@ -391,18 +416,17 @@ private struct KshiftUpdateSettingsSection: View {
             )
 
             Text(
-                updateController.platform.platform == .iOS
-                    ? "前往已批准的更新页面完成更新。"
-                    : "重新启动 Kshift 即可完成安装；替换或启动失败时会自动回退旧版本。"
+                readyDescription
             )
             .font(.callout)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityIdentifier("update-ready-description")
 
             HStack {
                 Spacer(minLength: 12)
-                Button(updateController.platform.platform == .iOS ? "前往更新" : "安装并重新启动") {
+                Button(readyActionTitle) {
                     isShowingConfirmation = true
                 }
                 .buttonStyle(.borderedProminent)
@@ -466,7 +490,7 @@ private struct KshiftUpdateSettingsSection: View {
         case .opened:
             KshiftUpdateStatusRow(
                 title: updateController.platform.platform == .iOS
-                    ? "已打开更新页面"
+                    ? "已打开 App Store / TestFlight"
                     : "已打开安装程序或更新页面",
                 systemImage: "checkmark.circle.fill",
                 tint: .green,
@@ -488,6 +512,50 @@ private struct KshiftUpdateSettingsSection: View {
         case .idle, .noUpdate, .incompatible, .opened, .installed: true
         default: false
         }
+    }
+
+    private var automaticUpdateToggleTitle: String {
+        updateController.platform.platform == .macOS ? "自动更新" : "自动检查更新"
+    }
+
+    private var automaticUpdateFooter: String {
+        updateController.platform.platform == .macOS
+            ? "启动、回到前台及每 50 分钟检查 Stable 发布；发现更新后后台下载验证，退出 Kshift 时自动安装。"
+            : "启动、回到前台及每 50 分钟检查 Stable 发布；发现更新后前往已批准的分发页面。"
+    }
+
+    private func downloadingTitle(for candidate: KshiftUpdateCandidate) -> String {
+        let quiet = updateController.platform.platform == .macOS
+            && updateController.automaticallyChecksForUpdates
+        return quiet
+            ? "正在后台下载并验证 \(candidate.version.description)…"
+            : "正在下载并验证 \(candidate.version.description)…"
+    }
+
+    private var readyDescription: String {
+        if updateController.platform.platform == .iOS {
+            return "前往已批准的更新页面完成更新。"
+        }
+        if updateController.automaticInstallScheduled {
+            return "退出 Kshift 后将自动安装，并在下次启动时生效。替换或启动失败时会自动恢复当前版本。"
+        }
+        if let reason = updateController.automaticInstallUnavailableReason {
+            return reason
+        }
+        return "重新启动 Kshift 即可完成安装；替换或启动失败时会自动回退旧版本。"
+    }
+
+    private var readyActionTitle: String {
+        if updateController.platform.platform == .iOS {
+            return "前往 App Store / TestFlight"
+        }
+        if updateController.automaticInstallScheduled {
+            return "立即重启安装"
+        }
+        if updateController.automaticInstallUnavailableReason != nil {
+            return "继续更新"
+        }
+        return "安装并重新启动"
     }
 }
 
