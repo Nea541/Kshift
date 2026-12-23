@@ -1,4 +1,4 @@
-e13c6557501895aa1ef07af2a644021083d027a3d2f92ed6b66ea506782b538e  ./README.md
+f0570925e9839af0ab1e553aa13d2077179fe8a4715cb0403d04e084b1b2dd8c  ./README.md
 8d92cfbfb63605f0ab78ae2742a270f2786e120da10f5f106ea967e4f5511570  ./after/real-app-scheduled.png
 e475e37760d414d699752cc32111e9d34652d13b9488d0f52138e9a0ae661a7c  ./after/settings-compact-categories-light.png
 c869420515d70f86622e5b4d25bb5fff2e2aecf6614699b1a7902efa4127ba9c  ./after/settings-compact-schedule-light.png
@@ -38,11 +38,11 @@ ac707e2e28c0fe7d2cb78d372003bb0448c0f613a38b0418f02ee3af7b496417  ./commands/mac
 cba902e6a3792b59df21ec187012bbf9b18c23b7ffb04a6e6ce878b783a0916f  ./commands/real-app-ax-audit.txt
 2c399187264a89f6e181063695c912de7ff38e0b71c85e93f6e3499123532fd1  ./commands/real-app-fixture.json
 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  ./commands/real-app-installed.err
-01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  ./commands/real-app-installed.log
+01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b  ./commands/real-app-installed.txt
 ce91cc9e43a04521d300b80550ff572802b7938e7f5be0f4407d388b25507f83  ./commands/real-app-manifest.json
-4afc54a9ba1e702792fc2a865160ac360aecb14a6a10d67783ff6b817cb92e67  ./commands/real-app-server.log
+4afc54a9ba1e702792fc2a865160ac360aecb14a6a10d67783ff6b817cb92e67  ./commands/real-app-server.txt
 d7e24998bc57f35a9b1a8c5ec4b73bbb8d71166b7a84638814019aec0e42a7fb  ./commands/real-app-settings-driver.json
-60a91e7f4010bdfa68cd0c470417559b5dee88883fea016a369311185b3be310  ./commands/real-app-settings-driver.log
+60a91e7f4010bdfa68cd0c470417559b5dee88883fea016a369311185b3be310  ./commands/real-app-settings-driver.txt
 fb4d72e9bfb1ed13a6289eaaa31a8b65907a54efcbcf093a1694819fe8b9d8a8  ./commands/settings-visual-tests.txt
 29b1e1b4f01cf8c93f1dbd9478d931d09c992a86b5ced19b855c604015963380  ./commands/swift-test.txt
 2d82c25c3b217d571eb9a75146e5dde0b5f73696891d083f5f6338545a26c9d0  ./commands/update-controller-tests.txt

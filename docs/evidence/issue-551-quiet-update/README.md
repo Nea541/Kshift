@@ -83,7 +83,7 @@ PASS（Controller、AppKit/UIKit 边界、Settings 视觉夹具、隔离 `.app` 
 5. 发送 AppleEvent `quit` 模拟用户自然退出。旧 PID `96243` 退出；helper 替换应用并启动新 PID `97424`；应用版本从 `0.1.0` 变为 `0.2.0`，sentinel 为 `updated-v2`，暂存目录已被 helper 清理，新 `.app` 签名验证通过。
 6. 结束后自然退出更新后的验收 App，未留下运行中的验收进程。
 
-机器可读结果：[real-app-acceptance.json](commands/real-app-acceptance.json)。夹具 manifest、服务器日志、driver 与 AX 结果分别见 [real-app-manifest.json](commands/real-app-manifest.json)、[real-app-server.log](commands/real-app-server.log)、[real-app-settings-driver.json](commands/real-app-settings-driver.json)、[settings-update-scheduled-light.json](ax/settings-update-scheduled-light.json)。
+机器可读结果：[real-app-acceptance.json](commands/real-app-acceptance.json)。夹具 manifest、服务器日志、driver 与 AX 结果分别见 [real-app-manifest.json](commands/real-app-manifest.json)、[real-app-server.txt](commands/real-app-server.txt)、[real-app-settings-driver.json](commands/real-app-settings-driver.json)、[settings-update-scheduled-light.json](ax/settings-update-scheduled-light.json)。
 
 ## 验证命令
 
