@@ -85,7 +85,7 @@ flowchart TD
 
 DEC-022 的决策见 [#173](https://github.com/wyz541/Kshift/issues/173)，配置回读和审批演练见 [#183](https://github.com/wyz541/Kshift/issues/183)。当前仓库由 `Nea541` 作为唯一配置 release reviewer；[#557](https://github.com/Nea541/Kshift/issues/557) 明确单一 owner 足以批准发布，执行 `prepare` / `promote` 时保持 `prevent_self_review=false` 且 `can_admins_bypass=false`。
 
-平台 workflow 使用 `contents: read`。平台 workflow 只上传 fragment。只有 release environment 中的 orchestrator 获得 `contents: write`。
+平台 workflow 使用 `contents: read`。平台 workflow 只上传 fragment。release orchestrator 的 `prepare`、`verify-draft` 和 `promote` 均在受保护的 `release` environment 中运行；`verify-draft` 需要 `contents: write` 才能读取 Draft Release 资产，但只能下载、校验并上传 workflow artifact，不得修改 Release；`promote` 才允许提升 Draft。
 
 ## 5. 通道和回滚
 
