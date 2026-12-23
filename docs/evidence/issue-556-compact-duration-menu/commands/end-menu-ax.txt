@@ -1,0 +1,174 @@
+Window: "", App: Kshift Dev.
+0 sheet Secondary Actions: Raise
+	1 container
+		2 container Description: 任务详情标题栏, ID: task-panel-titlebar
+			3 text Value: 修改任务, ID: task-detail
+			4 button Description: 关闭, Help: 关闭任务详情面板, ID: close-task-editor
+			5 Description: 编辑模式, 任务编辑模式, Value: 简约, ID: task-editor-layout-mode
+				6 radio button Description: 简约, Value: 1
+				7 radio button Description: 详情, Value: 0
+		8 scroll area task-editor-form
+			9 container
+				10 text field (settable) Description: 任务标题, 任务标题, Value: Ship brief, Placeholder: 任务标题, ID: task-title
+				11 container markdown-format-toolbar
+					12 scroll area
+						13 button Description: 粗体, Value: 未应用, ID: markdown-format-bold
+						14 button Description: 斜体, Value: 未应用, ID: markdown-format-italic
+						15 button Description: 删除线, Value: 未应用, ID: markdown-format-strikethrough
+						16 button Description: 行内代码, Value: 未应用, ID: markdown-format-inlineCode
+						17 button Description: 标题, Value: 未应用, ID: markdown-format-heading
+						18 button Description: 无序列表, Value: 未应用, ID: markdown-format-bulletList
+						19 button Description: 有序列表, Value: 未应用, ID: markdown-format-numberedList
+						20 button Description: 待办事项, Value: 未应用, ID: markdown-format-todoList
+						21 button (selected) Description: 有序待办, Value: 未应用, ID: markdown-format-orderedTodoList
+						22 button Description: 引用, Value: 未应用, ID: markdown-format-quote
+						23 button Description: 链接, Value: 未应用, ID: markdown-format-link
+					24 text 41 字符
+				25 scroll area Secondary Actions: Scroll Up, Scroll Down
+					26 text entry area Description: Markdown 实时预览, ID: markdown-live-preview-editor
+					27 scroll bar (disabled, settable, float) 0
+			28 container
+				29 tab group 优先级, Description: 优先级, 优先级, Value: 高, ID: task-priority
+					30 tab P0
+					31 tab (selected) P1
+					32 tab P2
+					33 tab P3
+				34 tab group 状态, Description: 状态, 状态, Value: 待处理, ID: task-status
+					35 tab (selected) 待处理
+					36 tab 进行中
+					37 tab 受阻
+					38 tab 已完成
+			39 container
+				40 text 负责人
+					41 menu button 任务负责人, Value: Mia Chen, ID: task-assignee
+				42 container task-detail-schedule-row
+					43 checkbox Description: 全天, 全天, Value: 0, Details: 未勾选, ID: task-all-day
+					44 container task-event-start
+						45 button Description: 开始日期, Help: 打开日历, Value: December 23, 2026, ID: task-start-date
+						46 menu button 开始时间, Value: 09:00, ID: task-event-start-time
+					47 text Description: 时长, Value: 1 小时 30 分钟, ID: task-event-duration
+					48 container task-event-end
+						49 button Description: 结束日期, Help: 打开日历, Value: December 23, 2026, ID: task-due-date
+						50 menu button 结束时间, Value: 10:30，1 小时 30 分钟, ID: task-event-end-time
+							51 menu Secondary Actions: Cancel
+								52 10:30 · 1h30m, ID: menuAction:
+								53 10:45 · 1h45m, ID: menuAction:
+								54 11:00 · 2h, ID: menuAction:
+								55 11:15 · 2h15m, ID: menuAction:
+								56 11:30 · 2h30m, ID: menuAction:
+								57 11:45 · 2h45m, ID: menuAction:
+								58 12:00 · 3h, ID: menuAction:
+								59 12:15 · 3h15m, ID: menuAction:
+								60 12:30 · 3h30m, ID: menuAction:
+								61 12:45 · 3h45m, ID: menuAction:
+								62 13:00 · 4h, ID: menuAction:
+								63 13:15 · 4h15m, ID: menuAction:
+								64 13:30 · 4h30m, ID: menuAction:
+								65 13:45 · 4h45m, ID: menuAction:
+								66 14:00 · 5h, ID: menuAction:
+								67 14:15 · 5h15m, ID: menuAction:
+								68 14:30 · 5h30m, ID: menuAction:
+								69 14:45 · 5h45m, ID: menuAction:
+								70 15:00 · 6h, ID: menuAction:
+								71 15:15 · 6h15m, ID: menuAction:
+								72 15:30 · 6h30m, ID: menuAction:
+								73 15:45 · 6h45m, ID: menuAction:
+								74 16:00 · 7h, ID: menuAction:
+								75 16:15 · 7h15m, ID: menuAction:
+								76 16:30 · 7h30m, ID: menuAction:
+								77 16:45 · 7h45m, ID: menuAction:
+								78 17:00 · 8h, ID: menuAction:
+								79 17:15 · 8h15m, ID: menuAction:
+								80 17:30 · 8h30m, ID: menuAction:
+								81 17:45 · 8h45m, ID: menuAction:
+								82 18:00 · 9h, ID: menuAction:
+								83 18:15 · 9h15m, ID: menuAction:
+								84 18:30 · 9h30m, ID: menuAction:
+								85 18:45 · 9h45m, ID: menuAction:
+								86 19:00 · 10h, ID: menuAction:
+								87 19:15 · 10h15m, ID: menuAction:
+								88 19:30 · 10h30m, ID: menuAction:
+								89 19:45 · 10h45m, ID: menuAction:
+								90 20:00 · 11h, ID: menuAction:
+								91 20:15 · 11h15m, ID: menuAction:
+								92 20:30 · 11h30m, ID: menuAction:
+								93 20:45 · 11h45m, ID: menuAction:
+								94 21:00 · 12h, ID: menuAction:
+								95 21:15 · 12h15m, ID: menuAction:
+								96 21:30 · 12h30m, ID: menuAction:
+								97 21:45 · 12h45m, ID: menuAction:
+								98 22:00 · 13h, ID: menuAction:
+								99 22:15 · 13h15m, ID: menuAction:
+								100 22:30 · 13h30m, ID: menuAction:
+								101 22:45 · 13h45m, ID: menuAction:
+								102 23:00 · 14h, ID: menuAction:
+								103 23:15 · 14h15m, ID: menuAction:
+								104 23:30 · 14h30m, ID: menuAction:
+								105 23:45 · 14h45m, ID: menuAction:
+								106 24:00 · 15h, ID: menuAction:
+								107 次日 00:15 · 15h15m, ID: menuAction:
+								108 次日 00:30 · 15h30m, ID: menuAction:
+								109 次日 00:45 · 15h45m, ID: menuAction:
+								110 次日 01:00 · 16h, ID: menuAction:
+								111 次日 01:15 · 16h15m, ID: menuAction:
+								112 次日 01:30 · 16h30m, ID: menuAction:
+								113 次日 01:45 · 16h45m, ID: menuAction:
+								114 次日 02:00 · 17h, ID: menuAction:
+								115 次日 02:15 · 17h15m, ID: menuAction:
+								116 次日 02:30 · 17h30m, ID: menuAction:
+								117 次日 02:45 · 17h45m, ID: menuAction:
+								118 次日 03:00 · 18h, ID: menuAction:
+								119 次日 03:15 · 18h15m, ID: menuAction:
+								120 次日 03:30 · 18h30m, ID: menuAction:
+								121 次日 03:45 · 18h45m, ID: menuAction:
+								122 次日 04:00 · 19h, ID: menuAction:
+								123 次日 04:15 · 19h15m, ID: menuAction:
+								124 次日 04:30 · 19h30m, ID: menuAction:
+								125 次日 04:45 · 19h45m, ID: menuAction:
+								126 次日 05:00 · 20h, ID: menuAction:
+								127 次日 05:15 · 20h15m, ID: menuAction:
+								128 次日 05:30 · 20h30m, ID: menuAction:
+								129 次日 05:45 · 20h45m, ID: menuAction:
+								130 次日 06:00 · 21h, ID: menuAction:
+								131 次日 06:15 · 21h15m, ID: menuAction:
+								132 次日 06:30 · 21h30m, ID: menuAction:
+								133 次日 06:45 · 21h45m, ID: menuAction:
+								134 次日 07:00 · 22h, ID: menuAction:
+								135 次日 07:15 · 22h15m, ID: menuAction:
+								136 次日 07:30 · 22h30m, ID: menuAction:
+								137 次日 07:45 · 22h45m, ID: menuAction:
+								138 次日 08:00 · 23h, ID: menuAction:
+								139 次日 08:15 · 23h15m, ID: menuAction:
+								140 次日 08:30 · 23h30m, ID: menuAction:
+								141 次日 08:45 · 23h45m, ID: menuAction:
+								142 次日 09:00 · 24h, ID: menuAction:
+								143 09:15 · 15m, ID: menuAction:
+								144 09:30 · 30m, ID: menuAction:
+								145 09:45 · 45m, ID: menuAction:
+								146 10:00 · 1h, ID: menuAction:
+								147 10:15 · 1h15m, ID: menuAction:
+				148 container task-calendar-options-row
+					149 menu button 重复, Help: 重复：无, Value: 无, ID: task-repeat
+					150 menu button 路程时间, Help: 路程时间：无, Value: 无, ID: task-travel-time
+					151 menu button 提醒, Help: 提醒：无, Value: 无, ID: task-reminder
+				152 button 标签, Help: #launch, ID: task-tags-picker
+		153 button Description: 历史, ID: task-history-button
+		154 button Description: 复制, ID: duplicate-task
+		155 button Description: 删除, ID: delete-task
+		156 button Description: 取消, ID: cancel-task-editor
+		157 button Description: 保存, ID: save-task
+158 menu bar
+	159 Kshift-macOS
+	160 File
+	161 Edit
+	162 View
+	163 规划
+	164 原文
+	165 Window
+	166 Help
+
+Selected text: ```
+Ship brief
+```
+
+Note: Pay special attention to the content selected by the user. If the user asks a question or refers to the content they are looking at on-screen, they might be referring to the selected content (but they might be referring to something else that's visible, too).
