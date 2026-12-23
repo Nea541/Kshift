@@ -290,7 +290,7 @@ xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS \
 
 The macOS Settings screen reads the installed `CFBundleShortVersionString` and `CFBundleVersion`. `Check for Updates` fetches the promoted Stable `release-manifest.json`; the app rejects Preview, Draft, older, incompatible, unsigned, signing-status mismatch, and invalid releases. macOS Stable accepts Developer ID signatures or policy-approved `ad-hoc` signatures.
 
-The manifest endpoint defaults to `https://github.com/wyz541/Kshift/releases/latest/download/release-manifest.json`. Set `KSHIFT_UPDATE_MANIFEST_URL`, `KSHIFT_UPDATE_RELEASE_BASE_URL`, `KSHIFT_APP_VERSION`, and `KSHIFT_APP_BUILD` for local fixtures. macOS verifies the asset SHA-256 and code signature before it opens the installer after confirmation; Developer ID/notarization is optional and `ad-hoc` is accepted only when the Stable policy allows it. iOS remains an internal-test build and is not a Stable release asset.
+The manifest endpoint defaults to `https://github.com/Nea541/Kshift/releases/latest/download/release-manifest.json`. Set `KSHIFT_UPDATE_MANIFEST_URL`, `KSHIFT_UPDATE_RELEASE_BASE_URL`, `KSHIFT_APP_VERSION`, and `KSHIFT_APP_BUILD` for local fixtures. macOS verifies the asset SHA-256 and code signature before it opens the installer after confirmation; Developer ID/notarization is optional and `ad-hoc` is accepted only when the Stable policy allows it. iOS remains an internal-test build and is not a Stable release asset.
 
 ## R4/R5 运维与发布
 
@@ -342,7 +342,7 @@ PostgreSQL 集成测试需要 `KSHIFT_TEST_ADMIN_DATABASE_URL`。
 - 客户端仍需要通过启动环境配置 endpoint、CA 和 token。应用内登录和连接配置尚未实现。
 - UI 已通过 `kshift-ffi` 读取真实 gRPC/PostgreSQL server 数据。
 - iOS 没有 Apple Developer Program 分发环境，只做内部测试；iOS 不进入 Stable 资产。
-- `wyz541/Kshift` 是唯一发布权威仓库。对外仅 Preview 和 Stable；修复发新的 Stable patch，不启用独立 Hotfix 通道。
+- `Nea541/Kshift` 是唯一发布权威仓库。对外仅 Preview 和 Stable；修复发新的 Stable patch，不启用独立 Hotfix 通道。
 - `release` 环境已禁止自审及管理员直接绕过，自审已在受控演练中被拒绝。仍缺第二位合格真人 reviewer，尚未验证非触发者可批准并继续 Promote；正向演练通过前不启动新的 Promote，见 [#183](https://github.com/wyz541/Kshift/issues/183)。
 - 首轮试用不定量化业务阈值；发布按工程门禁，试用按 [P0 用户场景](docs/specs/core.md#31-p0-用户场景) 复盘。
 - 离机加密备份存储仍待决定（截止 **2026-12-18**，见 [#182](https://github.com/wyz541/Kshift/issues/182)）；本机加密备份只是暂行兜底，不算离机合规。

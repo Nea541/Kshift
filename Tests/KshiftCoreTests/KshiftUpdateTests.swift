@@ -75,7 +75,16 @@ final class KshiftUpdateTests: XCTestCase {
 
     func testUpdateConfigurationUsesInjectedHostPlatform() {
         XCTAssertEqual(KshiftUpdateConfiguration.from(platform: .iOS, environment: [:]).platform, .iOS)
-        XCTAssertEqual(KshiftUpdateConfiguration.from(platform: .macOS, environment: [:]).platform, .macOS)
+        let configuration = KshiftUpdateConfiguration.from(platform: .macOS, environment: [:])
+        XCTAssertEqual(configuration.platform, .macOS)
+        XCTAssertEqual(
+            configuration.manifestURL.absoluteString,
+            "https://github.com/Nea541/Kshift/releases/latest/download/release-manifest.json"
+        )
+        XCTAssertEqual(
+            configuration.releaseBaseURL.absoluteString,
+            "https://github.com/Nea541/Kshift/releases"
+        )
     }
 
     func testEqualOrOlderReleaseReturnsNoUpdate() async throws {

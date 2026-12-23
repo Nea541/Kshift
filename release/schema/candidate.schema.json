@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2019-09/schema",
-  "$id": "https://github.com/wyz541/Kshift/release/schema/candidate.schema.json",
+  "$id": "https://github.com/Nea541/Kshift/release/schema/candidate.schema.json",
   "title": "Kshift release candidate",
   "type": "object",
   "additionalProperties": false,

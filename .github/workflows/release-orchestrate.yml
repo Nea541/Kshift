@@ -60,8 +60,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_REPOSITORY" != wyz541/Kshift || "$GITHUB_REF" != refs/heads/main ]]; then
-            echo 'Only wyz541/Kshift main is a release authority.' >&2
+          if [[ "$GITHUB_REPOSITORY" != Nea541/Kshift || "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'Only Nea541/Kshift main is a release authority.' >&2
             exit 1
           fi
           case "$CHANNEL" in

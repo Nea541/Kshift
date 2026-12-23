@@ -350,7 +350,7 @@ esac
     ...process.env,
     PATH: `${bin}:${process.env.PATH}`,
     APPROVAL_FIXTURE: inventory,
-    GITHUB_REPOSITORY: 'wyz541/Kshift',
+    GITHUB_REPOSITORY: 'Nea541/Kshift',
     GITHUB_ACTOR: 'fixture-actor',
     GITHUB_RUN_ID: '42',
     GITHUB_RUN_ATTEMPT: '2',
