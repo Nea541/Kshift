@@ -31,13 +31,39 @@ createdb --maintenance-db="$KSHIFT_DATABASE_URL" "$SOURCE_DB"
 KSHIFT_DATABASE_URL="$SOURCE_URL" "$BINARY" migrate >"${WORK_DIR}/migrate.json"
 
 psql "$SOURCE_URL" -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+-- Seed the Workspace boundary before projects: project.workspace_id is NOT NULL.
 INSERT INTO kshift.app_user (id, display_name, is_admin)
 VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Recovery User', true);
+INSERT INTO kshift.workspace (
+  id, name, kind, color_hex, version, personal_owner_id, created_by, created_at, updated_at
+)
+VALUES (
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'Recovery Workspace',
+  'team',
+  '#5E5CE6',
+  1,
+  NULL,
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  now(),
+  now()
+);
+INSERT INTO kshift.workspace_member (
+  workspace_id, user_id, role, created_at, updated_at
+)
+VALUES (
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'owner',
+  now(),
+  now()
+);
 INSERT INTO kshift.project (
-  id, name, time_zone, current_revision, created_by, created_at, updated_at
+  id, workspace_id, name, time_zone, current_revision, created_by, created_at, updated_at
 )
 VALUES (
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
   'Recovery Project',
   'UTC',
   1,
