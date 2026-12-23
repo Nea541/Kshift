@@ -30,9 +30,9 @@ description: "定义 Candidate、Draft、Promote 和 GitHub 设置。"
 ## GitHub 设置
 
 1. Active tag ruleset `Protect version tags` 覆盖 `refs/tags/v*`，并阻止 update 和 deletion。
-2. `release` environment 的 required reviewer 是 `@wyz541`。
+2. `release` environment 的 required reviewer 是 `@Nea541`。
 3. Deployment branch policy 只允许 `main`。
-4. `prevent_self_review=false`，repository admin 可以 bypass。独立审批仍需单独配置。
+4. `prevent_self_review=false`，由配置 reviewer `@Nea541` 审批；`can_admins_bypass=false`，禁止 repository admin bypass。
 5. 平台 workflow 使用 `contents: read`。
 6. 只有 orchestrator 的 Draft/Promote job 使用 `contents: write`。
 7. Immutable releases 已启用。

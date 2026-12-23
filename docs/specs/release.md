@@ -72,7 +72,7 @@ flowchart TD
 - `REL-005`：Draft 验证通过后只提升同一个 Draft。`verify-draft` 必须将全部 GitHub Release 附件的名称、大小及 SHA-256 写入同一 workflow run 的独立 artifact，并固定该清单的摘要；附件包括 manifest 未列出的 fragment、发布证据及 `SHA256SUMS`。审批后、任何改写或上传之前，Promote 必须核对固定清单和 manifest 摘要、重新校验 manifest 所列资产，并比较实际下载的完整附件集。清单缺失，或附件新增、缺失、不匹配时不得提升。
 - `REL-006`：已发布标签和同名 Stable 资产禁止覆盖。
 - `REL-007`：Stable 禁止包含 debug 或 unsigned application 资产。macOS Stable 允许通过 `codesign` 验证的 `ad-hoc` 签名；Developer ID 和 notarization 可选，不是 Promote 的必需条件。
-- `REL-008`：Promote 必须在受保护的 `release` environment 获得一名独立真人 Release manager 的批准。批准人必须与该次 workflow run 的触发者不同。环境必须启用 required reviewers、禁止自审（`prevent_self_review=true`）并禁止管理员直接绕过（`can_admins_bypass=false`）。一名符合条件的 reviewer 批准即可；没有合格审批人时不得 Promote。
+- `REL-008`：Promote 必须在受保护的 `release` environment 获得配置的真人 Release manager 的批准。仓库只有一个 owner 且 owner 在 Issue 中明确决策时，允许该 owner 作为配置 reviewer 批准其触发的 `prepare` / `promote`，不要求第二位真人；当前 `Nea541` 为唯一配置 reviewer（[#557](https://github.com/Nea541/Kshift/issues/557)）。环境必须保持 required reviewers、允许配置 reviewer 审批自身触发运行（`prevent_self_review=false`），并禁止管理员直接绕过（`can_admins_bypass=false`）。
 - `REL-009`：macOS 和 iOS 的最低系统版本必须写入 manifest 和 Release notes。
 - `REL-011`：Windows 资产仅可进入 Preview。Windows Stable 签名与分发未获批准，不得列入 Stable 资产、平台或签名白名单。将来开启须有新的 Research/Task 决策、实际签名和安装生命周期验证，并更新 policy（[#173](https://github.com/wyz541/Kshift/issues/173)，Windows C）。
 - `REL-010`：Release 必须包含 SHA-256、SBOM、provenance、attestation 和 gate 证据。
@@ -83,7 +83,7 @@ flowchart TD
 - `REL-016`：自动下载和 macOS 自替换必须按当前平台、架构、最低系统版本和允许的签名状态选择 manifest 资产；任何解压或替换前必须校验精确字节数与 SHA-256，替换前还必须校验解压后的 `.app` bundle identifier、版本与代码签名。只有当前应用是位于可写安装位置的非 DerivedData、非 `Kshift Dev` `.app` 且更新资产为 `.zip` 时才允许 quiet install；准备阶段只验证并铺陈更新，不得在用户仍在工作时替换或强制退出。自替换必须在 `NSApplication.willTerminateNotification` 等自然退出路径启动等待当前 PID 的 helper：保留旧 `.app` 备份、原子替换、启动新版本，启动或替换失败时恢复旧 `.app`；立即安装与自然退出复用单一计划，禁止重复 helper。Debug、DerivedData、只读位置、`.dmg`、`.pkg` 或校验失败时必须保持当前应用可用，取消/清理暂存内容，并回退到已签名安装程序或发布页且明确显示原因，不得伪造自动安装成功。iOS 不得下载或安装应用二进制；更新动作只能打开 manifest 指定的已批准 App Store / TestFlight 分发 URL。更新检查、下载和安装不得上传项目/任务/Workspace 数据；取消、离线、校验失败或安装器拒绝都必须保留当前已安装版本和可重试入口。
 - `REL-017`：iOS 客户端不得下载或安装应用二进制；更新动作只能打开 manifest 指定的已批准 App Store / TestFlight 分发 URL。更新检查、下载和安装不得上传项目/任务/Workspace 数据；取消、离线、校验失败或安装器拒绝都必须保留当前已安装版本和可重试入口。
 
-DEC-022 的决策见 [#173](https://github.com/wyz541/Kshift/issues/173)，配置回读和审批演练见 [#183](https://github.com/wyz541/Kshift/issues/183)。在第二位合格真人 reviewer 配置并通过正向受控演练前，不启动实际发布的 Promote。
+DEC-022 的决策见 [#173](https://github.com/wyz541/Kshift/issues/173)，配置回读和审批演练见 [#183](https://github.com/wyz541/Kshift/issues/183)。当前仓库由 `Nea541` 作为唯一配置 release reviewer；[#557](https://github.com/Nea541/Kshift/issues/557) 明确单一 owner 足以批准发布，执行 `prepare` / `promote` 时保持 `prevent_self_review=false` 且 `can_admins_bypass=false`。
 
 平台 workflow 使用 `contents: read`。平台 workflow 只上传 fragment。只有 release environment 中的 orchestrator 获得 `contents: write`。
 
