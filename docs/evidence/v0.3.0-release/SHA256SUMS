@@ -1,4 +1,4 @@
-5d0265a800c592a49ea24185d2a9e397c2891e0befb13ac21e0e4b1e04f1f03c  ./README.md
+e1d8862530896dbe21d2a665cdfac9f9455546f5530f649e01a7c7fb32eec316  ./README.md
 039b06fd3a0de13d8dff3420be37e73cce6b3373546ba9b36243db9d900828e9  ./commands/macos-runtime-gates.txt
 d4bf499add2ec34ae5696e94d64701b8ce2d2a134a613b9732e1104003496310  ./commands/server-runtime-gates.txt
 9676810d889296ee4c2bc3996aef1eae3fb9a3a8581a0f293319007252f0f53c  ./macos-accessibility-audit.json
@@ -10,3 +10,6 @@ e97607b530f5b6ee3e8800f1dfbcc19a531c50562b5fe611f30bef09880ed70c  ./macos-liquid
 7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b  ./macos-performance-2.png
 7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b  ./macos-performance-3.png
 7608c7cbd62f01a0b5b54d38db5873093da4c0e036fca7464eff2fd21ec5330b  ./macos-upgrade.png
+6fde1d780ead17c41790680ee24d5c6cda6e0a3fdd796bab5607fbde8ded23bc  ./published-SHA256SUMS
+1bbaa9866b23012189bea27b5a7d3027ae536783d95b8d12b18c2273e636ab45  ./release-evidence.json
+01d3d20a467917a262108a3a68f86a356a170dfa5f038ba1a4ef5dd225fa3624  ./release-manifest.json

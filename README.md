@@ -302,7 +302,7 @@ The manifest endpoint defaults to `https://github.com/Nea541/Kshift/releases/lat
 | 验收状态 | [`docs/r4-r5/acceptance.md`](docs/r4-r5/acceptance.md) |
 | 常用问题 | [`docs/r4-r5/faq.md`](docs/r4-r5/faq.md) |
 
-R4/R5 基座不能替代 R1 至 R3 的产品运行证据。Server 与 macOS 的 Stable runtime gates 已通过；`v0.2.0` Stable 已发布，latest manifest 和本机 macOS 更新检查已验证。
+R4/R5 基座不能替代 R1 至 R3 的产品运行证据。Server 与 macOS 的 Stable runtime gates 已通过；`v0.3.0` Stable 已发布，same-Draft Promote、latest manifest 和本机 macOS 安装已验证。
 
 检查命令：
 
@@ -347,7 +347,7 @@ PostgreSQL 集成测试需要 `KSHIFT_TEST_ADMIN_DATABASE_URL`。
 - 首轮试用不定量化业务阈值；发布按工程门禁，试用按 [P0 用户场景](docs/specs/core.md#31-p0-用户场景) 复盘。
 - 离机加密备份存储仍待决定（截止 **2026-12-18**，见 [#182](https://github.com/wyz541/Kshift/issues/182)）；本机加密备份只是暂行兜底，不算离机合规。
 - PostgreSQL 高可用集群不在首版范围。
-- `v0.2.0` Stable 已完成 candidate、Draft、`verify-draft`、same-Draft Promote、latest manifest、本机替换和 macOS 更新检查验证。
+- `v0.3.0` Stable 已完成 candidate、Draft、`verify-draft`、same-Draft Promote、latest manifest 和本机安装验证。
 - Stable policy 已批准 server、macOS、source；Windows 仅 Preview，未批准 Stable 签名或分发。
 
 ## 安全边界
