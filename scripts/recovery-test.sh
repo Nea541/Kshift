@@ -31,6 +31,7 @@ createdb --maintenance-db="$KSHIFT_DATABASE_URL" "$SOURCE_DB"
 KSHIFT_DATABASE_URL="$SOURCE_URL" "$BINARY" migrate >"${WORK_DIR}/migrate.json"
 
 psql "$SOURCE_URL" -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+-- Seed the Workspace boundary before projects: project.workspace_id is NOT NULL.
 INSERT INTO kshift.app_user (id, display_name, is_admin)
 VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Recovery User', true);
 INSERT INTO kshift.workspace (
