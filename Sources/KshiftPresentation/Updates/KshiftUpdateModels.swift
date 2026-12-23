@@ -129,9 +129,9 @@ public struct KshiftUpdateConfiguration: Sendable {
             ?? (bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
             ?? "0"
         let manifestURL = URL(string: environment["KSHIFT_UPDATE_MANIFEST_URL"]
-            ?? "https://github.com/wyz541/Kshift/releases/latest/download/release-manifest.json")!
+            ?? "https://github.com/Nea541/Kshift/releases/latest/download/release-manifest.json")!
         let releaseBaseURL = URL(string: environment["KSHIFT_UPDATE_RELEASE_BASE_URL"]
-            ?? "https://github.com/wyz541/Kshift/releases")!
+            ?? "https://github.com/Nea541/Kshift/releases")!
         return KshiftUpdateConfiguration(
             manifestURL: manifestURL,
             releaseBaseURL: releaseBaseURL,

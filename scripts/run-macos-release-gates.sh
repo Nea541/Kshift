@@ -115,6 +115,7 @@ launch_with_evidence() {
     -n -W -o "$log" --stderr "$log"
     --env "KSHIFT_DEMO_MODE=1"
     --env "KSHIFT_USE_FFI=0"
+    --env "KSHIFT_ACTOR_ID=person-mia"
     --env "KSHIFT_RESET_PLANNER_VIEW_STATE=1"
     --env "KSHIFT_CAPTURE_PNG=$screenshot"
     --env "KSHIFT_CAPTURE_METRICS_PATH=$metrics"
@@ -154,6 +155,7 @@ real_installed_app="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv
 open -n \
   --env "KSHIFT_DEMO_MODE=1" \
   --env "KSHIFT_USE_FFI=0" \
+  --env "KSHIFT_ACTOR_ID=person-mia" \
   --env "KSHIFT_RESET_PLANNER_VIEW_STATE=1" \
   "$installed_app"
 accessibility_pid=''
@@ -345,7 +347,7 @@ jq -n \
     ],
     limitations: [
       "Lifecycle gates use an isolated application directory on the internal Apple-silicon macOS host.",
-      "The previous artifact is v0.1.0-preview.4 and does not embed a CFBundleShortVersionString.",
+      (if $previous_short_version == "" then "The previous artifact does not embed a CFBundleShortVersionString." else "The previous Stable upgrade/rollback baseline is v\($previous_short_version)." end),
       "Increase Contrast and Reduce Motion source branches are statically checked; system-level toggling was not automated."
     ]
   }' > "$report"

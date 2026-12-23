@@ -68,7 +68,7 @@ flowchart TD
 - `REL-001`：一个版本只使用一个标签、一个 manifest 和一个 GitHub Release。
 - `REL-002`：所有平台资产使用同一 source commit。
 - `REL-003`：平台 workflow 只构建和验证，不写 Release。
-- `REL-004`：`wyz541/Kshift` 是唯一发布权威仓库；只有该仓库 `main` 的 release orchestrator 可以写 Release。既有标签、资产和下载入口不迁移（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-020）。
+- `REL-004`：`Nea541/Kshift` 是唯一发布权威仓库；只有该仓库 `main` 的 release orchestrator 可以写 Release。既有标签、资产和下载入口不迁移（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-020；canonical name 决策见 [#557](https://github.com/Nea541/Kshift/issues/557)）。
 - `REL-005`：Draft 验证通过后只提升同一个 Draft。`verify-draft` 必须将全部 GitHub Release 附件的名称、大小及 SHA-256 写入同一 workflow run 的独立 artifact，并固定该清单的摘要；附件包括 manifest 未列出的 fragment、发布证据及 `SHA256SUMS`。审批后、任何改写或上传之前，Promote 必须核对固定清单和 manifest 摘要、重新校验 manifest 所列资产，并比较实际下载的完整附件集。清单缺失，或附件新增、缺失、不匹配时不得提升。
 - `REL-006`：已发布标签和同名 Stable 资产禁止覆盖。
 - `REL-007`：Stable 禁止包含 debug 或 unsigned application 资产。macOS Stable 允许通过 `codesign` 验证的 `ad-hoc` 签名；Developer ID 和 notarization 可选，不是 Promote 的必需条件。

@@ -130,7 +130,7 @@ function main() {
     dataLicense: 'CC0-1.0',
     SPDXID: 'SPDXRef-DOCUMENT',
     name: `${product}-${version}`,
-    documentNamespace: `https://github.com/wyz541/Kshift/spdx/${sourceCommit}/${createHash('sha256').update(`${product}:${version}`).digest('hex').slice(0, 16)}`,
+    documentNamespace: `https://github.com/Nea541/Kshift/spdx/${sourceCommit}/${createHash('sha256').update(`${product}:${version}`).digest('hex').slice(0, 16)}`,
     creationInfo: {
       created: new Date().toISOString(),
       creators: ['Tool: Kshift release-sbom'],
