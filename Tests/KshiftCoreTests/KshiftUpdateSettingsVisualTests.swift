@@ -125,6 +125,53 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
         XCTAssertEqual(ready.state.candidate?.version.description, "1.1.0")
         XCTAssertGreaterThan(readyImage.count, 20_000)
 
+        for (name, colorScheme, appearance) in [
+            ("settings-macos-update-scheduled-light", ColorScheme.light, NSAppearance.Name.aqua),
+            ("settings-macos-update-scheduled-dark", ColorScheme.dark, NSAppearance.Name.darkAqua),
+        ] {
+            let scheduled = makeController(automatic: true, prepareResult: .scheduled)
+            await scheduled.checkForUpdates()
+            let scheduledModel = await makeModel(controller: scheduled)
+            _ = try await capture(
+                KshiftAppSettingsView(model: scheduledModel, initialCategory: .updates)
+                    .preferredColorScheme(colorScheme),
+                size: macOSSize,
+                name: name,
+                appearance: appearance,
+                output: output
+            )
+            XCTAssertTrue(scheduled.automaticInstallScheduled)
+        }
+
+        let scheduledAccessibility = makeController(automatic: true, prepareResult: .scheduled)
+        await scheduledAccessibility.checkForUpdates()
+        let scheduledAccessibilityModel = await makeModel(controller: scheduledAccessibility)
+        _ = try await capture(
+            KshiftAppSettingsView(model: scheduledAccessibilityModel, initialCategory: .updates)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: macOSSize,
+            name: "settings-macos-update-scheduled-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+
+        let unavailable = makeController(
+            automatic: true,
+            prepareResult: .unsupported("当前构建位于只读位置，无法在退出时自动替换；请手动打开安装程序或发布页。")
+        )
+        await unavailable.checkForUpdates()
+        let unavailableModel = await makeModel(controller: unavailable)
+        _ = try await capture(
+            KshiftAppSettingsView(model: unavailableModel, initialCategory: .updates)
+                .preferredColorScheme(.light),
+            size: macOSSize,
+            name: "settings-macos-update-unavailable-light",
+            appearance: .aqua,
+            output: output
+        )
+        XCTAssertNotNil(unavailable.automaticInstallUnavailableReason)
+
         let failed = makeController(assetData: Data("corrupt".utf8))
         await failed.checkForUpdates()
         await failed.prepareDownload()
@@ -186,12 +233,26 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
             appearance: .aqua,
             output: output
         )
+
+        let iOSAvailableController = makeController(platform: .iOS)
+        await iOSAvailableController.checkForUpdates()
+        let iOSAvailableModel = await makeModel(controller: iOSAvailableController, platform: .iOS)
+        _ = try await capture(
+            KshiftAppSettingsView(model: iOSAvailableModel, initialCategory: .updates)
+                .preferredColorScheme(.light),
+            size: iOSSize,
+            name: "settings-compact-update-available-light",
+            appearance: .aqua,
+            output: output
+        )
     }
 
     private func makeController(
         assetData: Data? = nil,
         delayAsset: Bool = false,
-        platform: KshiftPlatform = .macOS
+        platform: KshiftPlatform = .macOS,
+        automatic: Bool = false,
+        prepareResult: KshiftUpdateInstallationResult = .scheduled
     ) -> KshiftUpdateController {
         let payload = Data("update-payload".utf8)
         let servedPayload = assetData ?? payload
@@ -201,6 +262,15 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
             platform: updatePlatform,
             assetData: payload
         )
+        let fetch: KshiftUpdateService.Fetch = { url in
+            if url.lastPathComponent == "release-manifest.json" {
+                return (manifest, 200)
+            }
+            if delayAsset {
+                try? await Task.sleep(for: .seconds(10))
+            }
+            return (servedPayload, 200)
+        }
         let service = KshiftUpdateService(
             configuration: KshiftUpdateConfiguration(
                 manifestURL: URL(string: "https://example.test/release-manifest.json")!,
@@ -210,26 +280,25 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
                 operatingSystemVersion: try! KshiftVersion("26.0"),
                 installed: KshiftInstalledAppInfo(version: try! KshiftVersion("1.0.0"), build: "100")
             ),
-            fetch: { url in
-                if url.lastPathComponent == "release-manifest.json" {
-                    return (manifest, 200)
-                }
-                if delayAsset {
-                    try? await Task.sleep(for: .seconds(10))
-                }
-                return (servedPayload, 200)
-            }
+            fetch: fetch
         )
         let suite = "KshiftUpdateSettingsVisualTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
+        let capabilities = VisualUpdatePlatform(
+            platform: platform,
+            fetchReleaseResource: fetch,
+            prepareResult: prepareResult
+        )
         let controller = KshiftUpdateController(
             service: service,
-            platform: KshiftNoopPlatformCapabilities(platform: platform),
+            platform: capabilities,
             preferences: KshiftUpdatePreferences(defaults: defaults),
-            allowsAutomaticChecks: false
+            allowsAutomaticChecks: automatic
         )
-        controller.automaticallyChecksForUpdates = false
+        if !automatic {
+            controller.automaticallyChecksForUpdates = false
+        }
         return controller
     }
 
@@ -293,6 +362,50 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
         defer { dlclose(handle) }
         let createImage = unsafeBitCast(symbol, to: WindowImageFunction.self)
         return createImage(.null, 8, UInt32(window.windowNumber), 9)?.takeRetainedValue()
+    }
+}
+
+@MainActor
+private final class VisualUpdatePlatform: KshiftPlatformCapabilities {
+    let platform: KshiftPlatform
+    let fetchReleaseResource: KshiftUpdateService.Fetch
+    let prepareResult: KshiftUpdateInstallationResult
+
+    init(
+        platform: KshiftPlatform,
+        fetchReleaseResource: @escaping KshiftUpdateService.Fetch,
+        prepareResult: KshiftUpdateInstallationResult
+    ) {
+        self.platform = platform
+        self.fetchReleaseResource = fetchReleaseResource
+        self.prepareResult = prepareResult
+    }
+
+    func openExternalURL(_ url: URL) async -> Bool {
+        _ = url
+        return true
+    }
+
+    func perform(_ feedback: KshiftPlatformFeedback) {
+        _ = feedback
+    }
+
+    func prepareAutomaticInstall(
+        _ candidate: KshiftUpdateCandidate,
+        data: Data
+    ) async -> KshiftUpdateInstallationResult {
+        _ = candidate
+        _ = data
+        return prepareResult
+    }
+
+    func installUpdate(
+        _ candidate: KshiftUpdateCandidate,
+        data: Data
+    ) async -> KshiftUpdateInstallationResult {
+        _ = candidate
+        _ = data
+        return .installed
     }
 }
 #endif

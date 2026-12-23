@@ -75,10 +75,15 @@ final class KshiftUpdateControllerTests: XCTestCase {
         XCTAssertEqual(requestCount, 2)
         XCTAssertEqual(controller.lastCheckedAt, now)
         XCTAssertEqual(preferences.lastCheckedAt, now)
+        XCTAssertEqual(preferences.pendingUpdateVersion, "1.1.0")
+        XCTAssertTrue(controller.automaticInstallScheduled)
+        XCTAssertEqual(platform.prepareCalls.count, 1)
         XCTAssertTrue(controller.state.hasUpdateNotice)
 
         await controller.installAvailableUpdate()
         XCTAssertEqual(controller.state, .installed)
+        XCTAssertFalse(controller.automaticInstallScheduled)
+        XCTAssertNil(preferences.pendingUpdateVersion)
         XCTAssertEqual(platform.installCalls.count, 1)
         XCTAssertEqual(platform.installCalls.first?.1, payload)
     }
@@ -141,6 +146,35 @@ final class KshiftUpdateControllerTests: XCTestCase {
         XCTAssertEqual(controller.state, .opened)
     }
 
+    func testManualCheckWithAutomaticUpdatesOnDownloadsRetriesAndSchedulesInstall() async throws {
+        let payload = Data("manual-quiet-zip".utf8)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let recorder = UpdateFetchRecorder(manifest: manifest, asset: payload)
+        await recorder.setFailNextAssetDownload(true)
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            await recorder.fetch(url)
+        }
+        let preferences = isolatedPreferences()
+        let controller = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
+            platform: platform,
+            preferences: preferences,
+            allowsAutomaticChecks: true,
+            automaticDownloadRetryDelays: [0]
+        )
+
+        await controller.checkForUpdates()
+
+        guard case .ready = controller.state else {
+            return XCTFail("Expected manual check to finish quiet download, got \(controller.state)")
+        }
+        let requestCount = await recorder.requestCount
+        XCTAssertEqual(requestCount, 3)
+        XCTAssertTrue(controller.automaticInstallScheduled)
+        XCTAssertEqual(platform.prepareCalls.count, 1)
+        XCTAssertEqual(preferences.pendingUpdateVersion, "1.1.0")
+    }
+
     func testChecksumFailureIsRetryableAndRetrySucceeds() async throws {
         let payload = Data("verified-zip".utf8)
         let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
@@ -153,7 +187,8 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: isolatedPreferences(),
-            allowsAutomaticChecks: true
+            allowsAutomaticChecks: true,
+            automaticDownloadRetryDelays: []
         )
 
         await controller.checkIfDue()
@@ -168,6 +203,153 @@ final class KshiftUpdateControllerTests: XCTestCase {
         }
         let retryRequestCount = await recorder.requestCount
         XCTAssertEqual(retryRequestCount, 4)
+    }
+
+    func testAutomaticDownloadRetriesTransientFailureAndSchedulesQuietInstall() async throws {
+        let payload = Data("verified-after-retry".utf8)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let recorder = UpdateFetchRecorder(manifest: manifest, asset: payload)
+        await recorder.setFailNextAssetDownload(true)
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            await recorder.fetch(url)
+        }
+        let preferences = isolatedPreferences()
+        let controller = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
+            platform: platform,
+            preferences: preferences,
+            allowsAutomaticChecks: true,
+            automaticDownloadRetryDelays: [0]
+        )
+
+        await controller.checkIfDue()
+        guard case .ready = controller.state else {
+            return XCTFail("Expected retry to ready the verified update, got \(controller.state)")
+        }
+        let requestCount = await recorder.requestCount
+        XCTAssertEqual(requestCount, 3)
+        XCTAssertTrue(controller.automaticInstallScheduled)
+        XCTAssertEqual(preferences.pendingUpdateVersion, "1.1.0")
+        XCTAssertEqual(platform.prepareCalls.count, 1)
+    }
+
+    func testDisablingAutomaticUpdatesCancelsScheduledQuietInstall() async throws {
+        let payload = Data("quiet-zip".utf8)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            if url.lastPathComponent == "release-manifest.json" {
+                return (manifest, 200)
+            }
+            return (payload, 200)
+        }
+        let preferences = isolatedPreferences()
+        let controller = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
+            platform: platform,
+            preferences: preferences,
+            allowsAutomaticChecks: true
+        )
+
+        await controller.checkIfDue()
+        XCTAssertTrue(controller.automaticInstallScheduled)
+        let cancellationsBeforeToggle = platform.cancelCount
+
+        controller.automaticallyChecksForUpdates = false
+
+        XCTAssertFalse(controller.automaticInstallScheduled)
+        XCTAssertNil(controller.automaticInstallUnavailableReason)
+        XCTAssertNil(preferences.pendingUpdateVersion)
+        XCTAssertGreaterThan(platform.cancelCount, cancellationsBeforeToggle)
+    }
+
+    func testResetCancelsScheduledQuietInstallAndClearsPendingVersion() async throws {
+        let payload = Data("reset-zip".utf8)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            if url.lastPathComponent == "release-manifest.json" {
+                return (manifest, 200)
+            }
+            return (payload, 200)
+        }
+        let preferences = isolatedPreferences()
+        let controller = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
+            platform: platform,
+            preferences: preferences,
+            allowsAutomaticChecks: true
+        )
+
+        await controller.checkIfDue()
+        XCTAssertTrue(controller.automaticInstallScheduled)
+        let cancellationsBeforeReset = platform.cancelCount
+
+        controller.reset()
+
+        XCTAssertEqual(controller.state, .idle)
+        XCTAssertFalse(controller.automaticInstallScheduled)
+        XCTAssertNil(preferences.pendingUpdateVersion)
+        XCTAssertGreaterThan(platform.cancelCount, cancellationsBeforeReset)
+    }
+
+    func testPendingVersionForcesRestartCheckButReadyUpdateDoesNotRecheck() async throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let payload = Data("restart-zip".utf8)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let recorder = UpdateFetchRecorder(manifest: manifest, asset: payload)
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            await recorder.fetch(url)
+        }
+        let preferences = isolatedPreferences()
+        preferences.lastCheckedAt = now
+        preferences.pendingUpdateVersion = "1.1.0"
+        let controller = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
+            platform: platform,
+            preferences: preferences,
+            allowsAutomaticChecks: true,
+            checkInterval: 3_000,
+            now: { now }
+        )
+
+        await controller.checkIfDue()
+        guard case .ready = controller.state else {
+            return XCTFail("Expected pending update to be re-verified after restart, got \(controller.state)")
+        }
+        let recoveredRequestCount = await recorder.requestCount
+        XCTAssertEqual(recoveredRequestCount, 2)
+        XCTAssertTrue(controller.automaticInstallScheduled)
+
+        await controller.checkIfDue()
+        let throttledRequestCount = await recorder.requestCount
+        XCTAssertEqual(throttledRequestCount, 2, "A verified ready update must not recheck on every foreground")
+    }
+
+    func testUnsupportedQuietInstallKeepsReadyUpdateAndExplainsFallback() async throws {
+        let payload = Data("unsupported-zip".utf8)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            if url.lastPathComponent == "release-manifest.json" {
+                return (manifest, 200)
+            }
+            return (payload, 200)
+        }
+        platform.prepareResult = .unsupported("当前构建位于只读位置，请手动更新。")
+        let preferences = isolatedPreferences()
+        let controller = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
+            platform: platform,
+            preferences: preferences,
+            allowsAutomaticChecks: true
+        )
+
+        await controller.checkIfDue()
+
+        guard case .ready = controller.state else {
+            return XCTFail("Expected verified ready update, got \(controller.state)")
+        }
+        XCTAssertFalse(controller.automaticInstallScheduled)
+        XCTAssertEqual(controller.automaticInstallUnavailableReason, "当前构建位于只读位置，请手动更新。")
+        XCTAssertNil(preferences.pendingUpdateVersion)
     }
 
     func testDisablingAutomaticChecksStopsDueChecks() async throws {
@@ -191,6 +373,36 @@ final class KshiftUpdateControllerTests: XCTestCase {
         XCTAssertFalse(preferences.automaticallyChecksForUpdates)
     }
 
+    func testEnablingAutomaticUpdatesChecksImmediatelyDespiteThrottle() async throws {
+        let manifest = try UpdateFixture.manifestData(version: "1.0.0", platform: .macOS)
+        let recorder = UpdateFetchRecorder(manifest: manifest, asset: Data("same".utf8))
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            await recorder.fetch(url)
+        }
+        let controller = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
+            platform: platform,
+            preferences: isolatedPreferences(),
+            allowsAutomaticChecks: true,
+            checkInterval: 3_000
+        )
+        await controller.checkForUpdates()
+        let initialRequestCount = await recorder.requestCount
+        XCTAssertEqual(initialRequestCount, 1)
+
+        controller.automaticallyChecksForUpdates = false
+        controller.automaticallyChecksForUpdates = true
+        defer { controller.automaticallyChecksForUpdates = false }
+
+        for _ in 0..<100 {
+            let count = await recorder.requestCount
+            if count >= 2 { break }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let requestCount = await recorder.requestCount
+        XCTAssertEqual(requestCount, 2, "Turning automatic updates on must check immediately")
+    }
+
     func testPreferencesPersistAutoCheckAndLastCheckedTime() {
         let suiteName = "KshiftUpdateControllerTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -199,10 +411,12 @@ final class KshiftUpdateControllerTests: XCTestCase {
         let checkedAt = Date(timeIntervalSince1970: 1_800_000_000)
         preferences.automaticallyChecksForUpdates = false
         preferences.lastCheckedAt = checkedAt
+        preferences.pendingUpdateVersion = "1.1.0"
 
         let reloaded = KshiftUpdatePreferences(defaults: defaults)
         XCTAssertFalse(reloaded.automaticallyChecksForUpdates)
         XCTAssertEqual(reloaded.lastCheckedAt, checkedAt)
+        XCTAssertEqual(reloaded.pendingUpdateVersion, "1.1.0")
     }
 
     func testIOSInstallHandsOffWithoutDownloadingApplicationBinary() async throws {
@@ -272,7 +486,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
         for marker in [
             "Form {",
             ".formStyle(.grouped)",
-            "Toggle(\"自动检查更新\", isOn: $updateController.automaticallyChecksForUpdates)",
+            "Toggle(automaticUpdateToggleTitle, isOn: $updateController.automaticallyChecksForUpdates)",
             ".toggleStyle(.switch)",
             "auto-check-updates",
             "check-for-updates",
@@ -283,6 +497,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             "update-available",
             "update-downloading",
             "update-ready",
+            "update-ready-description",
             "update-failed",
             "update-installing",
             "update-no-update",
@@ -293,7 +508,11 @@ final class KshiftUpdateControllerTests: XCTestCase {
             "已打开安装程序或更新页面",
             "下载更新",
             "安装并重新启动",
-            "前往更新",
+            "立即重启安装",
+            "退出 Kshift 后将自动安装",
+            "正在后台下载并验证",
+            "继续更新",
+            "前往 App Store / TestFlight",
             "updateController.platform.platform == .iOS",
             "NavigationSplitView",
             "NavigationStack",
@@ -330,14 +549,19 @@ final class KshiftUpdateControllerTests: XCTestCase {
         let controller = try source("Sources/KshiftUI/Updates/KshiftUpdateController.swift")
         for marker in [
             "defaultCheckInterval: TimeInterval = 50 * 60",
-            "func activateAutomaticChecks()",
+            "defaultAutomaticDownloadRetryDelays",
+            "func activateAutomaticChecks(checkImmediately: Bool = false)",
             "func checkIfDue() async",
             "func checkForUpdates() async",
             "func prepareDownload() async",
             "func installAvailableUpdate() async",
-            "preferences.lastCheckedAt = checkedAt",
+            "preferences.lastCheckedAt = date",
             "state = .downloading(candidate)",
             "state = .ready(candidate)",
+            "platform.prepareAutomaticInstall(candidate, data: data)",
+            "automaticInstallScheduled = true",
+            "preferences.pendingUpdateVersion = candidate.version.description",
+            "platform.cancelAutomaticInstall()",
             "platform.installUpdate(candidate, data: data)",
         ] {
             XCTAssertTrue(controller.contains(marker), "Missing app-level update lifecycle marker: \(marker)")
@@ -350,11 +574,17 @@ final class KshiftUpdateControllerTests: XCTestCase {
         let gear = try source("Sources/KshiftUI/Settings/SettingsGearButton.swift")
         XCTAssertTrue(gear.contains("updateController.state.hasUpdateNotice"))
         XCTAssertTrue(gear.contains("设置，有可用更新"))
+        XCTAssertTrue(gear.contains("设置，更新将在退出后安装"))
 
         let appKit = try source("Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift")
         for marker in [
             "func extractApplication(",
             "func canSelfInstall(candidate:",
+            "func prepareAutomaticInstall(",
+            "func cancelAutomaticInstall()",
+            "willTerminateNotification",
+            "applyQuietInstallOnTermination",
+            "launchInstallHelper",
             "scheduleSelfInstall(",
             "selfInstallScript()",
             "terminateApplication()",
@@ -407,7 +637,10 @@ private final class FakeUpdatePlatform: KshiftPlatformCapabilities {
     let platform: KshiftPlatform
     let fetchReleaseResource: KshiftUpdateService.Fetch
     var installResult: KshiftUpdateInstallationResult = .installed
+    var prepareResult: KshiftUpdateInstallationResult = .scheduled
     var installCalls: [(KshiftUpdateCandidate, Data)] = []
+    var prepareCalls: [(KshiftUpdateCandidate, Data)] = []
+    var cancelCount = 0
 
     init(
         platform: KshiftPlatform,
@@ -429,6 +662,18 @@ private final class FakeUpdatePlatform: KshiftPlatformCapabilities {
     func installUpdate(_ candidate: KshiftUpdateCandidate, data: Data) async -> KshiftUpdateInstallationResult {
         installCalls.append((candidate, data))
         return installResult
+    }
+
+    func prepareAutomaticInstall(
+        _ candidate: KshiftUpdateCandidate,
+        data: Data
+    ) async -> KshiftUpdateInstallationResult {
+        prepareCalls.append((candidate, data))
+        return prepareResult
+    }
+
+    func cancelAutomaticInstall() {
+        cancelCount += 1
     }
 }
 

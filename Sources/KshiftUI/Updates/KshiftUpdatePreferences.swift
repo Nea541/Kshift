@@ -3,6 +3,7 @@ import Foundation
 public struct KshiftUpdatePreferences {
     public static let automaticallyChecksKey = "kshift.update.automaticallyChecksForUpdates"
     public static let lastCheckedAtKey = "kshift.update.lastCheckedAt"
+    public static let pendingUpdateVersionKey = "kshift.update.pendingVersion"
 
     private let defaults: UserDefaults
 
@@ -26,6 +27,17 @@ public struct KshiftUpdatePreferences {
                 defaults.set(newValue.timeIntervalSince1970, forKey: Self.lastCheckedAtKey)
             } else {
                 defaults.removeObject(forKey: Self.lastCheckedAtKey)
+            }
+        }
+    }
+
+    public var pendingUpdateVersion: String? {
+        get { defaults.string(forKey: Self.pendingUpdateVersionKey) }
+        nonmutating set {
+            if let newValue {
+                defaults.set(newValue, forKey: Self.pendingUpdateVersionKey)
+            } else {
+                defaults.removeObject(forKey: Self.pendingUpdateVersionKey)
             }
         }
     }
