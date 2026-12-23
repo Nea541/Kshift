@@ -6,8 +6,8 @@ enum TaskEventSchedulePolicy {
     static let minuteStep = 15
     static let durationRange = 15...1_440
     static let defaultDurationMinutes = 60
-    static let startTimeStep = 30
-    static let suggestedDurations = Array(stride(from: 30, through: 1_440, by: 30))
+    static let startTimeStep = minuteStep
+    static let suggestedDurations = Array(stride(from: minuteStep, through: 1_440, by: minuteStep))
 
     static func snappedMinute(_ value: Int) -> Int {
         let bounded = min(max(value, 0), 23 * 60 + 59)
@@ -23,11 +23,11 @@ enum TaskEventSchedulePolicy {
     }
 
     static func startTimeOptions(includingMinute currentMinute: Int? = nil) -> [Int] {
-        var minutes = Set(stride(from: 0, through: 23 * 60 + 30, by: startTimeStep))
+        var minutes = Set(stride(from: 0, through: 23 * 60 + 45, by: startTimeStep))
         if let currentMinute, (0..<1_440).contains(currentMinute) {
             minutes.insert(currentMinute)
         }
-        return minutes.sorted()
+        return prioritizing(minutes.sorted(), selected: currentMinute)
     }
 
     static func endDurationOptions(includingMinutes currentDuration: Int? = nil) -> [Int] {
@@ -35,7 +35,14 @@ enum TaskEventSchedulePolicy {
         if let currentDuration, durationRange.contains(currentDuration) {
             durations.insert(currentDuration)
         }
-        return durations.sorted()
+        return prioritizing(durations.sorted(), selected: currentDuration)
+    }
+
+    private static func prioritizing(_ values: [Int], selected: Int?) -> [Int] {
+        guard let selected,
+              let index = values.firstIndex(of: selected)
+        else { return values }
+        return Array(values[index...]) + Array(values[..<index])
     }
 
     static func minuteOfDay(for date: Date, calendar: Calendar) -> Int {

@@ -1,0 +1,16 @@
+e9c46b98d22f6844b1bde419ad5d8b930b2cb3760c83cd660ca8444641205f1b  ./README.md
+10c166a8373cff49aaf7e2557e625d56fa9207fe1091fd038f77d85e9d827961  ./after/end-menu-current-first-15min.png
+d46d750ce40a65f5d8bbfeb8330555492e4d84c8d6769d6042bd249124395706  ./after/start-menu-current-first-15min.png
+78c31283475f901a7e0ba09f903926faf9c2ede6bf0b5c47e92f29dfc3c8785c  ./ax/task-editor-time-menus.json
+76c95f8492cc51649a95dc851268968520f03805292bff0572bf2e2a43cfeae7  ./before/time-dropdown-00-30.png
+b5642ff011b4a24a56698d974b36a24b30e53c36c71b92af4077fbc8a57e0785  ./commands/check-capability-catalog.txt
+a5292b49048b378779dc1f80ee13fceb96e2d437ca2ec8914f7d77b05ee5fe65  ./commands/check-cli-contract.txt
+33565b15e88d1551c931633b8f9f58f243dceeca675ad3aaf8f95917a19817c4  ./commands/check-docs.txt
+7b52037de59ab1e54c5e244259a63afe24088907527080fe10eb0a714a198eac  ./commands/check-issue-relations.txt
+5b11be5756bbbd9bd47635264b5cb253ef75e724a0202ed1ef828d85ac5b0e52  ./commands/check-r0.txt
+376d809b07cbb0aa7213a832285b414f0152452254254415f136fa3c0a0bae90  ./commands/check-reverse-coverage.txt
+45535310b5d067272c4ecf2067916145b460b8997e30483b893e511d657f15d4  ./commands/check-spec-governance.txt
+32f4cf522a78acf09506375d26978115aecc567f476a271dca02550f95b4c068  ./commands/check-ui-boundaries.txt
+31cbc7f6640f67db087c6e5aa939e60853dca2e6f513aa512be87c2347b865e9  ./commands/git-diff-check.txt
+40ede53badc119757ef52fa9c9164653806f182db9997481979d911a3cfc9b66  ./commands/real-app-ax-audit.txt
+39acc77cff7f3b7a874c377d38573675dd63a7d4f3d3330bde71f1db3270a2e8  ./commands/verification-summary.txt

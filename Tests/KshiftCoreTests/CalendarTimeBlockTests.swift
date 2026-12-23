@@ -332,36 +332,56 @@ final class CalendarTimeBlockTests: XCTestCase {
         )
 
         let startMinutes = TaskEventSchedulePolicy.startTimeOptions()
-        XCTAssertEqual(startMinutes.count, 48)
+        XCTAssertEqual(startMinutes.count, 96)
         XCTAssertEqual(startMinutes.first, 0)
-        XCTAssertEqual(startMinutes.last, 23 * 60 + 30)
-        XCTAssertTrue(startMinutes.allSatisfy { $0 % 30 == 0 })
+        XCTAssertEqual(startMinutes.last, 23 * 60 + 45)
+        XCTAssertTrue(startMinutes.allSatisfy { $0 % 15 == 0 })
 
         let startMinutesWithCustomValue = TaskEventSchedulePolicy.startTimeOptions(
             includingMinute: 615
         )
-        XCTAssertEqual(startMinutesWithCustomValue.count, 49)
+        XCTAssertEqual(startMinutesWithCustomValue.count, 96)
+        XCTAssertEqual(startMinutesWithCustomValue.first, 615)
+        XCTAssertEqual(startMinutesWithCustomValue.last, 600)
         XCTAssertTrue(startMinutesWithCustomValue.contains(615))
         XCTAssertLessThan(
             startMinutesWithCustomValue.firstIndex(of: 615) ?? 0,
             startMinutesWithCustomValue.firstIndex(of: 630) ?? 0
         )
+        XCTAssertLessThan(
+            startMinutesWithCustomValue.firstIndex(of: 615) ?? 0,
+            startMinutesWithCustomValue.firstIndex(of: 600) ?? 0
+        )
+
+        let legacyStartMinutes = TaskEventSchedulePolicy.startTimeOptions(includingMinute: 607)
+        XCTAssertEqual(legacyStartMinutes.count, 97)
+        XCTAssertEqual(legacyStartMinutes.first, 607)
+        XCTAssertTrue(legacyStartMinutes.contains(607))
+        XCTAssertTrue(legacyStartMinutes.contains(600))
 
         let endDurations = TaskEventSchedulePolicy.endDurationOptions()
-        XCTAssertEqual(endDurations.count, 48)
-        XCTAssertEqual(endDurations.first, 30)
+        XCTAssertEqual(endDurations.count, 96)
+        XCTAssertEqual(endDurations.first, 15)
         XCTAssertEqual(endDurations.last, 1_440)
-        XCTAssertTrue(endDurations.allSatisfy { $0 % 30 == 0 })
+        XCTAssertTrue(endDurations.allSatisfy { $0 % 15 == 0 })
 
         let endDurationsWithCustomValue = TaskEventSchedulePolicy.endDurationOptions(
             includingMinutes: 75
         )
-        XCTAssertEqual(endDurationsWithCustomValue.count, 49)
+        XCTAssertEqual(endDurationsWithCustomValue.count, 96)
+        XCTAssertEqual(endDurationsWithCustomValue.first, 75)
+        XCTAssertEqual(endDurationsWithCustomValue.last, 60)
         XCTAssertTrue(endDurationsWithCustomValue.contains(75))
         XCTAssertLessThan(
             endDurationsWithCustomValue.firstIndex(of: 75) ?? 0,
             endDurationsWithCustomValue.firstIndex(of: 90) ?? 0
         )
+
+        let legacyEndDurations = TaskEventSchedulePolicy.endDurationOptions(includingMinutes: 77)
+        XCTAssertEqual(legacyEndDurations.count, 97)
+        XCTAssertEqual(legacyEndDurations.first, 77)
+        XCTAssertTrue(legacyEndDurations.contains(77))
+        XCTAssertTrue(legacyEndDurations.contains(75))
 
         let draft = TaskDraft(
             projectID: Fixture.focus.id,
