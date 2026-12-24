@@ -16,7 +16,16 @@ struct MacFullHeightSidebarView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    fixedNavigationSection
+                    if isPersonalWorkspace {
+                        PersonalWorkspaceSidebarSections(
+                            workspace: workspace,
+                            selectedMode: model.viewMode
+                        ) { mode in
+                            model.viewMode = mode
+                        }
+                    } else {
+                        fixedNavigationSection
+                    }
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 10)
@@ -26,10 +35,21 @@ struct MacFullHeightSidebarView: View {
             Divider()
                 .opacity(0.55)
 
-            profileRow
+            if isPersonalWorkspace {
+                PersonalProfileSettingsButton(
+                    workspace: workspace,
+                    actor: model.currentActor
+                )
+            } else {
+                profileRow
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mac-full-height-sidebar")
+    }
+
+    private var isPersonalWorkspace: Bool {
+        workspace.currentWorkspace?.kind == .personal
     }
 
     private var fixedNavigationSection: some View {
@@ -87,7 +107,126 @@ struct MacFullHeightSidebarView: View {
     }
 }
 
-private struct SidebarSectionTitle: View {
+struct PersonalWorkspaceSidebarSections: View {
+    @ObservedObject var workspace: WorkspaceModel
+    let selectedMode: PlannerViewMode?
+    let onSelectMode: (PlannerViewMode) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                SidebarSectionTitle("工作视图")
+
+                ForEach(PlannerViewMode.allCases) { mode in
+                    SidebarNavigationItem(
+                        title: mode.title,
+                        symbol: mode.symbol,
+                        count: nil,
+                        isSelected: selectedMode == mode
+                    ) {
+                        onSelectMode(mode)
+                    }
+                    .accessibilityIdentifier("sidebar-view-mode-\(mode.rawValue)")
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                SidebarSectionTitle("项目", isSubheading: true)
+
+                if workspace.personalAccessibleProjects.isEmpty {
+                    Text("还没有可访问的项目")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .accessibilityIdentifier("personal-projects-empty")
+                } else {
+                    ForEach(workspace.personalAccessibleProjects) { project in
+                        PersonalWorkspaceProjectRow(
+                            project: project,
+                            isSelected: workspace.activeTab?.projectID == project.id
+                        ) {
+                            Swift.Task {
+                                await workspace.openProject(project, behavior: .currentTab)
+                            }
+                        }
+                    }
+                }
+
+                Button {
+                    if let launcher = workspace.tabs.first(where: { $0.state == .launcher }) {
+                        Swift.Task { await workspace.activateTab(launcher.id) }
+                    } else {
+                        workspace.openLauncherInNewTab()
+                    }
+                } label: {
+                    Label("打开项目启动器…", systemImage: "rectangle.stack.badge.plus")
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("打开项目启动器")
+                .accessibilityIdentifier("personal-project-launcher")
+            }
+        }
+    }
+}
+
+private struct PersonalWorkspaceProjectRow: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var isHovering = false
+
+    let project: ProjectSummary
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: "folder.fill")
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(width: 20, height: 20)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color(hex: project.colorHex))
+
+                Text(project.name)
+                    .font(.callout.weight(isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            .contentShape(Capsule(style: .continuous))
+            .background {
+                if isSelected || isHovering {
+                    Capsule(style: .continuous)
+                        .fill(Color.primary.opacity(rowFillOpacity))
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help(project.name)
+        .accessibilityLabel(project.name)
+        .accessibilityValue(isSelected ? "已选择" : "未选择")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("personal-project-\(project.id)")
+    }
+
+    private var rowFillOpacity: Double {
+        if isSelected {
+            return colorScheme == .dark ? 0.13 : 0.075
+        }
+        return colorScheme == .dark ? 0.07 : 0.04
+    }
+}
+
+struct SidebarSectionTitle: View {
     let title: String
     var isSubheading = false
 
@@ -108,7 +247,7 @@ private struct SidebarSectionTitle: View {
     }
 }
 
-private struct SidebarNavigationItem: View {
+struct SidebarNavigationItem: View {
     let title: String
     let symbol: String
     let count: Int?

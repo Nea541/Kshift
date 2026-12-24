@@ -1,0 +1,57 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 361,
+  "exemptions" : {
+    "native-scroll-chrome" : 4,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "close-settings",
+    "settings-destination-about",
+    "settings-destination-accessibility",
+    "settings-destination-appearance",
+    "settings-destination-schedule",
+    "settings-destination-updates",
+    "settings-manage-workspace",
+    "settings-pane-more"
+  ],
+  "interactive_element_count" : 48,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 46,
+    "AXCell" : 9,
+    "AXColumn" : 1,
+    "AXGroup" : 29,
+    "AXHeading" : 9,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 1,
+    "AXMenuItem" : 193,
+    "AXOpaqueProviderGroup" : 5,
+    "AXOutline" : 1,
+    "AXRow" : 9,
+    "AXScrollArea" : 9,
+    "AXScrollBar" : 2,
+    "AXSheet" : 1,
+    "AXSplitGroup" : 1,
+    "AXSplitter" : 1,
+    "AXStaticText" : 16,
+    "AXTextField" : 1,
+    "AXValueIndicator" : 2,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

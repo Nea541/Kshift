@@ -235,8 +235,10 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
     private var titlebarStatus: String {
         guard let tab = workspace.activeTab else { return "未选择项目" }
         switch tab.state {
-        case .launcher: return "未选择项目"
-        default: return tab.state.title
+        case .launcher:
+            return workspace.currentWorkspace?.kind == .personal ? "个人空间" : "未选择项目"
+        default:
+            return tab.state.title
         }
     }
 }
@@ -254,6 +256,48 @@ private struct MacWorkspaceLauncherSidebarView: View {
             Divider()
                 .opacity(0.55)
 
+            if isPersonalWorkspace {
+                personalSidebarContent
+            } else {
+                teamSidebarContent
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mac-full-height-sidebar")
+    }
+
+    private var isPersonalWorkspace: Bool {
+        workspace.currentWorkspace?.kind == .personal
+    }
+
+    private var personalSidebarContent: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                PersonalWorkspaceSidebarSections(
+                    workspace: workspace,
+                    selectedMode: nil
+                ) { mode in
+                    Swift.Task { await workspace.openPersonalWorkView(mode) }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 10)
+            }
+            .scrollIndicators(.never)
+
+            Divider()
+                .opacity(0.55)
+
+            PersonalProfileSettingsButton(
+                workspace: workspace,
+                actor: workspace.activeModel?.currentActor
+            )
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var teamSidebarContent: some View {
+        Group {
             if workspace.activeTab?.state == .launcher {
                 launcherContent
             } else {
@@ -261,8 +305,6 @@ private struct MacWorkspaceLauncherSidebarView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mac-full-height-sidebar")
     }
 
     private var launcherContent: some View {
