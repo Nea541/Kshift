@@ -4,6 +4,7 @@ import SwiftUI
 enum ProjectSwitcherStyle: Equatable {
     case sidebar
     case title
+    case titlebar
 }
 
 struct ProjectSwitcherButton: View {
@@ -12,6 +13,7 @@ struct ProjectSwitcherButton: View {
     var style: ProjectSwitcherStyle = .sidebar
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var isPresented = false
+    @State private var isHovering = false
 
     var body: some View {
         Button {
@@ -26,7 +28,9 @@ struct ProjectSwitcherButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("切换项目，当前 \(project?.name ?? "新项目")")
+        .onHover { isHovering = $0 }
+        .help("切换、新建或导入项目")
+        .accessibilityLabel("切换项目，当前 \(project?.name ?? "未选择项目")")
         .accessibilityValue(projectSubtitle)
         .accessibilityIdentifier("project-switcher")
         .modifier(
@@ -71,6 +75,27 @@ struct ProjectSwitcherButton: View {
                     .foregroundStyle(.secondary)
             }
             .frame(minHeight: 44, alignment: .leading)
+        case .titlebar:
+            HStack(spacing: 6) {
+                Image(systemName: "folder")
+                    .font(.system(size: 13, weight: .medium))
+                    .accessibilityHidden(true)
+                Text("项目")
+                    .font(.callout.weight(.semibold))
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 9)
+            .frame(minHeight: 28)
+            .background {
+                if isHovering {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(Color.primary.opacity(0.08))
+                }
+            }
         }
     }
 

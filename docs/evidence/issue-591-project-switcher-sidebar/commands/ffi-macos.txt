@@ -1,0 +1,2 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.24s
+Built /Users/wyz/repo/_worktrees/Kshift/issue-591-project-switcher-sidebar/.build/ffi/macos/libkshift_ffi.a

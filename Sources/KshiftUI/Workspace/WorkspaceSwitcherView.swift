@@ -60,7 +60,6 @@ struct WorkspaceSwitcherButton: View {
         }
     }
 
-    @ViewBuilder
     private var label: some View {
         HStack(spacing: style == .macSidebar ? 10 : 8) {
             Circle()
@@ -69,16 +68,7 @@ struct WorkspaceSwitcherButton: View {
                 .frame(width: 20, height: 20)
                 .accessibilityHidden(true)
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    nameText
-                    semanticText
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    nameText
-                    semanticText
-                }
-            }
+            nameText
 
             Spacer(minLength: 4)
 
@@ -98,15 +88,7 @@ struct WorkspaceSwitcherButton: View {
 
     private var nameText: some View {
         Text(workspace.currentWorkspace?.name ?? "选择工作区")
-            .font((style == .compact ? Font.subheadline : Font.callout).weight(.semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
-    }
-
-    private var semanticText: some View {
-        Text(currentSemanticText)
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font((style == .compact ? Font.subheadline : Font.body).weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
     }
@@ -114,11 +96,6 @@ struct WorkspaceSwitcherButton: View {
     private var currentColorHex: String {
         let value = workspace.currentWorkspace?.colorHex ?? "#8E8E93"
         return WorkspaceInputValidation.normalizedColorHex(value) ?? "#8E8E93"
-    }
-
-    private var currentSemanticText: String {
-        guard let current = workspace.currentWorkspace else { return "不可用" }
-        return workspaceRoleSemantic(current)
     }
 
     private var switcherAccessibilityLabel: String {
@@ -157,15 +134,9 @@ private struct WorkspaceSwitcherMenuContent: View {
                                 .fill(Color(hex: normalizedColor(item.colorHex)))
                                 .frame(width: 10, height: 10)
                                 .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(item.name)
-                                    .font(.callout.weight(.semibold))
-                                    .lineLimit(1)
-                                Text(workspaceRoleSemantic(item))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
+                            Text(item.name)
+                                .font(.body.weight(.semibold))
+                                .lineLimit(1)
                             Spacer(minLength: 8)
                             if item.id == workspace.currentWorkspaceID {
                                 Image(systemName: "checkmark")
