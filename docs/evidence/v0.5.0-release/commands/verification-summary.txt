@@ -1,0 +1,13 @@
+Issue #586 / Kshift v0.5.0 Stable verification summary (2026-12-24)
+- Release: https://github.com/Nea541/Kshift/releases/tag/v0.5.0
+- State: non-draft, non-prerelease, immutable, Latest
+- Source commit: 93f0df1505937bd25f5154cbf271e3c0ddeef931
+- Candidate run: 51569385806 success
+- Prepare run: 51570702669 success
+- Verify Draft run: 51570994564 success
+- Promote run: 51571251304 success
+- Server runtime gates: health/migration/backup-restore/startup-recovery/logs PASS
+- macOS runtime gates: install/upgrade/uninstall/rollback/liquid-glass/accessibility/performance PASS
+- Official macOS DMG/ZIP signature and version 0.5.0: PASS
+- Local app replaced with official v0.5.0; backup at build/local-app-backups/Kshift-0.4.1-20261224-191231.app
+- Local official app verified: 4 sidebar modes (no 表格); official demo board card opens anchored Quick Edit Popover.

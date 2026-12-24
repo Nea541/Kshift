@@ -1,0 +1,30 @@
+--- official published artifacts checksum verification ---
+source asset verified via GitHub Release API immutable digest: c8098ff560d5936cfa7737a4157955eb1419f4803a705aa24e54ea5bb7e49b9e
+kshift-0.5.0-macos-arm64.dmg: OK
+kshift-0.5.0-macos-arm64.zip: OK
+kshift-0.5.0-macos-runtime-evidence.json: OK
+kshift-0.5.0-server-macos-arm64.tar.gz: OK
+kshift-0.5.0-server-runtime-evidence.json: OK
+macos.fragment.json: OK
+release-evidence.json: OK
+release-manifest.json: OK
+release-notes.md: OK
+sbom.spdx.json: OK
+server.fragment.json: OK
+source.fragment.json: OK
+--- official application signature and version ---
+ZIP: valid on disk, satisfies its Designated Requirement
+DMG: valid on disk, satisfies its Designated Requirement
+bundle_id=com.wyz541.kshift.mac
+short_version=0.5.0
+build_version=0.5.0
+signature=adhoc
+--- installed application verification ---
+installed_app=/Users/wyz/Applications/Kshift.app
+backup=/Users/wyz/repo/Kshift/build/local-app-backups/Kshift-0.4.1-20261224-191231.app
+running_pid=97992
+sidebar_view_modes=sidebar-view-mode-board,sidebar-view-mode-calendar,sidebar-view-mode-people_schedule,sidebar-view-mode-work_list
+table_mode_identifier_present=false
+table_titled_element_count=0
+official_demo_board_card_click_quick_edit_popover=true
+official_demo_task_detail_present_after_primary_click=false
