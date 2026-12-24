@@ -19,7 +19,7 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
             throw XCTSkip("Set KSHIFT_UPDATE_SETTINGS_VISUAL_DIR for settings visual evidence.")
         }
 
-        let macOSSize = CGSize(width: 780, height: 620)
+        let macOSSize = CGSize(width: 920, height: 700)
         let iOSSize = CGSize(width: 390, height: 700)
 
         let idle = makeController()
@@ -230,6 +230,55 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
                 .preferredColorScheme(.light),
             size: iOSSize,
             name: "settings-compact-update-light",
+            appearance: .aqua,
+            output: output
+        )
+
+        for (name, colorScheme, appearance) in [
+            ("settings-macos-more-light", ColorScheme.light, NSAppearance.Name.aqua),
+            ("settings-macos-more-dark", ColorScheme.dark, NSAppearance.Name.darkAqua),
+            ("settings-macos-appearance-light", ColorScheme.light, NSAppearance.Name.aqua),
+            ("settings-macos-appearance-dark", ColorScheme.dark, NSAppearance.Name.darkAqua),
+        ] {
+            let model = await makeModel(controller: idle)
+            let category: KshiftSettingsCategory = name.contains("appearance") ? .appearance : .more
+            _ = try await capture(
+                KshiftAppSettingsView(model: model, initialCategory: category)
+                    .preferredColorScheme(colorScheme),
+                size: macOSSize,
+                name: name,
+                appearance: appearance,
+                output: output
+            )
+        }
+
+        let appearanceAccessibilityModel = await makeModel(controller: idle)
+        _ = try await capture(
+            KshiftAppSettingsView(model: appearanceAccessibilityModel, initialCategory: .appearance)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: macOSSize,
+            name: "settings-macos-appearance-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+
+        let iOSMoreModel = await makeModel(controller: iOSController, platform: .iOS)
+        _ = try await capture(
+            KshiftAppSettingsView(model: iOSMoreModel)
+                .preferredColorScheme(.light),
+            size: iOSSize,
+            name: "settings-compact-more-light",
+            appearance: .aqua,
+            output: output
+        )
+
+        let iOSAppearanceModel = await makeModel(controller: iOSController, platform: .iOS)
+        _ = try await capture(
+            KshiftAppSettingsView(model: iOSAppearanceModel, initialCategory: .appearance)
+                .preferredColorScheme(.light),
+            size: iOSSize,
+            name: "settings-compact-appearance-light",
             appearance: .aqua,
             output: output
         )

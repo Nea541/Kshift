@@ -48,7 +48,7 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "if model.platformCapabilities.platform == .macOS",
       "schedulePresentationMenu",
-      "schedulePeriodMenu",
+      "schedulePeriodSegmentedControl",
       "scheduleDensityMenu",
       ".accessibilityElement(children: .ignore)",
       ".accessibilityLabel(title)",
@@ -57,7 +57,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "\"schedule-period\"",
       "\"schedule-density\"",
       "model.schedulePresentation == presentation",
-      "model.schedulePeriod == period",
+      "model.setSchedulePeriod($0)",
       "model.scheduleDensity == density",
     ] {
       XCTAssertTrue(schedule.contains(marker), "Missing People Schedule single-layer menu marker: \(marker)")
@@ -835,6 +835,29 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(planner.contains("ProjectSwitcherButton("))
   }
 
+  func testCapsulePressedStateAndToolbarFilterConvergence() throws {
+    let glass = try source("Sources/KshiftUI/Styles/KshiftGlassStyle.swift")
+    let groupedStart = try XCTUnwrap(glass.range(of: "private func groupedBody(configuration: Configuration) -> some View")?.lowerBound)
+    let groupedEnd = try XCTUnwrap(glass.range(of: "private var shape: RoundedRectangle", range: groupedStart..<glass.endIndex)?.lowerBound)
+    let grouped = String(glass[groupedStart..<groupedEnd])
+    XCTAssertTrue(grouped.contains("Capsule(style: .continuous)"))
+    XCTAssertTrue(grouped.contains(".padding(5)"))
+    XCTAssertFalse(grouped.contains("RoundedRectangle(cornerRadius: 10"))
+
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    XCTAssertTrue(schedule.contains("PlannerUtilityControls(model: model)"))
+    XCTAssertTrue(schedule.contains("schedulePeriodSegmentedControl"))
+    XCTAssertTrue(schedule.contains("KshiftProjectDatePickerButton("))
+
+    let root = try source("Sources/KshiftUI/KshiftRootView.swift")
+    let primaryStart = try XCTUnwrap(root.range(of: "private var macWorkspacePrimaryGroup")?.lowerBound)
+    let primaryEnd = try XCTUnwrap(root.range(of: "private var macWorkspaceOverflowMenu", range: primaryStart..<root.endIndex)?.lowerBound)
+    let primary = String(root[primaryStart..<primaryEnd])
+    XCTAssertTrue(primary.contains("macWorkspaceOverflowMenu"))
+    XCTAssertFalse(root.contains("mac-workspace-filter-button"))
+    XCTAssertTrue(root.contains("KshiftProjectDatePickerButton("))
+  }
+
   func testBareButtonGroupsRetainSharedGlassSurface() throws {
     let primitive = try source("Sources/KshiftUI/Styles/KshiftGlassStyle.swift")
     XCTAssertTrue(primitive.contains("public enum KshiftToolbarGroupSurface"))
@@ -853,12 +876,11 @@ final class ToolbarCompositionTests: XCTestCase {
         "Sources/KshiftUI/KshiftRootView.swift",
         [
           #"role: .navigation"#,
-          #"role: .utility"#,
           #"role: .primary"#,
           #"ToolbarSpacer(.fixed)"#,
           #"mac-workspace-navigation-group"#,
-          #"mac-workspace-utility-group"#,
           #"mac-workspace-primary-group"#,
+          #"mac-workspace-overflow"#,
         ]
       ),
       (
@@ -934,7 +956,8 @@ final class ToolbarCompositionTests: XCTestCase {
     }
 
     let snapshot = try source("Sources/KshiftUI/Workspace/MacSnapshotStatusControl.swift")
-    XCTAssertTrue(snapshot.contains(".buttonStyle(.borderless)"))
+    XCTAssertTrue(snapshot.contains(".buttonStyle(.plain)"))
+    XCTAssertTrue(snapshot.contains(".foregroundStyle(.secondary)"))
     XCTAssertFalse(snapshot.contains("KshiftCompactGlassButtonStyle"))
 
     let planner = try source("Sources/KshiftUI/PlannerView.swift")
@@ -953,8 +976,6 @@ final class ToolbarCompositionTests: XCTestCase {
       ".background(.bar)",
       "WorkspaceSearchField(text: $model.searchText)",
       "mac-workspace-search-group",
-      "\"筛选\"",
-      "line.3.horizontal.decrease",
       "刷新共享快照",
       "mac-workspace-overflow",
       "mac-workspace-refresh-button",
@@ -967,6 +988,7 @@ final class ToolbarCompositionTests: XCTestCase {
     }
     XCTAssertFalse(toolbar.contains("KshiftToolbarGlassRow"))
     XCTAssertFalse(toolbar.contains("KshiftCompactGlassButtonStyle()"))
+    XCTAssertFalse(toolbar.contains("mac-workspace-filter-button"))
 
     let searchStart = try XCTUnwrap(root.range(of: "private struct WorkspaceSearchField")?.lowerBound)
     let search = String(root[searchStart..<root.endIndex])
