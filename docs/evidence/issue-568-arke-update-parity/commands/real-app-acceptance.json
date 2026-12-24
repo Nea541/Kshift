@@ -1,0 +1,69 @@
+{
+  "automatic_idle_install": {
+    "manifest_requests": 1,
+    "asset_requests": 1,
+    "installed_version": "0.3.1",
+    "sentinel": "upstream-0.3.1",
+    "waited_while_window_open_seconds": 4.5,
+    "exited_after_close": 0,
+    "requests": [
+      {
+        "time": 1798080135.017,
+        "path": "/release-manifest.json",
+        "range": null
+      },
+      {
+        "time": 1798080135.031,
+        "path": "/releases/download/v0.3.1/Kshift-0.3.1-macos-arm64.zip",
+        "range": null
+      }
+    ]
+  },
+  "restore_after_abnormal_exit": {
+    "requests_before_kill": {
+      "manifest": 1,
+      "asset": 1
+    },
+    "requests_after_restore": {
+      "manifest": 1,
+      "asset": 1
+    },
+    "installed_version": "0.3.1",
+    "exited_after_close": 0,
+    "requests": [
+      {
+        "time": 1798080147.165,
+        "path": "/release-manifest.json",
+        "range": null
+      },
+      {
+        "time": 1798080147.179,
+        "path": "/releases/download/v0.3.1/Kshift-0.3.1-macos-arm64.zip",
+        "range": null
+      }
+    ]
+  },
+  "manual_check_auto_install": {
+    "report": {
+      "detail": " 正在后台下载并验证 0.3.1… 3% ",
+      "result": "passed",
+      "state": "update-downloading-3%"
+    },
+    "manifest_requests": 1,
+    "asset_requests": 1,
+    "installed_version": "0.3.1",
+    "exited_after_close": 0,
+    "requests": [
+      {
+        "time": 1798080159.363,
+        "path": "/release-manifest.json",
+        "range": null
+      },
+      {
+        "time": 1798080159.413,
+        "path": "/releases/download/v0.3.1/Kshift-0.3.1-macos-arm64.zip",
+        "range": null
+      }
+    ]
+  }
+}

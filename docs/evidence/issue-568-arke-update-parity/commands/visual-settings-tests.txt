@@ -1,0 +1,33 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 4]
+[2 / 4] KshiftCoreTests-product
+[4 / 6] KshiftCoreTests-product
+[9 / 10] KshiftCoreTests-product
+[11 / 11] KshiftCoreTests-product
+[12 / 13] KshiftFFITests-product
+[14 / 14] KshiftFFITests-product
+Build complete! (3.73 sec)
+Test Suite 'Selected tests' started at 2026-12-24 10:29:04.249.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-24 10:29:04.250.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-24 10:29:04.250.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 10:29:04.250.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-24 10:29:04.362.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-24 10:29:04.363.
+Test Suite 'KshiftUpdateSettingsVisualTests' started at 2026-12-24 10:29:04.363.
+Test Case '-[KshiftCoreTests.KshiftUpdateSettingsVisualTests testSettingsRendersNativeStructureAndUpdateStates]' started.
+Test Case '-[KshiftCoreTests.KshiftUpdateSettingsVisualTests testSettingsRendersNativeStructureAndUpdateStates]' passed (13.243 seconds).
+Test Suite 'KshiftUpdateSettingsVisualTests' passed at 2026-12-24 10:29:17.606.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.243 (13.243) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-24 10:29:17.606.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.243 (13.243) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 10:29:17.606.
+	 Executed 1 test, with 0 failures (0 unexpected) in 13.243 (13.245) seconds
+Test Suite 'Selected tests' started at 2026-12-24 10:29:17.737.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-24 10:29:17.738.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-24 10:29:17.738.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 10:29:17.738.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

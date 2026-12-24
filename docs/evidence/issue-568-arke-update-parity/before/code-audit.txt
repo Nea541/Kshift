@@ -1,0 +1,132 @@
+Before code audit (base 1ed5bb36855963c320fce9fe03e7f1fd0c620142):
+
+1. KshiftUpdateController downloaded through KshiftUpdateService.downloadAndVerify on an in-memory Data path and published only .downloading(candidate) without progress.
+2. AppKitPlatformCapabilities only registered NSApplication.willTerminateNotification for quiet install; closing the last window did not arm or run installation.
+3. KshiftUpdatePreferences persisted only pendingVersion; no manifest/verified payload or staged app was restored after restart.
+
+Representative base excerpts:
+   246	    private func performDownload(
+   247	        _ candidate: KshiftUpdateCandidate,
+   248	        automatic: Bool
+   249	    ) async {
+   250	        state = .downloading(candidate)
+   251	        let retryDelays = automatic ? automaticDownloadRetryDelays : []
+   252	        var retryIndex = 0
+   253	
+   254	        while true {
+   255	            do {
+   256	                let data = try await service.downloadAndVerify(candidate)
+   257	                if Task.isCancelled {
+   258	                    state = .available(candidate)
+   259	                    return
+   260	                }
+   261	                verifiedCandidate = candidate
+   262	                verifiedData = data
+   263	                if automaticallyChecksForUpdates, platform.platform == .macOS {
+   264	                    await scheduleAutomaticInstallIfNeeded(candidate)
+   265	                    if case .failed = state { return }
+   266	                } else {
+   267	                    automaticInstallScheduled = false
+   268	                    automaticInstallUnavailableReason = nil
+   269	                    preferences.pendingUpdateVersion = nil
+   270	                }
+   271	                if case .failed = state { return }
+   272	                state = .ready(candidate)
+   273	                platform.perform(.success)
+   274	                return
+   275	            } catch {
+   276	                if Task.isCancelled {
+
+   115	      do {
+   116	        if let existing = quietInstallPlan, existing.version == candidate.version {
+   117	          return .scheduled
+   118	        }
+   119	        cancelAutomaticInstall()
+   120	        let root = try writeUpdatePayload(data, name: candidate.asset.name)
+   121	        let stagedApp = try extractApplication(from: root, candidate: candidate)
+   122	        let observer = NotificationCenter.default.addObserver(
+   123	          forName: NSApplication.willTerminateNotification,
+   124	          object: nil,
+   125	          queue: .main
+   126	        ) { [weak self] _ in
+   127	          _ = MainActor.assumeIsolated {
+   128	            self?.applyQuietInstallOnTermination()
+   129	          }
+   130	        }
+   131	        quietInstallPlan = QuietInstallPlan(
+   132	          version: candidate.version,
+   133	          stagedApp: stagedApp,
+   134	          root: root,
+   135	          observer: observer
+   136	        )
+   137	        return .scheduled
+   138	      } catch {
+   139	        return .rejected(error.localizedDescription)
+   140	      }
+   141	    }
+   142	
+   143	    public func cancelAutomaticInstall() {
+   144	      guard let plan = quietInstallPlan else { return }
+   145	      quietInstallPlan = nil
+   146	      NotificationCenter.default.removeObserver(plan.observer)
+   147	      try? FileManager.default.removeItem(at: plan.root)
+   148	    }
+   149	
+   150	    @discardableResult
+   151	    func applyQuietInstallOnTermination() -> Bool {
+   152	      guard let plan = quietInstallPlan else { return false }
+   153	      quietInstallPlan = nil
+   154	      NotificationCenter.default.removeObserver(plan.observer)
+   155	      do {
+   156	        try launchInstallHelper(currentApplicationURL, plan.stagedApp, plan.root)
+   157	        return true
+   158	      } catch {
+   159	        try? FileManager.default.removeItem(at: plan.root)
+   160	        return false
+   161	      }
+   162	    }
+
+     1	import Foundation
+     2	
+     3	public struct KshiftUpdatePreferences {
+     4	    public static let automaticallyChecksKey = "kshift.update.automaticallyChecksForUpdates"
+     5	    public static let lastCheckedAtKey = "kshift.update.lastCheckedAt"
+     6	    public static let pendingUpdateVersionKey = "kshift.update.pendingVersion"
+     7	
+     8	    private let defaults: UserDefaults
+     9	
+    10	    public init(defaults: UserDefaults = .standard) {
+    11	        self.defaults = defaults
+    12	    }
+    13	
+    14	    public var automaticallyChecksForUpdates: Bool {
+    15	        get { defaults.object(forKey: Self.automaticallyChecksKey) as? Bool ?? true }
+    16	        nonmutating set { defaults.set(newValue, forKey: Self.automaticallyChecksKey) }
+    17	    }
+    18	
+    19	    public var lastCheckedAt: Date? {
+    20	        get {
+    21	            guard defaults.object(forKey: Self.lastCheckedAtKey) != nil else { return nil }
+    22	            let interval = defaults.double(forKey: Self.lastCheckedAtKey)
+    23	            return interval > 0 ? Date(timeIntervalSince1970: interval) : nil
+    24	        }
+    25	        nonmutating set {
+    26	            if let newValue {
+    27	                defaults.set(newValue.timeIntervalSince1970, forKey: Self.lastCheckedAtKey)
+    28	            } else {
+    29	                defaults.removeObject(forKey: Self.lastCheckedAtKey)
+    30	            }
+    31	        }
+    32	    }
+    33	
+    34	    public var pendingUpdateVersion: String? {
+    35	        get { defaults.string(forKey: Self.pendingUpdateVersionKey) }
+    36	        nonmutating set {
+    37	            if let newValue {
+    38	                defaults.set(newValue, forKey: Self.pendingUpdateVersionKey)
+    39	            } else {
+    40	                defaults.removeObject(forKey: Self.pendingUpdateVersionKey)
+    41	            }
+    42	        }
+    43	    }
+    44	}

@@ -1,0 +1,12 @@
+Issue #568 verification summary
+Date: 2026-12-24 (Asia/Shanghai)
+Base: 1ed5bb36855963c320fce9fe03e7f1fd0c620142
+
+swift-test: KshiftCoreTests 357 executed, 17 skipped, 0 failures; KshiftAdapterBoundaryTests 20 executed, 0 failures.
+KshiftUpdateControllerTests: 20 executed, 0 failures.
+KshiftAdapterBoundaryTests: 17 executed, 0 failures plus 3 KshiftPlatformIsolationTests.
+KshiftUpdateSettingsVisualTests: 1 executed, 0 failures, 20 screenshots written.
+macOS Debug build: BUILD SUCCEEDED.
+iOS Simulator Debug build: BUILD SUCCEEDED.
+check-r0: R0 checks passed.
+Real isolated app acceptance: 3 scenarios passed (automatic check -> background download -> idle auto-install; abnormal exit -> restored ready without re-download; manual Check Update -> automatic download -> idle auto-install).

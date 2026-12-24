@@ -147,12 +147,20 @@ public enum KshiftRuntimeEnvironment {
         let workListPreferencesStore = WorkListPreferencesStore(defaults: defaults)
         let updateService = KshiftUpdateService(
             configuration: KshiftUpdateConfiguration.from(platform: platform.platform, environment: environment),
-            fetch: platform.fetchReleaseResource
+            fetch: platform.fetchReleaseResource,
+            download: { url, progress in
+                try await platform.downloadReleaseResource(url, onProgress: progress)
+            }
         )
+        let updateStore = environment["KSHIFT_UPDATE_STORE_ROOT"].flatMap { path -> KshiftUpdateStore? in
+            guard !path.isEmpty else { return nil }
+            return KshiftUpdateStore(root: URL(fileURLWithPath: path, isDirectory: true))
+        }
         let updateController = KshiftUpdateController(
             service: updateService,
             platform: platform,
             preferences: KshiftUpdatePreferences(defaults: defaults),
+            store: updateStore,
             allowsAutomaticChecks: environment["KSHIFT_AUTO_UPDATE_CHECK"] != "0"
         )
         let gitHubImportBoundary: any GitHubImportBoundary

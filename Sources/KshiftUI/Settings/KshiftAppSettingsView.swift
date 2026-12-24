@@ -506,11 +506,12 @@ private struct KshiftUpdateSettingsSection: View {
                 .accessibilityIdentifier("install-update")
             }
 
-        case let .downloading(candidate):
+        case let .downloading(candidate, progress):
             KshiftUpdateStatusRow(
-                title: downloadingTitle(for: candidate),
+                title: downloadingTitle(for: candidate, progress: progress),
                 systemImage: "arrow.down.circle",
-                showsProgress: true,
+                showsProgress: progress.fraction == nil,
+                progress: progress.fraction,
                 identifier: "update-downloading"
             )
 
@@ -627,16 +628,24 @@ private struct KshiftUpdateSettingsSection: View {
 
     private var automaticUpdateFooter: String {
         updateController.platform.platform == .macOS
-            ? "启动、回到前台及每 50 分钟检查 Stable 发布；发现更新后后台下载验证，退出 Kshift 时自动安装。"
+            ? "启动、回到前台及每 50 分钟检查 Stable 发布；发现更新后直接后台下载验证，退出或 60 秒无窗口空闲时自动安装。"
             : "启动、回到前台及每 50 分钟检查 Stable 发布；发现更新后前往已批准的分发页面。"
     }
 
-    private func downloadingTitle(for candidate: KshiftUpdateCandidate) -> String {
+    private func downloadingTitle(
+        for candidate: KshiftUpdateCandidate,
+        progress: KshiftUpdateDownloadProgress
+    ) -> String {
         let quiet = updateController.platform.platform == .macOS
             && updateController.automaticallyChecksForUpdates
-        return quiet
-            ? "正在后台下载并验证 \(candidate.version.description)…"
-            : "正在下载并验证 \(candidate.version.description)…"
+        let prefix = quiet ? "正在后台下载并验证" : "正在下载并验证"
+        guard let percent = progress.percent else {
+            return "\(prefix) \(candidate.version.description)…"
+        }
+        if percent >= 100 {
+            return "正在校验 \(candidate.version.description)…"
+        }
+        return "\(prefix) \(candidate.version.description)… \(percent)%"
     }
 
     private var readyDescription: String {
@@ -644,7 +653,7 @@ private struct KshiftUpdateSettingsSection: View {
             return "前往已批准的更新页面完成更新。"
         }
         if updateController.automaticInstallScheduled {
-            return "退出 Kshift 后将自动安装，并在下次启动时生效。替换或启动失败时会自动恢复当前版本。"
+            return "退出 Kshift 后将自动安装；最后一个窗口关闭且 60 秒内没有重新打开窗口时也会自动安装。重新打开窗口会取消空闲安装；替换或启动失败时会自动恢复当前版本。"
         }
         if let reason = updateController.automaticInstallUnavailableReason {
             return reason
@@ -804,26 +813,46 @@ private struct KshiftUpdateStatusRow: View {
     let systemImage: String
     var tint: Color?
     var showsProgress = false
+    var progress: Double?
     let identifier: String
 
+    @ViewBuilder
     var body: some View {
-        HStack(spacing: 6) {
-            if showsProgress {
-                ProgressView()
-                    .controlSize(.small)
-            } else if let tint {
-                Image(systemName: systemImage)
-                    .foregroundStyle(tint)
-            } else {
-                Image(systemName: systemImage)
-                    .foregroundStyle(.secondary)
+        if let progress {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(systemName: systemImage)
+                        .foregroundStyle(.secondary)
+                    Text(title)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                ProgressView(value: progress)
+                    .progressViewStyle(.linear)
+                    .accessibilityHidden(true)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(identifier)
+        } else {
+            HStack(spacing: 6) {
+                if showsProgress {
+                    ProgressView()
+                        .controlSize(.small)
+                } else if let tint {
+                    Image(systemName: systemImage)
+                        .foregroundStyle(tint)
+                } else {
+                    Image(systemName: systemImage)
+                        .foregroundStyle(.secondary)
+                }
 
-            Text(title)
-            Spacer(minLength: 0)
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(identifier)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(identifier)
     }
 }
 
