@@ -1,0 +1,12 @@
+Issue #572 verification summary (2026-12-24)
+
+Swift tests: KshiftCoreTests 358 executed, 17 skipped, 0 failures; KshiftAdapterBoundaryTests 20 executed, 0 failures.
+ToolbarCompositionTests: 35 executed, 0 failures.
+KshiftUpdateSettingsVisualTests: 1 executed, 0 failures; 27 screenshots rendered during integration acceptance.
+macOS Debug build: BUILD SUCCEEDED (xcodebuild project Kshift.xcodeproj scheme Kshift-macOS).
+iOS Simulator Debug build: BUILD SUCCEEDED (xcodebuild scheme Kshift-iOS).
+R0 checks: R0 checks passed.
+R4/R5 checks: R4/R5 checks passed.
+Release unit tests: node --test release/test/release.test.mjs — 30 pass, 0 fail.
+Runtime gates: server 5/5 passed; macOS 7/7 passed.
+AX audit: 297 elements, 34 interactive elements, 0 issues; board view exposes exactly one mac-workspace-filter-button.
