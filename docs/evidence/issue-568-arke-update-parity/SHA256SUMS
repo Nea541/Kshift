@@ -1,4 +1,4 @@
-f87b41fbe1f4d3acb55fc0c0ac4518be1a25a7946aff4a741056975f088ced83  ./README.md
+7dc358ad4dafce550e9652902603c6f5f6449f8b64465f1d4fadd24736797cb7  ./README.md
 e475e37760d414d699752cc32111e9d34652d13b9488d0f52138e9a0ae661a7c  ./after/settings-compact-categories-light.png
 c869420515d70f86622e5b4d25bb5fff2e2aecf6614699b1a7902efa4127ba9c  ./after/settings-compact-schedule-light.png
 626d13d0ccd1310a82f1f0e24649f4a87b83b651b6731f732afe65535b9a4201  ./after/settings-compact-update-available-light.png
@@ -26,6 +26,7 @@ dce5c20e0af9e9337ac8d218ec88d18544d8a9d45226c02ab7187afc81c1c3fd  ./before/setti
 f35e3e41c3537ace031b3c8d5806f445a71482ac5c5f12c0cd65bf05083bef19  ./commands/check-r0.txt
 4ce1b6f79d8a1c56ff0b0cac9faf070719748ae41ffba33154aa77051d2aae64  ./commands/manual-check-ax-report.json
 d37fe98c6233e6550f07fcbd55062dfebbb28ee835674efe3331d877f35fb25e  ./commands/real-app-acceptance.json
+93f6273988421d49c9291abdc2c33fed9c0bf0ed5f4a0ca6ceaab9366847446a  ./commands/settings-macos-update-ax.json
 536d619a2420608ab53b54df5378d5080683ac525fe77d347ff6da02fe335219  ./commands/swift-test.txt
 97c9d254e695d3334ec3f36868da26ff62e082625999e2ba9f502a93f6adf710  ./commands/verification-summary.txt
 655d535e7a011a6003d61d602124824e5e815845117cdfb1b12e1a201906db03  ./commands/visual-settings-tests.txt

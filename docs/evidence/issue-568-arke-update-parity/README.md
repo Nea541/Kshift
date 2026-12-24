@@ -92,6 +92,8 @@ After：`KSHIFT_UPDATE_SETTINGS_VISUAL_DIR` 生成的 20 张原生设置夹具�
 
 视觉测试保持原生 `NavigationSplitView` + `Form(.grouped)`，没有新增自定义卡片、玻璃底板或高饱和胶囊。测试结果见 [commands/visual-settings-tests.txt](commands/visual-settings-tests.txt)。
 
+真实 App 外部 AX audit：[commands/settings-macos-update-ax.json](commands/settings-macos-update-ax.json)（`audit_passed: true`、0 issues、0 duplicate identifiers、10 个预期 identifier 全部存在）。
+
 ## 自动化验证
 
 | 检查 | 实际结果 | 证据 |
