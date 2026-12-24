@@ -1,0 +1,210 @@
+{
+  "schema_version": "1",
+  "product": "Kshift",
+  "version": "0.4.0",
+  "channel": "stable",
+  "tag": "v0.4.0",
+  "source_commit": "6643f2b8ff495290347a9cb6a55376c20427e9b5",
+  "generated_at": "2026-12-24T06:48:20.149Z",
+  "minimum_os": {
+    "macos": "26.0",
+    "ios": "26.0"
+  },
+  "database": {
+    "engine": "postgresql",
+    "major": 18,
+    "exact_version": "18.6",
+    "schema_version": "3",
+    "migration_digest": "e8045f9da0da03f8ff3d1039ce9d68c11e944222abd9ad5cee61e99f6f3aaf29"
+  },
+  "assets": [
+    {
+      "name": "kshift-0.4.0-macos-arm64.dmg",
+      "platform": "macos",
+      "architecture": "arm64",
+      "role": "application",
+      "signing_status": "ad-hoc",
+      "size_bytes": 17245329,
+      "sha256": "dc3a3bf2f25c6a0ee3a6b1e195538c1e1db617b7dcea7cef1c1aedb56f2ae09a"
+    },
+    {
+      "name": "kshift-0.4.0-macos-arm64.zip",
+      "platform": "macos",
+      "architecture": "arm64",
+      "role": "application",
+      "signing_status": "ad-hoc",
+      "size_bytes": 14270718,
+      "sha256": "663686d056cdb34d4ec41565f139c429e3162683d6e616b539c45ac175413041"
+    },
+    {
+      "name": "kshift-0.4.0-macos-runtime-evidence.json",
+      "platform": "macos",
+      "architecture": "arm64",
+      "role": "evidence",
+      "signing_status": "not-applicable",
+      "size_bytes": 3270,
+      "sha256": "35d65d16157138650d2df17e80de4e039cef43445c7e746919d605b63c70fde0"
+    },
+    {
+      "name": "kshift-0.4.0-server-macos-arm64.tar.gz",
+      "platform": "server",
+      "architecture": "arm64",
+      "role": "server-bundle",
+      "signing_status": "not-applicable",
+      "size_bytes": 10271633,
+      "sha256": "ad0907b13bd3cc9713b451770719f48a2cfbca4df96bc4688c67998ebf9b542b"
+    },
+    {
+      "name": "kshift-0.4.0-server-runtime-evidence.json",
+      "platform": "server",
+      "architecture": "arm64",
+      "role": "evidence",
+      "signing_status": "not-applicable",
+      "size_bytes": 2744,
+      "sha256": "9852b70e111908283950eaad01a6200c3adc571cb8afb6cc02f542cdcfad6c78"
+    },
+    {
+      "name": "kshift-0.4.0-source.tar.gz",
+      "platform": "source",
+      "architecture": "all",
+      "role": "source",
+      "signing_status": "not-applicable",
+      "size_bytes": 338324275,
+      "sha256": "8fb71ceb88ecc71db5c667bcdaa452220ce4ea2ceef45f74e290e84958c466e0"
+    },
+    {
+      "name": "sbom.spdx.json",
+      "platform": "source",
+      "architecture": "all",
+      "role": "sbom",
+      "size_bytes": 234352,
+      "sha256": "0390c0945c9c03b76fc95c777d973de32260286c775d8076e073ea3612c8e9cf",
+      "signing_status": "not-applicable"
+    },
+    {
+      "name": "release-notes.md",
+      "platform": "source",
+      "architecture": "all",
+      "role": "notes",
+      "size_bytes": 4918,
+      "sha256": "ad52e827c0a9edcce1b2af59dcd073973be0a28fbc3ea27f5f3cd17ba0b400f4",
+      "signing_status": "not-applicable"
+    }
+  ],
+  "signing": {
+    "status": "ad-hoc",
+    "identity": null,
+    "notarization": "not-requested"
+  },
+  "sbom": {
+    "format": "spdx-json",
+    "file": "sbom.spdx.json",
+    "sha256": "0390c0945c9c03b76fc95c777d973de32260286c775d8076e073ea3612c8e9cf"
+  },
+  "provenance": {
+    "workflow": "release-orchestrate.yml",
+    "run_id": "51529702217",
+    "run_attempt": 1,
+    "artifact_id": "release-candidate-51529702217"
+  },
+  "gates": [
+    {
+      "name": "macos:build",
+      "status": "passed",
+      "evidence": "xcodebuild completed"
+    },
+    {
+      "name": "macos:signature",
+      "status": "passed",
+      "evidence": "codesign verification"
+    },
+    {
+      "name": "macos:install",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 71f5c01d3452, gate install)"
+    },
+    {
+      "name": "macos:upgrade",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 71f5c01d3452, gate upgrade)"
+    },
+    {
+      "name": "macos:uninstall",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 71f5c01d3452, gate uninstall)"
+    },
+    {
+      "name": "macos:rollback",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 71f5c01d3452, gate rollback)"
+    },
+    {
+      "name": "macos:liquid-glass",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 71f5c01d3452, gate liquid-glass)"
+    },
+    {
+      "name": "macos:accessibility",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 71f5c01d3452, gate accessibility)"
+    },
+    {
+      "name": "macos:performance",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 71f5c01d3452, gate performance)"
+    },
+    {
+      "name": "server:build",
+      "status": "passed",
+      "evidence": "cargo build and archive creation"
+    },
+    {
+      "name": "server:health",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 2f09b1d8837b, gate health)"
+    },
+    {
+      "name": "server:migration",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 2f09b1d8837b, gate migration)"
+    },
+    {
+      "name": "server:backup-restore",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 2f09b1d8837b, gate backup-restore)"
+    },
+    {
+      "name": "server:startup-recovery",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 2f09b1d8837b, gate startup-recovery)"
+    },
+    {
+      "name": "server:logs",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 2f09b1d8837b, gate logs)"
+    },
+    {
+      "name": "source:source-archive",
+      "status": "passed",
+      "evidence": "git archive from the candidate source commit"
+    }
+  ],
+  "limitations": [
+    "Internal network only.",
+    "External platform import is not supported.",
+    "Ad-hoc builds are intended for internal distribution and may be blocked by Gatekeeper outside the managed environment."
+  ],
+  "rollback": {
+    "strategy": "new-patch-release",
+    "notes": "Publish a new patch release and keep the original Stable release unchanged."
+  },
+  "release_notes": "# Kshift v0.4.0\n\n## 状态\n\n这是 `v0.3.0` 之后的 Stable 发布。Server、macOS 和 source 进入 Stable 资产；iOS 没有 Apple Developer Program，仅做内部测试，不进入 Stable 资产；Windows 仍为 Preview，不进入 Stable 资产。\n\n## 平台\n\n| 平台 | 最低版本 | 分发 |\n| --- | --- | --- |\n| macOS | 26.0 | ad-hoc 或 Developer ID 签名 DMG/ZIP |\n| iOS | 26.0 | 仅内部测试；不进入 Stable 资产 |\n| Server | PostgreSQL 18.x | 内网 macOS arm64 安装包 |\n| Source | 不适用 | source archive |\n\n所有 Stable 资产必须来自同一个 source commit，并绑定同一份 manifest 和 SHA-256。\n\n## 本次变更\n\n### 自动更新生命周期\n\n- 自动检查发现 Stable 更新后直接转入后台下载与验证，不再停在等待手动确认的下载入口。\n- 下载状态使用真实字节与百分比进度；超时或失败后可重试，网络中断时保留恢复数据。\n- 下载包在安装前完成大小、SHA-256、版本与签名校验；已验证的待安装更新持久化，应用异常退出后可从磁盘恢复，避免重复下载。\n- 自然退出或最后一个可见窗口关闭 60 秒后自动安装；重新打开窗口会取消空闲安装，窗口打开期间绝不强制退出；显式“立即重启安装”继续保留。\n- Debug、DerivedData、只读位置或不可自替换的构建会说明原因并保留安全的手动安装程序或发布页入口；关闭自动更新、取消或失败会清理暂存。\n- Settings 更新页显示真实下载进度、自动安装安排、上次检查时间与当前动作；侧边栏更新提示保持克制。\n\n### 设置中心与 Apple HIG 交互\n\n- Settings 重构为原生设置中心：`NavigationSplitView` 侧栏按「工作 / 配置 / 其他」分组，默认进入「更多」概览，再进入排期、更新、外观、辅助功能与关于子页；compact 宽度使用原生 `NavigationStack`。\n- 新增 Appearance 设置：语言（跟随系统 / 简体中文）、主题模式（跟随系统 / 浅色 / 深色）与强调色（系统动态 / 蓝 / 紫 / 粉 / 橙 / 绿），持久化到本地偏好并作用于 Kshift 根视图。\n- 胶囊按钮按压态改为内缩圆形或胶囊按压底，移除错误的矩形阴影。\n- 工具栏收敛为单一真源：顶部只保留搜索、更多与新建任务；筛选只保留在视图工具栏；日期选择使用原生日历 Popover，视图互斥项使用分段控件，任务统计退为次级文本。\n- 搜索 focus ring 与强调色层级降噪；R8 快照状态不再与主操作争夺强调色。\n\n### 验证与发布\n\n- 合并并验证 #568/#569 自动更新链路与 #570/#571 HIG 工具栏、胶囊按压态和设置中心，解决 Settings 文件、更新测试与 `docs/specs/ui.md` 的集成冲突。\n- `v0.4.0` 使用新的 source commit、runtime evidence、candidate、Draft、`verify-draft` 与 same-Draft Promote 发布。\n- `v0.3.0` 标签、资产与已有下载入口保持不变，不覆盖既有 Stable 资产。\n\n## 安装\n\n1. 备份数据库。\n2. 下载 Release manifest 和 `SHA256SUMS`。\n3. 验证所有资产 SHA-256。\n4. 验证 GitHub attestation。\n5. 安装 server bundle，并在迁移前完成备份检查。\n6. 安装 macOS DMG 或 ZIP。\n7. iOS 内部测试 build 只在受控环境安装，不属于 Stable 发布步骤。\n8. 运行健康检查和 P0 流程。\n\n## 已知限制\n\n- 仅限内网使用。\n- 不提供高可用 PostgreSQL 承诺；当前目标仍为 4 小时 RPO 和 4 小时 RTO。\n- macOS 发布允许 ad-hoc 签名；没有 Developer ID 和 notarization 时由客户端按 Stable 策略校验。\n- iOS 仅内部测试，不下载或安装应用二进制；更新动作只能打开已批准的分发页面。\n- Windows 仅 Preview，具备独立签名和生命周期证据前不进入 Stable。\n- 自动安装仅在 macOS 落地；其他平台打开经批准的 Release 页面。\n- 文件化 Workspace 镜像与完整笔记写入链路仍按独立 Issue 推进，本版本不宣称已覆盖生产数据闭环。\n\n## 验证\n\n本次发布使用以下 fail-closed 门禁：\n\n- Server：PostgreSQL 18.x migration、`v0.3.0` 升级、backup/restore、LaunchAgent SIGKILL recovery 和日志检查。\n- macOS：Stable DMG/ZIP install、从 `v0.3.0` upgrade、uninstall、rollback、Liquid Glass、无障碍和性能检查。\n- Runtime evidence：`release/evidence/server-runtime.json`、`release/evidence/macos-runtime.json` 绑定本次 source commit 和 `kshift-runtime-inputs-v1` 摘要。\n- Release：source/server/macOS fragment、manifest、SBOM、provenance、attestation、SHA-256 和 same-Draft Promote。\n\n## 回滚\n\n1. 禁止移动已发布 Stable 标签。\n2. 禁止覆盖同名 Stable 资产。\n3. 应用回滚使用已批准旧版本或由客户端恢复先前应用。\n4. 数据库回滚使用迁移前备份。\n5. 发布新的 patch 或 minor 版本修复问题。\n",
+  "release_status": "promoted",
+  "missing_platforms": [],
+  "promotion": {
+    "approved_by": "Nea541",
+    "approved_at": "2026-12-24T06:53:49Z",
+    "run_id": "51530385070"
+  },
+  "release_url": "https://github.com/Nea541/Kshift/releases/tag/v0.4.0"
+}

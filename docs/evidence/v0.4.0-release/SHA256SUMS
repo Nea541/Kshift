@@ -1,4 +1,4 @@
-f83e8c060bd62756a7097ed9334cd3f24e155599c04ef2a1eadab442ac105ebb  ./README.md
+4917cf17e346731dda0aaf3f598eac1044087a33a392c9985b142cc2a37d9eb9  ./README.md
 43700f040c7e70140c2c912a71f7277bf8d5915723195ecd8bbc6f7bf9cf62fa  ./before/macos-board-missing-filter.png
 1c6c1065597c2bc775165a48096d7d8f4b4eb59142f1dadbe164522cefc22ab2  ./commands/macos-runtime-gates.txt
 2dc751ca2545ee881370ea962878c6fc989e891a504844979ec227df46b5d0ac  ./commands/server-runtime-gates.txt
@@ -12,3 +12,6 @@ caab13c8cfdf8c1f5680f50527325a0b27ce0db7be6d386af0b6ad92db49c65b  ./macos-perfor
 caab13c8cfdf8c1f5680f50527325a0b27ce0db7be6d386af0b6ad92db49c65b  ./macos-performance-2.png
 caab13c8cfdf8c1f5680f50527325a0b27ce0db7be6d386af0b6ad92db49c65b  ./macos-performance-3.png
 caab13c8cfdf8c1f5680f50527325a0b27ce0db7be6d386af0b6ad92db49c65b  ./macos-upgrade.png
+7a3e54e6fa239bf18a3bd12e8637ca5f8560451ecfb1a9b4af6b3b8290d2962a  ./published-SHA256SUMS
+de19c682d06acd77d1b9d70454b35f227bb9218069af3aa747a4823e499153cb  ./release-evidence.json
+9da94d885e64279a1f218ca9bb249e6fb8387264177f740791118726830f09b4  ./release-manifest.json
