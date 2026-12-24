@@ -248,26 +248,6 @@
         Button("日历") { model.activeModel?.viewMode = .calendar }
           .keyboardShortcut("4", modifiers: .command)
           .disabled(model.activeModel == nil)
-        Button("表格") { model.activeModel?.viewMode = .table }
-          .keyboardShortcut("5", modifiers: .command)
-          .disabled(model.activeModel == nil)
-
-        Divider()
-
-        Button("删除选中任务") {
-          if let activeModel = model.activeModel,
-             let task = activeModel.selectedTasks.first {
-            activeModel.requestDelete(task)
-          }
-        }
-        .keyboardShortcut(.delete, modifiers: .command)
-        .disabled(model.activeModel?.selectedTaskIDs.isEmpty ?? true)
-
-        Button("清除选择") {
-          model.activeModel?.clearSelection()
-        }
-        .keyboardShortcut(.escape, modifiers: [])
-        .disabled(model.activeModel?.selectedTaskIDs.isEmpty ?? true)
       }
     }
   }

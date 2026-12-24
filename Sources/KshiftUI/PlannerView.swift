@@ -65,7 +65,7 @@ struct PlannerView: View {
             return "全部任务 · \(model.filteredTasks.count) 项"
         case .calendar:
             return model.calendarRangeTitle
-        case .peopleSchedule, .table:
+        case .peopleSchedule:
             return model.selectedDate.formatted(
                 Date.FormatStyle(timeZone: model.projectTimeZone)
                     .weekday(.wide)
@@ -137,8 +137,6 @@ struct PlannerView: View {
                     BoardView(model: model)
                 case .calendar:
                     CalendarView(model: model)
-                case .table:
-                    TaskTableView(model: model)
                 }
             }
             .padding(.bottom, showsFloatingAddButton ? floatingAddButtonBottomPadding : 0)
@@ -773,7 +771,7 @@ struct SummaryStrip: View {
 
     private var scopedTasks: [TaskItem] {
         switch model.viewMode {
-        case .board, .calendar, .table:
+        case .board, .calendar:
             model.filteredTasks
         case .peopleSchedule, .workList:
             model.selectedDateTasks
@@ -790,7 +788,7 @@ struct SummaryStrip: View {
 
     private var scopeTitle: String {
         switch model.viewMode {
-        case .board, .calendar, .table: "匹配任务"
+        case .board, .calendar: "匹配任务"
         case .peopleSchedule, .workList: "当日任务"
         }
     }

@@ -1,0 +1,64 @@
+Issue #584 verification summary
+
+PASS  focused Swift contract and migration tests
+  KSHIFT_FFI_PATH=.build/ffi/macos/libkshift_ffi.a swift test --filter TableViewRemovalTests
+  3 passed / 0 failures
+
+PASS  full Swift test suite (sanitized KSHIFT_* environment)
+  env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN make swift-test
+  KshiftFFITests: 5 passed
+  KshiftCoreTests: 369 executed / 19 skipped / 0 failures
+  KshiftAdapterBoundaryTests: 20 passed
+  Swift Testing: 7 passed in 2 suites
+
+PASS  macOS Debug build
+  make mac-build -> BUILD SUCCEEDED
+
+PASS  iOS Simulator Debug build
+  make ios-build -> BUILD SUCCEEDED
+
+PASS  targeted iOS UI tests (iPhone 18 Pro, iOS 27.0)
+  testRemovedPlannerTableModeIsNotExposed
+    board view loaded; no 表格 button; no table-view; no sidebar-view-mode-table
+  testBoardTaskClickOpensAnchoredEditor
+    card click -> anchored Quick Edit Popover; explicit details still opens Sheet
+  testEditTaskUsesAnchoredPopover
+    existing menu edit path remains PASS
+  3 passed / 0 failures
+
+PASS  real macOS App Before (main / v0.4.1 Debug app)
+  sidebar-view-mode-*: board, calendar, people_schedule, table, work_list
+  table_titled_element_count=2: sidebar row 表格 + AXMenuItem 表格 (Plan menu)
+  report: before/macos-planner-table-mode-light.json
+  screenshot: before/macos-planner-table-mode-light.png
+  AX audit: PASS / 0 issues
+
+PASS  real macOS App After (worktree Debug app)
+  sidebar-view-mode-*: board, calendar, people_schedule, work_list
+  table_mode_identifier_present=false
+  table_surface_identifiers=[]
+  table_titled_element_count=0
+  reports: after/macos-planner-table-mode-{light,dark,accessibility3}.json
+  screenshots: after/macos-planner-table-mode-{light,dark,accessibility3}.png
+
+PASS  macOS AX audits while removed-mode UI is rendered
+  Before Light:    298 elements / 37 interactive / 0 issues / 0 duplicate identifiers
+  After Light:     293 elements / 36 interactive / 0 issues / 0 duplicate identifiers
+  After Dark:      293 elements / 36 interactive / 0 issues / 0 duplicate identifiers
+  After AX3:       293 elements / 36 interactive / 0 issues / 0 duplicate identifiers
+
+PASS  repository gates
+  ./scripts/check-r0.sh
+  python3 scripts/check_spec_governance.py
+  python3 scripts/check_docs.py
+  python3 scripts/check_capability_catalog.py
+  ./scripts/check-platform-boundaries.sh
+  python3 scripts/check_ui_capability_boundaries.py
+  python3 scripts/check_reverse_coverage.py
+  ./scripts/test-cli-contract.sh
+  python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 584
+  git diff --check
+
+SCOPE NOTE
+  WorkListLayout.table / WorkTableLayout and BatchUpdateTasksCommand are intentionally retained.
+  They are independent Work List layout and server capability surfaces, not PlannerViewMode.table.

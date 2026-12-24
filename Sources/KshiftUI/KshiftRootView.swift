@@ -550,15 +550,7 @@ struct ProjectWorkspaceContentView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .overlay(alignment: .bottom) {
-            if !model.selectedTaskIDs.isEmpty {
-                BulkActionBar(model: model)
-                    .padding(.bottom, 18)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
         .animation(.snappy(duration: 0.24), value: model.conflict?.id)
-        .animation(.snappy(duration: 0.24), value: model.selectedTaskIDs.isEmpty)
         .confirmationDialog(
             "删除任务？",
             isPresented: Binding(
@@ -711,7 +703,7 @@ struct ProjectWorkspaceContentView: View {
 
     @ViewBuilder
     private var macWorkspaceNavigation: some View {
-        if model.viewMode == .board || model.viewMode == .calendar || model.viewMode == .table {
+        if model.viewMode == .board || model.viewMode == .calendar {
             KshiftToolbarGroup(
                 role: .navigation,
                 surface: .plain,

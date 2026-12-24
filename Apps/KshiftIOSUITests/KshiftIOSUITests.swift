@@ -185,33 +185,6 @@ final class KshiftIOSUITests: XCTestCase {
         attachScreenshot(app, named: "ios-board-notes-markdown-accessibility-size")
     }
 
-    func testTableRowEditUsesAnchoredPopover() throws {
-        let app = launchPlanner()
-        let table = app.buttons["表格"].firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: 8), app.debugDescription)
-        table.tap()
-
-        let row = app.descendants(matching: .any)["table-task-task-launch-brief"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 8), app.debugDescription)
-        // The full row extends beyond the viewport on compact devices.
-        let title = row.buttons["table-edit-task-task-launch-brief"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
-        title.press(forDuration: 1.0)
-
-        let edit = app.buttons["编辑"].firstMatch
-        XCTAssertTrue(edit.waitForExistence(timeout: 5), app.debugDescription)
-        edit.tap()
-
-        let editor = app.descendants(matching: .any)["task-editor-popover"].firstMatch
-        XCTAssertTrue(editor.waitForExistence(timeout: 8), app.debugDescription)
-        XCTAssertFalse(app.descendants(matching: .any)["task-detail"].firstMatch.exists)
-
-        let cancel = app.buttons["取消"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
-        cancel.tap()
-        XCTAssertTrue(editor.waitForNonExistence(timeout: 5), app.debugDescription)
-    }
-
     func testBoardTaskClickOpensAnchoredEditor() {
         let app = launchPlanner()
         let card = app.descendants(matching: .any)["task-task-launch-brief"].firstMatch
@@ -229,15 +202,12 @@ final class KshiftIOSUITests: XCTestCase {
         )
     }
 
-    func testTableTaskTitleClickOpensAnchoredEditor() {
+    func testRemovedPlannerTableModeIsNotExposed() {
         let app = launchPlanner()
-        app.buttons["表格"].firstMatch.tap()
-        let title = app.buttons["table-edit-task-task-launch-brief"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 8), app.debugDescription)
-
-        title.tap()
-
-        assertQuickEditorCanCancel(in: app)
+        XCTAssertTrue(app.scrollViews["board-view"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertFalse(app.buttons["表格"].waitForExistence(timeout: 2), app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["table-view"].firstMatch.exists, app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["sidebar-view-mode-table"].firstMatch.exists, app.debugDescription)
     }
 
     func testScheduleTaskBarClickOpensAnchoredEditor() {

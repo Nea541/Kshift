@@ -57,7 +57,6 @@ Debug 和 Release 默认使用 `RustClient`。缺少连接配置时会显示错�
 | 拖拽 | `draggable` 和 `dropDestination` | live P0 检查目标负责人和项目日期 | 已验证 |
 | 状态、优先级、人员、日期 | typed enum 和模型字段 | live P0、`ModelEncodingTests` | 已验证 |
 | 日历、今天按钮、每日任务数 | 项目时区驱动的 `CalendarView` 和 `AppModel` | `testProjectTimeZoneControlsTodayDateSelectionAndDailyCounts`、live P0、iOS live UI | 已验证 |
-| 表格 | `TaskTableView` | live P0 | 已验证 |
 | 搜索、筛选、排序 | `AppModel.filteredTasks` | live P0、`testSearchAndFiltersReduceDailyTasks` | 已验证 |
 | 批量处理 | `BatchUpdateTasksCommand` | live P0、service integration | 已验证 |
 | 并发冲突 | revision 和 task version | live P0、Rust conflict tests、`testConflictIsExplicitAndDoesNotReplaceSnapshot` | 已验证 |
@@ -109,7 +108,7 @@ Debug 和 Release 默认使用 `RustClient`。缺少连接配置时会显示错�
 | 每列玻璃卡片 | 最多 6 个 |
 | 卡片文字 | 稳定内容底板 |
 | 表格、长文本、日历网格 | 清晰内容底板 |
-| 冲突提示和批量栏 | 一个受控 `GlassEffectContainer` |
+| 冲突提示 | 一个受控 `GlassEffectContainer` |
 | Reduce Transparency | 卡片和列底改用不透明背景 |
 
 ## 未完成
