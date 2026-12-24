@@ -1,4 +1,4 @@
-a1240ba61ce53e8b304e7b89228520ce97cd0b17d10b21e49f482a8c3b0e9598  ./README.md
+23836f55433954521665d3998ef78e7104a8199d606cba373587dd9709c58a51  ./README.md
 a8bd3b76e385a938eb74b459eb34548be512526950d221a533d47348e19ed632  ./after/end-time-menu-time-only-light.png
 9fa6846dd0c7475bca25461ddacc5b64554b88c880228ea7dacb047c643d012a  ./after/schedule-matrix-top-aligned-light.png
 d7a5aaa50398934342bd7f4fbf999b23c55e8937dd245b4f1c6777867f690a36  ./after/visual-fixtures/editor-compact-420x680-accessibility3.png
@@ -29,9 +29,11 @@ a3fa00d5c925e30508bab6515fde04ca421bda431f0ed712cb1f8854ccf89120  ./commands/ax-
 b5642ff011b4a24a56698d974b36a24b30e53c36c71b92af4077fbc8a57e0785  ./commands/capability-catalog.txt
 3b2368039bfb7471498fbd7af0e91f69f6c3a4fe7988f88d336a59f8591b6da3  ./commands/check-r0.txt
 3515c38a15fe54815149400a5ee817dfd2ca89005770d0ab56cd88473a0f1f4f  ./commands/ios-build.txt
+bc8e5e1e431250c2972c151d51b4bcd74722f2e58b42200778a096329f3e476d  ./commands/issue-relations.txt
 015e56fc7044d158ac820dd2cf3243e6e615e32acc6bb732dd48518899ab885f  ./commands/macos-build.txt
 92284d5ee736c378048fc31e280c76b509f98e032df6753647540059448b9f6e  ./commands/platform-boundaries.txt
 376d809b07cbb0aa7213a832285b414f0152452254254415f136fa3c0a0bae90  ./commands/reverse-coverage.txt
 8d576a6b68803a0dd884b42897582e8116aa1e1f6917ddb2730007cbd76eba80  ./commands/swift-test.txt
 76093015cfddb35c2448bb5febf356f7ff9c87cf49c1a2fc10603d3ea38a71d2  ./commands/verification-summary.txt
 b3390a2755ef294a81563b96764bb379347f872ab86156ad2e17fc838a5b458a  ./commands/visual-fixtures.txt
+284bee5d61b1dcbac35ca9af32b5844f35f43e7875cc85cedc1bb3b867932709  ./commands/worktree-audit.txt

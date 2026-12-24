@@ -50,6 +50,8 @@ PASS（Swift tests、视觉夹具、macOS / iOS Debug build、R0 与真实 App �
 | macOS Debug build | `** BUILD SUCCEEDED **` | [commands/macos-build.txt](commands/macos-build.txt) |
 | iOS Simulator Debug build | `** BUILD SUCCEEDED **` | [commands/ios-build.txt](commands/ios-build.txt) |
 | R0 | `R0 checks passed` | [commands/check-r0.txt](commands/check-r0.txt) |
+| Issue 关系审计 | `PASS #577`，0 error / 0 warning | [commands/issue-relations.txt](commands/issue-relations.txt) |
+| Worktree 审计 | 32 task worktrees，1 active #577（本 Issue），expected 32 match | [commands/worktree-audit.txt](commands/worktree-audit.txt) |
 | Capability catalog | 78 capabilities / 54 RPCs | [commands/capability-catalog.txt](commands/capability-catalog.txt) |
 | UI / platform boundary | 2 platforms / 81 mappings / 15 exceptions | [commands/platform-boundaries.txt](commands/platform-boundaries.txt) |
 | Reverse coverage | 78 capabilities / 54 RPCs / 15 command variants / 55 client methods / 62 FFI symbols | [commands/reverse-coverage.txt](commands/reverse-coverage.txt) |
