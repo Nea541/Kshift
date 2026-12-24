@@ -1,0 +1,19 @@
+--- official published artifacts checksum verification ---
+source asset verified via GitHub Release API immutable digest: 18f3d89e8792a253e5462bbfbaf83d76f13f500b65ffe89d76d2834289c94373
+kshift-0.4.1-macos-arm64.dmg: OK
+kshift-0.4.1-macos-arm64.zip: OK
+kshift-0.4.1-macos-runtime-evidence.json: OK
+kshift-0.4.1-server-macos-arm64.tar.gz: OK
+kshift-0.4.1-server-runtime-evidence.json: OK
+macos.fragment.json: OK
+release-evidence.json: OK
+release-manifest.json: OK
+release-notes.md: OK
+sbom.spdx.json: OK
+server.fragment.json: OK
+source.fragment.json: OK
+--- installed application verification ---
+bundle_id=com.wyz541.kshift.mac
+short_version=0.4.1
+build_version=0.4.1
+backup=/Users/wyz/repo/Kshift/build/local-app-backups/Kshift-0.4.0-20261224-172329.app
