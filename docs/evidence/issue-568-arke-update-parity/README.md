@@ -78,7 +78,9 @@ PASS（本地实现、单元/适配/视觉测试、macOS 与 iOS Debug build、R
 
 ## 视觉与 AX 证据
 
-`KSHIFT_UPDATE_SETTINGS_VISUAL_DIR` 生成的 20 张原生设置夹具位于 [after/](after/)。重点截图：
+Before：[下载中仅显示不确定进度（无百分比）](before/settings-macos-update-downloading-before.png)、[原退出安装说明](before/settings-macos-update-scheduled-before.png)。
+
+After：`KSHIFT_UPDATE_SETTINGS_VISUAL_DIR` 生成的 20 张原生设置夹具位于 [after/](after/)。重点截图：
 
 - [下载进度：50% 线性进度条](after/settings-macos-update-downloading-light.png)
 - [下载完成并安排自动安装（Light）](after/settings-macos-update-scheduled-light.png)

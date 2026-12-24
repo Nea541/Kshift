@@ -1,4 +1,4 @@
-5bddd036d99142a5e56f1cb824fab487d866812299ca13e2f023dfb7cb721290  ./README.md
+f87b41fbe1f4d3acb55fc0c0ac4518be1a25a7946aff4a741056975f088ced83  ./README.md
 e475e37760d414d699752cc32111e9d34652d13b9488d0f52138e9a0ae661a7c  ./after/settings-compact-categories-light.png
 c869420515d70f86622e5b4d25bb5fff2e2aecf6614699b1a7902efa4127ba9c  ./after/settings-compact-schedule-light.png
 626d13d0ccd1310a82f1f0e24649f4a87b83b651b6731f732afe65535b9a4201  ./after/settings-compact-update-available-light.png
@@ -20,6 +20,8 @@ fb7e2b4bc7c5244cd22595f44952df9f3108181dc1a89d30c7edf89a3cdfb69c  ./after/settin
 8637437f5e50986ff183dbf05cabe4278630b4991ae9fed6105cea57af5ba921  ./after/settings-macos-update-scheduled-light.png
 730c72699d4fe5533ac0f0f3465c857bdc87c2868e9f2a4d2ac3d900f6f37f57  ./after/settings-macos-update-unavailable-light.png
 3a1639d9a51d0428a2d98b27ab1f928a3c8c498a17b96094daba57482fbc7faa  ./before/code-audit.txt
+03ce5ce3455b707f64f04a1cfd0ecd8a6fe817300a41c4443981ee43febc12f1  ./before/settings-macos-update-downloading-before.png
+dce5c20e0af9e9337ac8d218ec88d18544d8a9d45226c02ab7187afc81c1c3fd  ./before/settings-macos-update-scheduled-before.png
 812514baaa54eb824e336878ba520074a4230bccc0187dddb835d6bf747973a9  ./commands/build-summary.txt
 f35e3e41c3537ace031b3c8d5806f445a71482ac5c5f12c0cd65bf05083bef19  ./commands/check-r0.txt
 4ce1b6f79d8a1c56ff0b0cac9faf070719748ae41ffba33154aa77051d2aae64  ./commands/manual-check-ax-report.json
