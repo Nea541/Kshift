@@ -78,11 +78,15 @@ final class ProjectLauncherState: ObservableObject {
     }
 
     var workspaceContextText: String {
+        workspace.currentWorkspace?.name ?? "未选择工作区"
+    }
+
+    var workspaceAccessibilityContextText: String {
         guard let current = workspace.currentWorkspace else { return "未选择工作区" }
         let role = current.isLegacyCompatibility
             ? "兼容模式"
             : (current.role?.title ?? "角色未知")
-        return "\(current.name) · \(current.kind.title) · \(role)"
+        return "\(current.name)，\(current.kind.title)，\(role)"
     }
 
     func projectSubtitle(_ project: ProjectSummary) -> String {
@@ -225,15 +229,10 @@ struct ProjectLauncherView: View {
     }
 
     var body: some View {
-        Group {
-            if usesMacProjectBrowser {
-                macOSProjectBrowser
-            } else {
-                compactLauncher
-            }
-        }
-        .accessibilityIdentifier("project-launcher")
-        .onAppear { launcherState.ensureSelection() }
+        launcherSurface
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(context == .switcher ? "project-switcher-list" : "project-launcher")
+            .onAppear { launcherState.ensureSelection() }
         .onChange(of: workspace.projects.map(\.id)) { _, _ in
             launcherState.ensureSelection()
         }
@@ -244,6 +243,15 @@ struct ProjectLauncherView: View {
         }
         .onChange(of: workspace.currentWorkspaceID) { _, _ in
             launcherState.resetForWorkspace()
+        }
+    }
+
+    @ViewBuilder
+    private var launcherSurface: some View {
+        if usesMacProjectBrowser {
+            macOSProjectBrowser
+        } else {
+            compactLauncher
         }
     }
 
@@ -292,7 +300,7 @@ struct ProjectLauncherView: View {
                     .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(macHeaderTitle)，当前工作区 \(launcherState.workspaceContextText)")
+            .accessibilityLabel("\(macHeaderTitle)，当前工作区 \(launcherState.workspaceAccessibilityContextText)")
             .accessibilityIdentifier("project-launcher-workspace-context")
 
             Spacer(minLength: 0)
@@ -648,8 +656,12 @@ struct ProjectLauncherView: View {
                     .lineLimit(1)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(context == .tab ? "打开项目" : "切换当前 Tab 的项目")，当前工作区 \(launcherState.workspaceContextText)")
-            .accessibilityIdentifier("project-launcher-workspace-context")
+            .accessibilityLabel("\(context == .tab ? "打开项目" : "切换当前 Tab 的项目")，当前工作区 \(launcherState.workspaceAccessibilityContextText)")
+            .accessibilityIdentifier(
+                context == .switcher
+                    ? "project-switcher-workspace-context"
+                    : "project-launcher-workspace-context"
+            )
 
             Picker("项目入口", selection: $launcherState.section) {
                 ForEach(launcherState.availableSections) { section in

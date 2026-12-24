@@ -838,11 +838,15 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(sidebar.contains("ProjectSwitcherStyle"))
 
     let shell = try source("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+    XCTAssertTrue(shell.contains("ProjectSwitcherButton("))
+    XCTAssertTrue(shell.contains("style: .titlebar"))
     XCTAssertTrue(shell.contains("ProjectTabBar(workspace: workspace, presentation: .windowTitle)"))
 
     let switcher = try source("Sources/KshiftUI/Workspace/ProjectSwitcherView.swift")
     XCTAssertFalse(switcher.contains("case macSidebar"))
     XCTAssertFalse(switcher.contains("ProjectSwitcherOptionalHelp"))
+    XCTAssertTrue(switcher.contains("case titlebar"))
+    XCTAssertTrue(switcher.contains("Text(\"项目\")"))
     XCTAssertTrue(switcher.contains("Text(projectSubtitle)"), "iPad/regular sidebar must retain its subtitle")
 
     let tabBar = try source("Sources/KshiftUI/Workspace/ProjectTabBar.swift")

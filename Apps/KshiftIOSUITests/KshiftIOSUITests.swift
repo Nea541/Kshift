@@ -1350,7 +1350,7 @@ extension KshiftIOSUITests {
         let app = launchPlannerWithDefaultView()
         let switcher = app.buttons["project-switcher"].firstMatch
         switcher.tap()
-        let customer = app.buttons["Customer Follow-up"].firstMatch
+        let customer = app.buttons["launcher-open-project-customer"].firstMatch
         XCTAssertTrue(customer.waitForExistence(timeout: 5), app.debugDescription)
         customer.tap()
         let customerSwitcher = app.buttons.matching(NSPredicate(

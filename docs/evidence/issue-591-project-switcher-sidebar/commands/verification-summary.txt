@@ -1,0 +1,22 @@
+Issue #591 verification summary
+Date: 2026-12-24
+
+- WorkspaceIsolationTests: 16 passed, 0 failed
+- WorkspaceSwiftUISourceTests: 11 passed, 0 failed
+- ToolbarCompositionTests: 35 passed, 0 failed
+- Full Swift tests (live env unset): Core 371 (19 skipped), Adapter 20, Swift Testing 7, 0 failed
+- WorkspaceLauncherVisualTests: 3 passed, 0 failed
+- macOS Debug build: BUILD SUCCEEDED
+- iOS Debug build: BUILD SUCCEEDED
+- iOS targeted UI tests: 3 passed, 0 failed
+  - testPersonalHomeStaysIndependentUntilExplicitProjectOpen
+  - testProjectLauncherOpensExistingProjectInSecondTab
+  - testCompactProjectAuditShowsEmptyStateForOtherProject
+- Real macOS verification: Light and Dark verification_passed=true, issue_count=0, 6 snapshots each
+- External AX audits: Light popover, Dark popover, Light ready project, Dark team launcher all audit_passed=true, issue_count=0, duplicate_identifiers=[]
+- R0: PASS
+- Spec governance: PASS
+- Docs check: PASS
+- CLI contract: PASS
+- Issue relations: PASS #591, 0 errors, 0 warnings
+- git diff --check: PASS

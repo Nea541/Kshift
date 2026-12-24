@@ -1,0 +1,4 @@
+PASS #591 [Task] 将项目入口收敛到项目切换列表并精简 Workspace 描述
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/591
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

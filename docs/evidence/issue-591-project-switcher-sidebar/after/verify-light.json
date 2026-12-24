@@ -1,0 +1,226 @@
+{
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "pid" : 92931,
+  "snapshots" : [
+    {
+      "all_project_switcher_count" : 1,
+      "launcher_project_customer_present" : false,
+      "launcher_project_focus_present" : false,
+      "project_search_present" : false,
+      "project_switcher_list_present" : false,
+      "project_tabs" : [
+        {
+          "identifier" : "project-tab-22711EB3-1DA6-422D-BD27-B50B82E86220",
+          "label" : "个人空间，个人空间主页",
+          "value" : "已激活"
+        }
+      ],
+      "screenshot" : "\/tmp\/kshift-591-after-light\/personal-home.png",
+      "sidebar_forbidden_project_identifiers" : [
+
+      ],
+      "sidebar_has_project_header" : false,
+      "sidebar_identifier_count" : 7,
+      "sidebar_visible_role_descriptions" : [
+
+      ],
+      "step" : "personal-home",
+      "team_launcher_hint_present" : false,
+      "titlebar_project_switcher_count" : 1,
+      "workspace_menu_items" : [
+
+      ],
+      "workspace_menu_visible_role_text_count" : 0,
+      "workspace_switcher_label" : "切换工作区，当前 个人空间，个人，个人 · 所有者",
+      "workspace_trigger_visible_role_text_count" : 0
+    },
+    {
+      "all_project_switcher_count" : 1,
+      "launcher_project_customer_present" : true,
+      "launcher_project_focus_present" : true,
+      "project_search_present" : true,
+      "project_switcher_list_present" : true,
+      "project_tabs" : [
+        {
+          "identifier" : "project-tab-22711EB3-1DA6-422D-BD27-B50B82E86220",
+          "label" : "个人空间，个人空间主页",
+          "value" : "已激活"
+        }
+      ],
+      "screenshot" : "\/tmp\/kshift-591-after-light\/project-switcher-popover.png",
+      "sidebar_forbidden_project_identifiers" : [
+
+      ],
+      "sidebar_has_project_header" : false,
+      "sidebar_identifier_count" : 7,
+      "sidebar_visible_role_descriptions" : [
+
+      ],
+      "step" : "project-switcher-popover",
+      "team_launcher_hint_present" : false,
+      "titlebar_project_switcher_count" : 1,
+      "workspace_menu_items" : [
+
+      ],
+      "workspace_menu_visible_role_text_count" : 0,
+      "workspace_switcher_label" : "切换工作区，当前 个人空间，个人，个人 · 所有者",
+      "workspace_trigger_visible_role_text_count" : 0
+    },
+    {
+      "all_project_switcher_count" : 1,
+      "launcher_project_customer_present" : false,
+      "launcher_project_focus_present" : false,
+      "project_search_present" : false,
+      "project_switcher_list_present" : false,
+      "project_tabs" : [
+        {
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "value" : "已激活"
+        }
+      ],
+      "screenshot" : "\/tmp\/kshift-591-after-light\/project-opened.png",
+      "sidebar_forbidden_project_identifiers" : [
+
+      ],
+      "sidebar_has_project_header" : false,
+      "sidebar_identifier_count" : 7,
+      "sidebar_visible_role_descriptions" : [
+
+      ],
+      "step" : "project-opened",
+      "team_launcher_hint_present" : false,
+      "titlebar_project_switcher_count" : 1,
+      "workspace_menu_items" : [
+
+      ],
+      "workspace_menu_visible_role_text_count" : 0,
+      "workspace_switcher_label" : "切换工作区，当前 个人空间，个人，个人 · 所有者",
+      "workspace_trigger_visible_role_text_count" : 0
+    },
+    {
+      "all_project_switcher_count" : 1,
+      "launcher_project_customer_present" : false,
+      "launcher_project_focus_present" : false,
+      "project_search_present" : false,
+      "project_switcher_list_present" : false,
+      "project_tabs" : [
+        {
+          "identifier" : "project-tab-project-customer",
+          "label" : "Customer Follow-up，已加载",
+          "value" : "已激活"
+        }
+      ],
+      "screenshot" : "\/tmp\/kshift-591-after-light\/project-switched.png",
+      "sidebar_forbidden_project_identifiers" : [
+
+      ],
+      "sidebar_has_project_header" : false,
+      "sidebar_identifier_count" : 7,
+      "sidebar_visible_role_descriptions" : [
+
+      ],
+      "step" : "project-switched",
+      "team_launcher_hint_present" : false,
+      "titlebar_project_switcher_count" : 1,
+      "workspace_menu_items" : [
+
+      ],
+      "workspace_menu_visible_role_text_count" : 0,
+      "workspace_switcher_label" : "切换工作区，当前 个人空间，个人，个人 · 所有者",
+      "workspace_trigger_visible_role_text_count" : 0
+    },
+    {
+      "all_project_switcher_count" : 1,
+      "launcher_project_customer_present" : false,
+      "launcher_project_focus_present" : false,
+      "project_search_present" : false,
+      "project_switcher_list_present" : false,
+      "project_tabs" : [
+        {
+          "identifier" : "project-tab-project-customer",
+          "label" : "Customer Follow-up，已加载",
+          "value" : "未激活"
+        },
+        {
+          "identifier" : "project-tab-E4195019-A364-4A20-A60D-544C76DD1C64",
+          "label" : "个人空间，个人空间主页",
+          "value" : "已激活"
+        }
+      ],
+      "screenshot" : "\/tmp\/kshift-591-after-light\/workspace-switcher-menu.png",
+      "sidebar_forbidden_project_identifiers" : [
+
+      ],
+      "sidebar_has_project_header" : false,
+      "sidebar_identifier_count" : 13,
+      "sidebar_visible_role_descriptions" : [
+
+      ],
+      "step" : "workspace-switcher-menu",
+      "team_launcher_hint_present" : false,
+      "titlebar_project_switcher_count" : 1,
+      "workspace_menu_items" : [
+        {
+          "identifier" : "workspace-switcher-item-11111111-1111-4111-8111-111111111111",
+          "label" : "个人空间，个人，所有者",
+          "value" : "已激活"
+        },
+        {
+          "identifier" : "workspace-switcher-item-33333333-3333-4333-8333-333333333333",
+          "label" : "Client Review，团队，成员",
+          "value" : "团队 · 成员"
+        },
+        {
+          "identifier" : "workspace-switcher-item-22222222-2222-4222-8222-222222222222",
+          "label" : "Launch Team，团队，所有者",
+          "value" : "团队 · 所有者"
+        }
+      ],
+      "workspace_menu_visible_role_text_count" : 0,
+      "workspace_switcher_label" : "切换工作区，当前 个人空间，个人，个人 · 所有者",
+      "workspace_trigger_visible_role_text_count" : 0
+    },
+    {
+      "all_project_switcher_count" : 1,
+      "launcher_project_customer_present" : false,
+      "launcher_project_focus_present" : false,
+      "project_search_present" : false,
+      "project_switcher_list_present" : false,
+      "project_tabs" : [
+        {
+          "identifier" : "project-tab-project-client-review",
+          "label" : "Client Review，已加载",
+          "value" : "未激活"
+        },
+        {
+          "identifier" : "project-tab-08DFFB95-7039-4B04-93D8-D3E05A2E3978",
+          "label" : "新项目，项目启动器",
+          "value" : "已激活"
+        }
+      ],
+      "screenshot" : "\/tmp\/kshift-591-after-light\/team-launcher.png",
+      "sidebar_forbidden_project_identifiers" : [
+
+      ],
+      "sidebar_has_project_header" : false,
+      "sidebar_identifier_count" : 3,
+      "sidebar_visible_role_descriptions" : [
+
+      ],
+      "step" : "team-launcher",
+      "team_launcher_hint_present" : true,
+      "titlebar_project_switcher_count" : 1,
+      "workspace_menu_items" : [
+
+      ],
+      "workspace_menu_visible_role_text_count" : 0,
+      "workspace_switcher_label" : "切换工作区，当前 Client Review，团队，团队 · 成员",
+      "workspace_trigger_visible_role_text_count" : 0
+    }
+  ],
+  "verification_passed" : true
+}

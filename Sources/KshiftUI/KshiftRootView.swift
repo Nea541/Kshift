@@ -242,10 +242,7 @@ private struct WorkspaceTabContentView: View {
 
     var body: some View {
         if usesMacFullHeightShell && !hasReadyWorkspace {
-            MacWorkspaceLauncherShell(
-                workspace: workspace,
-                launcherState: launcherState
-            ) {
+            MacWorkspaceLauncherShell(workspace: workspace) {
                 nonReadyDetail
             }
         } else {
