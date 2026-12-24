@@ -717,15 +717,38 @@ struct ProjectWorkspaceContentView: View {
                 surface: .plain,
                 identifier: "mac-workspace-navigation-group"
             ) {
-                if model.viewMode == .calendar {
-                    HStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    if model.viewMode == .calendar {
                         macCalendarDateControls
                         macCalendarPresentationMenu
+                    } else {
+                        macPlannerDateControls
                     }
-                } else {
-                    macPlannerDateControls
+                    macWorkspaceFilterButton
                 }
             }
+        }
+    }
+
+    private var macWorkspaceFilterButton: some View {
+        Button {
+            isShowingFilters.toggle()
+        } label: {
+            Image(systemName: model.filter.isActive
+                ? "line.3.horizontal.decrease.circle.fill"
+                : "line.3.horizontal.decrease.circle")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(model.filter.isActive ? Color.accentColor : Color.primary)
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help("筛选任务")
+        .accessibilityLabel("筛选任务")
+        .accessibilityValue(model.filter.isActive ? "已启用" : "未启用")
+        .accessibilityIdentifier("mac-workspace-filter-button")
+        .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
+            FilterPopover(model: model)
         }
     }
 

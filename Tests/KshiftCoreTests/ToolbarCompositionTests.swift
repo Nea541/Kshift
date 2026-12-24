@@ -854,7 +854,12 @@ final class ToolbarCompositionTests: XCTestCase {
     let primaryEnd = try XCTUnwrap(root.range(of: "private var macWorkspaceOverflowMenu", range: primaryStart..<root.endIndex)?.lowerBound)
     let primary = String(root[primaryStart..<primaryEnd])
     XCTAssertTrue(primary.contains("macWorkspaceOverflowMenu"))
-    XCTAssertFalse(root.contains("mac-workspace-filter-button"))
+    let navigationStart = try XCTUnwrap(root.range(of: "private var macWorkspaceNavigation")?.lowerBound)
+    let navigationEnd = try XCTUnwrap(root.range(of: "private var macWorkspaceFilterButton", range: navigationStart..<root.endIndex)?.lowerBound)
+    let navigation = String(root[navigationStart..<navigationEnd])
+    XCTAssertTrue(navigation.contains("macWorkspaceFilterButton"))
+    XCTAssertEqual(root.components(separatedBy: "mac-workspace-filter-button").count - 1, 1)
+    XCTAssertFalse(primary.contains("mac-workspace-filter-button"))
     XCTAssertTrue(root.contains("KshiftProjectDatePickerButton("))
   }
 
@@ -979,6 +984,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "刷新共享快照",
       "mac-workspace-overflow",
       "mac-workspace-refresh-button",
+      "macWorkspaceFilterButton",
+      "mac-workspace-filter-button",
       "Label(\"新建任务\", systemImage: \"plus\")",
       ".buttonStyle(.borderedProminent)",
       "Label(\"今天\", systemImage: \"calendar\")",
@@ -988,7 +995,6 @@ final class ToolbarCompositionTests: XCTestCase {
     }
     XCTAssertFalse(toolbar.contains("KshiftToolbarGlassRow"))
     XCTAssertFalse(toolbar.contains("KshiftCompactGlassButtonStyle()"))
-    XCTAssertFalse(toolbar.contains("mac-workspace-filter-button"))
 
     let searchStart = try XCTUnwrap(root.range(of: "private struct WorkspaceSearchField")?.lowerBound)
     let search = String(root[searchStart..<root.endIndex])
