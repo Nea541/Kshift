@@ -320,6 +320,19 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
             }
             return (servedPayload, 200)
         }
+        let delayedDownload: KshiftUpdateService.Download = { _, progress in
+            progress(KshiftUpdateDownloadProgress(
+                receivedBytes: Int64(payload.count / 2),
+                totalBytes: Int64(payload.count)
+            ))
+            try? await Task.sleep(for: .seconds(10))
+            progress(KshiftUpdateDownloadProgress(
+                receivedBytes: Int64(payload.count),
+                totalBytes: Int64(payload.count)
+            ))
+            return (servedPayload, 200)
+        }
+        let download: KshiftUpdateService.Download? = delayAsset ? delayedDownload : nil
         let service = KshiftUpdateService(
             configuration: KshiftUpdateConfiguration(
                 manifestURL: URL(string: "https://example.test/release-manifest.json")!,
@@ -329,7 +342,8 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
                 operatingSystemVersion: try! KshiftVersion("26.0"),
                 installed: KshiftInstalledAppInfo(version: try! KshiftVersion("1.0.0"), build: "100")
             ),
-            fetch: fetch
+            fetch: fetch,
+            download: download
         )
         let suite = "KshiftUpdateSettingsVisualTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -343,12 +357,20 @@ final class KshiftUpdateSettingsVisualTests: XCTestCase {
             service: service,
             platform: capabilities,
             preferences: KshiftUpdatePreferences(defaults: defaults),
+            store: isolatedStore(),
             allowsAutomaticChecks: automatic
         )
         if !automatic {
             controller.automaticallyChecksForUpdates = false
         }
         return controller
+    }
+
+    private func isolatedStore() -> KshiftUpdateStore {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KshiftUpdateSettingsVisualTests-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return KshiftUpdateStore(root: root)
     }
 
     private func makeModel(

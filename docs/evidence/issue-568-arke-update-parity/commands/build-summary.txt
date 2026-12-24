@@ -1,0 +1,22 @@
+== macOS Debug build (final xcodebuild after mapped Data fix) ==
+** BUILD SUCCEEDED **
+
+== iOS Simulator Debug build ==
+** BUILD SUCCEEDED **
+
+== make mac-build (same source before one-line safety copy fix) ==
+** BUILD SUCCEEDED **
+
+== swift build --target KshiftUI ==
+[25 / 35] KshiftCore
+[26 / 34] KshiftUI
+[32 / 34] KshiftUI
+[34 / 34] KshiftUI
+Build complete! (39.32 sec)
+
+== swift build --target KshiftAppKitAdapter ==
+Building for debugging...
+[2 / 10] KshiftAppKitAdapter
+[7 / 15] KshiftAppKitAdapter
+[10 / 12] KshiftAppKitAdapter
+Build complete! (1.07 sec)

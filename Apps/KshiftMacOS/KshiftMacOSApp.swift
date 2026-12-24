@@ -22,7 +22,9 @@
 
     init() {
       launchUptime = ProcessInfo.processInfo.systemUptime
-      let platform = AppKitPlatformCapabilities()
+      let idleDelay = ProcessInfo.processInfo.environment["KSHIFT_UPDATE_IDLE_INSTALL_DELAY"]
+        .flatMap(Double.init) ?? 60
+      let platform = AppKitPlatformCapabilities(automaticInstallIdleDelay: idleDelay)
       platform.installScrollWheelRouting()
       let client = KshiftClientFactory.makeDefault()
       let rust = client as? RustClient

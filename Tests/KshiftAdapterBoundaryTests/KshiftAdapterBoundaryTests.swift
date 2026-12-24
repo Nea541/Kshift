@@ -306,15 +306,15 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
       _ = NSApplication.shared
       let fixture = try makeQuietInstallFixture()
       defer { try? FileManager.default.removeItem(at: fixture.root) }
-      var helperCalls: [(current: URL, staged: URL, root: URL)] = []
+      var helperCalls: [(current: URL, staged: URL, root: URL, restart: Bool)] = []
       var terminationCount = 0
       let adapter = AppKitPlatformCapabilities(
         currentApplicationURL: fixture.current,
         currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
         launchApplication: { _ in true },
         terminateApplication: { terminationCount += 1 },
-        launchInstallHelper: { current, staged, root in
-          helperCalls.append((current, staged, root))
+        launchInstallHelper: { current, staged, root, restart in
+          helperCalls.append((current, staged, root, restart))
         },
         temporaryDirectory: fixture.temporaryDirectory
       )
@@ -336,6 +336,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
 
       XCTAssertEqual(helperCalls.count, 1)
       XCTAssertEqual(helperCalls.first?.current, fixture.current)
+      XCTAssertEqual(helperCalls.first?.restart, false, "Natural quit installs without relaunching a window")
       XCTAssertEqual(helperCalls.first?.staged.lastPathComponent, "Kshift.app")
       XCTAssertEqual(
         helperCalls.first?.root.resolvingSymlinksInPath(),
@@ -355,7 +356,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
         currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
         launchApplication: { _ in true },
         terminateApplication: {},
-        launchInstallHelper: { _, _, _ in helperCalls += 1 },
+        launchInstallHelper: { _, _, _, _ in helperCalls += 1 },
         temporaryDirectory: fixture.temporaryDirectory
       )
       let result = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
@@ -378,13 +379,17 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
       let fixture = try makeQuietInstallFixture()
       defer { try? FileManager.default.removeItem(at: fixture.root) }
       var helperCalls = 0
+      var helperRestarts: [Bool] = []
       var terminationCount = 0
       let adapter = AppKitPlatformCapabilities(
         currentApplicationURL: fixture.current,
         currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
         launchApplication: { _ in true },
         terminateApplication: { terminationCount += 1 },
-        launchInstallHelper: { _, _, _ in helperCalls += 1 },
+        launchInstallHelper: { _, _, _, restart in
+          helperCalls += 1
+          helperRestarts.append(restart)
+        },
         temporaryDirectory: fixture.temporaryDirectory
       )
       let prepared = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
@@ -395,6 +400,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
 
       XCTAssertEqual(installed, .installed)
       XCTAssertEqual(helperCalls, 1)
+      XCTAssertEqual(helperRestarts, [true], "Immediate restart must relaunch the new version")
       XCTAssertEqual(terminationCount, 1)
     }
 
@@ -409,7 +415,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
         currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
         launchApplication: { _ in true },
         terminateApplication: { terminationCount += 1 },
-        launchInstallHelper: { _, _, _ in
+        launchInstallHelper: { _, _, _, _ in
           throw KshiftUpdateError.installationFailed("helper unavailable")
         },
         temporaryDirectory: fixture.temporaryDirectory
@@ -434,7 +440,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
         currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
         launchApplication: { _ in true },
         terminateApplication: {},
-        launchInstallHelper: { _, _, _ in XCTFail("Unsupported update must not launch a helper") },
+        launchInstallHelper: { _, _, _, _ in XCTFail("Unsupported update must not launch a helper") },
         temporaryDirectory: fixture.temporaryDirectory
       )
 
@@ -461,7 +467,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
         currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
         launchApplication: { _ in true },
         terminateApplication: {},
-        launchInstallHelper: { _, _, _ in XCTFail("DerivedData must never self-install") },
+        launchInstallHelper: { _, _, _, _ in XCTFail("DerivedData must never self-install") },
         temporaryDirectory: fixture.temporaryDirectory
       )
       let derivedResult = await derivedAdapter.prepareAutomaticInstall(
@@ -477,7 +483,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
     func testAppKitSelfInstallScriptSwapsAndCleansUp() throws {
       let fixture = try makeSelfInstallFixture()
       defer { try? FileManager.default.removeItem(at: fixture.root) }
-      let status = try runSelfInstallScript(fixture, launcher: "/usr/bin/true")
+      let status = try runSelfInstallScript(fixture, launcher: "/usr/bin/true", restart: true)
       XCTAssertEqual(status, 0)
       XCTAssertEqual(try String(contentsOf: fixture.current.appendingPathComponent("Version.txt"), encoding: .utf8), "new")
       XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.cleanup.path))
@@ -487,10 +493,110 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
     func testAppKitSelfInstallScriptRestoresBackupWhenRelaunchFails() throws {
       let fixture = try makeSelfInstallFixture()
       defer { try? FileManager.default.removeItem(at: fixture.root) }
-      let status = try runSelfInstallScript(fixture, launcher: "/usr/bin/false")
+      let status = try runSelfInstallScript(fixture, launcher: "/usr/bin/false", restart: true)
       XCTAssertNotEqual(status, 0)
       XCTAssertEqual(try String(contentsOf: fixture.current.appendingPathComponent("Version.txt"), encoding: .utf8), "old")
       XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.current.path))
+    }
+
+    @MainActor
+    func testAppKitSelfInstallScriptInstallsWithoutRelaunchWhenRestartDisabled() throws {
+      let fixture = try makeSelfInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      let status = try runSelfInstallScript(fixture, launcher: "/usr/bin/false", restart: false)
+      XCTAssertEqual(status, 0, "Natural quit install must succeed without a relaunch")
+      XCTAssertEqual(try String(contentsOf: fixture.current.appendingPathComponent("Version.txt"), encoding: .utf8), "new")
+      XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.cleanup.path))
+    }
+
+    @MainActor
+    func testAppKitArmedUpdateInstallsAfterQuietWindowIdleDelay() async throws {
+      _ = NSApplication.shared
+      let fixture = try makeQuietInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      var helperRestarts: [Bool] = []
+      var terminationCount = 0
+      var visibleWindows = 0
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: fixture.current,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: { terminationCount += 1 },
+        launchInstallHelper: { _, _, _, restart in helperRestarts.append(restart) },
+        temporaryDirectory: fixture.temporaryDirectory,
+        automaticInstallIdleDelay: 0.05,
+        visibleWindowCount: { visibleWindows }
+      )
+      defer { adapter.cancelAutomaticInstall() }
+
+      let prepared = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
+      XCTAssertEqual(prepared, .scheduled)
+      adapter.armAutomaticInstall()
+      try await Task.sleep(for: .milliseconds(220))
+
+      XCTAssertEqual(helperRestarts, [false], "Idle install must not relaunch a window")
+      XCTAssertEqual(terminationCount, 1, "Idle install must terminate the old process")
+    }
+
+    @MainActor
+    func testAppKitOpenWindowCancelsIdleInstallAndQuietCloseReschedules() async throws {
+      _ = NSApplication.shared
+      let fixture = try makeQuietInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      var helperCalls = 0
+      var terminationCount = 0
+      var visibleWindows = 0
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: fixture.current,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: { terminationCount += 1 },
+        launchInstallHelper: { _, _, _, _ in helperCalls += 1 },
+        temporaryDirectory: fixture.temporaryDirectory,
+        automaticInstallIdleDelay: 0.05,
+        visibleWindowCount: { visibleWindows }
+      )
+      defer { adapter.cancelAutomaticInstall() }
+
+      let prepared = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
+      XCTAssertEqual(prepared, .scheduled)
+      adapter.armAutomaticInstall()
+
+      visibleWindows = 1
+      NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: nil)
+      try await Task.sleep(for: .milliseconds(180))
+      XCTAssertEqual(helperCalls, 0, "Reopening a window must cancel the idle install")
+
+      visibleWindows = 0
+      NotificationCenter.default.post(name: NSWindow.willCloseNotification, object: nil)
+      try await Task.sleep(for: .milliseconds(350))
+      XCTAssertEqual(helperCalls, 1)
+      XCTAssertEqual(terminationCount, 1)
+    }
+
+    @MainActor
+    func testAppKitOpenWindowPreventsAutomaticInstall() async throws {
+      _ = NSApplication.shared
+      let fixture = try makeQuietInstallFixture()
+      defer { try? FileManager.default.removeItem(at: fixture.root) }
+      var helperCalls = 0
+      let adapter = AppKitPlatformCapabilities(
+        currentApplicationURL: fixture.current,
+        currentBundleIdentifier: "com.wyz541.kshift.quiet-fixture",
+        launchApplication: { _ in true },
+        terminateApplication: {},
+        launchInstallHelper: { _, _, _, _ in helperCalls += 1 },
+        temporaryDirectory: fixture.temporaryDirectory,
+        automaticInstallIdleDelay: 0.02,
+        visibleWindowCount: { 1 }
+      )
+      defer { adapter.cancelAutomaticInstall() }
+
+      _ = await adapter.prepareAutomaticInstall(fixture.candidate, data: fixture.zipData)
+      adapter.armAutomaticInstall()
+      try await Task.sleep(for: .milliseconds(140))
+
+      XCTAssertEqual(helperCalls, 0, "An open window must never be force-quit for an update")
     }
 
     @MainActor
@@ -632,7 +738,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
     }
 
     @MainActor
-    private func runSelfInstallScript(_ fixture: SelfInstallFixture, launcher: String) throws -> Int32 {
+    private func runSelfInstallScript(_ fixture: SelfInstallFixture, launcher: String, restart: Bool) throws -> Int32 {
       let process = Process()
       process.executableURL = URL(fileURLWithPath: "/bin/sh")
       process.arguments = [
@@ -645,6 +751,7 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
         fixture.backup.path,
         fixture.cleanup.path,
         launcher,
+        restart ? "1" : "0",
       ]
       try process.run()
       process.waitUntilExit()

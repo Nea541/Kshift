@@ -20,21 +20,36 @@ public enum KshiftPlatformFeedback: Equatable, Sendable {
 }
 
 @MainActor
-public protocol KshiftPlatformCapabilities: AnyObject {
+public protocol KshiftPlatformCapabilities: AnyObject, Sendable {
   var platform: KshiftPlatform { get }
   var fetchReleaseResource: KshiftUpdateService.Fetch { get }
+  func downloadReleaseResource(
+    _ url: URL,
+    onProgress: @escaping KshiftUpdateService.DownloadProgressHandler
+  ) async throws -> (Data, Int)
   func openExternalURL(_ url: URL) async -> Bool
   func perform(_ feedback: KshiftPlatformFeedback)
   func exportImage(_ data: Data, suggestedFilename: String) async -> Bool
   func printHTML(_ html: String, jobName: String) async -> Bool
   func installUpdate(_ candidate: KshiftUpdateCandidate, data: Data) async -> KshiftUpdateInstallationResult
   func prepareAutomaticInstall(_ candidate: KshiftUpdateCandidate, data: Data) async -> KshiftUpdateInstallationResult
+  func armAutomaticInstall()
   func cancelAutomaticInstall()
 }
 
 public extension KshiftPlatformCapabilities {
   var fetchReleaseResource: KshiftUpdateService.Fetch {
     { _ in throw KshiftUpdateError.network("Release downloads are not available on this platform.") }
+  }
+
+  func downloadReleaseResource(
+    _ url: URL,
+    onProgress: @escaping KshiftUpdateService.DownloadProgressHandler
+  ) async throws -> (Data, Int) {
+    let (data, status) = try await fetchReleaseResource(url)
+    let count = Int64(data.count)
+    onProgress(KshiftUpdateDownloadProgress(receivedBytes: count, totalBytes: count))
+    return (data, status)
   }
 
   func exportImage(_ data: Data, suggestedFilename: String) async -> Bool {
@@ -60,6 +75,8 @@ public extension KshiftPlatformCapabilities {
     _ = data
     return .unsupported("This platform does not support quiet installation.")
   }
+
+  func armAutomaticInstall() {}
 
   func cancelAutomaticInstall() {}
 }
