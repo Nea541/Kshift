@@ -18,7 +18,7 @@ final class WorkspaceSnapshotToolbarTests: XCTestCase {
 
   func testPeopleScheduleToolbarUsesAdaptiveSemanticRows() throws {
     let source = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
-    XCTAssertTrue(source.contains("ViewThatFits(in: .horizontal) {"))
+    XCTAssertTrue(source.contains("if dynamicTypeSize.isAccessibilitySize || horizontalSizeClass == .compact"))
     XCTAssertTrue(source.contains("singleRowScheduleToolbar"))
     XCTAssertTrue(source.contains("twoRowScheduleToolbar"))
     XCTAssertTrue(source.contains("schedule-navigation-group"))
