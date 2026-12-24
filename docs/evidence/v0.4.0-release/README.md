@@ -63,6 +63,11 @@ Runtime evidence：
 - 恢复 full-height workspace toolbar 在 board / calendar / table 视图中的唯一 filter 入口（`mac-workspace-filter-button`），避免与 PeopleSchedule / WorkList 的视图级 filter 重复；外部 AX audit 验证唯一、无重复 identifier。
 - 更新 server runtime gate fixture：当 previous Stable 已包含 Workspace schema 时先创建 `workspace` / `workspace_member` 再创建 fixture project；仍兼容无 Workspace schema 的旧 previous bundle。
 
+## Before / After 视觉证据
+
+- Before：[full-height 看板缺少唯一 filter 入口](./before/macos-board-missing-filter.png)
+- After：[full-height 看板恢复唯一 filter 入口](./macos-liquid-glass-light.png)
+
 ## 发布状态
 
 - Candidate：待 `release-candidates.yml` 使用 `stable` / `0.4.0` 运行。
