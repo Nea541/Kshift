@@ -137,6 +137,8 @@ struct PeopleScheduleView: View {
                 )
             }
             .scrollIndicators(.visible)
+            .defaultScrollAnchor(.topLeading)
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
 
