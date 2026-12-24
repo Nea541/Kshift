@@ -220,6 +220,13 @@ final class KshiftIOSUITests: XCTestCase {
         card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
 
         assertQuickEditorCanCancel(in: app)
+
+        openTaskDetails(from: card, in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["task-detail"].firstMatch
+                .waitForExistence(timeout: 8),
+            app.debugDescription
+        )
     }
 
     func testTableTaskTitleClickOpensAnchoredEditor() {

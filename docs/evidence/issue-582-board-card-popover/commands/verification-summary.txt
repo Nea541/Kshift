@@ -1,0 +1,74 @@
+Issue #582 verification summary
+
+PASS  focused Swift source-contract tests
+  KSHIFT_FFI_PATH=.build/ffi/macos/libkshift_ffi.a swift test --filter BoardTaskCardPresentationTests
+  8 passed / 0 failures
+
+PASS  full Swift test suite (sanitized KSHIFT_* environment)
+  env -u KSHIFT_ENDPOINT -u KSHIFT_CA_PATH -u KSHIFT_TOKEN make swift-test
+  KshiftFFITests: 5 passed
+  KshiftCoreTests: 366 executed / 19 skipped / 0 failures
+  KshiftAdapterBoundaryTests: 20 passed
+  Swift Testing: 7 passed in 2 suites
+
+PASS  board visual fixture suite
+  KSHIFT_BOARD_HIG_VISUAL_DIR=docs/evidence/issue-582-board-card-popover/after/fixture \
+    swift test --filter BoardHIGVisualTests
+  1 passed / 0 failures; generated 5 Light / Dark / Accessibility 3 images
+
+PASS  macOS Debug build
+  make mac-build -> BUILD SUCCEEDED
+
+PASS  iOS Simulator Debug build
+  make ios-build -> BUILD SUCCEEDED
+
+PASS  targeted iOS UI regression tests (iPhone 18 Pro, iOS 27.0)
+  testBoardTaskClickOpensAnchoredEditor
+    card click -> task-editor-popover; task-detail absent; cancel closes popover;
+    explicit 任务操作 -> 查看历史和详情 -> task-detail opens
+  testEditTaskUsesAnchoredPopover
+    existing menu edit path remains PASS
+  2 passed / 0 failures
+
+PASS  real macOS App Before
+  main v0.4.1 Debug app, CGEvent left-click at task-task-launch-brief content center
+  quick_edit_popover_present=false
+  task_detail_present_after_primary_click=true
+  report: before/macos-card-click-observe.json
+  screenshot: before/macos-card-click-opens-sheet-light.png
+
+PASS  real macOS App After (Light / Dark / Accessibility 3)
+  worktree Debug app, CGEvent left-click at task-task-launch-brief content center
+  Light: quick_edit_popover_present=true; task_detail_present_after_primary_click=false
+  Dark: quick_edit_popover_present=true; task_detail_present_after_primary_click=false
+  Accessibility 3: quick_edit_popover_present=true; task_detail_present_after_primary_click=false
+
+PASS  real macOS App explicit details path
+  card click -> task-editor-popover; cancel dismisses popover;
+  right-click -> 查看历史和详情 -> task-detail opens
+  named AX action 查看详情 exposed on card
+  report: after/macos-explicit-details.json
+
+PASS  macOS AX audits while anchored Popover is open
+  Light:           378 elements / 77 interactive / 0 issues / 0 duplicate identifiers
+  Dark:            378 elements / 77 interactive / 0 issues / 0 duplicate identifiers
+  Accessibility 3: 378 elements / 77 interactive / 0 issues / 0 duplicate identifiers
+
+PASS  repository gates
+  ./scripts/check-r0.sh
+  python3 scripts/check_spec_governance.py
+  python3 scripts/check_docs.py
+  python3 scripts/check_capability_catalog.py
+  ./scripts/check-platform-boundaries.sh
+  python3 scripts/check_ui_capability_boundaries.py
+  python3 scripts/check_reverse_coverage.py
+  ./scripts/test-cli-contract.sh
+  python3 scripts/audit_issue_relations.py --repo wyz541/Kshift --issue 582
+  git diff --check
+
+NOT RUN / KNOWN UNRELATED
+  Full iOS UI suite was not run; this change ran the two targeted board-card interaction tests.
+  An exploratory existing testBoardNotesOpenReadableMarkdownAtAccessibilitySize invocation
+  failed before opening notes because the AX3 notes button was below the viewport and the
+  existing one-swipe setup did not make it hittable. This change does not touch TaskCard
+  layout, hit targets, or the notes action, and the targeted interaction tests pass.
