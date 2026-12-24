@@ -1,0 +1,8 @@
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.oMejID/stable-from-dmg.app: valid on disk
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.oMejID/stable-from-dmg.app: satisfies its Designated Requirement
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.oMejID/stable-zip/Kshift-macOS.app: valid on disk
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.oMejID/stable-zip/Kshift-macOS.app: satisfies its Designated Requirement
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.oMejID/previous-zip/Kshift-macOS.app: valid on disk
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.oMejID/previous-zip/Kshift-macOS.app: satisfies its Designated Requirement
+macos_runtime_evidence=/tmp/kshift-v041-gates/macos-runtime.json
+macos_evidence_assets=/tmp/kshift-v041-gates/macos-assets
