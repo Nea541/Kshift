@@ -1,0 +1,13 @@
+Issue #579 / Kshift v0.4.1 Stable verification summary (2026-12-24)
+- Release: https://github.com/Nea541/Kshift/releases/tag/v0.4.1
+- State: non-draft, non-prerelease, immutable, Latest
+- Source commit: e01c642a6d3d922f78be16ee4d138d26c21afb8d
+- Candidate run: 51550874518 success
+- Prepare run: 51552418857 success
+- Verify Draft run: 51552871663 success
+- Promote run: 51553294550 success
+- Server runtime gates: health/migration/backup-restore/startup-recovery/logs PASS
+- macOS runtime gates: install/upgrade/uninstall/rollback/liquid-glass/accessibility/performance PASS
+- Official macOS DMG/ZIP signature and version 0.4.1: PASS
+- Local app replaced with official v0.4.1; backup at build/local-app-backups/Kshift-0.4.0-20261224-172329.app
+- Local official app verified: personal sidebar, matrix top alignment, end-time menu pure HH:mm.
