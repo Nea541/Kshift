@@ -1,0 +1,9 @@
+Issue #577 verification summary (2026-12-24)
+- Full Swift tests: Core 358 executed, 17 skipped, 0 failures; Adapter 20 executed, 0 failures.
+- Task Editor / People Schedule visual fixture: 1 test, 0 failures; matrix top-alignment pixel assertion passed.
+- macOS Debug build: BUILD SUCCEEDED.
+- iOS Simulator Debug build: BUILD SUCCEEDED.
+- R0: R0 checks passed.
+- External AX audit matrix: audit_passed=true, issues=0, duplicates=0.
+- External AX audit Task Editor: audit_passed=true, issues=0, duplicates=0.
+- Actual end-time menu rows: 10:30, 10:45, 11:00 ... (no duration suffix).

@@ -1,0 +1,56 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 337,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "filter-button",
+    "schedule-density",
+    "schedule-display-group",
+    "schedule-matrix-add-person-mia-2026-12-24",
+    "schedule-matrix-person-mia-2026-12-24",
+    "schedule-matrix-task-person-mia-2026-12-24-task-launch-brief",
+    "schedule-navigation-group",
+    "schedule-period",
+    "schedule-person-person-mia",
+    "schedule-presentation",
+    "schedule-settings",
+    "schedule-utility-group",
+    "settings-button",
+    "sort-menu",
+    "workspace-switcher"
+  ],
+  "interactive_element_count" : 60,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 52,
+    "AXGroup" : 33,
+    "AXHeading" : 2,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 5,
+    "AXMenuItem" : 195,
+    "AXOpaqueProviderGroup" : 1,
+    "AXRadioButton" : 2,
+    "AXRadioGroup" : 1,
+    "AXScrollArea" : 3,
+    "AXStaticText" : 11,
+    "AXTextField" : 1,
+    "AXUnknown" : 5,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}
