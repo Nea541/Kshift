@@ -1,0 +1,32 @@
+{
+  "card_actions" : [
+    "AXPress",
+    "AXScrollToVisible"
+  ],
+  "card_custom_actions" : [
+
+  ],
+  "card_frame" : {
+    "height" : 76,
+    "width" : 277.5,
+    "x" : 444,
+    "y" : 180
+  },
+  "card_identifier" : "task-task-launch-brief",
+  "click_method" : "CGEvent left click at card content center",
+  "click_point" : {
+    "x" : 604.95000000000005,
+    "y" : 218
+  },
+  "context_menu_detail_item_present" : false,
+  "explicit_details_sheet_opened" : false,
+  "mode" : "observe",
+  "pid" : 93982,
+  "popover_dismissed_by_cancel" : false,
+  "quick_edit_popover_identifier" : null,
+  "quick_edit_popover_present" : false,
+  "quick_edit_popover_role" : null,
+  "screenshot_error" : null,
+  "screenshot_path" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-582-board-card-popover\/docs\/evidence\/issue-582-board-card-popover\/before\/macos-card-click-opens-sheet-light.png",
+  "task_detail_present_after_primary_click" : true
+}

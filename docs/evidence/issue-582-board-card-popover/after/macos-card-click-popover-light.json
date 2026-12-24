@@ -1,0 +1,33 @@
+{
+  "card_actions" : [
+    "AXPress",
+    "AXScrollToVisible",
+    "Name:查看详情\nTarget:0x0\nSelector:(null)"
+  ],
+  "card_custom_actions" : [
+
+  ],
+  "card_frame" : {
+    "height" : 76,
+    "width" : 277.5,
+    "x" : 444,
+    "y" : 180
+  },
+  "card_identifier" : "task-task-launch-brief",
+  "click_method" : "CGEvent left click at card content center",
+  "click_point" : {
+    "x" : 604.95000000000005,
+    "y" : 218
+  },
+  "context_menu_detail_item_present" : false,
+  "explicit_details_sheet_opened" : false,
+  "mode" : "expect-popover",
+  "pid" : 89546,
+  "popover_dismissed_by_cancel" : false,
+  "quick_edit_popover_identifier" : "task-editor-popover",
+  "quick_edit_popover_present" : true,
+  "quick_edit_popover_role" : "AXGroup",
+  "screenshot_error" : null,
+  "screenshot_path" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-582-board-card-popover\/docs\/evidence\/issue-582-board-card-popover\/after\/macos-card-click-popover-light.png",
+  "task_detail_present_after_primary_click" : false
+}

@@ -170,6 +170,38 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         XCTAssertFalse(theme.contains(".glassEffect(.regular.interactive(), in: shape)"))
     }
 
+    func testTaskCardPrimaryInteractionOpensAnchoredQuickEditorAndKeepsDetailsExplicit() throws {
+        let taskCard = try source("Sources/KshiftUI/TaskCard.swift")
+        let taskCardSource = String(
+            taskCard[..<taskCard.range(of: "struct AssigneeAvatarStack")!.lowerBound]
+        )
+
+        XCTAssertTrue(
+            taskCardSource.contains(
+                "    private func openQuickEditor() {\n        editDraft = model.editDraft(for: task)\n    }"
+            )
+        )
+        XCTAssertTrue(
+            taskCardSource.contains(
+                "        .onTapGesture {\n            openQuickEditor()\n        }"
+            )
+        )
+        XCTAssertFalse(
+            taskCardSource.contains(
+                "        .onTapGesture {\n            model.presentDetails(task)\n        }"
+            )
+        )
+        XCTAssertTrue(
+            taskCardSource.contains(
+                "        .accessibilityHint(\"打开任务快速编辑浮层；使用“查看详情”打开任务详情\")\n        .accessibilityAction {\n            openQuickEditor()\n        }\n        .accessibilityAction(named: Text(\"查看详情\")) {\n            model.presentDetails(task)\n        }"
+            )
+        )
+        XCTAssertTrue(taskCardSource.contains("Button(\"查看历史和详情\") { model.presentDetails(task) }"))
+        XCTAssertTrue(taskCardSource.contains(".taskEditorPopover(model: model, draft: $editDraft)"))
+        XCTAssertFalse(taskCardSource.contains("attachmentAnchor: .point("))
+        XCTAssertFalse(taskCardSource.contains("model.editorDraft"))
+    }
+
     private func makeTask(
         status: TaskStatus = .todo,
         priority: TaskPriority = .medium,

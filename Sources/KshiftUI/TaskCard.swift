@@ -134,11 +134,11 @@ struct TaskCard: View {
             }
         }
         .onTapGesture {
-            model.presentDetails(task)
+            openQuickEditor()
         }
         .draggable(task.id)
         .contextMenu {
-            Button("编辑") { editDraft = model.editDraft(for: task) }
+            Button("编辑") { openQuickEditor() }
             Button("查看历史和详情") { model.presentDetails(task) }
             Menu("移动到") {
                 ForEach(TaskStatus.allCases) { status in
@@ -157,8 +157,11 @@ struct TaskCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)优先级")
         .accessibilityValue("负责人 \(assigneeNames)，计划 \(planDateLabel)，版本 \(task.version)\(presentation.showsNotes ? "，有备注" : "")")
-        .accessibilityHint("打开任务详情")
+        .accessibilityHint("打开任务快速编辑浮层；使用“查看详情”打开任务详情")
         .accessibilityAction {
+            openQuickEditor()
+        }
+        .accessibilityAction(named: Text("查看详情")) {
             model.presentDetails(task)
         }
         .accessibilityIdentifier("task-\(task.id)")
@@ -179,6 +182,10 @@ struct TaskCard: View {
             }
             .frame(minWidth: 300, minHeight: 300)
         }
+    }
+
+    private func openQuickEditor() {
+        editDraft = model.editDraft(for: task)
     }
 
     private var presentation: BoardTaskCardPresentation {
@@ -345,7 +352,7 @@ struct TaskCard: View {
     private var moreActionsMenu: some View {
         Menu {
             Button {
-                editDraft = model.editDraft(for: task)
+                openQuickEditor()
             } label: {
                 Label("编辑", systemImage: "pencil")
             }
