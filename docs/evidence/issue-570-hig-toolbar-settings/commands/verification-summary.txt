@@ -1,0 +1,10 @@
+Issue #570 verification summary (2026-12-24)
+
+Swift tests: KshiftCoreTests 355 executed, 17 skipped, 0 failures; KshiftAdapterBoundaryTests 16 executed, 0 failures.
+ToolbarCompositionTests: 35 executed, 0 failures.
+KshiftUpdateSettingsVisualTests: 1 executed, 0 failures; 27 screenshots rendered.
+macOS Debug build: BUILD SUCCEEDED (xcodebuild project Kshift.xcodeproj scheme Kshift-macOS, build/DerivedData).
+iOS Simulator Debug build: BUILD SUCCEEDED (xcodebuild scheme Kshift-iOS, build/DerivedData).
+R0 checks: R0 checks passed.
+Real debug app toolbar capture: after/people-schedule-toolbar-light.png (single filter in view toolbar, date popover trigger, period segmented control, secondary task count, overflow grouped with + New Task).
+Settings visual fixtures: More hub, Appearance, preserved Schedule / Updates / Accessibility / About pages, Light/Dark/Accessibility 3, compact iPhone widths.

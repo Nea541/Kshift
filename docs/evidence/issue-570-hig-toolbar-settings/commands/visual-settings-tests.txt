@@ -1,0 +1,32 @@
+Building for debugging...
+[Computing dependencies]
+[Using on-disk description]
+[1 / 5]
+[2 / 3] KshiftCoreTests-product
+[4 / 4] KshiftCoreTests-product
+[5 / 6] KshiftFFITests-product
+[7 / 7] KshiftFFITests-product
+Build complete! (3.33 sec)
+Test Suite 'Selected tests' started at 2026-12-24 11:39:33.350.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-24 11:39:33.361.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-24 11:39:33.361.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 11:39:33.361.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.011) seconds
+Test Suite 'Selected tests' started at 2026-12-24 11:39:33.709.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-24 11:39:33.711.
+Test Suite 'KshiftUpdateSettingsVisualTests' started at 2026-12-24 11:39:33.711.
+Test Case '-[KshiftCoreTests.KshiftUpdateSettingsVisualTests testSettingsRendersNativeStructureAndUpdateStates]' started.
+Test Case '-[KshiftCoreTests.KshiftUpdateSettingsVisualTests testSettingsRendersNativeStructureAndUpdateStates]' passed (18.540 seconds).
+Test Suite 'KshiftUpdateSettingsVisualTests' passed at 2026-12-24 11:39:52.251.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.540 (18.541) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-24 11:39:52.252.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.540 (18.541) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 11:39:52.252.
+	 Executed 1 test, with 0 failures (0 unexpected) in 18.540 (18.542) seconds
+Test Suite 'Selected tests' started at 2026-12-24 11:39:52.374.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-24 11:39:52.375.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-24 11:39:52.375.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 11:39:52.375.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

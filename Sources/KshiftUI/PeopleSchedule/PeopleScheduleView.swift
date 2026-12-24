@@ -547,9 +547,12 @@ struct PeopleScheduleView: View {
     }
 
     private var regularScheduleToolbar: some View {
-        ViewThatFits(in: .horizontal) {
-            singleRowScheduleToolbar
-            twoRowScheduleToolbar
+        Group {
+            if dynamicTypeSize.isAccessibilitySize || horizontalSizeClass == .compact {
+                twoRowScheduleToolbar
+            } else {
+                singleRowScheduleToolbar
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 4)
@@ -619,20 +622,17 @@ struct PeopleScheduleView: View {
                     model.moveSchedulePeriod(1)
                 }
 
-                DatePicker(
-                    "选择日期",
+                KshiftProjectDatePickerButton(
+                    title: "选择日期",
                     selection: Binding(
                         get: { model.selectedDate },
                         set: { model.selectDate($0) }
                     ),
-                    displayedComponents: .date
+                    calendar: model.projectCalendar,
+                    identifier: "schedule-date-picker",
+                    usesTouchMetrics: model.platformCapabilities.platform == .iOS
                 )
-                .labelsHidden()
                 .environment(\.timeZone, model.projectTimeZone)
-                .padding(.horizontal, 6)
-                .fixedSize()
-                .accessibilityLabel("选择日期")
-                .accessibilityIdentifier("schedule-date-picker")
             }
         }
     }
@@ -645,12 +645,11 @@ struct PeopleScheduleView: View {
                 identifier: "schedule-display-group",
                 namespace: toolbarGlassNamespace
             ) {
-                HStack(spacing: 0) {
+                HStack(spacing: 4) {
                     schedulePresentationMenu
                     if model.schedulePresentation.usesSchedulePeriod {
-                        schedulePeriodMenu
+                        schedulePeriodSegmentedControl
                     }
-                    scheduleDensityMenu
                 }
             }
         } else {
@@ -776,25 +775,19 @@ struct PeopleScheduleView: View {
         }
     }
 
-    private var schedulePeriodMenu: some View {
-        Menu {
+    private var schedulePeriodSegmentedControl: some View {
+        Picker("周期", selection: Binding(
+            get: { model.schedulePeriod },
+            set: { model.setSchedulePeriod($0) }
+        )) {
             ForEach(SchedulePeriod.allCases) { period in
-                Button {
-                    model.setSchedulePeriod(period)
-                } label: {
-                    HStack {
-                        Text(period.title)
-                        if model.schedulePeriod == period {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
+                Text(period.title).tag(period)
             }
-        } label: {
-            scheduleMenuLabel(model.schedulePeriod.title, symbol: "calendar")
         }
-        .menuStyle(.button)
-        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: 88)
+        .fixedSize()
         .accessibilityLabel("周期")
         .accessibilityValue(model.schedulePeriod.title)
         .accessibilityIdentifier("schedule-period")
@@ -844,11 +837,13 @@ struct PeopleScheduleView: View {
             ? "\(model.scheduleRangeTitle) · \(model.scheduleVisibleTaskCount) 项"
             : "\(model.filteredTasks.count) 项任务 · \(rows.count) 人"
         return Text(text)
-            .font(.caption.weight(.medium))
-            .foregroundStyle(strongTextColor)
+            .font(.caption)
+            .foregroundStyle(.secondary)
             .lineLimit(1)
-            .frame(minWidth: 108, alignment: .leading)
+            .truncationMode(.tail)
+            .frame(minWidth: 108, idealWidth: 140, alignment: .leading)
             .padding(.horizontal, 2)
+            .help(text)
             .accessibilityLabel(text)
     }
 
@@ -859,6 +854,10 @@ struct PeopleScheduleView: View {
             namespace: toolbarGlassNamespace
         ) {
             HStack(spacing: 0) {
+                if model.platformCapabilities.platform == .macOS {
+                    scheduleDensityMenu
+                }
+
                 PlannerUtilityControls(model: model)
 
                 Button {

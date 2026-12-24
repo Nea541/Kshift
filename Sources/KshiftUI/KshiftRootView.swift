@@ -6,6 +6,9 @@ public struct KshiftRootView: View {
     @ObservedObject private var workspace: WorkspaceModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(KshiftAppearancePreferences.themeModeKey) private var themeModeRaw = KshiftThemeMode.system.rawValue
+    @AppStorage(KshiftAppearancePreferences.accentColorKey) private var accentColorRaw = KshiftAccentColor.system.rawValue
+    @AppStorage(KshiftAppearancePreferences.languageKey) private var languageRaw = KshiftAppLanguage.system.rawValue
 
     public init(model: WorkspaceModel) {
         self.workspace = model
@@ -62,6 +65,9 @@ public struct KshiftRootView: View {
             }
         }
         .padding(.top, usesMacFallbackTitlebarPadding ? MacWorkspaceShellMetrics.titlebarHeight : 0)
+        .preferredColorScheme(KshiftThemeMode(rawValue: themeModeRaw)?.colorScheme)
+        .tint(KshiftAccentColor(rawValue: accentColorRaw)?.color ?? .accentColor)
+        .environment(\.locale, KshiftAppLanguage(rawValue: languageRaw)?.locale ?? .current)
         .task {
             workspace.updateController.activateAutomaticChecks()
             await workspace.bootstrap()
@@ -684,7 +690,6 @@ struct ProjectWorkspaceContentView: View {
             macWorkspaceNavigation
             Spacer(minLength: 8)
             macWorkspaceSearch
-            macWorkspaceUtilityGroup
             macWorkspacePrimaryGroup
         }
         .frame(minHeight: 44)
@@ -700,7 +705,6 @@ struct ProjectWorkspaceContentView: View {
             HStack(spacing: 10) {
                 macWorkspaceSearch
                 Spacer(minLength: 8)
-                macWorkspaceUtilityGroup
             }
         }
     }
@@ -736,96 +740,62 @@ struct ProjectWorkspaceContentView: View {
         .accessibilityIdentifier("mac-workspace-search-group")
     }
 
-    private var macWorkspaceUtilityGroup: some View {
-        KshiftToolbarGroup(
-            role: .utility,
-            surface: .plain,
-            identifier: "mac-workspace-utility-group"
-        ) {
-            HStack(spacing: 6) {
-                Button {
-                    isShowingFilters.toggle()
-                } label: {
-                    Label(
-                        "筛选",
-                        systemImage: model.filter.isActive
-                            ? "line.3.horizontal.decrease.circle.fill"
-                            : "line.3.horizontal.decrease.circle"
-                    )
-                    .labelStyle(.titleAndIcon)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(model.filter.isActive ? Color.accentColor : Color.primary)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .padding(.horizontal, 6)
-                    .frame(minHeight: 28)
-                    .background(
-                        model.filter.isActive ? Color.accentColor.opacity(0.12) : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    )
-                    .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .popover(isPresented: $isShowingFilters, arrowEdge: .bottom) {
-                    FilterPopover(model: model)
-                }
-                .help("筛选任务")
-                .accessibilityLabel("筛选")
-                .accessibilityValue(model.filter.isActive ? "已启用" : "未启用")
-                .accessibilityIdentifier("mac-workspace-filter-button")
-
-                Menu {
-                    Button {
-                        Swift.Task { await model.refresh() }
-                    } label: {
-                        Label("刷新共享快照", systemImage: "arrow.clockwise")
-                    }
-                    .accessibilityIdentifier("mac-workspace-refresh-button")
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 13, weight: .medium))
-                        .frame(width: 28, height: 28)
-                        .contentShape(Rectangle())
-                }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("更多操作")
-                .accessibilityLabel("更多操作")
-                .accessibilityHint("包含刷新共享快照")
-                .accessibilityIdentifier("mac-workspace-overflow")
-            }
-        }
-    }
-
     private var macWorkspacePrimaryGroup: some View {
         KshiftToolbarGroup(
             role: .primary,
             surface: .plain,
             identifier: "mac-workspace-primary-group"
         ) {
-            Button {
-                model.presentNewTaskForCurrentView(assigneeIDs: [])
-            } label: {
-                Label("新建任务", systemImage: "plus")
-                    .font(.callout.weight(.semibold))
-                    .fixedSize(horizontal: true, vertical: false)
+            HStack(spacing: 6) {
+                macWorkspaceOverflowMenu
+
+                Button {
+                    model.presentNewTaskForCurrentView(assigneeIDs: [])
+                } label: {
+                    Label("新建任务", systemImage: "plus")
+                        .font(.callout.weight(.semibold))
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
+                .taskEditorPopover(
+                    model: model,
+                    draft: newTaskDraftBinding,
+                    arrowEdge: .top
+                )
+                .help("在当前项目中新建任务")
+                .accessibilityLabel("新建任务")
+                .accessibilityHint("在当前项目中创建任务")
+                .accessibilityValue("当前项目")
+                .accessibilityIdentifier(
+                    dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
+                )
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.regular)
-            .taskEditorPopover(
-                model: model,
-                draft: newTaskDraftBinding,
-                arrowEdge: .top
-            )
-            .help("在当前项目中新建任务")
-            .accessibilityLabel("新建任务")
-            .accessibilityHint("在当前项目中创建任务")
-            .accessibilityValue("当前项目")
-            .accessibilityIdentifier(
-                dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
-            )
         }
+    }
+
+    private var macWorkspaceOverflowMenu: some View {
+        Menu {
+            Button {
+                Swift.Task { await model.refresh() }
+            } label: {
+                Label("刷新共享快照", systemImage: "arrow.clockwise")
+            }
+            .accessibilityIdentifier("mac-workspace-refresh-button")
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .medium))
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("更多操作")
+        .accessibilityLabel("更多操作")
+        .accessibilityHint("包含刷新共享快照")
+        .accessibilityIdentifier("mac-workspace-overflow")
     }
 
     private var macCalendarDateControls: some View {
@@ -942,24 +912,16 @@ struct ProjectWorkspaceContentView: View {
             .help("后一天")
             .accessibilityLabel("后一天")
 
-            DatePicker(
-                "选择日期",
+            KshiftProjectDatePickerButton(
+                title: "选择日期",
                 selection: Binding(
                     get: { model.selectedDate },
                     set: { model.selectDate($0) }
                 ),
-                displayedComponents: .date
-            )
-            .labelsHidden()
-            .modifier(ProjectDatePickerPresentation(
-                date: model.selectedDate,
                 calendar: model.projectCalendar,
-                usesMacProjectCalendar: true
-            ))
-            .accessibilityLabel("选择日期")
-            .accessibilityIdentifier("planner-date-picker")
+                identifier: "planner-date-picker"
+            )
             .padding(.leading, 4)
-            .fixedSize()
         }
         .fixedSize(horizontal: true, vertical: false)
     }
@@ -1065,9 +1027,9 @@ private struct WorkspaceSearchField: View {
             RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .strokeBorder(
                     isFocused
-                        ? Color.accentColor.opacity(0.78)
+                        ? Color.accentColor.opacity(0.52)
                         : Color.primary.opacity(colorScheme == .dark ? 0.20 : 0.14),
-                    lineWidth: isFocused ? 1.5 : 0.5
+                    lineWidth: isFocused ? 1 : 0.5
                 )
         }
         .contentShape(Rectangle())

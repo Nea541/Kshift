@@ -703,21 +703,15 @@ struct PlannerView: View {
     }
 
     private var datePickerControl: some View {
-        DatePicker(
-            "选择日期",
+        KshiftProjectDatePickerButton(
+            title: "选择日期",
             selection: Binding(
                 get: { model.selectedDate },
                 set: { model.selectDate($0) }
             ),
-            displayedComponents: .date
-        )
-        .labelsHidden()
-        .modifier(ProjectDatePickerPresentation(
-            date: model.selectedDate,
             calendar: model.projectCalendar,
-            usesMacProjectCalendar: model.platformCapabilities.platform == .macOS
-        ))
-        .accessibilityIdentifier("planner-date-picker")
+            identifier: "planner-date-picker"
+        )
         .fixedSize()
     }
 

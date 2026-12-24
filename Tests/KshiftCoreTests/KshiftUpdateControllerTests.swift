@@ -690,6 +690,14 @@ final class KshiftUpdateControllerTests: XCTestCase {
             "KshiftSettingsCategory",
             "settings-category-",
             "settings-pane-",
+            "KshiftSettingsOverviewSections",
+            "settings-destination-",
+            "KshiftAppearanceSettingsContent",
+            "settings-language",
+            "settings-theme-mode",
+            "settings-accent-color",
+            "settings-back-to-more",
+            "Circle()",
             "LabeledContent",
             "settings-people-column-width",
             "settings-date-column-width",
@@ -713,6 +721,32 @@ final class KshiftUpdateControllerTests: XCTestCase {
             1,
             "Only the native slider may use large control size to meet the 20pt pointer target"
         )
+
+        let appearance = try source("Sources/KshiftUI/Settings/KshiftAppearancePreferences.swift")
+        for marker in [
+            "kshift.appearance.language",
+            "kshift.appearance.themeMode",
+            "kshift.appearance.accentColor",
+            "case system",
+            "case light",
+            "case dark",
+            "case blue",
+            "case purple",
+        ] {
+            XCTAssertTrue(appearance.contains(marker), "Missing appearance preference marker: \(marker)")
+        }
+
+        let rootAppearance = try source("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "KshiftAppearancePreferences.themeModeKey",
+            "KshiftAppearancePreferences.accentColorKey",
+            "KshiftAppearancePreferences.languageKey",
+            ".preferredColorScheme(KshiftThemeMode(",
+            ".tint(KshiftAccentColor(",
+            ".environment(\\.locale, KshiftAppLanguage(",
+        ] {
+            XCTAssertTrue(rootAppearance.contains(marker), "Missing root appearance marker: \(marker)")
+        }
 
         let controller = try source("Sources/KshiftUI/Updates/KshiftUpdateController.swift")
         for marker in [

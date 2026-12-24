@@ -291,9 +291,9 @@ public struct KshiftCompactGlassButtonStyle: ButtonStyle {
       .frame(minWidth: 44, minHeight: 44)
       .background {
         if configuration.isPressed {
-          RoundedRectangle(cornerRadius: 10, style: .continuous)
+          Capsule(style: .continuous)
             .fill(Color.primary.opacity(0.08))
-            .padding(.vertical, 5)
+            .padding(5)
         }
       }
       .contentShape(Rectangle())
@@ -340,7 +340,7 @@ public struct KshiftCompactAccentGlassButtonStyle: ButtonStyle {
         if configuration.isPressed {
           Capsule(style: .continuous)
             .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.16 : 0.10))
-            .padding(.vertical, 5)
+            .padding(5)
         }
       }
       .contentShape(Rectangle())

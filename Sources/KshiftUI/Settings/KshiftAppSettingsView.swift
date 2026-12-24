@@ -2,28 +2,60 @@ import SwiftUI
 import KshiftPresentation
 
 enum KshiftSettingsCategory: String, CaseIterable, Identifiable, Hashable {
+    case more
     case schedule
     case updates
+    case appearance
     case accessibility
     case about
+
+    static let workCategories: [Self] = [.schedule, .updates]
+    static let configurationCategories: [Self] = [.appearance, .accessibility]
+    static let otherCategories: [Self] = [.more, .about]
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .more: "更多"
         case .schedule: "排期"
         case .updates: "更新"
+        case .appearance: "外观"
         case .accessibility: "辅助功能"
         case .about: "关于"
         }
     }
 
+    var subtitle: String {
+        switch self {
+        case .more: "所有设置入口"
+        case .schedule: "人员列、日期列与显示密度"
+        case .updates: "自动更新、下载与安装"
+        case .appearance: "语言、主题与强调色"
+        case .accessibility: "系统辅助功能与显示适配"
+        case .about: "版本、当前项目与时区"
+        }
+    }
+
     var systemImage: String {
         switch self {
+        case .more: "ellipsis.circle.fill"
         case .schedule: "calendar"
-        case .updates: "arrow.down.circle"
+        case .updates: "arrow.down.circle.fill"
+        case .appearance: "paintbrush.fill"
         case .accessibility: "accessibility"
-        case .about: "info.circle"
+        case .about: "info.circle.fill"
+        }
+    }
+
+    var tileColor: Color {
+        switch self {
+        case .more: .gray
+        case .schedule: .blue
+        case .updates: .green
+        case .appearance: .purple
+        case .accessibility: .indigo
+        case .about: .teal
         }
     }
 
@@ -50,7 +82,8 @@ struct KshiftAppSettingsView: View {
     ) {
         self.model = model
         self.updateController = model.updateController
-        _selection = State(initialValue: initialCategory ?? .schedule)
+        let resolved = initialCategory ?? .more
+        _selection = State(initialValue: resolved)
         _compactPath = State(initialValue: initialCategory.map { [$0] } ?? [])
     }
 
@@ -63,10 +96,10 @@ struct KshiftAppSettingsView: View {
             }
         }
         .frame(
-            minWidth: usesSplitLayout ? 720 : nil,
-            idealWidth: usesSplitLayout ? 780 : nil,
-            minHeight: usesSplitLayout ? 520 : nil,
-            idealHeight: usesSplitLayout ? 600 : nil
+            minWidth: usesSplitLayout ? 760 : nil,
+            idealWidth: usesSplitLayout ? 920 : nil,
+            minHeight: usesSplitLayout ? 560 : nil,
+            idealHeight: usesSplitLayout ? 680 : nil
         )
         .confirmationDialog(
             updateConfirmationTitle,
@@ -90,29 +123,54 @@ struct KshiftAppSettingsView: View {
     private var splitSettings: some View {
         NavigationSplitView {
             List(selection: splitSelection) {
-                ForEach(KshiftSettingsCategory.allCases) { category in
-                    Label(category.title, systemImage: category.systemImage)
-                        .tag(category)
-                        .accessibilityIdentifier(category.accessibilityIdentifier)
+                Section("工作") {
+                    ForEach(KshiftSettingsCategory.workCategories) { category in
+                        sidebarRow(category)
+                    }
+                }
+                Section("配置") {
+                    ForEach(KshiftSettingsCategory.configurationCategories) { category in
+                        sidebarRow(category)
+                    }
+                }
+                Section("其他") {
+                    ForEach(KshiftSettingsCategory.otherCategories) { category in
+                        sidebarRow(category)
+                    }
                 }
             }
             .listStyle(.sidebar)
             .navigationTitle("设置")
-            .navigationSplitViewColumnWidth(min: 168, ideal: 184, max: 208)
+            .navigationSplitViewColumnWidth(min: 180, ideal: 204, max: 228)
         } detail: {
             settingsPage(for: selection)
         }
         .navigationSplitViewStyle(.balanced)
     }
 
+    private func sidebarRow(_ category: KshiftSettingsCategory) -> some View {
+        Label(category.title, systemImage: category.systemImage)
+            .tag(category)
+            .accessibilityIdentifier(category.accessibilityIdentifier)
+    }
+
     private var compactSettings: some View {
         NavigationStack(path: $compactPath) {
             List {
-                ForEach(KshiftSettingsCategory.allCases) { category in
-                    NavigationLink(value: category) {
-                        Label(category.title, systemImage: category.systemImage)
+                Section("工作") {
+                    ForEach(KshiftSettingsCategory.workCategories) { category in
+                        compactRow(category)
                     }
-                    .accessibilityIdentifier(category.accessibilityIdentifier)
+                }
+                Section("配置") {
+                    ForEach(KshiftSettingsCategory.configurationCategories) { category in
+                        compactRow(category)
+                    }
+                }
+                Section("其他") {
+                    ForEach(KshiftSettingsCategory.otherCategories) { category in
+                        compactRow(category)
+                    }
                 }
             }
             .navigationTitle("设置")
@@ -121,6 +179,13 @@ struct KshiftAppSettingsView: View {
                 settingsPage(for: category)
             }
         }
+    }
+
+    private func compactRow(_ category: KshiftSettingsCategory) -> some View {
+        NavigationLink(value: category) {
+            KshiftSettingsRowContent(category: category, showsChevron: false)
+        }
+        .accessibilityIdentifier(category.accessibilityIdentifier)
     }
 
     private var splitSelection: Binding<KshiftSettingsCategory?> {
@@ -144,9 +209,42 @@ struct KshiftAppSettingsView: View {
         }
     }
 
+    @ToolbarContentBuilder
+    private func detailToolbar(for category: KshiftSettingsCategory) -> some ToolbarContent {
+        if usesSplitLayout && category != .more {
+            ToolbarItem(placement: .navigation) {
+                Button {
+                    selection = .more
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.borderless)
+                .help("返回更多")
+                .accessibilityLabel("返回更多")
+                .accessibilityIdentifier("settings-back-to-more")
+            }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("完成") {
+                dismiss()
+            }
+            .accessibilityIdentifier("close-settings")
+        }
+    }
+
     @ViewBuilder
     private func settingsPage(for category: KshiftSettingsCategory) -> some View {
         switch category {
+        case .more:
+            SettingsPage(
+                title: category.title,
+                identifier: category.paneAccessibilityIdentifier
+            ) {
+                KshiftSettingsOverviewSections(selection: $selection)
+            }
+            .toolbar { detailToolbar(for: category) }
+
         case .schedule:
             SettingsPage(
                 title: category.title,
@@ -160,7 +258,7 @@ struct KshiftAppSettingsView: View {
                     Text("布局设置按项目保存。")
                 }
             }
-            .toolbar { closeToolbar }
+            .toolbar { detailToolbar(for: category) }
 
         case .updates:
             SettingsPage(
@@ -172,7 +270,16 @@ struct KshiftAppSettingsView: View {
                     isShowingConfirmation: $isShowingUpdateConfirmation
                 )
             }
-            .toolbar { closeToolbar }
+            .toolbar { detailToolbar(for: category) }
+
+        case .appearance:
+            SettingsPage(
+                title: category.title,
+                identifier: category.paneAccessibilityIdentifier
+            ) {
+                KshiftAppearanceSettingsContent()
+            }
+            .toolbar { detailToolbar(for: category) }
 
         case .accessibility:
             SettingsPage(
@@ -199,7 +306,7 @@ struct KshiftAppSettingsView: View {
                     Text("打开系统设置以管理降低透明度、增强对比度和减弱动态效果。")
                 }
             }
-            .toolbar { closeToolbar }
+            .toolbar { detailToolbar(for: category) }
 
         case .about:
             SettingsPage(
@@ -217,7 +324,7 @@ struct KshiftAppSettingsView: View {
                     LabeledContent("时区", value: model.projectTimeZone.identifier)
                 }
             }
-            .toolbar { closeToolbar }
+            .toolbar { detailToolbar(for: category) }
         }
     }
 
@@ -565,6 +672,139 @@ private struct KshiftUpdateSettingsSection: View {
             return "继续更新"
         }
         return "安装并重新启动"
+    }
+}
+
+struct KshiftSettingsOverviewSections: View {
+    @Binding var selection: KshiftSettingsCategory
+
+    var body: some View {
+        Section {
+            KshiftSettingsDestinationRow(category: .schedule) { selection = .schedule }
+            KshiftSettingsDestinationRow(category: .updates) { selection = .updates }
+        } header: {
+            Text("工作与规划")
+        }
+
+        Section {
+            KshiftSettingsDestinationRow(category: .appearance) { selection = .appearance }
+            KshiftSettingsDestinationRow(category: .accessibility) { selection = .accessibility }
+        } header: {
+            Text("应用设置")
+        }
+
+        Section {
+            KshiftSettingsDestinationRow(category: .about) { selection = .about }
+        } header: {
+            Text("数据与资源")
+        }
+    }
+}
+
+struct KshiftSettingsDestinationRow: View {
+    let category: KshiftSettingsCategory
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            KshiftSettingsRowContent(category: category, showsChevron: true)
+        }
+        .buttonStyle(.plain)
+        .contentShape(Rectangle())
+        .accessibilityLabel(category.title)
+        .accessibilityHint(category.subtitle)
+        .accessibilityIdentifier("settings-destination-\(category.rawValue)")
+    }
+}
+
+struct KshiftSettingsRowContent: View {
+    let category: KshiftSettingsCategory
+    var showsChevron: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: category.systemImage)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(category.tileColor.gradient, in: Circle())
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(category.title)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text(category.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 8)
+
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+    }
+}
+
+struct KshiftAppearanceSettingsContent: View {
+    @AppStorage(KshiftAppearancePreferences.languageKey)
+    private var languageRaw = KshiftAppLanguage.system.rawValue
+    @AppStorage(KshiftAppearancePreferences.themeModeKey)
+    private var themeModeRaw = KshiftThemeMode.system.rawValue
+    @AppStorage(KshiftAppearancePreferences.accentColorKey)
+    private var accentColorRaw = KshiftAccentColor.system.rawValue
+
+    var body: some View {
+        Section {
+            Picker("语言", selection: $languageRaw) {
+                ForEach(KshiftAppLanguage.allCases) { language in
+                    Text(language.title).tag(language.rawValue)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("settings-language")
+        } footer: {
+            Text("跟随系统时使用 macOS 语言设置；语言变更将在下次启动后生效。")
+        }
+
+        Section {
+            Picker("主题模式", selection: $themeModeRaw) {
+                ForEach(KshiftThemeMode.allCases) { mode in
+                    Text(mode.title).tag(mode.rawValue)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("settings-theme-mode")
+
+            Picker("强调色", selection: $accentColorRaw) {
+                ForEach(KshiftAccentColor.allCases) { accent in
+                    Text(accent.title).tag(accent.rawValue)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("settings-accent-color")
+        } header: {
+            Text("主题")
+        } footer: {
+            Text("系统动态使用应用的原生自适应 tint。")
+        }
+
+        Section {
+            Label("文字大小跟随系统文本大小与辅助功能设置。", systemImage: "info.circle")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.vertical, 4)
+                .accessibilityIdentifier("settings-appearance-text-size-note")
+        }
     }
 }
 
