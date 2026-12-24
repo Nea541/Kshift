@@ -1,0 +1,4 @@
+PASS #577 [Bug] 负荷矩阵顶部留白与结束时间菜单冗余时长
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/577
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

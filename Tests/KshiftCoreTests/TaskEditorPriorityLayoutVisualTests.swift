@@ -56,6 +56,55 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         )
 
         let model = try XCTUnwrap(workspace.activeModel)
+        model.setSchedulePresentation(.matrix)
+        model.searchText = "Ship brief"
+        let matrixShort = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_210, height: 613),
+            name: "schedule-matrix-short-list-1210x613-light",
+            appearance: .aqua,
+            output: output
+        )
+        let matrixDark = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 1_210, height: 613),
+            name: "schedule-matrix-short-list-1210x613-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let matrixAccessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_210, height: 613),
+            name: "schedule-matrix-short-list-1210x613-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+        XCTAssertGreaterThan(matrixShort.count, 20_000)
+        XCTAssertGreaterThan(matrixDark.count, 20_000)
+        XCTAssertGreaterThan(matrixAccessibility.count, 20_000)
+        let matrixFirstDarkRow = try XCTUnwrap(
+            firstDarkLogicalRow(
+                in: matrixShort,
+                size: CGSize(width: 1_210, height: 613),
+                searchLogicalY: 104...300,
+                logicalX: 420...1_180
+            )
+        )
+        XCTAssertLessThanOrEqual(
+            matrixFirstDarkRow,
+            140,
+            "The matrix header must anchor immediately below the schedule toolbar"
+        )
+        model.searchText = ""
+        model.setSchedulePresentation(.timeline)
+
         var draft = try XCTUnwrap(model.tasks.first.map { model.editDraft(for: $0) })
         draft.tags = ["launch", "review"]
         var allDayDraft = draft
@@ -253,6 +302,34 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try png.write(to: directory.appendingPathComponent("\(name).png"))
         return png
+    }
+
+    private func firstDarkLogicalRow(
+        in png: Data,
+        size: CGSize,
+        searchLogicalY: ClosedRange<Int>,
+        logicalX: ClosedRange<Int>
+    ) throws -> Int? {
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: png))
+        let scaleX = CGFloat(bitmap.pixelsWide) / size.width
+        let scaleY = CGFloat(bitmap.pixelsHigh) / size.height
+        let xStart = Int(CGFloat(logicalX.lowerBound) * scaleX)
+        let xEnd = Int(CGFloat(logicalX.upperBound) * scaleX)
+        for logicalY in searchLogicalY {
+            let y = Int(CGFloat(logicalY) * scaleY)
+            var darkPixels = 0
+            for x in stride(from: xStart, through: xEnd, by: 2) {
+                guard let color = bitmap.colorAt(x: x, y: y)?
+                    .usingColorSpace(.deviceRGB) else { continue }
+                let red: CGFloat = color.redComponent
+                let green: CGFloat = color.greenComponent
+                let blue: CGFloat = color.blueComponent
+                let luminance: CGFloat = red * 0.2126 + green * 0.7152 + blue * 0.0722
+                if luminance < 0.55 { darkPixels += 1 }
+            }
+            if darkPixels >= 8 { return logicalY }
+        }
+        return nil
     }
 
     private func windowImage(_ window: NSWindow) -> CGImage? {

@@ -133,10 +133,19 @@ final class ToolbarCompositionTests: XCTestCase {
 
   func testScheduleMatrixUsesDensityMetricsAndOverflowAccess() throws {
     let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    let matrixStart = try XCTUnwrap(schedule.range(of: "private var scheduleLoadMatrix: some View {"))
+    let matrixEnd = try XCTUnwrap(
+      schedule.range(of: "private func matrixColumnWidth(", range: matrixStart.upperBound..<schedule.endIndex)
+    )
+    let matrixSource = String(schedule[matrixStart.lowerBound..<matrixEnd.lowerBound])
+    XCTAssertTrue(matrixSource.contains(".defaultScrollAnchor(.topLeading)"))
+    XCTAssertTrue(matrixSource.contains(".scrollBounceBehavior(.basedOnSize)"))
     for marker in [
       "ScheduleTaskMetrics.matrixRowHeight(",
       "ScheduleTaskMetrics.matrixTaskPartition(",
       "ScheduleTaskMetrics.matrixTaskRowHeight(",
+      ".defaultScrollAnchor(.topLeading)",
+      ".scrollBounceBehavior(.basedOnSize)",
       "private var overflowTaskMenu: some View",
       #"schedule-matrix-add-\(row.id)-\(dayIdentifier)"#,
       #"schedule-matrix-overflow-\(row.id)-\(dayIdentifier)"#,
@@ -147,6 +156,17 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(
       schedule.contains("max(84 * typeScale, ScheduleTaskMetrics.hitHeight + 16)"),
       "The matrix must not keep the legacy fixed 84pt row height"
+    )
+    let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    let timeMenuStart = try XCTUnwrap(taskEditor.range(of: "private func eventTimeMenu("))
+    let timeMenuEnd = try XCTUnwrap(
+      taskEditor.range(of: "private func applyTimedEventDuration(", range: timeMenuStart.upperBound..<taskEditor.endIndex)
+    )
+    let timeMenuSource = String(taskEditor[timeMenuStart.lowerBound..<timeMenuEnd.lowerBound])
+    XCTAssertTrue(timeMenuSource.contains("title: target"))
+    XCTAssertFalse(
+      timeMenuSource.contains("compactDurationLabel(minutes: duration)"),
+      "End-time menu rows must not repeat compact duration text"
     )
   }
 
@@ -338,7 +358,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "TaskEventSchedulePolicy.endDurationOptions",
       "TaskEventSchedulePolicy.endDurationOptions(includingMinutes: currentDuration)",
       "PlannerCalendarTimeLayout.clockLabel",
-      "let length = PlannerCalendarTimeLayout.compactDurationLabel(minutes: duration)",
+      "title: target",
       "accessibilityValue = \"\\(displayValue)，\\(PlannerCalendarTimeLayout.durationLabel(minutes: currentDuration))\"",
       "accessibilityIdentifier(\"\\(identifier)-calendar\")",
       "private var allDayFormRow: some View",

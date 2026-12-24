@@ -837,10 +837,9 @@ struct TaskEditorView: View {
             options = TaskEventSchedulePolicy.endDurationOptions(includingMinutes: currentDuration)
                 .map { duration in
                     let target = PlannerCalendarTimeLayout.clockLabel(startMinute + duration)
-                    let length = PlannerCalendarTimeLayout.compactDurationLabel(minutes: duration)
                     return TaskEventTimeMenuOption(
                         id: duration,
-                        title: "\(target) · \(length)"
+                        title: target
                     )
                 }
             selectedID = currentDuration
