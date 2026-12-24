@@ -52,7 +52,7 @@ final class ProjectNaturalDateTests: XCTestCase {
         defer { preferences.remove(projectID: project.id) }
         let model = AppModel(
             client: client, platform: platform, userTimeZone: .gmt,
-            initialViewMode: .table, preferencesStore: preferences
+            initialViewMode: .board, preferencesStore: preferences
         )
         await model.bootstrap()
         let draft = model.editDraft(for: task)

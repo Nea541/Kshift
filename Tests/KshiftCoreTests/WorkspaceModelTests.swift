@@ -32,7 +32,7 @@ final class WorkspaceModelTests: XCTestCase {
         focusModel.sortOption = .priority
         focusModel.selectedTaskIDs = ["task-1"]
         focusModel.peekTaskID = "task-1"
-        focusModel.viewScrollAnchors[.table] = "task-1"
+        focusModel.viewScrollAnchors[.board] = "task-1"
         let focusWorkList = try XCTUnwrap(focusTab.workListSession)
         focusWorkList.synchronizeWithProject()
         focusWorkList.query.layout = .timeline
@@ -69,7 +69,7 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertEqual(restoredFocus.sortOption, .priority)
         XCTAssertEqual(restoredFocus.selectedTaskIDs, ["task-1"])
         XCTAssertEqual(restoredFocus.peekTaskID, "task-1")
-        XCTAssertEqual(restoredFocus.viewScrollAnchors[.table], "task-1")
+        XCTAssertEqual(restoredFocus.viewScrollAnchors[.board], "task-1")
         let restoredFocusWorkList = try XCTUnwrap(focusTab.workListSession)
         XCTAssertTrue(restoredFocusWorkList === focusWorkList)
         XCTAssertEqual(restoredFocusWorkList.query.layout, .timeline)

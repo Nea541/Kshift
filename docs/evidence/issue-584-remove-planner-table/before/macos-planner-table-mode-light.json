@@ -1,0 +1,33 @@
+{
+  "mode" : "expect-present",
+  "pid" : 31367,
+  "planner_view_picker_elements" : [
+
+  ],
+  "sidebar_view_modes" : [
+    "sidebar-view-mode-board",
+    "sidebar-view-mode-calendar",
+    "sidebar-view-mode-people_schedule",
+    "sidebar-view-mode-table",
+    "sidebar-view-mode-work_list"
+  ],
+  "table_mode_identifier_present" : true,
+  "table_surface_identifiers" : [
+    "sidebar-view-mode-table"
+  ],
+  "table_titled_element_count" : 2,
+  "table_titled_elements" : [
+    {
+      "description" : "表格",
+      "identifier" : "sidebar-view-mode-table",
+      "role" : "AXButton",
+      "title" : ""
+    },
+    {
+      "description" : "",
+      "identifier" : "menuAction:",
+      "role" : "AXMenuItem",
+      "title" : "表格"
+    }
+  ]
+}

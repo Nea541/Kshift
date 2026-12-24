@@ -54,7 +54,7 @@ Kshift 的目标如下。
 - 让 Task 与 Note 共享稳定文档身份、Workspace / Project 归属、相对 `.md` 路径、Markdown 正文、版本与事件投影。
 - 保持 PostgreSQL / Core Runtime 为个人与团队协作的唯一权威，本地 Markdown 文件作为可移植镜像与显式导入导出形态。
 - 提供个人 Workspace 与团队 Workspace 的自然切换、权限隔离和幂等共享协作。
-- 继续保留既有项目、人员排期、看板、表格、交付链路与 GitHub 只读项目上下文，但将其放入次级入口。
+- 继续保留既有项目、人员排期、看板、交付链路与 GitHub 只读项目上下文，但将其放入次级入口。
 
 Kshift 继续对齐既有的可观察用户能力与内部交付门禁；Kshift 不复制参考产品的源码或技术栈。
 
@@ -100,7 +100,7 @@ Kshift 继续对齐既有的可观察用户能力与内部交付门禁；Kshift 
 - 个人 Workspace 默认私有；团队 Workspace 支持成员、权限、项目、并发编辑和 revision 同步。
 - 本地 Markdown 文件镜像、显式导入导出、冲突检测与恢复入口；镜像不成为第二写入路径。
 - 搜索、筛选、排序、批量处理、冲突提示、子任务、依赖、甘特、历史、附件与报告。
-- 次级项目管理能力：人员排期、人员与日期看板、看板、表格、基础统计、交付链路与项目审计。
+- 次级项目管理能力：人员排期、人员与日期看板、看板、基础统计、交付链路与项目审计。
 - Viewer、Editor 和 Admin 角色；受限数据库管理；备份、恢复、服务和日志管理。
 - GitHub 内网 Release；GitHub.com repository import、Issue/sub-issues、Discussion、PR、review/check 和 Commit 的只读项目视图。
 

@@ -75,7 +75,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        viewMode = try container.decodeIfPresent(PlannerViewMode.self, forKey: .viewMode) ?? .peopleSchedule
+        viewMode = Self.decodeViewMode(from: container)
         calendarPresentation = try container.decodeIfPresent(
             CalendarPresentation.self,
             forKey: .calendarPresentation
@@ -85,10 +85,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
         sortOption = try container.decodeIfPresent(TaskSortOption.self, forKey: .sortOption) ?? .manual
         selectedTaskIDs = try container.decodeIfPresent(Set<String>.self, forKey: .selectedTaskIDs) ?? []
         peekTaskID = try container.decodeIfPresent(String.self, forKey: .peekTaskID)
-        viewScrollAnchors = try container.decodeIfPresent(
-            [PlannerViewMode: String].self,
-            forKey: .viewScrollAnchors
-        ) ?? [:]
+        viewScrollAnchors = Self.decodeViewScrollAnchors(from: container)
         selectedDate = try container.decodeIfPresent(String.self, forKey: .selectedDate)
         schedulePeriod = try container.decodeIfPresent(SchedulePeriod.self, forKey: .schedulePeriod) ?? .week
         schedulePresentation = try container.decodeIfPresent(
@@ -112,6 +109,41 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
             Set<String>.self,
             forKey: .collapsedSchedulePersonIDs
         ) ?? []
+    }
+
+    private static func decodeViewMode(
+        from container: KeyedDecodingContainer<CodingKeys>
+    ) -> PlannerViewMode {
+        guard let rawValue = try? container.decode(String.self, forKey: .viewMode),
+              let mode = PlannerViewMode(rawValue: rawValue)
+        else {
+            return .peopleSchedule
+        }
+        return mode
+    }
+
+    private static func decodeViewScrollAnchors(
+        from container: KeyedDecodingContainer<CodingKeys>
+    ) -> [PlannerViewMode: String] {
+        if let keyed = try? container.decode([String: String].self, forKey: .viewScrollAnchors) {
+            return keyed.reduce(into: [:]) { result, pair in
+                guard let mode = PlannerViewMode(rawValue: pair.key) else { return }
+                result[mode] = pair.value
+            }
+        }
+
+        guard let flat = try? container.decode([String].self, forKey: .viewScrollAnchors),
+              flat.count.isMultiple(of: 2)
+        else {
+            return [:]
+        }
+
+        var anchors: [PlannerViewMode: String] = [:]
+        for index in stride(from: 0, to: flat.count, by: 2) {
+            guard let mode = PlannerViewMode(rawValue: flat[index]) else { continue }
+            anchors[mode] = flat[index + 1]
+        }
+        return anchors
     }
 }
 

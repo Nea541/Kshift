@@ -8,7 +8,6 @@ public enum PlannerViewMode: String, Codable, CaseIterable, Identifiable, Hashab
     case workList = "work_list"
     case board
     case calendar
-    case table
 
     public var id: String { rawValue }
 
@@ -18,7 +17,6 @@ public enum PlannerViewMode: String, Codable, CaseIterable, Identifiable, Hashab
         case .workList: "工作列表"
         case .board: "看板"
         case .calendar: "日历"
-        case .table: "表格"
         }
     }
 
@@ -28,7 +26,6 @@ public enum PlannerViewMode: String, Codable, CaseIterable, Identifiable, Hashab
         case .workList: "list.bullet.rectangle"
         case .board: "rectangle.3.group"
         case .calendar: "calendar"
-        case .table: "tablecells"
         }
     }
 }

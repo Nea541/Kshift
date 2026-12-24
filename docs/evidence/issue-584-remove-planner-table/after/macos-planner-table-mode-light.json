@@ -1,0 +1,21 @@
+{
+  "mode" : "expect-removed",
+  "pid" : 31707,
+  "planner_view_picker_elements" : [
+
+  ],
+  "sidebar_view_modes" : [
+    "sidebar-view-mode-board",
+    "sidebar-view-mode-calendar",
+    "sidebar-view-mode-people_schedule",
+    "sidebar-view-mode-work_list"
+  ],
+  "table_mode_identifier_present" : false,
+  "table_surface_identifiers" : [
+
+  ],
+  "table_titled_element_count" : 0,
+  "table_titled_elements" : [
+
+  ]
+}
