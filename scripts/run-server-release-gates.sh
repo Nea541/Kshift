@@ -73,7 +73,50 @@ PY
 
 env KSHIFT_DATABASE_URL="$database_url" \
   "$scratch/previous/bin/kshift-server" migrate > "$scratch/previous-migrate.json"
-psql "$database_url" -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+if [[ "$(psql "$database_url" -Atc "SELECT to_regclass('kshift.workspace') IS NOT NULL")" == 't' ]]; then
+  psql "$database_url" -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+INSERT INTO kshift.app_user (id, display_name, is_admin)
+VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Release Gate User', true);
+INSERT INTO kshift.workspace (
+  id, name, kind, color_hex, version, personal_owner_id, created_by, created_at, updated_at
+)
+VALUES (
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'Release Gate Workspace',
+  'team',
+  '#5E5CE6',
+  1,
+  NULL,
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  now(),
+  now()
+);
+INSERT INTO kshift.workspace_member (
+  workspace_id, user_id, role, created_at, updated_at
+)
+VALUES (
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  'owner',
+  now(),
+  now()
+);
+INSERT INTO kshift.project (
+  id, name, time_zone, current_revision, created_by, created_at, updated_at, workspace_id
+)
+VALUES (
+  'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  'Release Gate Project',
+  'UTC',
+  1,
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  now(),
+  now(),
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+);
+SQL
+else
+  psql "$database_url" -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
 INSERT INTO kshift.app_user (id, display_name, is_admin)
 VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Release Gate User', true);
 INSERT INTO kshift.project (
@@ -89,6 +132,7 @@ VALUES (
   now()
 );
 SQL
+fi
 before_project_count="$(psql "$database_url" -Atc 'SELECT count(*) FROM kshift.project')"
 env KSHIFT_DATABASE_URL="$database_url" \
   "$scratch/candidate/bin/kshift-server" migrate > "$scratch/candidate-migrate.json"
