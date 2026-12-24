@@ -91,7 +91,10 @@ public final class WorkspaceModel: ObservableObject {
         self.updateController = updateController ?? KshiftUpdateController(
             service: KshiftUpdateService(
                 configuration: KshiftUpdateConfiguration.from(platform: platform.platform),
-                fetch: platform.fetchReleaseResource
+                fetch: platform.fetchReleaseResource,
+                download: { url, progress in
+                    try await platform.downloadReleaseResource(url, onProgress: progress)
+                }
             ),
             platform: platform,
             allowsAutomaticChecks: false

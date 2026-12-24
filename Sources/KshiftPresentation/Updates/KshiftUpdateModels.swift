@@ -407,8 +407,37 @@ private struct ReleasePromotion: Decodable {
     }
 }
 
+public struct KshiftUpdateDownloadProgress: Equatable, Sendable {
+    public let receivedBytes: Int64
+    public let totalBytes: Int64
+
+    public init(receivedBytes: Int64 = 0, totalBytes: Int64 = 0) {
+        self.receivedBytes = max(0, receivedBytes)
+        self.totalBytes = max(0, totalBytes)
+    }
+
+    public var fraction: Double? {
+        guard totalBytes > 0 else { return nil }
+        return min(1, max(0, Double(receivedBytes) / Double(totalBytes)))
+    }
+
+    public var percent: Int? {
+        fraction.map { Int(($0 * 100).rounded(.down)) }
+    }
+
+    public func clamped(toExpectedBytes expectedBytes: Int) -> Self {
+        let expected = max(0, Int64(expectedBytes))
+        guard expected > 0 else { return self }
+        return Self(
+            receivedBytes: min(receivedBytes, expected),
+            totalBytes: expected
+        )
+    }
+}
+
 public struct KshiftUpdateCandidate: Equatable, Sendable {
     public let manifest: KshiftReleaseManifest
+    public let manifestData: Data?
     public let asset: KshiftReleaseAsset
     public let assetURL: URL
     public let releaseNotesURL: URL?
@@ -417,6 +446,7 @@ public struct KshiftUpdateCandidate: Equatable, Sendable {
 
     public init(
         manifest: KshiftReleaseManifest,
+        manifestData: Data? = nil,
         asset: KshiftReleaseAsset,
         assetURL: URL,
         releaseNotesURL: URL?,
@@ -424,6 +454,7 @@ public struct KshiftUpdateCandidate: Equatable, Sendable {
         releaseNotes: String?
     ) {
         self.manifest = manifest
+        self.manifestData = manifestData
         self.asset = asset
         self.assetURL = assetURL
         self.releaseNotesURL = releaseNotesURL
@@ -445,7 +476,7 @@ public enum KshiftUpdateState: Equatable, Sendable {
     case idle
     case checking
     case available(KshiftUpdateCandidate)
-    case downloading(KshiftUpdateCandidate)
+    case downloading(KshiftUpdateCandidate, KshiftUpdateDownloadProgress)
     case ready(KshiftUpdateCandidate)
     case noUpdate
     case incompatible(version: KshiftVersion, reason: String)
@@ -475,7 +506,7 @@ public enum KshiftUpdateState: Equatable, Sendable {
 
     public var candidate: KshiftUpdateCandidate? {
         switch self {
-        case let .available(candidate), let .downloading(candidate), let .ready(candidate):
+        case let .available(candidate), let .downloading(candidate, _), let .ready(candidate):
             candidate
         default:
             nil
@@ -503,15 +534,35 @@ public enum KshiftUpdateError: LocalizedError, Equatable, Sendable {
     }
 }
 
+private enum KshiftUpdateResolutionError: Error {
+    case incompatible(String)
+}
+
 public struct KshiftUpdateService: Sendable {
     public typealias Fetch = @Sendable (URL) async throws -> (Data, Int)
+    public typealias DownloadProgressHandler = @Sendable (KshiftUpdateDownloadProgress) -> Void
+    public typealias Download = @Sendable (
+        URL,
+        @escaping DownloadProgressHandler
+    ) async throws -> (Data, Int)
 
     public let configuration: KshiftUpdateConfiguration
     private let fetch: Fetch
+    private let download: Download
 
-    public init(configuration: KshiftUpdateConfiguration, fetch: @escaping Fetch) {
+    public init(
+        configuration: KshiftUpdateConfiguration,
+        fetch: @escaping Fetch,
+        download: Download? = nil
+    ) {
         self.configuration = configuration
         self.fetch = fetch
+        self.download = download ?? { url, progress in
+            let (data, status) = try await fetch(url)
+            let count = Int64(data.count)
+            progress(KshiftUpdateDownloadProgress(receivedBytes: count, totalBytes: count))
+            return (data, status)
+        }
     }
 
     public func checkForUpdates() async -> KshiftUpdateCheckResult {
@@ -525,48 +576,11 @@ public struct KshiftUpdateService: Sendable {
             guard manifest.version > configuration.installed.version else {
                 return .noUpdate(installed: configuration.installed)
             }
-            let platform = configuration.platform
-            guard let minimum = manifest.minimumOS[platform], minimum <= configuration.operatingSystemVersion else {
-                return .incompatible(version: manifest.version, reason: "该版本需要更新的操作系统。")
+            do {
+                return .available(try resolveCandidate(manifest: manifest, manifestData: data))
+            } catch let KshiftUpdateResolutionError.incompatible(reason) {
+                return .incompatible(version: manifest.version, reason: reason)
             }
-            let compatible = manifest.assets
-                .filter {
-                    $0.platform.rawValue == platform.rawValue
-                        && $0.role == "application"
-                        && isArchitectureCompatible($0.architecture)
-                }
-                .sorted { lhs, rhs in
-                    assetPriority(lhs, for: platform) < assetPriority(rhs, for: platform)
-                }
-            guard let asset = compatible.first else {
-                return .incompatible(version: manifest.version, reason: "该版本没有适用于此设备的应用资产。")
-            }
-            let signingAllowed: Bool
-            switch platform {
-            case .macOS:
-                let developerID = ["signed", "notarized"].contains(asset.signingStatus) && manifest.signingStatus == "signed"
-                let adHoc = asset.signingStatus == "ad-hoc" && manifest.signingStatus == "ad-hoc"
-                signingAllowed = developerID || adHoc
-            case .iOS:
-                signingAllowed = ["signed", "testflight"].contains(asset.signingStatus) && ["signed", "testflight"].contains(manifest.signingStatus)
-            }
-            guard signingAllowed else {
-                return .incompatible(version: manifest.version, reason: "该版本的签名状态不被此平台允许。")
-            }
-            let distributionURL = manifest.releaseURL
-                ?? configuration.releaseBaseURL.appendingPathComponent("tag").appendingPathComponent(manifest.tag)
-            let downloadBase = configuration.releaseBaseURL.appendingPathComponent("download").appendingPathComponent(manifest.tag)
-            let assetURL = downloadBase.appendingPathComponent(asset.name)
-            let notesAsset = manifest.assets.first { $0.role == "notes" }
-            let notesURL = notesAsset.map { downloadBase.appendingPathComponent($0.name) }
-            return .available(KshiftUpdateCandidate(
-                manifest: manifest,
-                asset: asset,
-                assetURL: assetURL,
-                releaseNotesURL: notesURL,
-                distributionURL: distributionURL,
-                releaseNotes: manifest.releaseNotes
-            ))
         } catch let error as KshiftUpdateError {
             return .failed(error.localizedDescription)
         } catch {
@@ -574,10 +588,84 @@ public struct KshiftUpdateService: Sendable {
         }
     }
 
-    public func downloadAndVerify(_ candidate: KshiftUpdateCandidate) async throws -> Data {
-        let (data, status) = try await fetch(candidate.assetURL)
+    public func restoreCandidate(manifestData: Data) throws -> KshiftUpdateCandidate {
+        let manifest = try KshiftReleaseManifest(data: manifestData)
+        guard manifest.releaseStatus == "promoted", manifest.channel == "stable" else {
+            throw KshiftUpdateError.invalidManifest("persisted release is not a promoted stable release")
+        }
+        guard manifest.version > configuration.installed.version else {
+            throw KshiftUpdateError.invalidManifest("persisted release is not newer than the installed version")
+        }
+        return try resolveCandidate(manifest: manifest, manifestData: manifestData)
+    }
+
+    private func resolveCandidate(
+        manifest: KshiftReleaseManifest,
+        manifestData: Data
+    ) throws -> KshiftUpdateCandidate {
+        let platform = configuration.platform
+        guard let minimum = manifest.minimumOS[platform], minimum <= configuration.operatingSystemVersion else {
+            throw KshiftUpdateResolutionError.incompatible("该版本需要更新的操作系统。")
+        }
+        let compatible = manifest.assets
+            .filter {
+                $0.platform.rawValue == platform.rawValue
+                    && $0.role == "application"
+                    && isArchitectureCompatible($0.architecture)
+            }
+            .sorted { lhs, rhs in
+                assetPriority(lhs, for: platform) < assetPriority(rhs, for: platform)
+            }
+        guard let asset = compatible.first else {
+            throw KshiftUpdateResolutionError.incompatible("该版本没有适用于此设备的应用资产。")
+        }
+        let signingAllowed: Bool
+        switch platform {
+        case .macOS:
+            let developerID = ["signed", "notarized"].contains(asset.signingStatus) && manifest.signingStatus == "signed"
+            let adHoc = asset.signingStatus == "ad-hoc" && manifest.signingStatus == "ad-hoc"
+            signingAllowed = developerID || adHoc
+        case .iOS:
+            signingAllowed = ["signed", "testflight"].contains(asset.signingStatus) && ["signed", "testflight"].contains(manifest.signingStatus)
+        }
+        guard signingAllowed else {
+            throw KshiftUpdateResolutionError.incompatible("该版本的签名状态不被此平台允许。")
+        }
+        let distributionURL = manifest.releaseURL
+            ?? configuration.releaseBaseURL.appendingPathComponent("tag").appendingPathComponent(manifest.tag)
+        let downloadBase = configuration.releaseBaseURL.appendingPathComponent("download").appendingPathComponent(manifest.tag)
+        let assetURL = downloadBase.appendingPathComponent(asset.name)
+        let notesAsset = manifest.assets.first { $0.role == "notes" }
+        let notesURL = notesAsset.map { downloadBase.appendingPathComponent($0.name) }
+        return KshiftUpdateCandidate(
+            manifest: manifest,
+            manifestData: manifestData,
+            asset: asset,
+            assetURL: assetURL,
+            releaseNotesURL: notesURL,
+            distributionURL: distributionURL,
+            releaseNotes: manifest.releaseNotes
+        )
+    }
+
+    public func downloadAndVerify(
+        _ candidate: KshiftUpdateCandidate,
+        onProgress: @escaping DownloadProgressHandler = { _ in }
+    ) async throws -> Data {
+        let expectedBytes = Int64(candidate.asset.sizeBytes)
+        let (data, status) = try await download(candidate.assetURL) { progress in
+            let reported = KshiftUpdateDownloadProgress(
+                receivedBytes: progress.receivedBytes,
+                totalBytes: progress.totalBytes > 0 ? progress.totalBytes : expectedBytes
+            ).clamped(toExpectedBytes: candidate.asset.sizeBytes)
+            onProgress(reported)
+        }
         guard (200..<300).contains(status) else { throw KshiftUpdateError.httpStatus(status) }
         try verifyDownloadedData(data, for: candidate)
+        onProgress(KshiftUpdateDownloadProgress(
+            receivedBytes: expectedBytes,
+            totalBytes: expectedBytes
+        ))
         return data
     }
 

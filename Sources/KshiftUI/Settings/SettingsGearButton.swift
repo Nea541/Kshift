@@ -37,7 +37,13 @@ struct SettingsGearButton: View {
 
     private var accessibilityLabel: String {
         if updateController.automaticInstallScheduled {
-            return "设置，更新将在退出后安装"
+            return "设置，更新将在退出或 60 秒无窗口后自动安装"
+        }
+        if case let .downloading(candidate, progress) = updateController.state {
+            if let percent = progress.percent {
+                return "设置，正在后台下载 \(candidate.version.description) \(percent)%"
+            }
+            return "设置，正在后台下载 \(candidate.version.description)"
         }
         if updateController.state.hasUpdateNotice {
             return "设置，有可用更新"

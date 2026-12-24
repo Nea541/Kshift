@@ -20,6 +20,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: KshiftUpdatePreferences(defaults: defaults),
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             checkInterval: 3_000,
             now: { now }
@@ -40,6 +41,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: KshiftUpdatePreferences(defaults: defaults),
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             checkInterval: 3_000,
             now: { now.addingTimeInterval(3_001) }
@@ -62,6 +64,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: preferences,
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             now: { now }
         )
@@ -99,6 +102,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: isolatedPreferences(),
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             checkInterval: 3_000
         )
@@ -137,6 +141,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: isolatedPreferences(),
+            store: isolatedStore(),
             allowsAutomaticChecks: false
         )
         controller.automaticallyChecksForUpdates = false
@@ -159,6 +164,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: preferences,
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             automaticDownloadRetryDelays: [0]
         )
@@ -187,6 +193,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: isolatedPreferences(),
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             automaticDownloadRetryDelays: []
         )
@@ -218,6 +225,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: preferences,
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             automaticDownloadRetryDelays: [0]
         )
@@ -243,15 +251,18 @@ final class KshiftUpdateControllerTests: XCTestCase {
             return (payload, 200)
         }
         let preferences = isolatedPreferences()
+        let store = isolatedStore()
         let controller = KshiftUpdateController(
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: preferences,
+            store: store,
             allowsAutomaticChecks: true
         )
 
         await controller.checkIfDue()
         XCTAssertTrue(controller.automaticInstallScheduled)
+        XCTAssertNotNil(store.load(service: controller.service))
         let cancellationsBeforeToggle = platform.cancelCount
 
         controller.automaticallyChecksForUpdates = false
@@ -259,6 +270,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
         XCTAssertFalse(controller.automaticInstallScheduled)
         XCTAssertNil(controller.automaticInstallUnavailableReason)
         XCTAssertNil(preferences.pendingUpdateVersion)
+        XCTAssertNil(store.load(service: controller.service))
         XCTAssertGreaterThan(platform.cancelCount, cancellationsBeforeToggle)
     }
 
@@ -276,6 +288,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: preferences,
+            store: isolatedStore(),
             allowsAutomaticChecks: true
         )
 
@@ -306,6 +319,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: preferences,
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             checkInterval: 3_000,
             now: { now }
@@ -339,6 +353,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: preferences,
+            store: isolatedStore(),
             allowsAutomaticChecks: true
         )
 
@@ -363,6 +378,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: preferences,
+            store: isolatedStore(),
             allowsAutomaticChecks: true
         )
 
@@ -383,6 +399,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: isolatedPreferences(),
+            store: isolatedStore(),
             allowsAutomaticChecks: true,
             checkInterval: 3_000
         )
@@ -401,6 +418,155 @@ final class KshiftUpdateControllerTests: XCTestCase {
         }
         let requestCount = await recorder.requestCount
         XCTAssertEqual(requestCount, 2, "Turning automatic updates on must check immediately")
+    }
+
+    func testAutomaticDownloadPublishesProgressAndNeverExposesAvailable() async throws {
+        let payload = Data(repeating: 0x4b, count: 100)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let recorder = UpdateFetchRecorder(manifest: manifest, asset: payload)
+        let gate = UpdateDownloadGate()
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            await recorder.fetch(url)
+        }
+        let updateService = service(
+            platform: .macOS,
+            fetch: platform.fetchReleaseResource,
+            download: { _, progress in
+                progress(KshiftUpdateDownloadProgress(receivedBytes: 0, totalBytes: 100))
+                progress(KshiftUpdateDownloadProgress(receivedBytes: 50, totalBytes: 100))
+                await gate.wait()
+                progress(KshiftUpdateDownloadProgress(receivedBytes: 100, totalBytes: 100))
+                return (payload, 200)
+            }
+        )
+        let controller = KshiftUpdateController(
+            service: updateService,
+            platform: platform,
+            preferences: isolatedPreferences(),
+            store: isolatedStore(),
+            allowsAutomaticChecks: true
+        )
+
+        let check = Task { await controller.checkIfDue() }
+        var observedProgress: KshiftUpdateDownloadProgress?
+        for _ in 0..<200 {
+            if case let .downloading(_, progress) = controller.state,
+               progress.receivedBytes == 50 {
+                observedProgress = progress
+                break
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(observedProgress?.percent, 50, "Expected a live 50% background download state")
+        guard case .downloading = controller.state else {
+            await gate.release()
+            await check.value
+            return XCTFail("Expected downloading state while transfer is in flight, got \(controller.state)")
+        }
+
+        await gate.release()
+        await check.value
+        guard case let .ready(candidate) = controller.state else {
+            return XCTFail("Expected ready update after progress reached 100%, got \(controller.state)")
+        }
+        XCTAssertEqual(candidate.version.description, "1.1.0")
+        XCTAssertTrue(controller.automaticInstallScheduled)
+        XCTAssertEqual(platform.prepareCalls.count, 1)
+        XCTAssertGreaterThanOrEqual(platform.armCount, 1)
+    }
+
+    func testAutomaticDownloadRetryUsesBackgroundProgressAndSchedulesInstall() async throws {
+        let payload = Data(repeating: 0x51, count: 64)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let recorder = UpdateFetchRecorder(manifest: manifest, asset: payload)
+        let attempts = UpdateDownloadAttempts()
+        let platform = FakeUpdatePlatform(platform: .macOS) { url in
+            await recorder.fetch(url)
+        }
+        let updateService = service(
+            platform: .macOS,
+            fetch: platform.fetchReleaseResource,
+            download: { _, progress in
+                let attempt = await attempts.next()
+                progress(KshiftUpdateDownloadProgress(receivedBytes: 32, totalBytes: 64))
+                if attempt == 1 {
+                    throw KshiftUpdateError.network("fixture transient outage")
+                }
+                progress(KshiftUpdateDownloadProgress(receivedBytes: 64, totalBytes: 64))
+                return (payload, 200)
+            }
+        )
+        let controller = KshiftUpdateController(
+            service: updateService,
+            platform: platform,
+            preferences: isolatedPreferences(),
+            store: isolatedStore(),
+            allowsAutomaticChecks: true,
+            automaticDownloadRetryDelays: [0]
+        )
+
+        await controller.checkIfDue()
+
+        guard case .ready = controller.state else {
+            return XCTFail("Expected retry to finish a verified ready update, got \(controller.state)")
+        }
+        let attemptCount = await attempts.count
+        XCTAssertEqual(attemptCount, 2)
+        XCTAssertEqual(platform.prepareCalls.count, 1)
+        XCTAssertGreaterThanOrEqual(platform.armCount, 1)
+    }
+
+    func testVerifiedUpdateRestoresFromDiskWithoutDownloadingAgain() async throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let payload = Data(repeating: 0x7a, count: 128)
+        let manifest = try UpdateFixture.manifestData(version: "1.1.0", platform: .macOS, assetData: payload)
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KshiftUpdateRestore-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        let store = KshiftUpdateStore(root: root)
+        let preferences = isolatedPreferences()
+        let firstRecorder = UpdateFetchRecorder(manifest: manifest, asset: payload)
+        let firstPlatform = FakeUpdatePlatform(platform: .macOS) { url in
+            await firstRecorder.fetch(url)
+        }
+        let first = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: firstPlatform.fetchReleaseResource),
+            platform: firstPlatform,
+            preferences: preferences,
+            store: store,
+            allowsAutomaticChecks: true,
+            now: { now }
+        )
+        await first.checkIfDue()
+        guard case .ready = first.state else {
+            return XCTFail("Expected first launch to download and verify, got \(first.state)")
+        }
+        XCTAssertNotNil(store.load(service: first.service))
+
+        let secondRecorder = UpdateFetchRecorder(manifest: manifest, asset: payload)
+        let secondPlatform = FakeUpdatePlatform(platform: .macOS) { url in
+            await secondRecorder.fetch(url)
+        }
+        let second = KshiftUpdateController(
+            service: service(platform: .macOS, fetch: secondPlatform.fetchReleaseResource),
+            platform: secondPlatform,
+            preferences: preferences,
+            store: KshiftUpdateStore(root: root),
+            allowsAutomaticChecks: true,
+            checkInterval: 3_000,
+            now: { now.addingTimeInterval(10) }
+        )
+
+        await second.checkIfDue()
+
+        guard case let .ready(candidate) = second.state else {
+            return XCTFail("Expected persisted update to restore ready, got \(second.state)")
+        }
+        XCTAssertEqual(candidate.version.description, "1.1.0")
+        XCTAssertTrue(second.automaticInstallScheduled)
+        XCTAssertEqual(secondPlatform.prepareCalls.count, 1)
+        let secondRequests = await secondRecorder.requestCount
+        XCTAssertEqual(secondRequests, 0, "A verified pending update must not be downloaded again on restore")
     }
 
     func testPreferencesPersistAutoCheckAndLastCheckedTime() {
@@ -436,6 +602,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .iOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: isolatedPreferences(),
+            store: isolatedStore(),
             allowsAutomaticChecks: false
         )
 
@@ -460,6 +627,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
             service: service(platform: .macOS, fetch: platform.fetchReleaseResource),
             platform: platform,
             preferences: isolatedPreferences(),
+            store: isolatedStore(),
             allowsAutomaticChecks: false
         )
         let client = Fixture.client()
@@ -556,9 +724,13 @@ final class KshiftUpdateControllerTests: XCTestCase {
             "func prepareDownload() async",
             "func installAvailableUpdate() async",
             "preferences.lastCheckedAt = date",
-            "state = .downloading(candidate)",
+            "state = .downloading(",
+            "KshiftUpdateDownloadProgress(",
             "state = .ready(candidate)",
+            "await restorePersistedUpdateIfNeeded()",
+            "await persistVerifiedUpdate(candidate, data: data)",
             "platform.prepareAutomaticInstall(candidate, data: data)",
+            "platform.armAutomaticInstall()",
             "automaticInstallScheduled = true",
             "preferences.pendingUpdateVersion = candidate.version.description",
             "platform.cancelAutomaticInstall()",
@@ -574,7 +746,7 @@ final class KshiftUpdateControllerTests: XCTestCase {
         let gear = try source("Sources/KshiftUI/Settings/SettingsGearButton.swift")
         XCTAssertTrue(gear.contains("updateController.state.hasUpdateNotice"))
         XCTAssertTrue(gear.contains("设置，有可用更新"))
-        XCTAssertTrue(gear.contains("设置，更新将在退出后安装"))
+        XCTAssertTrue(gear.contains("设置，更新将在退出或 60 秒无窗口后自动安装"))
 
         let appKit = try source("Sources/KshiftAppKitAdapter/AppKitPlatformCapabilities.swift")
         for marker in [
@@ -582,10 +754,12 @@ final class KshiftUpdateControllerTests: XCTestCase {
             "func canSelfInstall(candidate:",
             "func prepareAutomaticInstall(",
             "func cancelAutomaticInstall()",
+            "func armAutomaticInstall()",
             "willTerminateNotification",
+            "NSWindow.willCloseNotification",
             "applyQuietInstallOnTermination",
+            "scheduleIdleInstallIfNeeded()",
             "launchInstallHelper",
-            "scheduleSelfInstall(",
             "selfInstallScript()",
             "terminateApplication()",
             "return .installed",
@@ -596,9 +770,17 @@ final class KshiftUpdateControllerTests: XCTestCase {
         }
     }
 
+    private func isolatedStore() -> KshiftUpdateStore {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KshiftUpdateControllerTests-\(UUID().uuidString)", isDirectory: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return KshiftUpdateStore(root: root)
+    }
+
     private func service(
         platform: KshiftUpdatePlatform,
-        fetch: @escaping KshiftUpdateService.Fetch
+        fetch: @escaping KshiftUpdateService.Fetch,
+        download: KshiftUpdateService.Download? = nil
     ) -> KshiftUpdateService {
         KshiftUpdateService(
             configuration: KshiftUpdateConfiguration(
@@ -612,7 +794,8 @@ final class KshiftUpdateControllerTests: XCTestCase {
                     build: "100"
                 )
             ),
-            fetch: fetch
+            fetch: fetch,
+            download: download
         )
     }
 
@@ -641,6 +824,7 @@ private final class FakeUpdatePlatform: KshiftPlatformCapabilities {
     var installCalls: [(KshiftUpdateCandidate, Data)] = []
     var prepareCalls: [(KshiftUpdateCandidate, Data)] = []
     var cancelCount = 0
+    var armCount = 0
 
     init(
         platform: KshiftPlatform,
@@ -670,6 +854,10 @@ private final class FakeUpdatePlatform: KshiftPlatformCapabilities {
     ) async -> KshiftUpdateInstallationResult {
         prepareCalls.append((candidate, data))
         return prepareResult
+    }
+
+    func armAutomaticInstall() {
+        armCount += 1
     }
 
     func cancelAutomaticInstall() {
@@ -773,5 +961,33 @@ enum UpdateFixture {
             "release_notes": "Fixture update"
         ]
         return try JSONSerialization.data(withJSONObject: manifest)
+    }
+}
+
+private actor UpdateDownloadGate {
+    private var released = false
+    private var continuations: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        if released { return }
+        await withCheckedContinuation { continuation in
+            continuations.append(continuation)
+        }
+    }
+
+    func release() {
+        released = true
+        let pending = continuations
+        continuations.removeAll()
+        pending.forEach { $0.resume() }
+    }
+}
+
+private actor UpdateDownloadAttempts {
+    private(set) var count = 0
+
+    func next() -> Int {
+        count += 1
+        return count
     }
 }

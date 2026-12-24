@@ -20,7 +20,8 @@ public final class KshiftUpdateController: ObservableObject {
             } else {
                 cancelAutomaticChecks()
                 cancelAutomaticInstall()
-                preferences.pendingUpdateVersion = nil
+                clearPersistedUpdate()
+                shouldRecheckPendingOnActivation = false
             }
         }
     }
@@ -29,6 +30,7 @@ public final class KshiftUpdateController: ObservableObject {
     public let platform: any KshiftPlatformCapabilities
 
     private let preferences: KshiftUpdatePreferences
+    private let store: KshiftUpdateStore
     private let now: () -> Date
     private let checkInterval: TimeInterval
     private let allowsAutomaticChecks: Bool
@@ -38,11 +40,13 @@ public final class KshiftUpdateController: ObservableObject {
     private var automaticLoopTask: Task<Void, Never>?
     private var foregroundCheckTask: Task<Void, Never>?
     private var isPerformingOperation = false
+    private var shouldRecheckPendingOnActivation = false
 
     public init(
         service: KshiftUpdateService,
         platform: any KshiftPlatformCapabilities,
         preferences: KshiftUpdatePreferences = KshiftUpdatePreferences(),
+        store: KshiftUpdateStore? = nil,
         allowsAutomaticChecks: Bool = true,
         checkInterval: TimeInterval = KshiftUpdateController.defaultCheckInterval,
         automaticDownloadRetryDelays: [TimeInterval] = KshiftUpdateController.defaultAutomaticDownloadRetryDelays,
@@ -51,16 +55,21 @@ public final class KshiftUpdateController: ObservableObject {
         self.service = service
         self.platform = platform
         self.preferences = preferences
+        self.store = store ?? KshiftUpdateStore()
         self.allowsAutomaticChecks = allowsAutomaticChecks
         self.checkInterval = max(1, checkInterval)
         self.automaticDownloadRetryDelays = automaticDownloadRetryDelays.filter { $0 >= 0 }
         self.now = now
         self.lastCheckedAt = preferences.lastCheckedAt
         self.automaticallyChecksForUpdates = preferences.automaticallyChecksForUpdates
+
         if let pending = preferences.pendingUpdateVersion,
-           let version = try? KshiftVersion(pending),
-           version <= service.configuration.installed.version {
-            preferences.pendingUpdateVersion = nil
+           let version = try? KshiftVersion(pending) {
+            if version <= service.configuration.installed.version || !preferences.automaticallyChecksForUpdates {
+                clearPersistedUpdate()
+            } else {
+                shouldRecheckPendingOnActivation = true
+            }
         }
     }
 
@@ -92,10 +101,13 @@ public final class KshiftUpdateController: ObservableObject {
             foregroundCheckTask?.cancel()
             foregroundCheckTask = Task { [weak self] in
                 guard let self else { return }
+                if await self.restorePersistedUpdateIfNeeded(),
+                   let candidate = self.verifiedCandidate {
+                    await self.scheduleAutomaticInstallIfNeeded(candidate)
+                }
                 await self.performCheck(automatic: true)
             }
-        }
-        if let candidate = verifiedCandidate, case .ready = state {
+        } else if let candidate = verifiedCandidate, case .ready = state {
             Task { [weak self] in
                 await self?.scheduleAutomaticInstallIfNeeded(candidate)
             }
@@ -105,6 +117,13 @@ public final class KshiftUpdateController: ObservableObject {
     public func checkIfDue() async {
         guard allowsAutomaticChecks, automaticallyChecksForUpdates else { return }
         guard !isPerformingOperation, !state.isBusy else { return }
+
+        if verifiedCandidate == nil, await restorePersistedUpdateIfNeeded() {
+            if let candidate = verifiedCandidate {
+                await scheduleAutomaticInstallIfNeeded(candidate)
+            }
+        }
+
         guard isCheckDue(now: now()) else { return }
         await performCheck(automatic: true)
     }
@@ -151,14 +170,14 @@ public final class KshiftUpdateController: ObservableObject {
         case .installed:
             automaticInstallScheduled = false
             automaticInstallUnavailableReason = nil
-            clearVerifiedUpdate()
+            clearVerifiedUpdate(clearStore: true)
             preferences.pendingUpdateVersion = nil
             state = .installed
             platform.perform(.success)
         case .opened:
             automaticInstallScheduled = false
             automaticInstallUnavailableReason = nil
-            clearVerifiedUpdate()
+            clearVerifiedUpdate(clearStore: true)
             preferences.pendingUpdateVersion = nil
             state = .opened
             platform.perform(.success)
@@ -166,11 +185,12 @@ public final class KshiftUpdateController: ObservableObject {
             automaticInstallScheduled = true
             automaticInstallUnavailableReason = nil
             preferences.pendingUpdateVersion = candidate.version.description
+            platform.armAutomaticInstall()
             state = .ready(candidate)
             platform.perform(.success)
         case let .rejected(message), let .unsupported(message):
             cancelAutomaticInstall()
-            preferences.pendingUpdateVersion = nil
+            clearPersistedUpdate()
             state = .failed(message)
             platform.perform(.error)
         }
@@ -179,8 +199,9 @@ public final class KshiftUpdateController: ObservableObject {
     public func reset() {
         cancelAutomaticChecks()
         cancelAutomaticInstall()
-        clearVerifiedUpdate()
+        clearVerifiedUpdate(clearStore: true)
         preferences.pendingUpdateVersion = nil
+        shouldRecheckPendingOnActivation = false
         state = .idle
     }
 
@@ -193,6 +214,7 @@ public final class KshiftUpdateController: ObservableObject {
         defer { isPerformingOperation = false }
         state = .checking
         let result = await service.checkForUpdates()
+        shouldRecheckPendingOnActivation = false
         if Task.isCancelled {
             restoreReadyOrIdle()
             return
@@ -209,7 +231,7 @@ public final class KshiftUpdateController: ObservableObject {
                 return
             }
             cancelAutomaticInstall()
-            clearVerifiedUpdate()
+            clearVerifiedUpdate(clearStore: true)
             state = .available(candidate)
 
             let quietUpdate = automaticallyChecksForUpdates && platform.platform == .macOS
@@ -223,13 +245,13 @@ public final class KshiftUpdateController: ObservableObject {
             recordCheck(at: now())
         case .noUpdate:
             cancelAutomaticInstall()
-            clearVerifiedUpdate()
+            clearVerifiedUpdate(clearStore: true)
             preferences.pendingUpdateVersion = nil
             state = .noUpdate
             recordCheck(at: now())
         case let .incompatible(version, reason):
             cancelAutomaticInstall()
-            clearVerifiedUpdate()
+            clearVerifiedUpdate(clearStore: true)
             preferences.pendingUpdateVersion = nil
             state = .incompatible(version: version, reason: reason)
             recordCheck(at: now())
@@ -247,26 +269,57 @@ public final class KshiftUpdateController: ObservableObject {
         _ candidate: KshiftUpdateCandidate,
         automatic: Bool
     ) async {
-        state = .downloading(candidate)
+        state = .downloading(
+            candidate,
+            KshiftUpdateDownloadProgress(
+                receivedBytes: 0,
+                totalBytes: Int64(candidate.asset.sizeBytes)
+            )
+        )
         let retryDelays = automatic ? automaticDownloadRetryDelays : []
         var retryIndex = 0
 
         while true {
             do {
-                let data = try await service.downloadAndVerify(candidate)
+                let data = try await service.downloadAndVerify(candidate) { [weak self] progress in
+                    Task { @MainActor [weak self] in
+                        guard let self,
+                              case let .downloading(current, _) = self.state,
+                              current.version == candidate.version
+                        else { return }
+                        self.state = .downloading(candidate, progress)
+                    }
+                }
                 if Task.isCancelled {
                     state = .available(candidate)
                     return
                 }
                 verifiedCandidate = candidate
                 verifiedData = data
-                if automaticallyChecksForUpdates, platform.platform == .macOS {
-                    await scheduleAutomaticInstallIfNeeded(candidate)
-                    if case .failed = state { return }
+
+                if automaticallyChecksForUpdates {
+                    do {
+                        try await persistVerifiedUpdate(candidate, data: data)
+                    } catch {
+                        cancelAutomaticInstall()
+                        clearVerifiedUpdate(clearStore: true)
+                        preferences.pendingUpdateVersion = nil
+                        state = .failed(
+                            KshiftUpdateError.installationFailed(
+                                "无法保存已下载的更新：\(error.localizedDescription)"
+                            ).localizedDescription
+                        )
+                        platform.perform(.error)
+                        return
+                    }
+                    if platform.platform == .macOS {
+                        await scheduleAutomaticInstallIfNeeded(candidate)
+                        if case .failed = state { return }
+                    }
                 } else {
                     automaticInstallScheduled = false
                     automaticInstallUnavailableReason = nil
-                    preferences.pendingUpdateVersion = nil
+                    clearPersistedUpdate()
                 }
                 if case .failed = state { return }
                 state = .ready(candidate)
@@ -291,7 +344,7 @@ public final class KshiftUpdateController: ObservableObject {
                     continue
                 }
                 cancelAutomaticInstall()
-                clearVerifiedUpdate()
+                clearVerifiedUpdate(clearStore: true)
                 preferences.pendingUpdateVersion = nil
                 state = .failed(error.localizedDescription)
                 platform.perform(.error)
@@ -307,12 +360,15 @@ public final class KshiftUpdateController: ObservableObject {
               platform.platform == .macOS,
               let data = verifiedData
         else { return }
-        if automaticInstallScheduled { return }
+        if automaticInstallScheduled {
+            platform.armAutomaticInstall()
+            return
+        }
 
         let result = await platform.prepareAutomaticInstall(candidate, data: data)
         guard automaticallyChecksForUpdates else {
             cancelAutomaticInstall()
-            preferences.pendingUpdateVersion = nil
+            clearPersistedUpdate()
             return
         }
         switch result {
@@ -320,22 +376,60 @@ public final class KshiftUpdateController: ObservableObject {
             automaticInstallScheduled = true
             automaticInstallUnavailableReason = nil
             preferences.pendingUpdateVersion = candidate.version.description
+            platform.armAutomaticInstall()
         case .opened:
             automaticInstallScheduled = false
             automaticInstallUnavailableReason = "该更新需要打开已批准的发布页面完成安装。"
-            preferences.pendingUpdateVersion = nil
+            clearPersistedUpdate()
         case let .unsupported(message):
             automaticInstallScheduled = false
             automaticInstallUnavailableReason = message
-            preferences.pendingUpdateVersion = nil
+            clearPersistedUpdate()
         case let .rejected(message):
             cancelAutomaticInstall()
-            clearVerifiedUpdate()
-            preferences.pendingUpdateVersion = nil
+            clearVerifiedUpdate(clearStore: true)
             automaticInstallUnavailableReason = nil
             state = .failed(message)
             platform.perform(.error)
         }
+    }
+
+    private func restorePersistedUpdateIfNeeded() async -> Bool {
+        guard automaticallyChecksForUpdates else { return false }
+        if let candidate = verifiedCandidate, verifiedData != nil {
+            state = .ready(candidate)
+            shouldRecheckPendingOnActivation = false
+            return true
+        }
+        guard let pending = preferences.pendingUpdateVersion,
+              let pendingVersion = try? KshiftVersion(pending),
+              pendingVersion > installed.version
+        else { return false }
+
+        let store = store
+        let service = service
+        let restored = await Task.detached(priority: .utility) {
+            store.load(service: service)
+        }.value
+        guard let restored else {
+            shouldRecheckPendingOnActivation = true
+            return false
+        }
+        verifiedCandidate = restored.candidate
+        verifiedData = restored.data
+        state = .ready(restored.candidate)
+        shouldRecheckPendingOnActivation = false
+        return true
+    }
+
+    private func persistVerifiedUpdate(
+        _ candidate: KshiftUpdateCandidate,
+        data: Data
+    ) async throws {
+        let store = store
+        try await Task.detached(priority: .utility) {
+            try store.save(candidate: candidate, data: data)
+        }.value
     }
 
     private func recordCheck(at date: Date) {
@@ -344,6 +438,9 @@ public final class KshiftUpdateController: ObservableObject {
     }
 
     private func isCheckDue(now: Date) -> Bool {
+        if shouldRecheckPendingOnActivation {
+            return true
+        }
         if verifiedCandidate == nil,
            let pending = preferences.pendingUpdateVersion,
            let pendingVersion = try? KshiftVersion(pending),
@@ -359,11 +456,19 @@ public final class KshiftUpdateController: ObservableObject {
         state = verifiedCandidate.map(KshiftUpdateState.ready) ?? fallback
     }
 
-    private func clearVerifiedUpdate() {
+    private func clearVerifiedUpdate(clearStore: Bool = false) {
         verifiedCandidate = nil
         verifiedData = nil
         automaticInstallScheduled = false
         automaticInstallUnavailableReason = nil
+        if clearStore {
+            clearPersistedUpdate()
+        }
+    }
+
+    private func clearPersistedUpdate() {
+        store.clear()
+        preferences.pendingUpdateVersion = nil
     }
 
     private func cancelAutomaticInstall() {
