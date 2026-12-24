@@ -1,0 +1,125 @@
+{
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "mode" : "observe-before",
+  "pid" : 72363,
+  "snapshots" : [
+    {
+      "active_tab_ids" : [
+        "project-tab-project-focus"
+      ],
+      "active_tab_labels" : [
+        "Launch Room，已加载"
+      ],
+      "calendar_present" : false,
+      "has_project_tab" : true,
+      "launcher_present" : false,
+      "project_surface_identifiers" : [
+        "board-view"
+      ],
+      "screenshot" : "\/tmp\/kshift-589-before-shots\/macos-before-initial.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "initial",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 94,
+            "x" : 532,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-project-focus"
+      ],
+      "active_tab_labels" : [
+        "Launch Room，已加载"
+      ],
+      "calendar_present" : false,
+      "has_project_tab" : true,
+      "launcher_present" : false,
+      "project_surface_identifiers" : [
+        "people-schedule-view"
+      ],
+      "screenshot" : "\/tmp\/kshift-589-before-shots\/macos-before-after-click-people-schedule.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "after-click-people-schedule",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 94,
+            "x" : 532,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    }
+  ],
+  "verification_passed" : true
+}

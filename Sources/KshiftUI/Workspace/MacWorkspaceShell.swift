@@ -276,7 +276,7 @@ private struct MacWorkspaceLauncherSidebarView: View {
             ScrollView {
                 PersonalWorkspaceSidebarSections(
                     workspace: workspace,
-                    selectedMode: nil
+                    selectedMode: workspace.personalWorkViewSelection
                 ) { mode in
                     Swift.Task { await workspace.openPersonalWorkView(mode) }
                 }

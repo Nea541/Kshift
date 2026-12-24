@@ -202,6 +202,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "if isPersonalWorkspace {",
             "personalSidebarContent",
             "PersonalWorkspaceSidebarSections(",
+            "selectedMode: workspace.personalWorkViewSelection",
             "workspace.openPersonalWorkView(mode)",
             "PersonalProfileSettingsButton(",
             "return workspace.currentWorkspace?.kind == .personal ? \"个人空间\" : \"未选择项目\"",
@@ -214,11 +215,29 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let model = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
         for marker in [
             "public var personalAccessibleProjects",
+            "public var personalWorkViewSelection",
+            "public private(set) var pendingPersonalViewMode",
             "public func openPersonalWorkView",
+            "personalHomeVersion",
             "if isPersonalWorkspace && project.role == nil",
             "if isPersonalWorkspace {",
         ] {
             XCTAssertTrue(model.contains(marker), "Missing personal workspace model marker: \(marker)")
+        }
+
+        let openPersonalStart = try XCTUnwrap(model.range(of: "public func openPersonalWorkView"))
+        let pendingApplyStart = try XCTUnwrap(model.range(of: "private func applyPendingPersonalViewModeIfNeeded"))
+        let openPersonalBody = model[openPersonalStart.lowerBound..<pendingApplyStart.lowerBound]
+        XCTAssertFalse(openPersonalBody.contains("openProject("))
+        XCTAssertFalse(openPersonalBody.contains("personalAccessibleProjects.first"))
+
+        let tabBar = try read("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+        for marker in [
+            "private var displayTitle: String",
+            "return \"个人空间\"",
+            "个人空间，个人空间主页",
+        ] {
+            XCTAssertTrue(tabBar.contains(marker), "Missing personal home tab marker: \(marker)")
         }
 
         let profile = try read("Sources/KshiftUI/Settings/SettingsGearButton.swift")

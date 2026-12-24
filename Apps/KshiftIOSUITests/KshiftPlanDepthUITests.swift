@@ -12,6 +12,7 @@ final class KshiftPlanDepthUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_USE_FFI"] = "0"
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
 
         let board = app.buttons["看板"].firstMatch
         XCTAssertTrue(board.waitForExistence(timeout: 8))
@@ -113,6 +114,10 @@ final class KshiftPlanDepthUITests: XCTestCase {
             if let value = env[key] { app.launchEnvironment[key] = value }
         }
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(
+            in: app,
+            matchingProjectName: "R3 Linkage Fixture"
+        )
         let project = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "project-switcher", "R3 Linkage Fixture")
         ).firstMatch

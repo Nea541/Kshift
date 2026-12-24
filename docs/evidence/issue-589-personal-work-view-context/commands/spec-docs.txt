@@ -1,0 +1,11 @@
+$ python3 scripts/check_spec_governance.py
+Spec-first governance: OK
+Active specs: 8
+Unique rule IDs: 747
+Unique rule texts: 747
+Historical ADRs: 10 superseded
+
+$ python3 scripts/check_docs.py
+docs: 294 Markdown files checked
+json: 18 JSON files parsed
+slugs: 291 unique slugs

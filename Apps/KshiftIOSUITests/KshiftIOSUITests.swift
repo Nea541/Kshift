@@ -165,6 +165,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
         app.launchEnvironment["KSHIFT_INITIAL_VIEW_MODE"] = "board"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
 
         let notesButton = app.buttons["task-notes-task-launch-brief"].firstMatch
         XCTAssertTrue(app.scrollViews["board-view"].firstMatch.waitForExistence(timeout: 8))
@@ -414,6 +415,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         assertLastScheduleCardClearsFloatingAddButton(in: app, screenshotName: "Schedule bottom - Accessibility XXXL")
     }
 
@@ -678,6 +680,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
 
         let projectSwitcher = element(
             in: app,
@@ -962,6 +965,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_WORK_LIST_LAYOUT"] = "list"
         app.launchEnvironment["KSHIFT_NOW"] = "2026-12-01T00:00:00Z"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
 
         XCTAssertTrue(app.descendants(matching: .any)["project-tabs"].firstMatch.waitForExistence(timeout: 5))
         let workList = app.descendants(matching: .any)["work-list-view"].firstMatch
@@ -1105,6 +1109,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_WORK_LIST_LAYOUT"] = "list"
         app.launchEnvironment["KSHIFT_NOW"] = "2026-12-01T00:00:00Z"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         XCTAssertTrue(
             app.descendants(matching: .any)["work-list-view"].firstMatch
                 .waitForExistence(timeout: 10),
@@ -1150,6 +1155,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
         app.launchEnvironment["KSHIFT_INITIAL_VIEW_MODE"] = "board"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         XCTAssertTrue(
             element(in: app, identifier: "project-switcher", labelContains: "切换项目")
                 .waitForExistence(timeout: 8)
@@ -1165,6 +1171,7 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         XCTAssertTrue(
             element(in: app, identifier: "project-switcher", labelContains: "切换项目")
                 .waitForExistence(timeout: 8)
@@ -1206,6 +1213,10 @@ final class KshiftIOSUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_NOW"] = now
         app.launchEnvironment.merge(extraEnvironment) { _, new in new }
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(
+            in: app,
+            matchingProjectName: primaryProject
+        )
         let remoteProject = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "project-switcher", primaryProject)
         ).firstMatch
@@ -1375,6 +1386,7 @@ extension KshiftIOSUITests {
         attachScreenshot(app, named: "source-reader-compact")
 
         app.buttons["关闭"].firstMatch.tap()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         let projectSwitcher = app.buttons["project-switcher"].firstMatch
         XCTAssertTrue(projectSwitcher.waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertFalse(reader.exists)
@@ -1578,6 +1590,7 @@ extension KshiftIOSUITests {
         if closeSourceReader.waitForExistence(timeout: 2) {
             closeSourceReader.tap()
         }
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         let workList = app.descendants(matching: .any)["work-list-view"].firstMatch
         XCTAssertTrue(workList.waitForExistence(timeout: 8), app.debugDescription)
         return app
@@ -1624,6 +1637,7 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment = launchEnvironment.merging(["KSHIFT_DEMO_MODE": "1"]) { _, new in new }
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         XCTAssertTrue(app.buttons["project-switcher"].waitForExistence(timeout: 12), app.debugDescription)
         XCTAssertTrue(element("people-schedule-view", in: app).waitForExistence(timeout: 8))
         XCTAssertFalse(app.buttons["workflow-open"].exists)
@@ -1635,6 +1649,7 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
             "KSHIFT_DEMO_MODE": "1", "KSHIFT_WORKFLOW_COCKPIT_DEMO": "1",
         ]) { _, new in new }
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         let entry = app.buttons["workflow-open"]
         XCTAssertTrue(entry.waitForExistence(timeout: 12), app.debugDescription)
         XCTAssertEqual(entry.label, "交付链路样例")
@@ -1783,6 +1798,7 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
             "KSHIFT_TLS_DOMAIN": "localhost", "KSHIFT_TOKEN": "workflow-owner",
         ]) { _, new in new }
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         let switcher = app.buttons["project-switcher"]
         XCTAssertTrue(switcher.waitForExistence(timeout: 20), app.debugDescription)
         if !switcher.label.contains("GitHub writes") { selectProject(fixture.projectID, in: app) }

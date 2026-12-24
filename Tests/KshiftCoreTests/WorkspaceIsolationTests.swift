@@ -6,7 +6,7 @@ import XCTest
 
 @MainActor
 final class WorkspaceIsolationTests: XCTestCase {
-    func testBootstrapStartsInPersonalAndLoadsOnlyItsProjects() async throws {
+    func testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects() async throws {
         let context = makeContext()
         defer { context.cleanup() }
         let workspace = context.workspace()
@@ -16,8 +16,10 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertEqual(workspace.currentWorkspaceID, context.client.personalWorkspaceID)
         XCTAssertEqual(workspace.workspaces.first?.kind, .personal)
         XCTAssertEqual(workspace.projects.map(\.id), ["personal-1", "personal-2"])
-        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
-        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-personal-1"])
+        XCTAssertEqual(workspace.tabs.count, 1)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNil(workspace.activeTab?.projectID)
+        XCTAssertNil(workspace.activeModel)
         XCTAssertFalse(workspace.projects.contains(where: { $0.id.hasPrefix("team-") }))
     }
 
@@ -81,7 +83,7 @@ final class WorkspaceIsolationTests: XCTestCase {
         let personalSelected = await workspace.selectWorkspace(context.client.personalWorkspaceID)
         XCTAssertTrue(personalSelected)
         XCTAssertEqual(workspace.projects.map(\.id), ["personal-1", "personal-2"])
-        XCTAssertEqual(workspace.tabs.map(\.projectID), ["personal-1", "personal-2"])
+        XCTAssertEqual(workspace.tabs.map(\.projectID), [nil, "personal-2"])
         XCTAssertEqual(workspace.activeTab?.projectID, "personal-2")
         XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-personal-2"])
         XCTAssertEqual(workspace.activeModel?.searchText, "personal-query")
@@ -97,7 +99,7 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertTrue(workspace.activeModel !== teamModel)
     }
 
-    func testRestrictedOrMissingPersonalTabFallsBackToDefaultWorkView() async throws {
+    func testRestrictedOrMissingPersonalTabFallsBackToPersonalHome() async throws {
         let context = makeContext()
         defer { context.cleanup() }
         await context.client.addRestrictedPersonalProject()
@@ -128,9 +130,10 @@ final class WorkspaceIsolationTests: XCTestCase {
         await workspace.bootstrap()
 
         XCTAssertEqual(workspace.personalAccessibleProjects.map(\.id), ["personal-1", "personal-2"])
-        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
-        XCTAssertEqual(workspace.activeTab?.state, .ready)
-        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-personal-1"])
+        XCTAssertEqual(workspace.tabs.count, 1)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNil(workspace.activeTab?.projectID)
+        XCTAssertNil(workspace.activeModel)
         XCTAssertFalse(workspace.tabs.contains(where: { $0.projectID == "personal-missing" }))
         XCTAssertFalse(workspace.tabs.contains(where: { $0.projectID == "personal-restricted" }))
     }
@@ -145,23 +148,95 @@ final class WorkspaceIsolationTests: XCTestCase {
 
         XCTAssertTrue(workspace.personalAccessibleProjects.isEmpty)
         XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNil(workspace.personalWorkViewSelection)
         await workspace.openPersonalWorkView(.calendar)
         XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertEqual(workspace.tabs.count, 1)
+        XCTAssertEqual(workspace.pendingPersonalViewMode, .calendar)
+        XCTAssertEqual(workspace.personalWorkViewSelection, .calendar)
     }
 
-    func testPersonalWorkViewOpensAccessibleProjectAndSetsSelectedMode() async throws {
+    func testPersonalWorkViewFromHomeDoesNotOpenProjectUntilExplicitSelection() async throws {
         let context = makeContext()
         defer { context.cleanup() }
         let workspace = context.workspace()
         await workspace.bootstrap()
-        workspace.openLauncherInCurrentTab()
         XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNil(workspace.personalWorkViewSelection)
 
         await workspace.openPersonalWorkView(.calendar)
 
-        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
-        XCTAssertEqual(workspace.activeTab?.state, .ready)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNil(workspace.activeTab?.projectID)
+        XCTAssertEqual(workspace.tabs.count, 1)
+        XCTAssertNil(workspace.activeModel)
+        XCTAssertEqual(workspace.pendingPersonalViewMode, .calendar)
+
+        let project = try XCTUnwrap(workspace.personalAccessibleProjects.first(where: { $0.id == "personal-2" }))
+        await workspace.openProject(project, behavior: .currentTab)
+
+        XCTAssertEqual(workspace.activeTab?.projectID, "personal-2")
         XCTAssertEqual(workspace.activeModel?.viewMode, .calendar)
+        XCTAssertNil(workspace.pendingPersonalViewMode)
+    }
+
+    func testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let first = try XCTUnwrap(workspace.personalAccessibleProjects.first(where: { $0.id == "personal-1" }))
+        let second = try XCTUnwrap(workspace.personalAccessibleProjects.first(where: { $0.id == "personal-2" }))
+        await workspace.openProject(first, behavior: .currentTab)
+        await workspace.openProject(second, behavior: .newTab)
+        let activeTabID = workspace.activeTabID
+        let tabIDs = workspace.tabs.map(\.id)
+        workspace.activeModel?.viewMode = .board
+
+        await workspace.openPersonalWorkView(.calendar)
+
+        XCTAssertEqual(workspace.activeTabID, activeTabID)
+        XCTAssertEqual(workspace.activeTab?.projectID, "personal-2")
+        XCTAssertEqual(workspace.activeModel?.viewMode, .calendar)
+        XCTAssertEqual(workspace.tabs.map(\.id), tabIDs)
+        XCTAssertEqual(workspace.tabs.map(\.projectID), ["personal-1", "personal-2"])
+    }
+
+    func testLegacyPersonalProjectTabMigratesToInactiveHomeOnce() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let personalProjectTabID = UUID()
+        let store = WorkspacePreferencesStore(defaults: context.defaults)
+        store.save(
+            WorkspacePreferences(
+                tabs: [
+                    WorkspaceTabRecord(
+                        id: personalProjectTabID,
+                        projectID: "personal-1",
+                        projectName: "Personal One"
+                    ),
+                ],
+                activeTabID: personalProjectTabID
+            ),
+            workspaceID: context.client.personalWorkspaceID
+        )
+
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        XCTAssertEqual(workspace.tabs.count, 2)
+        XCTAssertEqual(workspace.tabs.filter { $0.state == .launcher }.count, 1)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNotEqual(workspace.activeTab?.id, personalProjectTabID)
+        XCTAssertTrue(workspace.tabs.contains(where: { $0.id == personalProjectTabID && $0.projectID == "personal-1" }))
+        XCTAssertEqual(store.load(workspaceID: context.client.personalWorkspaceID)?.personalHomeVersion, 1)
+
+        let relaunched = context.workspace()
+        await relaunched.bootstrap()
+        XCTAssertEqual(relaunched.tabs.count, 2)
+        XCTAssertEqual(relaunched.tabs.filter { $0.state == .launcher }.count, 1)
+        XCTAssertEqual(relaunched.activeTab?.state, .launcher)
+        XCTAssertTrue(relaunched.tabs.contains(where: { $0.id == personalProjectTabID && $0.projectID == "personal-1" }))
     }
 
     func testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip() async throws {
@@ -169,6 +244,8 @@ final class WorkspaceIsolationTests: XCTestCase {
         defer { context.cleanup() }
         let workspace = context.workspace()
         await workspace.bootstrap()
+        let personalProject = try XCTUnwrap(workspace.personalAccessibleProjects.first(where: { $0.id == "personal-1" }))
+        await workspace.openProject(personalProject, behavior: .currentTab)
         let personalModel = try XCTUnwrap(workspace.activeModel)
         personalModel.editorDraft = TaskDraft(
             projectID: "personal-1",
@@ -208,8 +285,10 @@ final class WorkspaceIsolationTests: XCTestCase {
 
         XCTAssertEqual(workspace.currentWorkspaceID, context.client.personalWorkspaceID)
         XCTAssertEqual(workspace.projects.map(\.id), ["personal-1", "personal-2"])
-        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
-        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-personal-1"])
+        XCTAssertEqual(workspace.tabs.count, 1)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNil(workspace.activeTab?.projectID)
+        XCTAssertNil(workspace.activeModel)
         XCTAssertFalse(workspace.tabs.contains(where: { $0.projectID?.hasPrefix("team-") == true }))
         XCTAssertTrue(workspace.errorMessage?.contains("撤销") == true || workspace.errorMessage?.contains("拒绝") == true)
     }
