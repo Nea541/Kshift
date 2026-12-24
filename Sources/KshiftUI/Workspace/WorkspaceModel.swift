@@ -160,6 +160,14 @@ public final class WorkspaceModel: ObservableObject {
         return project.role == nil
     }
 
+    public var personalAccessibleProjects: [ProjectSummary] {
+        guard currentWorkspace?.kind == .personal else { return [] }
+        if currentWorkspace?.isLegacyCompatibility == true {
+            return projects
+        }
+        return projects.filter { !isProjectRestricted($0) }
+    }
+
     public func project(withID id: String?) -> ProjectSummary? {
         guard let id else { return nil }
         return projects.first(where: { $0.id == id })
@@ -379,6 +387,16 @@ public final class WorkspaceModel: ObservableObject {
             return
         }
         await openProject(project, behavior: behavior)
+    }
+
+    public func openPersonalWorkView(_ mode: PlannerViewMode) async {
+        guard currentWorkspace?.kind == .personal else { return }
+        if let project = personalAccessibleProjects.first {
+            await openProject(project, behavior: .currentTab)
+            activeModel?.viewMode = mode
+        } else {
+            openLauncherInCurrentTab()
+        }
     }
 
     public func openLauncherInNewTab() {
@@ -873,7 +891,11 @@ public final class WorkspaceModel: ObservableObject {
             if let projectID = record.projectID {
                 guard !seenProjectIDs.contains(projectID) else { continue }
                 seenProjectIDs.insert(projectID)
+                let isPersonalWorkspace = workspace.kind == .personal && !workspace.isLegacyCompatibility
                 if let project = loadedByID[projectID] {
+                    if isPersonalWorkspace && project.role == nil {
+                        continue
+                    }
                     restored.append(
                         ProjectTabSession(
                             id: record.id,
@@ -882,6 +904,9 @@ public final class WorkspaceModel: ObservableObject {
                         )
                     )
                 } else {
+                    if isPersonalWorkspace {
+                        continue
+                    }
                     workListPreferencesStore.remove(
                         tabID: record.id,
                         projectID: projectID,

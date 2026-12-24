@@ -911,7 +911,7 @@ public actor DemoKshiftClient:
             from: KshiftDate.addingDays(1, to: .now, calendar: projectCalendar),
             calendar: projectCalendar
         )
-        let people = [
+        let basePeople = [
             Person(id: "person-mia", name: "Mia Chen", initials: "MC", colorHex: "#0A84FF", role: .editor),
             Person(id: "person-noah", name: "Noah Li", initials: "NL", colorHex: "#30D158", role: .editor),
         ]
@@ -921,6 +921,21 @@ public actor DemoKshiftClient:
             WorkspaceUserSummary(id: "person-ada", displayName: "Ada Lin"),
             WorkspaceUserSummary(id: "person-lin", displayName: "Lin Zhou"),
         ]
+        let people: [Person]
+        if basePeople.contains(where: { $0.id == actorID }) {
+            people = basePeople
+        } else {
+            let displayName = users.first(where: { $0.id == actorID })?.displayName ?? "当前用户"
+            people = [
+                Person(
+                    id: actorID,
+                    name: displayName,
+                    initials: "我",
+                    colorHex: "#0A84FF",
+                    role: .editor
+                ),
+            ] + basePeople
+        }
         let personalID = Self.personalWorkspaceID
         let teamID = Self.teamWorkspaceID
         let memberID = Self.memberWorkspaceID
