@@ -1,0 +1,49 @@
+   Compiling cfg-if v1.0.5
+   Compiling once_cell v1.21.4
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.3
+   Compiling log v0.4.35
+   Compiling getrandom v0.2.17
+   Compiling getrandom v0.4.3
+   Compiling sha2 v0.10.9
+   Compiling tracing-core v0.1.36
+   Compiling ring v0.17.14
+   Compiling uuid v1.29.2
+   Compiling tempfile v3.27.0
+   Compiling indexmap v2.14.2
+   Compiling tracing v0.1.44
+   Compiling kshift-domain v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-589-personal-work-view-context/crates/kshift-domain)
+   Compiling kshift-core v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-589-personal-work-view-context/crates/kshift-core)
+   Compiling h2 v0.4.20
+   Compiling petgraph v0.7.1
+   Compiling tower v0.5.3
+   Compiling rustls-webpki v0.103.17
+   Compiling axum v0.8.9
+   Compiling rustls v0.23.46
+   Compiling prost-build v0.13.5
+   Compiling tonic-build v0.13.1
+   Compiling hyper v1.12.0
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-589-personal-work-view-context/crates/kshift-contract)
+   Compiling hyper-util v0.1.21
+   Compiling tokio-rustls v0.26.6
+   Compiling hyper-timeout v0.5.2
+   Compiling tonic v0.13.1
+   Compiling tonic-health v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-589-personal-work-view-context/crates/kshift-client)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.39s
+   Compiling h2 v0.4.20
+   Compiling prost-build v0.13.5
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling tonic-build v0.13.1
+   Compiling axum v0.8.9
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-589-personal-work-view-context/crates/kshift-contract)
+   Compiling hyper v1.12.0
+   Compiling hyper-util v0.1.21
+   Compiling hyper-timeout v0.5.2
+   Compiling tonic v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-589-personal-work-view-context/crates/kshift-client)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-589-personal-work-view-context/crates/kshift-mcp)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-589-personal-work-view-context/crates/kshift-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.45s
+CLI contract checks passed

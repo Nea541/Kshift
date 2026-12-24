@@ -1,0 +1,356 @@
+{
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "mode" : "verify-after",
+  "pid" : 82613,
+  "snapshots" : [
+    {
+      "active_tab_ids" : [
+        "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "calendar_present" : false,
+      "has_project_tab" : true,
+      "launcher_present" : true,
+      "project_surface_identifiers" : [
+        "project-launcher"
+      ],
+      "screenshot" : "\/tmp\/kshift-589-final-evidence\/after\/macos-migration-dark-initial-home.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "initial-home",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 430,
+            "y" : 39
+          },
+          "identifier" : "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        },
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 91,
+            "x" : 537,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，等待打开",
+          "selected" : false,
+          "value" : "未激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "calendar_present" : false,
+      "has_project_tab" : true,
+      "launcher_present" : true,
+      "project_surface_identifiers" : [
+        "project-launcher"
+      ],
+      "screenshot" : "\/tmp\/kshift-589-final-evidence\/after\/macos-migration-dark-home-after-work-view-click.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "home-after-work-view-click",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 430,
+            "y" : 39
+          },
+          "identifier" : "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        },
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 91,
+            "x" : 537,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，等待打开",
+          "selected" : false,
+          "value" : "未激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-project-focus"
+      ],
+      "active_tab_labels" : [
+        "Launch Room，已加载"
+      ],
+      "calendar_present" : true,
+      "has_project_tab" : true,
+      "launcher_present" : false,
+      "project_surface_identifiers" : [
+        "calendar-view"
+      ],
+      "screenshot" : "\/tmp\/kshift-589-final-evidence\/after\/macos-migration-dark-after-explicit-project-open.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "after-explicit-project-open",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 430,
+            "y" : 39
+          },
+          "identifier" : "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "未激活"
+        },
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 94,
+            "x" : 537,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "calendar_present" : false,
+      "has_project_tab" : true,
+      "launcher_present" : true,
+      "project_surface_identifiers" : [
+        "project-launcher"
+      ],
+      "screenshot" : "\/tmp\/kshift-589-final-evidence\/after\/macos-migration-dark-after-return-home.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "after-return-home",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 430,
+            "y" : 39
+          },
+          "identifier" : "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        },
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 91,
+            "x" : 537,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "selected" : false,
+          "value" : "未激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "calendar_present" : false,
+      "has_project_tab" : true,
+      "launcher_present" : true,
+      "project_surface_identifiers" : [
+        "project-launcher"
+      ],
+      "screenshot" : "\/tmp\/kshift-589-final-evidence\/after\/macos-migration-dark-home-after-work-view-with-inactive-ready-project.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "home-after-work-view-with-inactive-ready-project",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 430,
+            "y" : 39
+          },
+          "identifier" : "project-tab-A54EC870-B969-4E58-A07D-5B8CCF7B1DF2",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        },
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 91,
+            "x" : 537,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "selected" : false,
+          "value" : "未激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    }
+  ],
+  "verification_passed" : true
+}

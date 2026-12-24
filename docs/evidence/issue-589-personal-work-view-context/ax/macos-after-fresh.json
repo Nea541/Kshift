@@ -1,0 +1,39 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 261,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "project-tabs",
+    "settings-button",
+    "sidebar-view-mode-calendar",
+    "sidebar-view-mode-people_schedule"
+  ],
+  "interactive_element_count" : 19,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 19,
+    "AXGroup" : 7,
+    "AXHeading" : 2,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 190,
+    "AXScrollArea" : 3,
+    "AXStaticText" : 14,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

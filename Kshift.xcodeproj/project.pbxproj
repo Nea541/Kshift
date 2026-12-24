@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		04DBC8DDF71A6B0FC1A1B808 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 844311005036A153C4597595 /* Assets.xcassets */; };
 		23CF61EB131DEACF0E426D25 /* KshiftMacOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48779BBA9EE6293471830410 /* KshiftMacOSApp.swift */; };
+		32CC2125B319288526F48B81 /* KshiftPersonalHomeUITestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DDB60B476D56AEE86AED561 /* KshiftPersonalHomeUITestSupport.swift */; };
 		52A64508EF9B03000E0BCCA3 /* KshiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4AECA558F58DEB99A490321C /* KshiftUI */; };
 		5E1AB4FD4A012236D3B71667 /* KshiftUIKitAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = F269D7E9A8C5345CAAAF46AF /* KshiftUIKitAdapter */; };
 		62AE8FBF3D91E1112BF9A530 /* KshiftProjectTabsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC8917FE9BE4372B5708E99B /* KshiftProjectTabsUITests.swift */; };
@@ -48,6 +49,7 @@
 		2D2AA636923D574DE75457F0 /* issue-332-pipeline-ui */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "issue-332-pipeline-ui"; path = .; sourceTree = SOURCE_ROOT; };
 		41734638E458EDF515508303 /* Kshift-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Kshift-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		48779BBA9EE6293471830410 /* KshiftMacOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftMacOSApp.swift; sourceTree = "<group>"; };
+		5DDB60B476D56AEE86AED561 /* KshiftPersonalHomeUITestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftPersonalHomeUITestSupport.swift; sourceTree = "<group>"; };
 		5F00229924854BEF97A37AF9 /* KshiftVoiceOverProbeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftVoiceOverProbeUITests.swift; sourceTree = "<group>"; };
 		6B1EEED301D5012C43635AE5 /* KshiftIOSUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KshiftIOSUITests.swift; sourceTree = "<group>"; };
 		790F4D6AFF64F95AAFA587B2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -100,6 +102,7 @@
 			isa = PBXGroup;
 			children = (
 				6B1EEED301D5012C43635AE5 /* KshiftIOSUITests.swift */,
+				5DDB60B476D56AEE86AED561 /* KshiftPersonalHomeUITestSupport.swift */,
 				A4DE03FFDE60368CECFAA0E2 /* KshiftPlanDepthUITests.swift */,
 				DC8917FE9BE4372B5708E99B /* KshiftProjectTabsUITests.swift */,
 				5F00229924854BEF97A37AF9 /* KshiftVoiceOverProbeUITests.swift */,
@@ -380,6 +383,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B6BDBBC21024D227FB3A8645 /* KshiftIOSUITests.swift in Sources */,
+				32CC2125B319288526F48B81 /* KshiftPersonalHomeUITestSupport.swift in Sources */,
 				8CABB5B2DF1294ABBADB94A3 /* KshiftPlanDepthUITests.swift in Sources */,
 				62AE8FBF3D91E1112BF9A530 /* KshiftProjectTabsUITests.swift in Sources */,
 				DAC4AF7D89F4456380BD06FF /* KshiftVoiceOverProbeUITests.swift in Sources */,

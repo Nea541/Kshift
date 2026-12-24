@@ -68,7 +68,7 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal workspace visual evidence.")
         }
 
-        let workspace = try await makeWorkspace(openLauncher: false)
+        let workspace = try await makeWorkspace()
 
         let light = try await capture(
             KshiftRootView(model: workspace)
@@ -110,7 +110,7 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal settings visual evidence.")
         }
 
-        let workspace = try await makeWorkspace(openLauncher: true)
+        let workspace = try await makeWorkspace()
 
         let more = try await capture(
             KshiftAppSettingsView(workspace: workspace)
@@ -137,10 +137,10 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
     }
 
     private func makeLauncherWorkspace() async throws -> WorkspaceModel {
-        try await makeWorkspace(openLauncher: true)
+        try await makeWorkspace()
     }
 
-    private func makeWorkspace(openLauncher: Bool) async throws -> WorkspaceModel {
+    private func makeWorkspace() async throws -> WorkspaceModel {
         let suiteName = "WorkspaceLauncherVisualTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
@@ -164,12 +164,8 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults)
         )
         await workspace.bootstrap()
-        if openLauncher {
-            workspace.openLauncherInNewTab()
-            XCTAssertEqual(workspace.activeTab?.state, .launcher)
-        } else {
-            XCTAssertEqual(workspace.activeTab?.state, .ready)
-        }
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNil(workspace.activeTab?.projectID)
         return workspace
     }
 

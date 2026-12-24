@@ -26,6 +26,7 @@ public final class WorkspaceModel: ObservableObject {
     @Published public private(set) var errorMessage: String?
     @Published public private(set) var pendingWorkspaceSwitchID: String?
     @Published public private(set) var pendingWorkspaceSwitchMessage: String?
+    @Published public private(set) var pendingPersonalViewMode: PlannerViewMode?
 
     public let client: any KshiftClientProtocol
     public let platform: any KshiftPlatformCapabilities
@@ -35,6 +36,7 @@ public final class WorkspaceModel: ObservableObject {
     private struct StoredWorkspaceContext {
         var tabs: [WorkspaceTabRecord]
         var activeTabID: UUID?
+        var personalHomeVersion: Int?
     }
 
     private let tabModelFactory: ScopedTabModelFactory
@@ -166,6 +168,10 @@ public final class WorkspaceModel: ObservableObject {
             return projects
         }
         return projects.filter { !isProjectRestricted($0) }
+    }
+
+    public var personalWorkViewSelection: PlannerViewMode? {
+        activeModel?.viewMode ?? pendingPersonalViewMode
     }
 
     public func project(withID id: String?) -> ProjectSummary? {
@@ -328,6 +334,7 @@ public final class WorkspaceModel: ObservableObject {
         activeTabID = id
         persistWorkspace()
         await ensureModel(for: tab)
+        applyPendingPersonalViewModeIfNeeded(to: tab)
     }
 
     public func openProject(
@@ -376,6 +383,7 @@ public final class WorkspaceModel: ObservableObject {
         activeTabID = target.id
         persistWorkspace()
         await ensureModel(for: target)
+        applyPendingPersonalViewModeIfNeeded(to: target)
     }
 
     public func openProject(
@@ -391,12 +399,21 @@ public final class WorkspaceModel: ObservableObject {
 
     public func openPersonalWorkView(_ mode: PlannerViewMode) async {
         guard currentWorkspace?.kind == .personal else { return }
-        if let project = personalAccessibleProjects.first {
-            await openProject(project, behavior: .currentTab)
-            activeModel?.viewMode = mode
+        if let activeTab, activeTab.state == .ready, let model = activeTab.model {
+            pendingPersonalViewMode = nil
+            model.viewMode = mode
         } else {
-            openLauncherInCurrentTab()
+            pendingPersonalViewMode = mode
         }
+    }
+
+    private func applyPendingPersonalViewModeIfNeeded(to tab: ProjectTabSession) {
+        guard currentWorkspace?.kind == .personal,
+              let pending = pendingPersonalViewMode,
+              let model = tab.model
+        else { return }
+        model.viewMode = pending
+        pendingPersonalViewMode = nil
     }
 
     public func openLauncherInNewTab() {
@@ -832,12 +849,18 @@ public final class WorkspaceModel: ObservableObject {
                 projectName: $0.projectName
             )
         }
+        let personalHomeVersion = currentWorkspace?.kind == .personal ? 1 : nil
         contexts[workspaceID] = StoredWorkspaceContext(
             tabs: records,
-            activeTabID: activeTabID
+            activeTabID: activeTabID,
+            personalHomeVersion: personalHomeVersion
         )
         preferencesStore.save(
-            WorkspacePreferences(tabs: records, activeTabID: activeTabID),
+            WorkspacePreferences(
+                tabs: records,
+                activeTabID: activeTabID,
+                personalHomeVersion: personalHomeVersion
+            ),
             workspaceID: workspaceID
         )
 
@@ -856,6 +879,7 @@ public final class WorkspaceModel: ObservableObject {
         projects = []
         tabs = []
         activeTabID = nil
+        pendingPersonalViewMode = nil
         isRefreshingGitHub = false
         gitHubImportFlow.configure(workspaceID: nil, projects: [])
     }
@@ -866,11 +890,13 @@ public final class WorkspaceModel: ObservableObject {
         isInitial: Bool
     ) {
         let loadedByID = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
+        let isPersonalWorkspace = workspace.kind == .personal && !workspace.isLegacyCompatibility
         let stored: WorkspacePreferences?
         if let context = contexts[workspace.id] {
             stored = WorkspacePreferences(
                 tabs: context.tabs,
-                activeTabID: context.activeTabID
+                activeTabID: context.activeTabID,
+                personalHomeVersion: context.personalHomeVersion
             )
         } else if let saved = preferencesStore.load(workspaceID: workspace.id) {
             stored = saved
@@ -891,7 +917,6 @@ public final class WorkspaceModel: ObservableObject {
             if let projectID = record.projectID {
                 guard !seenProjectIDs.contains(projectID) else { continue }
                 seenProjectIDs.insert(projectID)
-                let isPersonalWorkspace = workspace.kind == .personal && !workspace.isLegacyCompatibility
                 if let project = loadedByID[projectID] {
                     if isPersonalWorkspace && project.role == nil {
                         continue
@@ -947,8 +972,23 @@ public final class WorkspaceModel: ObservableObject {
             }
         }
 
+        var personalHomeTabID: UUID?
+        if isPersonalWorkspace, (stored?.personalHomeVersion ?? 0) < 1 {
+            if let existingLauncher = restored.first(where: { $0.state == .launcher }) {
+                personalHomeTabID = existingLauncher.id
+            } else {
+                let launcher = ProjectTabSession(workspaceID: workspace.id, state: .launcher)
+                restored.insert(launcher, at: 0)
+                personalHomeTabID = launcher.id
+            }
+        }
+
         if restored.isEmpty {
-            if let first = preferredProject(in: loaded, workspace: workspace) {
+            if isPersonalWorkspace {
+                let launcher = ProjectTabSession(workspaceID: workspace.id, state: .launcher)
+                restored = [launcher]
+                personalHomeTabID = launcher.id
+            } else if let first = preferredProject(in: loaded, workspace: workspace) {
                 restored = [
                     ProjectTabSession(workspaceID: workspace.id, project: first),
                 ]
@@ -960,7 +1000,7 @@ public final class WorkspaceModel: ObservableObject {
         }
 
         tabs = restored
-        let candidateActive = stored?.activeTabID
+        let candidateActive = personalHomeTabID ?? stored?.activeTabID
         if let candidateActive, restored.contains(where: { $0.id == candidateActive }) {
             activeTabID = candidateActive
         } else {
@@ -1148,7 +1188,8 @@ public final class WorkspaceModel: ObservableObject {
                     projectName: $0.projectName
                 )
             },
-            activeTabID: activeTabID
+            activeTabID: activeTabID,
+            personalHomeVersion: currentWorkspace?.kind == .personal ? 1 : nil
         )
         preferencesStore.save(preferences, workspaceID: workspaceID)
         if currentWorkspace?.isLegacyCompatibility == true {

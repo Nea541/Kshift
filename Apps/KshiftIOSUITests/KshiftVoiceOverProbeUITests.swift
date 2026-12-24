@@ -22,6 +22,7 @@ final class KshiftVoiceOverProbeUITests: XCTestCase {
         app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
         app.launchEnvironment["KSHIFT_INITIAL_VIEW_MODE"] = "board"
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let ok = springboard.buttons["好"].firstMatch
         if ok.waitForExistence(timeout: 2) {
@@ -57,6 +58,7 @@ final class KshiftVoiceOverProbeUITests: XCTestCase {
             "KSHIFT_INITIAL_VIEW_MODE": "board",
         ]
         app.launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let ok = springboard.buttons["好"].firstMatch
         if ok.waitForExistence(timeout: 2) {

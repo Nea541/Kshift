@@ -110,7 +110,7 @@ private struct ProjectTabChip: View {
                     statusIndicator
                     if presentation == .windowTitle {
                         HStack(spacing: 4) {
-                            Text(tab.projectName)
+                            Text(displayTitle)
                                 .lineLimit(1)
                                 .font(.callout.weight(isActive ? .semibold : .regular))
                                 .foregroundStyle(isActive ? Color.primary : Color.secondary)
@@ -123,7 +123,7 @@ private struct ProjectTabChip: View {
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(tab.projectName)
+                            Text(displayTitle)
                                 .lineLimit(1)
                                 .font(.callout.weight(isActive ? .semibold : .regular))
                             if let secondaryLine {
@@ -167,7 +167,7 @@ private struct ProjectTabChip: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel("关闭 \(tab.projectName) Tab")
+                .accessibilityLabel("关闭 \(displayTitle) Tab")
             }
         }
         .padding(.leading, presentation == .windowTitle ? 8 : 10)
@@ -254,8 +254,18 @@ private struct ProjectTabChip: View {
         }
     }
 
+    private var displayTitle: String {
+        if case .launcher = tab.state, workspace.currentWorkspace?.kind == .personal {
+            return "个人空间"
+        }
+        return tab.projectName
+    }
+
     private var tabAccessibilityLabel: String {
         if case .launcher = tab.state {
+            if workspace.currentWorkspace?.kind == .personal {
+                return "个人空间，个人空间主页"
+            }
             return "\(tab.projectName)，项目启动器"
         }
         if let message = tab.state.errorMessage {

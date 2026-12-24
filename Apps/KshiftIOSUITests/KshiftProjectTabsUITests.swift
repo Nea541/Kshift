@@ -1,8 +1,25 @@
 import XCTest
 
+@MainActor
 final class KshiftProjectTabsUITests: XCTestCase {
+    func testPersonalHomeStaysIndependentUntilExplicitProjectOpen() {
+        let app = launch()
+        XCTAssertTrue(app.descendants(matching: .any)["project-launcher"].waitForExistence(timeout: 8), app.debugDescription)
+        let personalHomeTab = app.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", "个人空间，个人空间主页")
+        ).firstMatch
+        XCTAssertTrue(personalHomeTab.waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertEqual(personalHomeTab.value as? String, "已激活", app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["project-tab-project-focus"].exists)
+
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["project-tab-project-focus"].waitForExistence(timeout: 8), app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["project-launcher"].exists)
+    }
+
     func testProjectLauncherOpensExistingProjectInSecondTab() {
         let app = launch()
+        openInitialProjectFromPersonalHomeIfNeeded(in: app)
         XCTAssertTrue(app.descendants(matching: .any)["project-tabs"].waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertTrue(app.buttons["new-project-tab"].waitForExistence(timeout: 5), app.debugDescription)
 
@@ -11,7 +28,7 @@ final class KshiftProjectTabsUITests: XCTestCase {
 
         let customer = app.descendants(matching: .any)["launcher-project-project-customer"]
         XCTAssertTrue(customer.waitForExistence(timeout: 5), app.debugDescription)
-        customer.buttons["打开"].tap()
+        customer.buttons["launcher-open-project-customer"].tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["project-tab-project-focus"].waitForExistence(timeout: 8), app.debugDescription)
         XCTAssertTrue(app.descendants(matching: .any)["project-tab-project-customer"].waitForExistence(timeout: 8), app.debugDescription)

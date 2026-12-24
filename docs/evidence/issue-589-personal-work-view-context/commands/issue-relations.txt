@@ -1,0 +1,4 @@
+PASS #589 [Bug] 个人空间工作视图不得自动打开或切换项目
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/589
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

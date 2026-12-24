@@ -179,10 +179,16 @@ public struct WorkspaceTabRecord: Codable, Hashable, Identifiable, Sendable {
 public struct WorkspacePreferences: Codable, Equatable, Sendable {
     public var tabs: [WorkspaceTabRecord]
     public var activeTabID: UUID?
+    public var personalHomeVersion: Int?
 
-    public init(tabs: [WorkspaceTabRecord] = [], activeTabID: UUID? = nil) {
+    public init(
+        tabs: [WorkspaceTabRecord] = [],
+        activeTabID: UUID? = nil,
+        personalHomeVersion: Int? = nil
+    ) {
         self.tabs = tabs
         self.activeTabID = activeTabID
+        self.personalHomeVersion = personalHomeVersion
     }
 }
 
