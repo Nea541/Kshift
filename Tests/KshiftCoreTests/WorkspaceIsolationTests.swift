@@ -97,6 +97,73 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertTrue(workspace.activeModel !== teamModel)
     }
 
+    func testRestrictedOrMissingPersonalTabFallsBackToDefaultWorkView() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        await context.client.addRestrictedPersonalProject()
+
+        let missingTabID = UUID()
+        let restrictedTabID = UUID()
+        let preferencesStore = WorkspacePreferencesStore(defaults: context.defaults)
+        preferencesStore.save(
+            WorkspacePreferences(
+                tabs: [
+                    WorkspaceTabRecord(
+                        id: missingTabID,
+                        projectID: "personal-missing",
+                        projectName: "Removed Personal Project"
+                    ),
+                    WorkspaceTabRecord(
+                        id: restrictedTabID,
+                        projectID: "personal-restricted",
+                        projectName: "Restricted Personal Project"
+                    ),
+                ],
+                activeTabID: restrictedTabID
+            ),
+            workspaceID: context.client.personalWorkspaceID
+        )
+
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        XCTAssertEqual(workspace.personalAccessibleProjects.map(\.id), ["personal-1", "personal-2"])
+        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
+        XCTAssertEqual(workspace.activeTab?.state, .ready)
+        XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-personal-1"])
+        XCTAssertFalse(workspace.tabs.contains(where: { $0.projectID == "personal-missing" }))
+        XCTAssertFalse(workspace.tabs.contains(where: { $0.projectID == "personal-restricted" }))
+    }
+
+    func testPersonalWorkspaceWithoutAccessibleProjectsShowsLauncher() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        await context.client.restrictAllPersonalProjects()
+
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        XCTAssertTrue(workspace.personalAccessibleProjects.isEmpty)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        await workspace.openPersonalWorkView(.calendar)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+    }
+
+    func testPersonalWorkViewOpensAccessibleProjectAndSetsSelectedMode() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        workspace.openLauncherInCurrentTab()
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+
+        await workspace.openPersonalWorkView(.calendar)
+
+        XCTAssertEqual(workspace.activeTab?.projectID, "personal-1")
+        XCTAssertEqual(workspace.activeTab?.state, .ready)
+        XCTAssertEqual(workspace.activeModel?.viewMode, .calendar)
+    }
+
     func testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip() async throws {
         let context = makeContext()
         defer { context.cleanup() }
@@ -759,6 +826,25 @@ private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
 
     func forceConflictOnNextUpdate() {
         conflictNextUpdate = true
+    }
+
+    func restrictAllPersonalProjects() {
+        projectsByWorkspace[personalWorkspaceID] = (projectsByWorkspace[personalWorkspaceID] ?? []).map {
+            var project = $0
+            project.role = nil
+            return project
+        }
+    }
+
+    func addRestrictedPersonalProject() {
+        let project = Self.makeProject(
+            id: "personal-restricted",
+            workspaceID: personalWorkspaceID,
+            name: "Restricted Personal Project",
+            role: nil
+        )
+        projectsByWorkspace[personalWorkspaceID, default: []].append(project)
+        snapshots[project.id] = Self.makeSnapshot(project)
     }
 
     func revokeAccess(to workspaceID: String) {

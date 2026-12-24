@@ -69,19 +69,39 @@ enum KshiftSettingsCategory: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct KshiftAppSettingsView: View {
-    @ObservedObject var model: AppModel
-    @ObservedObject var updateController: KshiftUpdateController
+    private let model: AppModel?
+    private let workspace: WorkspaceModel?
+    private let title: String
+    @ObservedObject private var updateController: KshiftUpdateController
     @Environment(\.dismiss) private var dismiss
     @State private var selection: KshiftSettingsCategory
     @State private var compactPath: [KshiftSettingsCategory]
     @State private var isShowingUpdateConfirmation = false
+    @State private var isShowingWorkspaceManagement = false
 
     init(
         model: AppModel,
-        initialCategory: KshiftSettingsCategory? = nil
+        initialCategory: KshiftSettingsCategory? = nil,
+        title: String = "设置"
     ) {
         self.model = model
-        self.updateController = model.updateController
+        self.workspace = nil
+        self.title = title
+        _updateController = ObservedObject(wrappedValue: model.updateController)
+        let resolved = initialCategory ?? .more
+        _selection = State(initialValue: resolved)
+        _compactPath = State(initialValue: initialCategory.map { [$0] } ?? [])
+    }
+
+    init(
+        workspace: WorkspaceModel,
+        initialCategory: KshiftSettingsCategory? = nil,
+        title: String = "个人设置"
+    ) {
+        self.model = workspace.activeModel
+        self.workspace = workspace
+        self.title = title
+        _updateController = ObservedObject(wrappedValue: workspace.updateController)
         let resolved = initialCategory ?? .more
         _selection = State(initialValue: resolved)
         _compactPath = State(initialValue: initialCategory.map { [$0] } ?? [])
@@ -114,6 +134,11 @@ struct KshiftAppSettingsView: View {
         } message: {
             Text(updateConfirmationMessage)
         }
+        .sheet(isPresented: $isShowingWorkspaceManagement) {
+            if let workspace {
+                WorkspaceManagementView(workspace: workspace)
+            }
+        }
     }
 
     private var usesSplitLayout: Bool {
@@ -140,7 +165,7 @@ struct KshiftAppSettingsView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationTitle("设置")
+            .navigationTitle(title)
             .navigationSplitViewColumnWidth(min: 180, ideal: 204, max: 228)
         } detail: {
             settingsPage(for: selection)
@@ -173,7 +198,7 @@ struct KshiftAppSettingsView: View {
                     }
                 }
             }
-            .navigationTitle("设置")
+            .navigationTitle(title)
             .toolbar { closeToolbar }
             .navigationDestination(for: KshiftSettingsCategory.self) { category in
                 settingsPage(for: category)
@@ -241,6 +266,19 @@ struct KshiftAppSettingsView: View {
                 title: category.title,
                 identifier: category.paneAccessibilityIdentifier
             ) {
+                if let workspace, let current = workspace.currentWorkspace {
+                    Section(current.kind == .personal ? "个人空间" : "当前工作区") {
+                        LabeledContent("名称", value: current.name)
+                        LabeledContent(
+                            "当前角色",
+                            value: current.role?.title ?? "角色未知"
+                        )
+                        Button(current.kind == .personal ? "管理个人空间…" : "管理工作区…") {
+                            isShowingWorkspaceManagement = true
+                        }
+                        .accessibilityIdentifier("settings-manage-workspace")
+                    }
+                }
                 KshiftSettingsOverviewSections(selection: $selection)
             }
             .toolbar { detailToolbar(for: category) }
@@ -251,7 +289,13 @@ struct KshiftAppSettingsView: View {
                 identifier: category.paneAccessibilityIdentifier
             ) {
                 Section {
-                    KshiftScheduleLayoutSettingsRows(model: model)
+                    if let model {
+                        KshiftScheduleLayoutSettingsRows(model: model)
+                    } else {
+                        Text("排期布局按项目保存；打开项目后可调整。")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("settings-schedule-requires-project")
+                    }
                 } header: {
                     Text("排期布局")
                 } footer: {
@@ -288,7 +332,7 @@ struct KshiftAppSettingsView: View {
             ) {
                 Section {
                     Button {
-                        Swift.Task { await model.openAccessibilitySettings() }
+                        Swift.Task { await openAccessibilitySettings() }
                     } label: {
                         LabeledContent("打开系统辅助功能设置") {
                             Image(systemName: "arrow.up.right.square")
@@ -319,13 +363,37 @@ struct KshiftAppSettingsView: View {
                     LabeledContent("Build", value: updateController.installed.build)
                 }
 
-                Section("当前项目") {
-                    LabeledContent("项目", value: model.selectedProject?.name ?? "未选择")
-                    LabeledContent("时区", value: model.projectTimeZone.identifier)
+                if let workspace, let current = workspace.currentWorkspace {
+                    Section("当前空间") {
+                        LabeledContent("空间", value: current.name)
+                        LabeledContent("类型", value: current.kind.title)
+                        LabeledContent("角色", value: current.role?.title ?? "角色未知")
+                        LabeledContent(
+                            "时区",
+                            value: model?.projectTimeZone.identifier ?? TimeZone.current.identifier
+                        )
+                    }
+                } else if let model {
+                    Section("当前项目") {
+                        LabeledContent("项目", value: model.selectedProject?.name ?? "未选择")
+                        LabeledContent("时区", value: model.projectTimeZone.identifier)
+                    }
                 }
             }
             .toolbar { detailToolbar(for: category) }
         }
+    }
+
+    private func openAccessibilitySettings() async {
+        if let model {
+            await model.openAccessibilitySettings()
+            return
+        }
+        let urlString = updateController.platform.platform == .macOS
+            ? "x-apple.systempreferences:com.apple.Accessibility-Settings.extension"
+            : "app-settings:"
+        guard let url = URL(string: urlString) else { return }
+        _ = await updateController.platform.openExternalURL(url)
     }
 
     private var isIOS: Bool {

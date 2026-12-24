@@ -182,6 +182,68 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         )
     }
 
+    func testPersonalWorkspaceSidebarProvidesDefaultViewsProjectsAndSettings() throws {
+        let sidebar = try read("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
+        for marker in [
+            "PersonalWorkspaceSidebarSections",
+            "SidebarSectionTitle(\"工作视图\")",
+            "SidebarSectionTitle(\"项目\"",
+            "workspace.personalAccessibleProjects",
+            "personal-project-\\(project.id)",
+            "personal-projects-empty",
+            "personal-project-launcher",
+            "PersonalProfileSettingsButton",
+        ] {
+            XCTAssertTrue(sidebar.contains(marker), "Missing personal sidebar marker: \(marker)")
+        }
+
+        let shell = try read("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+        for marker in [
+            "if isPersonalWorkspace {",
+            "personalSidebarContent",
+            "PersonalWorkspaceSidebarSections(",
+            "workspace.openPersonalWorkView(mode)",
+            "PersonalProfileSettingsButton(",
+            "return workspace.currentWorkspace?.kind == .personal ? \"个人空间\" : \"未选择项目\"",
+            "teamSidebarContent",
+            "launcherContent",
+        ] {
+            XCTAssertTrue(shell.contains(marker), "Missing personal launcher shell marker: \(marker)")
+        }
+
+        let model = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
+        for marker in [
+            "public var personalAccessibleProjects",
+            "public func openPersonalWorkView",
+            "if isPersonalWorkspace && project.role == nil",
+            "if isPersonalWorkspace {",
+        ] {
+            XCTAssertTrue(model.contains(marker), "Missing personal workspace model marker: \(marker)")
+        }
+
+        let profile = try read("Sources/KshiftUI/Settings/SettingsGearButton.swift")
+        for marker in [
+            "struct PersonalProfileSettingsButton",
+            "KshiftAppSettingsView(workspace: workspace, title: \"个人设置\")",
+            ".accessibilityLabel(\"个人设置\")",
+            ".accessibilityIdentifier(\"settings-button\")",
+        ] {
+            XCTAssertTrue(profile.contains(marker), "Missing personal settings entry marker: \(marker)")
+        }
+
+        let settings = try read("Sources/KshiftUI/Settings/KshiftAppSettingsView.swift")
+        for marker in [
+            "init(\n        workspace: WorkspaceModel",
+            "WorkspaceManagementView(workspace: workspace)",
+            "管理个人空间…",
+            "settings-manage-workspace",
+            "settings-schedule-requires-project",
+            "Section(\"当前空间\")",
+        ] {
+            XCTAssertTrue(settings.contains(marker), "Missing workspace settings marker: \(marker)")
+        }
+    }
+
     func testMacProjectLauncherUsesSidebarBrowserAndFocusedContent() throws {
         let source = try read("Sources/KshiftUI/Workspace/ProjectLauncherView.swift")
         let macSource = source.components(

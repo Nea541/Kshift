@@ -63,11 +63,88 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         XCTAssertNotEqual(regular, dark)
     }
 
+    func testPersonalWorkspaceDefaultHomeRendersAcrossThemesAndAccessibility() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal workspace visual evidence.")
+        }
+
+        let workspace = try await makeWorkspace(openLauncher: false)
+
+        let light = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "personal-home-1142-light",
+            appearance: .aqua,
+            output: output
+        )
+        let dark = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 1_142, height: 845),
+            name: "personal-home-1142-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let accessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "personal-home-1142-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+
+        XCTAssertGreaterThan(light.count, 20_000)
+        XCTAssertGreaterThan(dark.count, 20_000)
+        XCTAssertGreaterThan(accessibility.count, 20_000)
+        XCTAssertNotEqual(light, dark)
+    }
+
+    func testPersonalSettingsRendersWorkspaceContextAndScheduleFallback() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal settings visual evidence.")
+        }
+
+        let workspace = try await makeWorkspace(openLauncher: true)
+
+        let more = try await capture(
+            KshiftAppSettingsView(workspace: workspace)
+                .frame(width: 920, height: 680)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 920, height: 680),
+            name: "personal-settings-more-920-light",
+            appearance: .aqua,
+            output: output
+        )
+        let schedule = try await capture(
+            KshiftAppSettingsView(workspace: workspace, initialCategory: .schedule)
+                .frame(width: 920, height: 680)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 920, height: 680),
+            name: "personal-settings-schedule-920-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+
+        XCTAssertGreaterThan(more.count, 20_000)
+        XCTAssertGreaterThan(schedule.count, 20_000)
+        XCTAssertNotEqual(more, schedule)
+    }
+
     private func makeLauncherWorkspace() async throws -> WorkspaceModel {
+        try await makeWorkspace(openLauncher: true)
+    }
+
+    private func makeWorkspace(openLauncher: Bool) async throws -> WorkspaceModel {
         let suiteName = "WorkspaceLauncherVisualTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
-        let client = Fixture.client()
+        let client = DemoKshiftClient()
         let platform = KshiftNoopPlatformCapabilities(platform: .macOS)
         let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
         let workspace = WorkspaceModel(
@@ -87,8 +164,12 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults)
         )
         await workspace.bootstrap()
-        workspace.openLauncherInNewTab()
-        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        if openLauncher {
+            workspace.openLauncherInNewTab()
+            XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        } else {
+            XCTAssertEqual(workspace.activeTab?.state, .ready)
+        }
         return workspace
     }
 

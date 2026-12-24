@@ -37,6 +37,29 @@ final class WorkspaceDemoClientTests: XCTestCase {
         XCTAssertEqual(memberProjects.first?.role, .viewer)
     }
 
+    func testDemoCustomActorHasDefaultPersonalWorkspaceProjectsAndSnapshotAccess() async throws {
+        let actorID = "11111111-1111-4111-8111-111111111111"
+        let client = DemoKshiftClient(actorID: actorID)
+
+        let workspaces = try await client.listWorkspaces()
+        let personal = try XCTUnwrap(
+            workspaces.first(where: { $0.id == DemoKshiftClient.personalWorkspaceID })
+        )
+        XCTAssertEqual(personal.kind, .personal)
+        XCTAssertEqual(personal.role, .owner)
+
+        let projects = try await client.listWorkspaceProjects(
+            workspaceID: DemoKshiftClient.personalWorkspaceID
+        )
+        XCTAssertEqual(projects.map(\.id), ["project-focus", "project-customer"])
+        XCTAssertTrue(projects.allSatisfy { $0.role == .admin })
+
+        let snapshot = try await client.snapshot(projectID: "project-focus")
+        XCTAssertEqual(snapshot.project.workspaceID, DemoKshiftClient.personalWorkspaceID)
+        XCTAssertEqual(snapshot.project.role, .admin)
+        XCTAssertTrue(snapshot.people.contains(where: { $0.id == actorID }))
+    }
+
     func testDemoWorkspaceCommandsEnforceVersionAndMemberPreconditions() async throws {
         let client = DemoKshiftClient()
         let workspaces = try await client.listWorkspaces()
