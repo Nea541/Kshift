@@ -71,6 +71,7 @@ Before 截图使用旧版 `v0.4.0` 本地 App 与 `KSHIFT_DEMO_MODE=1`、自定�
 | Capability catalog | 78 capabilities / 54 RPCs，校验通过 | [commands/check-r0.txt](commands/check-r0.txt) |
 | UI / platform boundary | 2 platforms / 81 mappings / 15 exceptions，校验通过 | [commands/check-r0.txt](commands/check-r0.txt) |
 | Issue 关系审计 | `PASS #575`，0 error / 0 warning | [commands/issue-relations.txt](commands/issue-relations.txt) |
+| Worktree 审计 | 31 task worktrees，0 cleanup candidates，1 active，expected 31 match，exit 0 | [commands/worktree-audit.txt](commands/worktree-audit.txt) |
 | 外部 AX audit（个人空间） | `audit_passed=true`，295 elements，37 interactive，0 issues，0 duplicate IDs | [ax/macos-personal-workspace-audit.json](ax/macos-personal-workspace-audit.json) |
 | 外部 AX audit（个人设置） | `audit_passed=true`，361 elements，48 interactive，0 issues，0 duplicate IDs | [ax/macos-personal-settings-audit.json](ax/macos-personal-settings-audit.json) |
 

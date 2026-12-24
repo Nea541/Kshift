@@ -1,4 +1,4 @@
-43b9adc0fe1e5bb13cf69f7059af8ac92b2983a288c176f8c04de98544c3a5fc  ./README.md
+bb6f0c2aceb0fec76d6d11f6301cdb9de5454e2d2fee50f0896fe9116973a861  ./README.md
 13a435a56bd8de0cc5bc4cb4a94808755886ff08b1802cbeb3b0a7ac54d28c18  ./after/personal-settings-light.png
 e001bcde58af9d43b8c49fd3727ca24c95d03b11779896bb10154df22fffb5d0  ./after/personal-workspace-home-light.png
 ff39fb689a07fa8bda1621d60fde435be8987a65566b319c24319304b14b67b9  ./after/personal-workspace-management-light.png
@@ -24,4 +24,4 @@ df2ef186f53f7c5e2c1019477744fc4d14391517c4db085427626848d7568b46  ./commands/iss
 eb3c659d65178c8fc6bfe52be154053d344107dfdf3bf424b4bd48d73b82f963  ./commands/swift-test.txt
 c7b3c735e5e7c6d7ccf6a80a9883e82681c63bdb0b3586210322730c468d9e24  ./commands/verification-summary.txt
 da0ee90c77240afdc9e805f960b79776159b58bcf10ea5e85f7346c1c1a50206  ./commands/visual-fixtures.txt
-6f3723852257de154e381a7e30642d3febb3f3c3e49ea4963b3db8cb760ac162  ./commands/worktree-audit-before-push.txt
+783c941e2e0ef4e7011ca4b7eb4a3fe439c7c42c660008c22f6fa7abbc8ec445  ./commands/worktree-audit.txt
