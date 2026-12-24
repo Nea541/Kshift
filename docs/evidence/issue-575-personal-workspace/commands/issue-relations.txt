@@ -1,0 +1,4 @@
+PASS #575 [Task] 个人空间默认工作视图与个人设置入口
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/575
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

@@ -1,0 +1,9 @@
+Issue #575 verification summary (2026-12-24)
+- Full Swift tests: Core 365 executed, 19 skipped, 0 failures; Adapter 20 executed, 0 failures.
+- Personal workspace visual fixtures: 3 tests, 0 failures, 9 screenshots.
+- macOS Debug build: BUILD SUCCEEDED.
+- iOS Simulator Debug build: BUILD SUCCEEDED.
+- R0: R0 checks passed.
+- External AX audit personal workspace: audit_passed=true, issues=0, duplicates=0.
+- External AX audit personal settings: audit_passed=true, issues=0, duplicates=0.
+- Issue relation audit: PASS #575.
