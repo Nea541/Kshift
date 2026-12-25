@@ -27,6 +27,10 @@ final class WorkspaceSnapshotToolbarTests: XCTestCase {
     XCTAssertTrue(source.contains("schedule-navigation-group"))
     XCTAssertTrue(source.contains("schedule-display-group"))
     XCTAssertTrue(source.contains("schedule-utility-group"))
+    XCTAssertFalse(
+      source.contains("scheduleCountLabel"),
+      "Regular PeopleSchedule toolbar must not render the removed task/person count summary"
+    )
   }
 
   private func source(_ relativePath: String) throws -> String {

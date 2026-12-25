@@ -938,11 +938,16 @@ final class ToolbarCompositionTests: XCTestCase {
       "mac-workspace-search-group",
       "scheduleOverflowMenu",
       "mac-workspace-overflow",
-      "scheduleNavigationGroup\n                Spacer(minLength: 8)\n                scheduleWorkspaceSearch\n                scheduleCountLabel\n                scheduleOverflowMenu",
+      "if embedsWorkspaceSearch {\n                scheduleWorkspaceSearch\n                scheduleOverflowMenu\n            }",
+      "scheduleNavigationGroup\n                Spacer(minLength: 8)\n                scheduleWorkspaceSearch\n                scheduleOverflowMenu",
       "scheduleDisplayGroup\n                Spacer(minLength: 8)\n                scheduleUtilityGroup",
     ] {
       XCTAssertTrue(schedule.contains(marker), "Missing embedded PeopleSchedule toolbar marker: \(marker)")
     }
+    XCTAssertFalse(
+      schedule.contains("scheduleCountLabel"),
+      "PeopleSchedule toolbar must not render a task/person count summary"
+    )
     XCTAssertEqual(
       schedule.components(separatedBy: #"accessibilityIdentifier("mac-workspace-search-group")"#).count - 1,
       1,

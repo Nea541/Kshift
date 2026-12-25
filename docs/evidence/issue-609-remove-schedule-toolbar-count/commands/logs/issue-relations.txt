@@ -1,0 +1,4 @@
+PASS #609 [Bug] 移除人员排期工具栏中的任务/人员统计摘要
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/609
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)
