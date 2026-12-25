@@ -47,6 +47,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "workspace-color-picker",
             "workspace-members-list",
             "workspace-member-add",
+            "邀请成员",
+            "邀请加入",
             "workspace-member-role-",
             "workspace-member-remove-",
             "workspace-permissions-matrix",
@@ -445,6 +447,46 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(source.contains(marker), "Missing root recovery marker: \(marker)")
         }
+    }
+
+    func testPeopleScheduleCountsOnlyRealMembersAndAggregateHonorsProjectMembership() throws {
+        let schedule = try read("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+        for marker in [
+            "private var personCount: Int",
+            "rows.filter { $0.person != nil }.count",
+            #"人员排期，\(personCount) 人"#,
+            #"\(visibleTaskCount) 项任务 · \(personCount) 人"#,
+        ] {
+            XCTAssertTrue(schedule.contains(marker), "Missing member-count marker: \(marker)")
+        }
+        XCTAssertFalse(
+            schedule.contains("rows.count"),
+            "Unassigned rows must not be counted as workspace members"
+        )
+
+        let appModel = try read("Sources/KshiftUI/AppModel.swift")
+        for marker in [
+            #"let projectMemberIDs = Set(snapshots.flatMap(\.project.memberIDs))"#,
+            "projectMemberIDs.contains($0.id) && seenPeople.insert($0.id).inserted",
+            #"let memberIDs = snapshots.flatMap(\.project.memberIDs)"#,
+        ] {
+            XCTAssertTrue(appModel.contains(marker), "Missing aggregate membership marker: \(marker)")
+        }
+        XCTAssertFalse(appModel.contains(#"snapshots.flatMap(\.project.memberIDs) + people.map(\.id)"#))
+
+        let demo = try read("Sources/KshiftCore/DemoClient.swift")
+        for marker in [
+            #"let personalMemberIDs = personalPeople.map(\.id)"#,
+            "func projectPeople(_ project: ProjectSummary) -> [Person]",
+            "private func scopedPeople(_ candidates: [Person], project: ProjectSummary) -> [Person]",
+            "private func validateDemoAssignees(projectID: String, command: TaskCommand) throws",
+        ] {
+            XCTAssertTrue(demo.contains(marker), "Missing demo membership invariant marker: \(marker)")
+        }
+
+        let migration = try read("migrations/0020_workspace_boundary.sql")
+        XCTAssertTrue(migration.contains("personal workspace only permits its owner"))
+        XCTAssertTrue(migration.contains("project member must belong to the project workspace"))
     }
 
     private func read(_ relativePath: String) throws -> String {

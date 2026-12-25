@@ -127,7 +127,14 @@ public actor DemoKshiftClient:
         nested.role = nil
         let canSeeMembers = actorRole == .owner || actorRole == .admin
         let members = canSeeMembers ? (workspaceMembers[workspaceID] ?? []) : []
-        let users = canSeeMembers ? appUsers : []
+        let memberIDs = Set(members.map(\.userID))
+        let users = canSeeMembers
+            ? appUsers.filter { memberIDs.contains($0.id) }.sorted {
+                let order = $0.displayName.localizedCaseInsensitiveCompare($1.displayName)
+                if order != .orderedSame { return order == .orderedAscending }
+                return $0.id < $1.id
+            }
+            : []
         return WorkspaceSnapshot(
             schemaVersion: "1",
             workspace: nested,
@@ -252,7 +259,7 @@ public actor DemoKshiftClient:
         }
 
         let id = "project-\(UUID().uuidString.lowercased())"
-        let people = snapshots.values.first?.people ?? []
+        let candidatePeople = snapshots.values.flatMap(\.people)
         let project = ProjectSummary(
             id: id,
             name: trimmedName,
@@ -271,7 +278,7 @@ public actor DemoKshiftClient:
         workspaceProjectIDs[workspaceID, default: []].append(id)
         snapshots[id] = ProjectSnapshot(
             project: project,
-            people: people.filter { $0.id == actorID },
+            people: scopedPeople(candidatePeople, project: project),
             tasks: [],
             audit: []
         )
@@ -300,14 +307,14 @@ public actor DemoKshiftClient:
         if let existing = snapshots[mapped.id] {
             snapshots[mapped.id] = ProjectSnapshot(
                 project: mapped,
-                people: existing.people,
+                people: scopedPeople(existing.people, project: mapped),
                 tasks: existing.tasks,
                 audit: existing.audit
             )
         } else {
             snapshots[mapped.id] = ProjectSnapshot(
                 project: mapped,
-                people: snapshots.values.first?.people ?? [],
+                people: scopedPeople(snapshots.values.flatMap(\.people), project: mapped),
                 tasks: [],
                 audit: []
             )
@@ -315,29 +322,76 @@ public actor DemoKshiftClient:
     }
 
     public func snapshot(projectID: String) async throws -> ProjectSnapshot {
-        guard let project = allProjects.first(where: { $0.id == projectID }) else {
+        guard var snapshot = snapshots[projectID],
+              let project = allProjects.first(where: { $0.id == projectID })
+        else {
             throw KshiftClientError.invalidResponse("项目不存在：\(projectID)")
         }
-        if let workspaceID = project.workspaceID,
-           let actorRole = memberRole(actorID, workspaceID: workspaceID),
-           actorRole == .owner || actorRole == .admin,
-           !project.memberIDs.contains(actorID) {
-            throw workspaceFailure(
-                code: "permission_denied",
-                message: "工作区所有者或管理员未加入项目时只能查看项目元数据。",
-                workspaceID: workspaceID
-            )
-        }
-        guard var snapshot = snapshots[projectID] else {
-            throw KshiftClientError.invalidResponse("项目不存在：\(projectID)")
+        if let workspaceID = project.workspaceID {
+            guard let actorRole = memberRole(actorID, workspaceID: workspaceID) else {
+                throw workspaceFailure(
+                    code: "permission_denied",
+                    message: "当前账户无权访问该工作区。",
+                    workspaceID: workspaceID
+                )
+            }
+            guard project.memberIDs.contains(actorID) else {
+                throw workspaceFailure(
+                    code: "permission_denied",
+                    message: actorRole == .owner || actorRole == .admin
+                        ? "工作区所有者或管理员未加入项目时只能查看项目元数据。"
+                        : "当前账户不是项目成员。",
+                    workspaceID: workspaceID
+                )
+            }
         }
         snapshot = ProjectSnapshot(
             project: project,
-            people: snapshot.people.filter { project.memberIDs.isEmpty || project.memberIDs.contains($0.id) },
+            people: scopedPeople(snapshot.people, project: project),
             tasks: snapshot.tasks,
             audit: snapshot.audit
         )
         return snapshot
+    }
+
+    private func workspaceMemberIDs(_ workspaceID: String?) -> Set<String> {
+        guard let workspaceID else { return [] }
+        return Set((workspaceMembers[workspaceID] ?? []).map(\.userID))
+    }
+
+    private func scopedPeople(_ candidates: [Person], project: ProjectSummary) -> [Person] {
+        let allowed = Set(project.memberIDs).intersection(workspaceMemberIDs(project.workspaceID))
+        var seen = Set<String>()
+        return candidates.filter { person in
+            allowed.contains(person.id) && seen.insert(person.id).inserted
+        }
+    }
+
+    private func validateDemoAssignees(projectID: String, command: TaskCommand) throws {
+        let assigneeIDs: [String]
+        switch command {
+        case let .create(value):
+            assigneeIDs = value.assigneeIDs
+        case let .update(value):
+            assigneeIDs = value.assigneeIDs
+        case let .move(value):
+            assigneeIDs = value.assigneeIDs
+        case let .reassign(_, values):
+            assigneeIDs = values
+        case .delete, .setStatus:
+            return
+        }
+        guard let project = allProjects.first(where: { $0.id == projectID }) else {
+            throw KshiftClientError.invalidResponse("项目不存在：\(projectID)")
+        }
+        let allowed = Set(project.memberIDs).intersection(workspaceMemberIDs(project.workspaceID))
+        guard Set(assigneeIDs).isSubset(of: allowed) else {
+            throw workspaceFailure(
+                code: "invalid_argument",
+                message: "assignee_ids contains an inactive user or a non-project member",
+                workspaceID: project.workspaceID
+            )
+        }
     }
 
     public func execute(
@@ -347,6 +401,7 @@ public actor DemoKshiftClient:
         guard var snapshot = snapshots[projectID] else {
             throw KshiftClientError.invalidResponse("项目不存在：\(projectID)")
         }
+        try validateDemoAssignees(projectID: projectID, command: envelope.command)
 
         let nextRevision = snapshot.project.revision + 1
         let affected: [String]
@@ -850,7 +905,7 @@ public actor DemoKshiftClient:
             if let snapshot = snapshots[id] {
                 snapshots[id] = ProjectSnapshot(
                     project: allProjects[index],
-                    people: snapshot.people,
+                    people: scopedPeople(snapshot.people, project: allProjects[index]),
                     tasks: snapshot.tasks,
                     audit: snapshot.audit
                 )
@@ -911,164 +966,60 @@ public actor DemoKshiftClient:
             from: KshiftDate.addingDays(1, to: .now, calendar: projectCalendar),
             calendar: projectCalendar
         )
-        let basePeople = [
-            Person(id: "person-mia", name: "Mia Chen", initials: "MC", colorHex: "#0A84FF", role: .editor),
-            Person(id: "person-noah", name: "Noah Li", initials: "NL", colorHex: "#30D158", role: .editor),
-        ]
         let users = [
             WorkspaceUserSummary(id: "person-mia", displayName: "Mia Chen"),
             WorkspaceUserSummary(id: "person-noah", displayName: "Noah Li"),
             WorkspaceUserSummary(id: "person-ada", displayName: "Ada Lin"),
             WorkspaceUserSummary(id: "person-lin", displayName: "Lin Zhou"),
         ]
-        let people: [Person]
-        if basePeople.contains(where: { $0.id == actorID }) {
-            people = basePeople
-        } else {
+        var peopleByID: [String: Person] = [
+            "person-mia": Person(
+                id: "person-mia", name: "Mia Chen", initials: "MC",
+                colorHex: "#0A84FF", role: .editor
+            ),
+            "person-noah": Person(
+                id: "person-noah", name: "Noah Li", initials: "NL",
+                colorHex: "#30D158", role: .editor
+            ),
+            "person-ada": Person(
+                id: "person-ada", name: "Ada Lin", initials: "AL",
+                colorHex: "#FF9F0A", role: .editor
+            ),
+            "person-lin": Person(
+                id: "person-lin", name: "Lin Zhou", initials: "LZ",
+                colorHex: "#BF5AF2", role: .viewer
+            ),
+        ]
+        if peopleByID[actorID] == nil {
             let displayName = users.first(where: { $0.id == actorID })?.displayName ?? "当前用户"
-            people = [
-                Person(
-                    id: actorID,
-                    name: displayName,
-                    initials: "我",
-                    colorHex: "#0A84FF",
-                    role: .editor
-                ),
-            ] + basePeople
+            peopleByID[actorID] = Person(
+                id: actorID,
+                name: displayName,
+                initials: "我",
+                colorHex: "#0A84FF",
+                role: .editor
+            )
         }
+
         let personalID = Self.personalWorkspaceID
         let teamID = Self.teamWorkspaceID
         let memberID = Self.memberWorkspaceID
-        let focus = ProjectSummary(
-            id: "project-focus",
-            name: "Launch Room",
-            code: "FOCUS",
-            colorHex: "#0A84FF",
-            timeZone: "Asia/Shanghai",
-            memberIDs: people.map(\.id),
-            revision: 8,
-            workspaceID: personalID,
-            role: .admin
-        )
-        let customer = ProjectSummary(
-            id: "project-customer",
-            name: "Customer Follow-up",
-            code: "CUSTOMER",
-            colorHex: "#FF9F0A",
-            timeZone: "Asia/Shanghai",
-            memberIDs: people.map(\.id),
-            revision: 3,
-            workspaceID: personalID,
-            role: .admin
-        )
-        let roadmap = ProjectSummary(
-            id: "project-team-roadmap",
-            name: "Roadmap",
-            code: "ROADMAP",
-            colorHex: "#BF5AF2",
-            timeZone: "Asia/Shanghai",
-            memberIDs: [actorID, "person-noah"],
-            revision: 2,
-            workspaceID: teamID,
-            role: .admin
-        )
-        let website = ProjectSummary(
-            id: "project-team-website",
-            name: "Website Refresh",
-            code: "WEBSITE",
-            colorHex: "#64D2FF",
-            timeZone: "Asia/Shanghai",
-            memberIDs: [actorID],
-            revision: 1,
-            workspaceID: teamID,
-            role: .admin
-        )
-        let archive = ProjectSummary(
-            id: "project-team-archive",
-            name: "Archive",
-            code: "ARCHIVE",
-            colorHex: "#8E8E93",
-            timeZone: "Asia/Shanghai",
-            memberIDs: [],
-            revision: 1,
-            workspaceID: teamID,
-            role: nil
-        )
-        let review = ProjectSummary(
-            id: "project-client-review",
-            name: "Client Review",
-            code: "REVIEW",
-            colorHex: "#30D158",
-            timeZone: "Asia/Shanghai",
-            memberIDs: [actorID, "person-noah"],
-            revision: 1,
-            workspaceID: memberID,
-            role: .viewer
-        )
-        let threeDaysLater = KshiftDate.isoString(
-            from: KshiftDate.addingDays(3, to: .now, calendar: projectCalendar),
-            calendar: projectCalendar
-        )
-        let threeDaysEarlier = KshiftDate.isoString(
-            from: KshiftDate.addingDays(-3, to: .now, calendar: projectCalendar),
-            calendar: projectCalendar
-        )
-        let yesterday = KshiftDate.isoString(
-            from: KshiftDate.addingDays(-1, to: .now, calendar: projectCalendar),
-            calendar: projectCalendar
-        )
-        let focusTasks = [
-            task(
-                id: "task-launch-brief",
-                projectID: focus.id,
-                title: "Ship brief",
-                priority: .high,
-                date: today,
-                startsOn: today,
-                notes: """
-                ## 发布准备
-
-                - 确认舞台与音响
-                - 完成最终彩排
-
-                **负责人：** Mia
-                """,
-                tags: ["launch"],
-                timeBlock: TaskTimeBlock(startMinute: 540, durationMinutes: 90)
-            ),
-            task(id: "task-voiceover", projectID: focus.id, title: "VoiceOver", status: .blocked, assigneeIDs: ["person-noah"], date: today, startsOn: today, position: 2_048, tags: ["review"], parentID: "task-launch-brief", dependencyTaskIDs: ["task-schedule"], timeBlock: TaskTimeBlock(startMinute: 615, durationMinutes: 75), reminderMinutesBefore: 15),
-            task(id: "task-done", projectID: focus.id, title: "Done item", status: .done, date: today, position: 3_072, tags: ["launch"], timeBlock: TaskTimeBlock(startMinute: 840, durationMinutes: 60)),
-            task(id: "task-tomorrow", projectID: focus.id, title: "Tomorrow", assigneeIDs: [], date: tomorrow),
-            task(id: "task-schedule", projectID: focus.id, title: "Schedule launch window", status: .inProgress, priority: .urgent, date: threeDaysLater, startsOn: today, position: 4_096, tags: ["launch", "schedule"], timeBlock: TaskTimeBlock(startMinute: 1_380, durationMinutes: 150)),
-            task(id: "task-review-window", projectID: focus.id, title: "Review window", status: .inProgress, priority: .high, assigneeIDs: ["person-noah"], date: yesterday, startsOn: threeDaysEarlier, position: 5_120, tags: ["review"], parentID: "task-launch-brief"),
+        let rawMembers: [String: [WorkspaceMember]] = [
+            personalID: [WorkspaceMember(userID: actorID, role: .owner)],
+            teamID: [
+                WorkspaceMember(userID: actorID, role: .owner),
+                WorkspaceMember(userID: "person-noah", role: .admin),
+                WorkspaceMember(userID: "person-ada", role: .member),
+            ],
+            memberID: [
+                WorkspaceMember(userID: actorID, role: .member),
+                WorkspaceMember(userID: "person-noah", role: .owner),
+            ],
         ]
-        let customerTasks = [
-            task(id: "customer-task", projectID: customer.id, title: "Call customer", date: today),
-        ]
-        let roadmapTasks = [
-            task(id: "task-roadmap-plan", projectID: roadmap.id, title: "Plan next release", assigneeIDs: [actorID], date: today),
-            task(id: "task-roadmap-review", projectID: roadmap.id, title: "Review launch plan", status: .inProgress, assigneeIDs: ["person-noah"], date: today),
-        ]
-        let websiteTasks = [
-            task(id: "task-website-refresh", projectID: website.id, title: "Refresh homepage", assigneeIDs: [actorID], date: today),
-        ]
-        let reviewTasks = [
-            task(id: "task-client-review", projectID: review.id, title: "Review launch copy", assigneeIDs: [actorID], date: today),
-        ]
-        // Shared by the demo apps so both platforms can verify the same audit snapshot.
-        let focusAudit = [
-            ProjectAuditEntry(
-                id: "demo-audit-create-brief", revision: 7, action: "create_task",
-                summary: "创建任务 Ship brief", taskID: "task-launch-brief",
-                actorID: "person-mia", occurredAt: "2026-01-19T08:00:00Z"
-            ),
-            ProjectAuditEntry(
-                id: "demo-audit-update-brief", revision: 8, action: "update_task",
-                summary: "更新任务 Ship brief", taskID: "task-launch-brief",
-                actorID: "person-noah", occurredAt: "2026-01-19T09:30:00Z"
-            ),
-        ]
-
+        let members = rawMembers.mapValues { values in
+            var seen = Set<String>()
+            return values.filter { seen.insert($0.userID).inserted }
+        }
         let workspaces = [
             Workspace(
                 id: personalID,
@@ -1102,30 +1053,187 @@ public actor DemoKshiftClient:
             ),
         ]
 
-        let members: [String: [WorkspaceMember]] = [
-            personalID: [WorkspaceMember(userID: actorID, role: .owner)],
-            teamID: [
-                WorkspaceMember(userID: actorID, role: .owner),
-                WorkspaceMember(userID: "person-noah", role: .admin),
-                WorkspaceMember(userID: "person-ada", role: .member),
-            ],
-            memberID: [
-                WorkspaceMember(userID: actorID, role: .member),
-                WorkspaceMember(userID: "person-noah", role: .owner),
-            ],
+        func workspacePeople(_ workspaceID: String) -> [Person] {
+            (members[workspaceID] ?? []).compactMap { peopleByID[$0.userID] }
+        }
+
+        let personalPeople = workspacePeople(personalID)
+        let teamPeople = workspacePeople(teamID)
+        let memberPeople = workspacePeople(memberID)
+        let personalMemberIDs = personalPeople.map(\.id)
+        let teamProjectMemberIDs = teamPeople.map(\.id).filter {
+            $0 == actorID || $0 == "person-noah"
+        }
+        let reviewProjectMemberIDs = memberPeople.map(\.id).filter {
+            $0 == actorID || $0 == "person-noah"
+        }
+
+        let focus = ProjectSummary(
+            id: "project-focus",
+            name: "Launch Room",
+            code: "FOCUS",
+            colorHex: "#0A84FF",
+            timeZone: "Asia/Shanghai",
+            memberIDs: personalMemberIDs,
+            revision: 8,
+            workspaceID: personalID,
+            role: .admin
+        )
+        let customer = ProjectSummary(
+            id: "project-customer",
+            name: "Customer Follow-up",
+            code: "CUSTOMER",
+            colorHex: "#FF9F0A",
+            timeZone: "Asia/Shanghai",
+            memberIDs: personalMemberIDs,
+            revision: 3,
+            workspaceID: personalID,
+            role: .admin
+        )
+        let roadmap = ProjectSummary(
+            id: "project-team-roadmap",
+            name: "Roadmap",
+            code: "ROADMAP",
+            colorHex: "#BF5AF2",
+            timeZone: "Asia/Shanghai",
+            memberIDs: teamProjectMemberIDs,
+            revision: 2,
+            workspaceID: teamID,
+            role: .admin
+        )
+        let website = ProjectSummary(
+            id: "project-team-website",
+            name: "Website Refresh",
+            code: "WEBSITE",
+            colorHex: "#64D2FF",
+            timeZone: "Asia/Shanghai",
+            memberIDs: [actorID],
+            revision: 1,
+            workspaceID: teamID,
+            role: .admin
+        )
+        let archive = ProjectSummary(
+            id: "project-team-archive",
+            name: "Archive",
+            code: "ARCHIVE",
+            colorHex: "#8E8E93",
+            timeZone: "Asia/Shanghai",
+            memberIDs: [],
+            revision: 1,
+            workspaceID: teamID,
+            role: nil
+        )
+        let review = ProjectSummary(
+            id: "project-client-review",
+            name: "Client Review",
+            code: "REVIEW",
+            colorHex: "#30D158",
+            timeZone: "Asia/Shanghai",
+            memberIDs: reviewProjectMemberIDs,
+            revision: 1,
+            workspaceID: memberID,
+            role: .viewer
+        )
+        let threeDaysLater = KshiftDate.isoString(
+            from: KshiftDate.addingDays(3, to: .now, calendar: projectCalendar),
+            calendar: projectCalendar
+        )
+        let threeDaysEarlier = KshiftDate.isoString(
+            from: KshiftDate.addingDays(-3, to: .now, calendar: projectCalendar),
+            calendar: projectCalendar
+        )
+        let yesterday = KshiftDate.isoString(
+            from: KshiftDate.addingDays(-1, to: .now, calendar: projectCalendar),
+            calendar: projectCalendar
+        )
+        let focusTasks = [
+            task(
+                id: "task-launch-brief",
+                projectID: focus.id,
+                title: "Ship brief",
+                priority: .high,
+                assigneeIDs: [actorID],
+                date: today,
+                startsOn: today,
+                notes: """
+                ## 发布准备
+
+                - 确认舞台与音响
+                - 完成最终彩排
+
+                **负责人：** Mia
+                """,
+                tags: ["launch"],
+                timeBlock: TaskTimeBlock(startMinute: 540, durationMinutes: 90)
+            ),
+            task(id: "task-voiceover", projectID: focus.id, title: "VoiceOver", status: .blocked, assigneeIDs: [actorID], date: today, startsOn: today, position: 2_048, tags: ["review"], parentID: "task-launch-brief", dependencyTaskIDs: ["task-schedule"], timeBlock: TaskTimeBlock(startMinute: 615, durationMinutes: 75), reminderMinutesBefore: 15),
+            task(id: "task-done", projectID: focus.id, title: "Done item", status: .done, assigneeIDs: [actorID], date: today, position: 3_072, tags: ["launch"], timeBlock: TaskTimeBlock(startMinute: 840, durationMinutes: 60)),
+            task(id: "task-tomorrow", projectID: focus.id, title: "Tomorrow", assigneeIDs: [], date: tomorrow),
+            task(id: "task-schedule", projectID: focus.id, title: "Schedule launch window", status: .inProgress, priority: .urgent, assigneeIDs: [actorID], date: threeDaysLater, startsOn: today, position: 4_096, tags: ["launch", "schedule"], timeBlock: TaskTimeBlock(startMinute: 1_380, durationMinutes: 150)),
+            task(id: "task-review-window", projectID: focus.id, title: "Review window", status: .inProgress, priority: .high, assigneeIDs: [actorID], date: yesterday, startsOn: threeDaysEarlier, position: 5_120, tags: ["review"], parentID: "task-launch-brief"),
         ]
+        let customerTasks = [
+            task(id: "customer-task", projectID: customer.id, title: "Call customer", assigneeIDs: [actorID], date: today),
+        ]
+        let roadmapTasks = [
+            task(id: "task-roadmap-plan", projectID: roadmap.id, title: "Plan next release", assigneeIDs: [actorID], date: today),
+            task(id: "task-roadmap-review", projectID: roadmap.id, title: "Review launch plan", status: .inProgress, assigneeIDs: ["person-noah"], date: today),
+        ]
+        let websiteTasks = [
+            task(id: "task-website-refresh", projectID: website.id, title: "Refresh homepage", assigneeIDs: [actorID], date: today),
+        ]
+        let reviewTasks = [
+            task(id: "task-client-review", projectID: review.id, title: "Review launch copy", assigneeIDs: [actorID], date: today),
+        ]
+        // Shared by the demo apps so both platforms can verify the same audit snapshot.
+        let focusAudit = [
+            ProjectAuditEntry(
+                id: "demo-audit-create-brief", revision: 7, action: "create_task",
+                summary: "创建任务 Ship brief", taskID: "task-launch-brief",
+                actorID: actorID, occurredAt: "2026-01-19T08:00:00Z"
+            ),
+            ProjectAuditEntry(
+                id: "demo-audit-update-brief", revision: 8, action: "update_task",
+                summary: "更新任务 Ship brief", taskID: "task-launch-brief",
+                actorID: actorID, occurredAt: "2026-01-19T09:30:00Z"
+            ),
+        ]
+
         let projectIDs: [String: [String]] = [
             personalID: [focus.id, customer.id],
             teamID: [roadmap.id, website.id, archive.id],
             memberID: [review.id],
         ]
         let allProjects = [focus, customer, roadmap, website, archive, review]
+
+        func projectPeople(_ project: ProjectSummary) -> [Person] {
+            guard let workspaceID = project.workspaceID else { return [] }
+            let allowedWorkspaceMemberIDs = Set(
+                (members[workspaceID] ?? []).map(\.userID)
+            )
+            let allowedProjectMemberIDs = Set(project.memberIDs)
+                .intersection(allowedWorkspaceMemberIDs)
+            return workspacePeople(workspaceID).filter {
+                allowedProjectMemberIDs.contains($0.id)
+            }
+        }
+
         let snapshots = [
-            focus.id: ProjectSnapshot(project: focus, people: people, tasks: focusTasks, audit: focusAudit),
-            customer.id: ProjectSnapshot(project: customer, people: people, tasks: customerTasks, audit: []),
-            roadmap.id: ProjectSnapshot(project: roadmap, people: people, tasks: roadmapTasks, audit: []),
-            website.id: ProjectSnapshot(project: website, people: people, tasks: websiteTasks, audit: []),
-            review.id: ProjectSnapshot(project: review, people: people, tasks: reviewTasks, audit: []),
+            focus.id: ProjectSnapshot(
+                project: focus, people: projectPeople(focus), tasks: focusTasks, audit: focusAudit
+            ),
+            customer.id: ProjectSnapshot(
+                project: customer, people: projectPeople(customer), tasks: customerTasks, audit: []
+            ),
+            roadmap.id: ProjectSnapshot(
+                project: roadmap, people: projectPeople(roadmap), tasks: roadmapTasks, audit: []
+            ),
+            website.id: ProjectSnapshot(
+                project: website, people: projectPeople(website), tasks: websiteTasks, audit: []
+            ),
+            review.id: ProjectSnapshot(
+                project: review, people: projectPeople(review), tasks: reviewTasks, audit: []
+            ),
         ]
         return DemoWorkspaceState(
             legacyProjects: [focus, customer],
@@ -1144,7 +1252,7 @@ public actor DemoKshiftClient:
         title: String,
         status: TaskStatus = .todo,
         priority: TaskPriority = .medium,
-        assigneeIDs: [String] = ["person-mia"],
+        assigneeIDs: [String] = [],
         date: String,
         startsOn: String? = nil,
         position: Int64 = 1_024,

@@ -1,0 +1,4 @@
+PASS #596 [Bug] 个人空间混入其他成员：成员必须属于 Workspace 并由服务端与数据库维护
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/596
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

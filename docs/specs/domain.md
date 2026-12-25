@@ -3,7 +3,7 @@ slug: /specs/domain
 title: KS-DOMAIN Kshift 任务领域规范
 type: standard
 status: active
-updated: "2026-12-19"
+updated: "2026-12-25"
 owner: "@wyz541"
 keywords:
   - 项目
@@ -40,11 +40,11 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 
 - `FR-WS-001`：Workspace 是 Project 之上的服务端一级隔离边界。每个 Project 必须归属且只能归属一个 Workspace；Task、Note、文档镜像元数据、审计、附件、自动化策略和 GitHub binding 通过 Project 继承 Workspace 边界，禁止跨 Workspace 关联。
 - `FR-WS-002`：Workspace 类型只有 `personal` 与 `team`。每个 active `app_user` 必须且只能拥有一个默认个人 Workspace；个人 Workspace 始终置顶，在没有有效持久化选择时作为默认入口。用户可拥有或加入多个团队 Workspace。
-- `FR-WS-003`：Workspace 成员角色为 `owner`、`admin`、`member`、`guest`。Workspace 成员身份是项目级操作的外层安全门；服务端必须同时验证 active Workspace 会员关系与项目级角色，客户端提交的 Workspace/Project 角色均不得作为授权依据。跨 Workspace 访问返回 `permission_denied`，不得泄露对象存在性。
-- `FR-WS-004`：团队 Workspace 的权限矩阵为：Owner 可命名/改色、创建/管理项目、添加/变更/移除任意成员与 Owner；Admin 可命名/改色、创建/管理项目、添加/变更/移除 `member` 与 `guest`，不得变更 Owner 或 Admin；Member 只能访问自己被显式加入的项目并按 ProjectRole 操作；Guest 只能访问被显式加入的项目，ProjectRole 只能为 Viewer/Editor，不得为 Project Admin。个人 Workspace 只有唯一 Owner，不允许添加其他成员。
+- `FR-WS-003`：Workspace 成员角色为 `owner`、`admin`、`member`、`guest`。Workspace 成员身份是 Workspace 自身持久化的权威属性，也是项目级操作的外层安全门；服务端必须同时验证 active `app_user`、active Workspace 会员关系与项目级角色，客户端提交的 Workspace/Project 角色均不得作为授权依据。ProjectSnapshot 的 people、人员排期与成员目录只能投影 active Workspace 成员与 active ProjectMember 的交集，禁止从任务负责人、项目成员字段或演示夹具反推成员资格。跨 Workspace 访问返回 `permission_denied`，不得泄露对象存在性。
+- `FR-WS-004`：团队 Workspace 的权限矩阵为：Owner 可命名/改色、创建/管理项目、添加/变更/移除任意成员与 Owner；Admin 可命名/改色、创建/管理项目、添加/变更/移除 `member` 与 `guest`，不得变更 Owner 或 Admin；Member 只能访问自己被显式加入的项目并按 ProjectRole 操作；Guest 只能访问被显式加入的项目，ProjectRole 只能为 Viewer/Editor，不得为 Project Admin。个人 Workspace 只有唯一 Owner，不允许添加其他成员；个人 Workspace 内所有项目的 ProjectMember 与任务负责人只能引用该 Owner，其他用户不得通过项目成员、任务指派、人员排期或聚合投影出现。
 - `FR-WS-005`：项目必须归属一个 Workspace；创建项目时目标 Workspace 必须存在且目标角色为 Owner/Admin；创建者自动成为该项目 Admin。缺少 `workspace_id` 的旧客户端创建项目时，服务端在调用者个人 Workspace 创建。项目创建、添加项目成员与任务命令继续由服务端裁决。
 - `FR-WS-006`：Workspace 项目可见性：携带 `workspace_id` 的项目列表对 Owner/Admin 返回 Workspace 内全部项目元数据（但不授予任务/GitHub 内容读取），对 Member/Guest 只返回其显式 ProjectMember 项目；未携带 `workspace_id` 的旧客户端项目列表返回调用者以 active ProjectMember 身份可访问的全部项目，不得因为 Owner/Admin 身份扩大到未加入项目的任务数据。读取任务、审计、附件和 GitHub 派生数据始终要求 active Workspace 成员身份与 ProjectMember（Workspace Owner/Admin 不自动绕过项目角色）。
-- `FR-WS-007`：首期 Workspace 成员管理只针对已有 active `app_user`：Owner/Admin 可搜索候选用户、添加为 Workspace 成员、调整角色或移除成员；被添加用户必须仍是 active 账号，且 Guest 不得被授予 Project Admin。邮箱邀请、公开注册、SSO/SAML、外部门户与身份提供方不在首期范围。
+- `FR-WS-007`：首期 Workspace 成员管理只针对已有 active `app_user`：Owner/Admin 可搜索候选用户、邀请/添加为 Workspace 成员、调整角色或移除成员；候选资格、角色矩阵、active 账号状态与乐观版本必须由服务端校验，成功结果必须持久化到 `workspace_member` 与审计记录，客户端和演示适配器不得只做本地伪成功。被添加用户必须仍是 active 账号，且 Guest 不得被授予 Project Admin。邮箱邀请、公开注册、SSO/SAML、外部门户与身份提供方不在首期范围。
 - `FR-WS-008`：每个 Workspace 必须始终至少有一个 Owner。最后一个 Owner 不得被移除或降级；个人 Workspace 的 Owner 不可移除、Workspace 不可被删除或转移。
 - `FR-WS-009`：移除 Workspace 成员时必须先检查该用户在 Workspace 内所有项目的活跃任务指派（活跃任务指状态不为 `done` 的任务）；存在活跃任务指派时服务端必须 fail closed 返回前置条件错误，不得静默丢失或改写任务负责人。检查通过后，移除 Workspace 成员与删除其在该 Workspace 下全部 ProjectMember 关系必须在同一事务提交；已完成任务可保留历史负责人显示，但不得再把该用户作为新指派目标；禁止遗留非 Workspace 成员的 ProjectMember。
 - `FR-WS-010`：Workspace 配置至少包含 `name`、`color_hex` 与不可变 `kind`。`name` 去除首尾空白后长度必须为 1–120；`color_hex` 必须是规范化 `#RRGGBB`；Owner/Admin 可修改团队 Workspace 配置，个人 Workspace 仅其 Owner 可修改。团队 Workspace 可创建；Workspace 删除、所有权转移、项目跨 Workspace 移动在首期不提供。

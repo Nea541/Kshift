@@ -21,6 +21,10 @@ struct PeopleScheduleView: View {
         model.runtimeScheduleRows()
     }
 
+    private var personCount: Int {
+        rows.filter { $0.person != nil }.count
+    }
+
     private var dateWidth: CGFloat {
         dynamicTypeSize.isAccessibilitySize
             ? max(model.scheduleDateColumnWidth, 160)
@@ -55,7 +59,7 @@ struct PeopleScheduleView: View {
         // the container itself instead of propagating onto every child control.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("people-schedule-view")
-        .accessibilityLabel("人员排期，\(rows.count) 人，\(model.scheduleRangeTitle)")
+        .accessibilityLabel("人员排期，\(personCount) 人，\(model.scheduleRangeTitle)")
     }
 
     private var regularScheduleContent: some View {
@@ -157,7 +161,7 @@ struct PeopleScheduleView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(strongTextColor)
             Spacer()
-            Text("\(rows.count)")
+            Text("\(personCount)")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(strongTextColor)
         }
@@ -196,7 +200,7 @@ struct PeopleScheduleView: View {
                 .padding(.bottom, FloatingAddButtonMetrics.clearance)
             }
             .scrollIndicators(.visible)
-            .accessibilityLabel("人员排期，\(rows.count) 人，\(model.scheduleRangeTitle)")
+            .accessibilityLabel("人员排期，\(personCount) 人，\(model.scheduleRangeTitle)")
             .accessibilityIdentifier("schedule-content-scroll")
         }
     }
@@ -206,7 +210,7 @@ struct PeopleScheduleView: View {
     /// counts once.
     private var compactTaskSummary: some View {
         let visibleTaskCount = Set(rows.flatMap { $0.tasks.map(\.id) }).count
-        return Text("\(visibleTaskCount) 项任务 · \(rows.count) 人")
+        return Text("\(visibleTaskCount) 项任务 · \(personCount) 人")
             .font(.caption.weight(.medium))
             .foregroundStyle(strongTextColor)
             .accessibilityIdentifier("schedule-task-summary")
@@ -837,7 +841,7 @@ struct PeopleScheduleView: View {
     private var scheduleCountLabel: some View {
         let text = model.schedulePresentation.isCalendarStyle
             ? "\(model.scheduleRangeTitle) · \(model.scheduleVisibleTaskCount) 项"
-            : "\(model.filteredTasks.count) 项任务 · \(rows.count) 人"
+            : "\(model.filteredTasks.count) 项任务 · \(personCount) 人"
         return Text(text)
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -888,7 +892,7 @@ struct PeopleScheduleView: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(strongTextColor)
                 Spacer()
-                Text("\(rows.count)")
+                Text("\(personCount)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(strongTextColor)
             }

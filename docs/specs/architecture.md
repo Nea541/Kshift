@@ -3,7 +3,7 @@ slug: /specs/architecture
 title: KS-ARCH Kshift 架构与同步规范
 type: standard
 status: active
-updated: "2026-12-19"
+updated: "2026-12-25"
 owner: "@wyz541"
 keywords:
   - 架构
@@ -92,8 +92,8 @@ flowchart LR
 ### 2.3 Workspace 隔离架构
 
 - `ARC-027`：Workspace 是服务端持久化的租户边界。PostgreSQL 必须新增 `workspace`、`workspace_member`、`workspace_audit_log` 和 `workspace_command_result`，并给 `project` 增加非空 `workspace_id`；所有 project-scoped 业务表继续通过 `project_id` 归属 Workspace。Domain/Core/Server 是 Workspace 角色、成员与归属的唯一权威，客户端和 FFI 不得自行推断或补全权限。
-- `ARC-028`：所有 project-scoped RPC 必须先由服务端以 `project_id` 解析 `project.workspace_id`，再验证 active Workspace 成员身份与 active ProjectMember 角色；Workspace Owner/Admin 未加入 Project 时只能访问项目元数据和成员配置，不能读取 Task、Audit、附件或 GitHub 派生数据。跨 Workspace 请求必须返回 `PERMISSION_DENIED`，不能通过 `NOT_FOUND` 区分存在性。旧客户端 `ListProjects` 省略 `workspace_id` 时只返回调用者 ProjectMember 可访问项目；提供 `workspace_id` 时严格按 Workspace 过滤。
-- `ARC-029`：Workspace 写入通过 `ExecuteWorkspaceCommand` 进入 Core Runtime；每条命令必须使用 `(client_id, command_id)` 幂等键、规范化请求摘要和 `expected_workspace_version` 乐观并发，并在同一事务写入 Workspace 变更、版本递增、审计和命令结果。首次提交与成功重放返回同一结果；版本过期按冲突返回；最后 Owner 保护、成员移除活跃任务指派保护和角色约束必须在事务内再次校验。服务端有责任为缺失个人 Workspace 的 active 用户创建默认个人 Workspace，且该操作幂等。
+- `ARC-028`：所有 project-scoped RPC 必须先由服务端以 `project_id` 解析 `project.workspace_id`，再验证 active `app_user`、active Workspace 成员身份与 active ProjectMember 角色；ProjectSnapshot 的 people 投影必须在服务端显式连接 active `workspace_member`、active `project_member` 与 `app_user`，不得由任务负责人、全局用户表或客户端 Demo 数据推断。Workspace Owner/Admin 未加入 Project 时只能访问项目元数据和成员配置，不能读取 Task、Audit、附件或 GitHub 派生数据。跨 Workspace 请求必须返回 `PERMISSION_DENIED`，不能通过 `NOT_FOUND` 区分存在性。旧客户端 `ListProjects` 省略 `workspace_id` 时只返回调用者 ProjectMember 可访问项目；提供 `workspace_id` 时严格按 Workspace 过滤。
+- `ARC-029`：Workspace 写入通过 `ExecuteWorkspaceCommand` 进入 Core Runtime；每条命令必须使用 `(client_id, command_id)` 幂等键、规范化请求摘要和 `expected_workspace_version` 乐观并发，并在同一事务写入 Workspace 变更、版本递增、审计和命令结果。首次提交与成功重放返回同一结果；版本过期按冲突返回；最后 Owner 保护、成员移除活跃任务指派保护和角色约束必须在事务内再次校验。PostgreSQL 约束/触发器必须同时拒绝个人 Workspace 非 Owner 成员、非 Workspace 成员的 ProjectMember 与 Guest Project Admin；真实 PostgreSQL 集成测试必须覆盖通过服务端持久化以及直接 SQL 绕过失败。服务端有责任为缺失个人 Workspace 的 active 用户创建默认个人 Workspace，且该操作幂等。
 - `ARC-030`：Workspace 数据迁移必须是显式 migration、可审计、非破坏并经过 populated-database 测试：创建每个 active 用户的个人 Workspace 与迁移团队 Workspace，回填全部 `project.workspace_id`，按 `FR-WS-012` 映射成员角色，并保持既有 project ID、revision、Task、Audit、GitHub binding 不变。迁移不得在 server 启动时自动执行；失败必须回滚整个 migration；生产降级必须有迁移前备份。
 - `ARC-031`：客户端缓存必须按 `workspace_id + project_id` 隔离；Workspace 切换、Workspace 角色变化、成员移除、权限拒绝或 Workspace 不可访问时，必须立即隐藏并清除旧 Workspace 的 snapshot/任务投影，取消旧订阅/流，重新请求目标 Workspace 的项目列表和快照。不得跨 Workspace 复用同一 `AppModel`、snapshot、项目 Tab 数据或缓存条目。
 - `ARC-032`：`kshift.v1` 只做 additive 兼容扩展：`Project` 增加 `workspace_id`（field 7），`ListProjectsRequest` 增加 optional `workspace_id`（field 1），`ListProjectsResponse` 增加 repeated `ProjectAccess access`（field 2），`CreateProjectCommand` 增加 optional `workspace_id`（field 3），`ErrorDetail` 增加 optional `workspace_id`（field 9）与 `current_workspace_version`（field 10），新增 Workspace 消息、枚举与 RPC；所有既有字段编号、消息类型和旧客户端请求保持可解释。`ListProjectsRequest.workspace_id` 省略的兼容语义固定为所有 active ProjectMember 项目，不得改为仅个人 Workspace。Workspace additive 扩展不提升现有 snapshot/event `SCHEMA_VERSION`（当前 3），以免旧客户端严格版本检查失败；任何不兼容提升必须走独立 Decision。

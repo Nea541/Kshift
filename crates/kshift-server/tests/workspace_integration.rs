@@ -225,6 +225,185 @@ async fn personal_workspace_is_created_idempotently_and_listed_first() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn personal_workspace_only_allows_owner_in_service_snapshots_and_database() {
+    let Some(db) = TestDatabase::create().await else {
+        return;
+    };
+    let owner = Uuid::new_v4();
+    let outsider = Uuid::new_v4();
+    db.seed_user(owner, "Personal Owner", false).await;
+    db.seed_user(outsider, "Outside User", false).await;
+    let api = TestApi::create(
+        db.pool.clone(),
+        HashMap::from([
+            (owner, "personal-owner-token".to_owned()),
+            (outsider, "outside-token".to_owned()),
+        ]),
+    );
+
+    let personal_workspace_id: Uuid =
+        sqlx::query_scalar("SELECT id FROM kshift.workspace WHERE personal_owner_id = $1")
+            .bind(owner)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap();
+
+    let workspace_members: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT user_id, role FROM kshift.workspace_member WHERE workspace_id = $1 ORDER BY user_id",
+    )
+    .bind(personal_workspace_id)
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        workspace_members,
+        vec![(owner, "owner".to_owned())],
+        "personal workspace must persist exactly one owner membership"
+    );
+
+    let project_id = Uuid::new_v4();
+    let project = created_project(
+        KshiftService::execute_command(
+            &api.api,
+            request(
+                create_project_command(project_id, None, Uuid::new_v4(), "Personal Project"),
+                api.token(owner),
+            ),
+        )
+        .await
+        .expect("personal owner should create a project")
+        .into_inner(),
+    );
+    assert_eq!(project.workspace_id, personal_workspace_id.to_string());
+
+    let rejected_project_member = KshiftService::execute_command(
+        &api.api,
+        request(
+            add_member(
+                project_id,
+                Uuid::new_v4(),
+                outsider,
+                v1::ProjectRole::Viewer,
+                1,
+            ),
+            api.token(owner),
+        ),
+    )
+    .await
+    .expect_err("non-workspace member must not become a personal project member");
+    assert_eq!(rejected_project_member.code(), Code::FailedPrecondition);
+
+    let rejected_workspace_member = execute_workspace(
+        &api,
+        api.token(owner),
+        upsert_member_command(
+            Uuid::new_v4(),
+            Uuid::new_v4(),
+            personal_workspace_id,
+            1,
+            outsider,
+            v1::WorkspaceRole::Member,
+        ),
+    )
+    .await
+    .expect_err("personal workspace command must reject other members");
+    assert_eq!(rejected_workspace_member.code(), Code::FailedPrecondition);
+
+    let db_workspace_error = sqlx::query(
+        r#"
+        INSERT INTO kshift.workspace_member (
+            workspace_id, user_id, role, created_at, updated_at
+        )
+        VALUES ($1, $2, 'member', now(), now())
+        "#,
+    )
+    .bind(personal_workspace_id)
+    .bind(outsider)
+    .execute(&db.pool)
+    .await
+    .expect_err("database trigger must reject non-owner personal membership");
+    assert!(
+        db_workspace_error
+            .to_string()
+            .contains("personal workspace only permits its owner"),
+        "unexpected database error: {db_workspace_error}"
+    );
+
+    let db_project_error = sqlx::query(
+        r#"
+        INSERT INTO kshift.project_member (
+            project_id, user_id, role, created_at, updated_at
+        )
+        VALUES ($1, $2, 'editor', now(), now())
+        "#,
+    )
+    .bind(project_id)
+    .bind(outsider)
+    .execute(&db.pool)
+    .await
+    .expect_err("database trigger must reject project member outside workspace");
+    assert!(
+        db_project_error
+            .to_string()
+            .contains("project member must belong to the project workspace"),
+        "unexpected database error: {db_project_error}"
+    );
+
+    let workspace_snapshot = KshiftService::get_workspace_snapshot(
+        &api.api,
+        request(
+            v1::GetWorkspaceSnapshotRequest {
+                workspace_id: personal_workspace_id.to_string(),
+            },
+            api.token(owner),
+        ),
+    )
+    .await
+    .expect("personal owner should read workspace snapshot")
+    .into_inner();
+    assert_eq!(workspace_snapshot.members.len(), 1);
+    assert_eq!(workspace_snapshot.members[0].user_id, owner.to_string());
+    assert_eq!(workspace_snapshot.users.len(), 1);
+    assert_eq!(workspace_snapshot.users[0].id, owner.to_string());
+
+    let project_snapshot = KshiftService::get_project_snapshot(
+        &api.api,
+        request(
+            v1::GetProjectSnapshotRequest {
+                project_id: project_id.to_string(),
+            },
+            api.token(owner),
+        ),
+    )
+    .await
+    .expect("personal owner should read project snapshot")
+    .into_inner();
+    assert_eq!(project_snapshot.members.len(), 1);
+    assert_eq!(project_snapshot.members[0].user_id, owner.to_string());
+    assert_eq!(project_snapshot.users.len(), 1);
+    assert_eq!(project_snapshot.users[0].id, owner.to_string());
+
+    let persisted_counts: (i64, i64) = sqlx::query_as(
+        r#"
+        SELECT
+            (SELECT COUNT(*) FROM kshift.workspace_member
+             WHERE workspace_id = $1 AND user_id = $2),
+            (SELECT COUNT(*) FROM kshift.project_member
+             WHERE project_id = $3 AND user_id = $2)
+        "#,
+    )
+    .bind(personal_workspace_id)
+    .bind(outsider)
+    .bind(project_id)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(persisted_counts, (0, 0));
+
+    db.cleanup().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn workspace_commands_roles_candidates_and_idempotency_are_enforced() {
     let Some(db) = TestDatabase::create().await else {
         return;
@@ -519,6 +698,30 @@ async fn workspace_commands_roles_candidates_and_idempotency_are_enforced() {
         candidate_added.member.as_ref().unwrap().user_id,
         candidate.to_string()
     );
+    let persisted_role: Option<String> = sqlx::query_scalar(
+        "SELECT role FROM kshift.workspace_member WHERE workspace_id = $1 AND user_id = $2",
+    )
+    .bind(workspace_id)
+    .bind(candidate)
+    .fetch_optional(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(persisted_role.as_deref(), Some("member"));
+    let persisted_audit: i64 = sqlx::query_scalar(
+        r#"
+        SELECT COUNT(*)
+        FROM kshift.workspace_audit_log
+        WHERE workspace_id = $1
+          AND command_name = 'workspace_member_upserted'
+          AND target_user_id = $2
+        "#,
+    )
+    .bind(workspace_id)
+    .bind(candidate)
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    assert_eq!(persisted_audit, 1);
     version += 1;
 
     // The candidate is now a member and therefore disappears from candidates.

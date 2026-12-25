@@ -233,6 +233,65 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertEqual(cachedSecondProjectCalls, 1)
     }
 
+    func testPersonalWorkAggregateKeepsOnlyWorkspaceProjectMembersAsPeople() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        await workspace.openPersonalWorkView(.peopleSchedule)
+
+        let aggregate = try XCTUnwrap(workspace.personalWorkModel)
+        XCTAssertEqual(aggregate.people.map(\.id), [context.client.actorID])
+        XCTAssertEqual(
+            aggregate.runtimeScheduleRows().compactMap(\.person).map(\.id),
+            [context.client.actorID]
+        )
+        XCTAssertFalse(aggregate.people.contains(where: { $0.id == "user-noah" }))
+    }
+
+    func testAggregateProjectionDropsPeopleOutsideProjectMembership() {
+        let project = ProjectSummary(
+            id: "project-personal",
+            name: "Personal",
+            code: "PERSONAL",
+            colorHex: "#0A84FF",
+            timeZone: "Asia/Shanghai",
+            memberIDs: ["person-mia"],
+            revision: 1,
+            workspaceID: "workspace-personal",
+            role: .admin
+        )
+        let snapshot = ProjectSnapshot(
+            project: project,
+            people: Fixture.people,
+            tasks: [],
+            audit: []
+        )
+        let model = AppModel(
+            client: FakeKshiftClient(
+                projects: [project],
+                snapshots: [project.id: snapshot]
+            ),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            workspaceID: "workspace-personal",
+            tabID: UUID()
+        )
+
+        model.applyWorkspaceAggregate(
+            workspaceID: "workspace-personal",
+            workspaceName: "个人空间",
+            workspaceColorHex: "#0A84FF",
+            projects: [project],
+            snapshots: [snapshot],
+            viewMode: .peopleSchedule,
+            isLoading: false
+        )
+
+        XCTAssertEqual(model.people.map(\.id), ["person-mia"])
+        XCTAssertEqual(model.columns.compactMap(\.person).map(\.id), ["person-mia"])
+    }
+
     func testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries() async throws {
         let context = makeContext()
         defer { context.cleanup() }
@@ -785,7 +844,7 @@ private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
         ]
         var snapshotValues: [String: ProjectSnapshot] = [:]
         for project in personalProjects + teamProjects + readOnlyProjects {
-            snapshotValues[project.id] = Self.makeSnapshot(project)
+            snapshotValues[project.id] = Self.makeSnapshot(project, actorID: self.actorID)
         }
         snapshots = snapshotValues
     }
@@ -809,16 +868,29 @@ private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
         )
     }
 
-    private static func makeSnapshot(_ project: ProjectSummary) -> ProjectSnapshot {
+    private static func makeSnapshot(_ project: ProjectSummary, actorID: String) -> ProjectSnapshot {
+        let memberIDs = Set(project.memberIDs)
+        let people = memberIDs.contains(actorID)
+            ? [
+                Person(
+                    id: actorID,
+                    name: "Mia Chen",
+                    initials: "MC",
+                    colorHex: "#0A84FF",
+                    role: .editor
+                ),
+            ]
+            : []
         let task = Fixture.task(
             id: "task-\(project.id)",
             projectID: project.id,
             title: "Task \(project.name)",
-            status: project.id == "personal-2" ? .inProgress : .todo
+            status: project.id == "personal-2" ? .inProgress : .todo,
+            assigneeIDs: memberIDs.contains(actorID) ? [actorID] : []
         )
         return ProjectSnapshot(
             project: project,
-            people: Fixture.people,
+            people: people,
             tasks: project.role == nil ? [] : [task],
             audit: []
         )
@@ -853,7 +925,7 @@ private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
             role: .admin
         )
         projectsByWorkspace[workspaceID, default: []].append(project)
-        snapshots[id] = Self.makeSnapshot(project)
+        snapshots[id] = Self.makeSnapshot(project, actorID: actorID)
         return project
     }
 
@@ -1096,7 +1168,7 @@ private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
             role: nil
         )
         projectsByWorkspace[personalWorkspaceID, default: []].append(project)
-        snapshots[project.id] = Self.makeSnapshot(project)
+        snapshots[project.id] = Self.makeSnapshot(project, actorID: actorID)
     }
 
     func revokeAccess(to workspaceID: String) {
