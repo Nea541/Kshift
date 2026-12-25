@@ -63,7 +63,7 @@ node release/tools/runtime-evidence.mjs verify \
 
 ## Stable 状态
 
-`release/policy.json` 控制 Stable 必需平台、角色、gate 和签名状态。当前只批准 server、macOS、source；iOS 仅内部测试，Windows 仅 Preview。`approved` 不代表该次 Promote 已获 release reviewer 批准。对外发布通道与审批要求见 [KS-RELEASE](../docs/specs/release.md)。当前 Stable 为 `v0.5.0`，已通过 runtime evidence、candidate、Draft、`verify-draft` 和 same-Draft Promote；`v0.4.1` 保持不变。后续 Stable 合并和验证仍会 fail closed，直到新候选的 server 与 macOS 运行时 gate 通过。
+`release/policy.json` 控制 Stable 必需平台、角色、gate 和签名状态。当前只批准 server、macOS、source；iOS 仅内部测试，Windows 仅 Preview。`approved` 不代表该次 Promote 已获 release reviewer 批准。对外发布通道与审批要求见 [KS-RELEASE](../docs/specs/release.md)。当前 Stable 为 `v0.5.1`，已通过 runtime evidence、candidate、Draft、`verify-draft` 和 same-Draft Promote；`v0.5.0` 保持不变。后续 Stable 合并和验证仍会 fail closed，直到新候选的 server 与 macOS 运行时 gate 通过。
 
 ## Runtime evidence
 
