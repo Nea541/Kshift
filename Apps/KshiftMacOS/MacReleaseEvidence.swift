@@ -70,7 +70,7 @@ struct MacReleaseEvidenceCoordinator: View {
           return
         }
         for _ in 0..<300 {
-          if model.activeModel?.hasLoaded == true, window != nil {
+          if model.isReleaseEvidenceReady, window != nil {
             try? await Task.sleep(for: .milliseconds(750))
             runEvidence()
             return
@@ -122,7 +122,8 @@ struct MacReleaseEvidenceCoordinator: View {
     let elapsed = (ProcessInfo.processInfo.systemUptime - launchUptime) * 1_000
     let metrics: [String: Any] = [
       "launch_to_evidence_ready_ms": elapsed,
-      "model_loaded": model.activeModel?.hasLoaded == true,
+      "model_loaded": model.isReleaseEvidenceReady,
+      "active_model_loaded": model.activeModel?.hasLoaded == true,
       "screenshot_bytes": screenshotBytes,
       "screenshot_error": screenshotError as Any,
     ]
@@ -144,7 +145,8 @@ struct MacReleaseEvidenceCoordinator: View {
     if let metricsPath, !metricsPath.isEmpty {
       try? writeJSON([
         "launch_to_evidence_ready_ms": (ProcessInfo.processInfo.systemUptime - launchUptime) * 1_000,
-        "model_loaded": model.activeModel?.hasLoaded == true,
+        "model_loaded": model.isReleaseEvidenceReady,
+        "active_model_loaded": model.activeModel?.hasLoaded == true,
         "failure": message,
       ], to: metricsPath)
     }

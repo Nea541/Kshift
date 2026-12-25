@@ -8,6 +8,18 @@ public enum ProjectOpenBehavior: Sendable {
     case newTab
 }
 
+public enum WorkspaceEvidenceReadiness {
+    public static func isReady(
+        currentWorkspaceID: String?,
+        isBootstrapping: Bool,
+        activeModelLoaded: Bool?
+    ) -> Bool {
+        guard !isBootstrapping, currentWorkspaceID != nil else { return false }
+        if let activeModelLoaded { return activeModelLoaded }
+        return true
+    }
+}
+
 @MainActor
 public final class WorkspaceModel: ObservableObject {
     public typealias TabModelFactory = @MainActor (String) -> AppModel
@@ -167,6 +179,14 @@ public final class WorkspaceModel: ObservableObject {
 
     public var hasNoAccessibleWorkspaces: Bool {
         workspaces.isEmpty && currentWorkspace == nil
+    }
+
+    public var isReleaseEvidenceReady: Bool {
+        WorkspaceEvidenceReadiness.isReady(
+            currentWorkspaceID: currentWorkspaceID,
+            isBootstrapping: isBootstrapping,
+            activeModelLoaded: activeModel?.hasLoaded
+        )
     }
 
     public func isProjectRestricted(_ project: ProjectSummary) -> Bool {
