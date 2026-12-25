@@ -1,0 +1,109 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 46]
+[2 / 13] KshiftCoreTests-product
+[13 / 24] KshiftCoreTests-product
+[14 / 24] KshiftCoreTests-product
+[18 / 24] KshiftCoreTests-product
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Tests/KshiftCoreTests/WorkspaceLauncherVisualTests.swift:139:13: warning: initialization of immutable value 'narrow' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+137 | 
+138 |         await workspace.openPersonalWorkView(.peopleSchedule)
+139 |         let narrow = try await capture(
+    |             `- warning: initialization of immutable value 'narrow' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+140 |             KshiftRootView(model: workspace)
+141 |                 .environment(\.horizontalSizeClass, .regular)
+
+[#NoUsage]: <https://docs.swift.org/compiler/documentation/diagnostics/no-usage>
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[706](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[707](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[708](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[709](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[710](abdfa25550f18ac7-ecp_nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[712](abdfa25550f18ac7-gfp_p384.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[714](9fa4cd275cb9daeb-limbs.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[715](8948ea8e62ee340e-mem.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[716](e288d65bf9bc9ef0-poly1305.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[717](abdfa25550f18ac7-p256-nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[718](4f701d2e06800872-chacha-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[719](4f701d2e06800872-chacha20_poly1305_armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[720](4f701d2e06800872-aesv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[721](4f701d2e06800872-aesv8-gcm-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[722](4f701d2e06800872-ghash-neon-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[723](4f701d2e06800872-ghashv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[724](4f701d2e06800872-vpaes-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[725](4f701d2e06800872-armv8-mont-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[726](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[727](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-612-release-evidence-personal-loading/target/debug/libkshift_ffi.a[728](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+[20 / 24] KshiftCoreTests-product
+[22 / 24] KshiftCoreTests-product
+Build complete! (5.06 sec)
+Test Suite 'Selected tests' started at 2026-12-25 18:31:16.468.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-25 18:31:16.469.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-25 18:31:16.470.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 18:31:16.470.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds
+Test Suite 'Selected tests' started at 2026-12-25 18:31:16.587.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-25 18:31:16.589.
+Test Suite 'WorkspaceIsolationTests' started at 2026-12-25 18:31:16.589.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testAggregateProjectionDropsPeopleOutsideProjectMembership]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testAggregateProjectionDropsPeopleOutsideProjectMembership]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testCreateTeamWorkspaceUsesTypedCommandAndSelectsAuthoritativeWorkspace]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testCreateTeamWorkspaceUsesTypedCommandAndSelectsAuthoritativeWorkspace]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyClientFallbackDoesNotClearProjects]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyClientFallbackDoesNotClearProjects]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyPersonalProjectTabMigratesToInactiveHomeOnce]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyPersonalProjectTabMigratesToInactiveHomeOnce]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelConflictRefreshesAndKeepsExplicitVersionError]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelConflictRefreshesAndKeepsExplicitVersionError]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelReadOnlyAndErrorCopy]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelReadOnlyAndErrorCopy]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateBlocksWritesAndPreservesTaskProjectOwnership]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateBlocksWritesAndPreservesTaskProjectOwnership]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateKeepsOnlyWorkspaceProjectMembersAsPeople]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateKeepsOnlyWorkspaceProjectMembersAsPeople]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkspaceWithoutAccessibleProjectsShowsLauncher]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkspaceWithoutAccessibleProjectsShowsLauncher]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewAllFailuresAndWorkspaceSwitchClearSnapshots]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewAllFailuresAndWorkspaceSwitchClearSnapshots]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewFromHomeDoesNotOpenProjectUntilExplicitSelection]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewFromHomeDoesNotOpenProjectUntilExplicitSelection]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLoadsAggregateSnapshotsWithoutOpeningProject]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLoadsAggregateSnapshotsWithoutOpeningProject]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPermissionRevocationClearsStaleSnapshots]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPermissionRevocationClearsStaleSnapshots]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testReleaseEvidenceReadinessCoversPersonalHomeAndLoadedProjectTab]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testReleaseEvidenceReadinessCoversPersonalHomeAndLoadedProjectTab]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedOrMissingPersonalTabFallsBackToPersonalHome]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedOrMissingPersonalTabFallsBackToPersonalHome]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedProjectShowsServerDenialWithoutTaskContent]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedProjectShowsServerDenialWithoutTaskContent]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSelectionPersistsPerActorAndMissingSavedSelectionFallsBackToPersonal]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSelectionPersistsPerActorAndMissingSavedSelectionFallsBackToPersonal]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSwitchingWorkspacesIsolatesProjectsTabsTasksSearchAndFilters]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSwitchingWorkspacesIsolatesProjectsTabsTasksSearchAndFilters]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspacePermissionRevocationClearsStateAndFallsBackToPersonal]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspacePermissionRevocationClearsStateAndFallsBackToPersonal]' passed (0.005 seconds).
+Test Suite 'WorkspaceIsolationTests' passed at 2026-12-25 18:31:16.722.
+	 Executed 24 tests, with 0 failures (0 unexpected) in 0.130 (0.133) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-25 18:31:16.722.
+	 Executed 24 tests, with 0 failures (0 unexpected) in 0.130 (0.133) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 18:31:16.722.
+	 Executed 24 tests, with 0 failures (0 unexpected) in 0.130 (0.135) seconds
+Test Suite 'Selected tests' started at 2026-12-25 18:31:16.841.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-25 18:31:16.842.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-25 18:31:16.842.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 18:31:16.842.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

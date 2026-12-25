@@ -23,6 +23,60 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertFalse(workspace.projects.contains(where: { $0.id.hasPrefix("team-") }))
     }
 
+    func testReleaseEvidenceReadinessCoversPersonalHomeAndLoadedProjectTab() async throws {
+        let workspaceID = "11111111-1111-4111-8111-111111111111"
+        XCTAssertFalse(
+            WorkspaceEvidenceReadiness.isReady(
+                currentWorkspaceID: nil,
+                isBootstrapping: false,
+                activeModelLoaded: nil
+            )
+        )
+        XCTAssertFalse(
+            WorkspaceEvidenceReadiness.isReady(
+                currentWorkspaceID: workspaceID,
+                isBootstrapping: true,
+                activeModelLoaded: nil
+            )
+        )
+        XCTAssertTrue(
+            WorkspaceEvidenceReadiness.isReady(
+                currentWorkspaceID: workspaceID,
+                isBootstrapping: false,
+                activeModelLoaded: nil
+            )
+        )
+        XCTAssertFalse(
+            WorkspaceEvidenceReadiness.isReady(
+                currentWorkspaceID: workspaceID,
+                isBootstrapping: false,
+                activeModelLoaded: false
+            )
+        )
+        XCTAssertTrue(
+            WorkspaceEvidenceReadiness.isReady(
+                currentWorkspaceID: workspaceID,
+                isBootstrapping: false,
+                activeModelLoaded: true
+            )
+        )
+
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        XCTAssertFalse(workspace.isReleaseEvidenceReady)
+        await workspace.bootstrap()
+        XCTAssertNil(workspace.activeModel)
+        XCTAssertTrue(workspace.isReleaseEvidenceReady)
+
+        await workspace.openProject(
+            try XCTUnwrap(workspace.projects.first(where: { $0.id == "personal-1" })),
+            behavior: .newTab
+        )
+        XCTAssertEqual(workspace.activeModel?.hasLoaded, true)
+        XCTAssertTrue(workspace.isReleaseEvidenceReady)
+    }
+
     func testSelectionPersistsPerActorAndMissingSavedSelectionFallsBackToPersonal() async throws {
         let context = makeContext()
         defer { context.cleanup() }
