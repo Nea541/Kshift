@@ -239,13 +239,16 @@ struct WorkListView: View {
         }
     }
 
+    @ViewBuilder
     private var primaryToolbarGroup: some View {
-        KshiftToolbarGroup(
-            role: .primary,
-            identifier: "work-list-primary-group",
-            namespace: toolbarGlassNamespace
-        ) {
-            githubCreateButton
+        if !model.isReadOnlyAggregate {
+            KshiftToolbarGroup(
+                role: .primary,
+                identifier: "work-list-primary-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                githubCreateButton
+            }
         }
     }
 

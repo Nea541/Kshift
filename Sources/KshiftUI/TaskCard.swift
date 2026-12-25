@@ -85,7 +85,16 @@ struct TaskCard: View {
         self.assigneeContext = assigneeContext
     }
 
+    @ViewBuilder
     var body: some View {
+        if model.isReadOnlyAggregate {
+            cardContent
+        } else {
+            cardContent.draggable(task.id)
+        }
+    }
+
+    private var cardContent: some View {
         ZStack(alignment: .topTrailing) {
             HStack(alignment: .top, spacing: 0) {
                 completionButton
@@ -134,32 +143,45 @@ struct TaskCard: View {
             }
         }
         .onTapGesture {
-            openQuickEditor()
+            if model.isReadOnlyAggregate {
+                model.presentDetails(task)
+            } else {
+                openQuickEditor()
+            }
         }
-        .draggable(task.id)
         .contextMenu {
-            Button("编辑") { openQuickEditor() }
-            Button("查看历史和详情") { model.presentDetails(task) }
-            Menu("移动到") {
-                ForEach(TaskStatus.allCases) { status in
-                    Button(status.title) {
-                        Swift.Task { await model.setStatus(task, to: status) }
+            if model.isReadOnlyAggregate {
+                Button("查看详情") { model.presentDetails(task) }
+            } else {
+                Button("编辑") { openQuickEditor() }
+                Button("查看历史和详情") { model.presentDetails(task) }
+                Menu("移动到") {
+                    ForEach(TaskStatus.allCases) { status in
+                        Button(status.title) {
+                            Swift.Task { await model.setStatus(task, to: status) }
+                        }
+                        .disabled(task.status == status)
                     }
-                    .disabled(task.status == status)
                 }
+                Button(task.status == .done ? "标记为待处理" : "标记为已完成") {
+                    Swift.Task { await model.toggleDone(task) }
+                }
+                Divider()
+                Button("删除", role: .destructive) { model.requestDelete(task) }
             }
-            Button(task.status == .done ? "标记为待处理" : "标记为已完成") {
-                Swift.Task { await model.toggleDone(task) }
-            }
-            Divider()
-            Button("删除", role: .destructive) { model.requestDelete(task) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)优先级")
         .accessibilityValue("负责人 \(assigneeNames)，计划 \(planDateLabel)，版本 \(task.version)\(presentation.showsNotes ? "，有备注" : "")")
-        .accessibilityHint("打开任务快速编辑浮层；使用“查看详情”打开任务详情")
+        .accessibilityHint(model.isReadOnlyAggregate
+            ? "打开只读任务详情"
+            : "打开任务快速编辑浮层；使用“查看详情”打开任务详情")
         .accessibilityAction {
-            openQuickEditor()
+            if model.isReadOnlyAggregate {
+                model.presentDetails(task)
+            } else {
+                openQuickEditor()
+            }
         }
         .accessibilityAction(named: Text("查看详情")) {
             model.presentDetails(task)
@@ -220,21 +242,31 @@ struct TaskCard: View {
         !isMacOSPointerPresentation || isHovering || isMoreActionsFocused
     }
 
+    @ViewBuilder
     private var completionButton: some View {
-        Button {
-            Swift.Task { await model.toggleDone(task) }
-        } label: {
-            Image(systemName: task.status == .done ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 18, weight: .semibold))
-                .symbolRenderingMode(.monochrome)
-                .foregroundStyle(task.status == .done ? completionTint : .secondary)
-                .frame(width: actionTarget, height: actionTarget)
-                .contentShape(Rectangle())
+        if model.isReadOnlyAggregate {
+            completionIcon
+                .accessibilityHidden(true)
+        } else {
+            Button {
+                Swift.Task { await model.toggleDone(task) }
+            } label: {
+                completionIcon
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(task.status == .done ? "标记为待处理" : "标记为已完成")
+            .accessibilityHint("更新共享任务状态")
+            .accessibilityIdentifier("toggle-task-\(task.id)")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(task.status == .done ? "标记为待处理" : "标记为已完成")
-        .accessibilityHint("更新共享任务状态")
-        .accessibilityIdentifier("toggle-task-\(task.id)")
+    }
+
+    private var completionIcon: some View {
+        Image(systemName: task.status == .done ? "checkmark.circle.fill" : "circle")
+            .font(.system(size: 18, weight: .semibold))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(task.status == .done ? completionTint : .secondary)
+            .frame(width: actionTarget, height: actionTarget)
+            .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -351,21 +383,29 @@ struct TaskCard: View {
 
     private var moreActionsMenu: some View {
         Menu {
-            Button {
-                openQuickEditor()
-            } label: {
-                Label("编辑", systemImage: "pencil")
-            }
-            Button {
-                model.presentDetails(task)
-            } label: {
-                Label("查看历史和详情", systemImage: "clock")
-            }
-            Divider()
-            Button(role: .destructive) {
-                model.requestDelete(task)
-            } label: {
-                Label("删除", systemImage: "trash")
+            if model.isReadOnlyAggregate {
+                Button {
+                    model.presentDetails(task)
+                } label: {
+                    Label("查看详情", systemImage: "eye")
+                }
+            } else {
+                Button {
+                    openQuickEditor()
+                } label: {
+                    Label("编辑", systemImage: "pencil")
+                }
+                Button {
+                    model.presentDetails(task)
+                } label: {
+                    Label("查看历史和详情", systemImage: "clock")
+                }
+                Divider()
+                Button(role: .destructive) {
+                    model.requestDelete(task)
+                } label: {
+                    Label("删除", systemImage: "trash")
+                }
             }
         } label: {
             Image(systemName: "ellipsis")
@@ -468,7 +508,11 @@ struct CompactTaskRow: View {
 
     var body: some View {
         Button {
-            editDraft = model.editDraft(for: task)
+            if model.isReadOnlyAggregate {
+                model.presentDetails(task)
+            } else {
+                editDraft = model.editDraft(for: task)
+            }
         } label: {
             HStack {
                 Image(systemName: task.status.symbol)
@@ -486,7 +530,7 @@ struct CompactTaskRow: View {
         .contextMenu {
             Button("查看历史和详情") { model.presentDetails(task) }
         }
-        .accessibilityHint("编辑任务")
+        .accessibilityHint(model.isReadOnlyAggregate ? "打开只读任务详情" : "编辑任务")
         .accessibilityIdentifier("compact-task-\(task.id)")
         .taskEditorPopover(model: model, draft: $editDraft)
     }

@@ -15,7 +15,8 @@ struct TaskDetailView: View {
                 TaskEditorView(
                     model: model,
                     initialDraft: model.editDraft(for: task),
-                    presentation: .sheet
+                    presentation: .sheet,
+                    isReadOnly: model.isReadOnlyAggregate
                 )
             } else {
                 ContentUnavailableView(

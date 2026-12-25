@@ -83,7 +83,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "model.moveTask(",
       "model.moveScheduleTask(",
       ".dropDestination(for: String.self)",
-      ".draggable(task.id)",
+      ".kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)",
       "ScheduleCalendarMetrics.visibleTaskLimit",
       "ScheduleTaskHoverPreviewModifier",
       "RuntimeTaskOrdering.sorted(",
@@ -716,7 +716,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "inlineScheduleRow",
       "tagFormRow",
       "TaskTagPicker(tags: $draft.tags, availableTags: model.availableTags)",
-      "popoverFormContent\n\n            Divider()\n\n            popoverFooter",
+      "popoverFormContent\n                .disabled(isReadOnly)\n\n            Divider()\n\n            popoverFooter",
       "width: isCompactWidth ? (presentation == .anchoredPopover ? 320 : nil) : (layoutMode == .detail ? 720 : 420)",
       "height: isCompactWidth ? (presentation == .anchoredPopover ? 520 : nil) : (layoutMode == .detail ? 720 : 680)",
       ".formStyle(.grouped)",
@@ -1073,7 +1073,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "model.presentDetails(task)",
       "model.moveCalendarTask(",
       ".dropDestination(for: String.self)",
-      ".draggable(task.id)",
+      ".kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)",
     ] {
       XCTAssertTrue(calendar.contains(marker), "Missing calendar view marker: \(marker)")
     }
@@ -1463,7 +1463,8 @@ final class ToolbarCompositionTests: XCTestCase {
     )
     XCTAssertFalse(block.contains("if opensDetailsOnTap {\n                    openDetails()\n                } else {\n                    selectOnly()\n                }"))
     XCTAssertTrue(block.contains("Button(\"打开详情\") {\n                    model.presentDetails(task)"), "Explicit details menu action must keep the full detail sheet")
-    XCTAssertTrue(block.contains("Button(\"编辑时间块\") {\n                    openEditor()\n                }"))
+    XCTAssertTrue(block.contains("Button(\"编辑时间块\")"))
+    XCTAssertTrue(block.contains("openEditor()"))
     XCTAssertTrue(block.contains(".taskEditorPopover("))
     XCTAssertTrue(block.contains("arrowEdge: .leading"))
 

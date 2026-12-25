@@ -1,6 +1,6 @@
 ---
 slug: /evidence/issue-593-personal-work-view-details
-title: Issue #593 — 个人空间工作视图选中后显示只读聚合详情
+title: Issue #593 — 个人空间工作视图复用项目工作视图模板
 type: evidence
 status: review
 updated: "2026-12-25"
@@ -8,62 +8,65 @@ owner: "@wyz541"
 keywords:
   - Personal Workspace
   - Work Views
-  - WorkspaceModel
-  - Project Snapshot
+  - Shared Template
+  - Read-only Aggregate
   - macOS
   - iOS
   - Accessibility
-description: 修复个人空间选中人员排期、工作列表、看板或日历后右侧仍显示项目启动器的问题，并记录只读跨项目聚合详情、边界态、真实 macOS Before/After、AX 与跨平台构建证据。
+description: 修复个人空间工作视图缺失内容并在 UX 返工中改为复用具体项目工作视图的同一 PlannerView 模板与真实组件，仅将数据源切换为个人 Workspace 的只读跨项目聚合。
 ---
 
-# Issue #593 — 个人空间工作视图选中后显示只读聚合详情
+# Issue #593 — 个人空间工作视图复用项目工作视图模板
 
 ## 结论
 
-PASS（实现、定向与全量 Swift tests、macOS / iOS Debug build、定向 iOS UI 回归、真实 macOS Light / Dark / Accessibility 3 走查、外部 AX audit、R0 与文档门禁均通过；等待 PR 合并与 UX 终态验收）。
+PASS（共享模板重构、只读聚合、定向与全量 Swift tests、macOS / iOS Debug build、iOS Simulator 定向 UI 回归、真实 macOS Light / Dark / Accessibility 3 走查、外部 AX audit 均通过；等待 PR 合并与用户 UX 终验）。
 
-补齐后的个人空间规则：
+这轮 UX 返工解决的核心问题：
 
-- 个人空间主页显示项目概览时，点击「人员排期 / 工作列表 / 看板 / 日历」不再停留在项目启动器，而是立即在右侧显示对应 `personal-work-view-<mode>` 只读聚合详情。
-- 聚合详情从当前个人 Workspace 内可访问个人项目的 `ProjectSnapshot` 并行读取，不创建、不打开、不切换任何项目 Tab。
-  - 人员排期：按人员分组，并保留未分配组。
-  - 工作列表：按项目分组。
-  - 看板：按任务状态分列，标准宽度完整显示四列；窄窗口保底 210pt 并横向滚动。
-  - 日历：按日期与时间块排序展示。
-- 聚合读取支持项目 revision 缓存、并行刷新、完全失败、部分失败、无项目、无任务、重试和 Workspace 切换/权限撤销清理；部分失败保留成功项目。
-- 当前已有就绪项目 Tab 时，点击工作视图仍只更新该活动项目的 `viewMode`；显式打开项目时继续应用待应用的个人工作视图模式。
-- 若当前个人空间 Tab 为 `launcher / restricted / unavailable / failed`，只要存在待应用个人工作视图，右侧统一显示个人聚合详情，避免选中态与内容错位。
+- 删除上一版独立的 `PersonalWorkspaceWorkView` 列表模板；它虽然能显示内容，但不是具体项目工作视图。
+- 个人空间现在直接复用具体项目的同一模板链路：`MacWorkspaceShell` → `PlannerView` → `WorkspaceSearchModifier` / 日期、筛选、排序、密度与视图控制 → `BoardView` / `WorkListView` / `PeopleScheduleView` / `CalendarView`。
+- 具体项目与个人空间只差两件事：
+  1. **数据源不同**：个人空间将当前 Workspace 内可访问个人项目的 `ProjectSnapshot` 合并为只读聚合 `AppModel`；任务仍保留原 `projectID` 与原项目名，工作列表按真实项目来源展示，看板/日历/人员排期复用同一投影逻辑。
+  2. **写权限不同**：个人聚合模型 `isReadOnlyAggregate=true`，新建、编辑、删除、拖拽、状态切换、项目审计、计划深度与 GitHub 写入入口隐藏或禁用；任务详情改为只读模式。
+- 加载、无项目、无任务、全部失败、部分失败与重试只作为同一模板顶部的非阻塞状态条出现，不替换模板主体。
+- `personal-work-view-<mode>` 挂在共享模板最外层；模式切换时由 `AppModel.viewMode` 驱动 identifier 同步更新。
 
 ## Before / After
 
-### Before
+### Before — 第一次修复前
 
-选中「人员排期」后，左侧高亮但右侧仍是「打开项目 / Launch Room」项目启动器：
+选中个人空间的工作视图后，右侧仍停留在项目启动器，没有展示对应的个人工作视图：
 
-- [Before — 个人空间工作视图无详情](before/personal-work-view-before.png)
+- [Before — 选择工作视图后仍显示项目启动器](before/personal-work-view-before.png)
 
-### After — 真实 macOS App
+本轮 UX 返工前的独立个人聚合模板也不是项目工作视图，已按反馈删除；现在由下方的共享项目模板替代。
+
+### After — 真实 macOS App（共享项目模板）
 
 Light 模式完整交互链：
 
 - [初始个人空间主页](after/macos-light-initial-home.png)
-- [人员排期聚合详情](after/macos-light-detail-people_schedule.png)
-- [工作列表聚合详情](after/macos-light-detail-work_list.png)
-- [看板聚合详情（四列完整可见）](after/macos-light-detail-board.png)
-- [日历聚合详情](after/macos-light-detail-calendar.png)
+- [人员排期 — 复用 PeopleScheduleView](after/macos-light-detail-people_schedule.png)
+- [工作列表 — 复用 WorkListView](after/macos-light-detail-work_list.png)
+- [看板 — 复用 BoardView](after/macos-light-detail-board.png)
+- [日历 — 复用 CalendarView](after/macos-light-detail-calendar.png)
 - [显式打开项目继承待应用日历模式](after/macos-light-explicit-project-applies-calendar.png)
-- [显式打开项目后新建个人空间主页](after/macos-light-returned-personal-home.png)
-- [存在未激活就绪项目时仍显示个人看板详情](after/macos-light-board-with-inactive-ready-project.png)
+- [显式打开项目后返回个人空间主页](after/macos-light-returned-personal-home.png)
+- [存在未激活就绪项目时仍显示个人看板模板](after/macos-light-board-with-inactive-ready-project.png)
 
 Dark 与 Accessibility 3：
 
 - [Dark — 人员排期](after/macos-dark-detail-people_schedule.png)
+- [Dark — 工作列表](after/macos-dark-detail-work_list.png)
 - [Dark — 看板](after/macos-dark-detail-board.png)
-- [Dark — 未激活就绪项目下的个人看板](after/macos-dark-board-with-inactive-ready-project.png)
+- [Dark — 日历](after/macos-dark-detail-calendar.png)
 - [Accessibility 3 — 人员排期](after/macos-accessibility3-detail-people_schedule.png)
+- [Accessibility 3 — 工作列表](after/macos-accessibility3-detail-work_list.png)
 - [Accessibility 3 — 看板](after/macos-accessibility3-detail-board.png)
+- [Accessibility 3 — 日历](after/macos-accessibility3-detail-calendar.png)
 
-机器可读走查报告（每项 8 个快照、0 issue）：
+机器可读走查报告（每项 8 个快照、0 issue，且四种模式分别命中 `people-schedule-view` / `work-list-view` / `board-view` / `calendar-view`）：
 
 - [Light verify](after/verify-light.json)
 - [Dark verify](after/verify-dark.json)
@@ -81,30 +84,34 @@ Dark 与 Accessibility 3：
 ## 实现摘要
 
 - `Sources/KshiftUI/Workspace/WorkspaceModel.swift`
-  - 新增 `personalWorkSnapshots`、`isLoadingPersonalWork`、`personalWorkLoadMessage`。
-  - `loadPersonalWorkSnapshots(force:)` 通过 `withTaskGroup` 并行读取当前 Workspace 可访问项目快照，按 project revision 缓存，并在 generation 不匹配或 Workspace 已切换时丢弃过期结果。
-  - `openPersonalWorkView` 在无就绪项目时记录待应用模式并加载聚合详情；切换 Workspace/权限撤销时清空缓存、详情、错误与 loading 状态。
-- `Sources/KshiftUI/Workspace/PersonalWorkspaceWorkView.swift`
-  - 新增四种只读聚合视图、统一 Header、刷新、加载、空、全部失败、部分失败与重试状态。
-  - 所有视图只读取快照，不包含任何任务写入、删除或命令执行路径。
+  - 新增 `personalWorkModel`、`personalWorkListSession` 与稳定聚合 `tabID`。
+  - 并行读取当前 Workspace 可访问项目快照，按 project revision 缓存，并把合并结果同步给只读聚合 `AppModel`。
+  - Workspace 切换 / 权限撤销时清空聚合模型与缓存。
+  - 显式打开项目时以聚合模型当前 `viewMode` 应用待应用模式，而不是沿用最早点击的旧模式。
+- `Sources/KshiftUI/AppModel.swift`
+  - 新增 `isReadOnlyAggregate` 与 `applyWorkspaceAggregate(...)`。
+  - 合并任务、人员、审计，生成临时 Workspace 聚合快照；保留每个任务原项目 ID 供工作列表来源与任务归属使用。
+  - `refresh()` 委托给 Workspace 聚合刷新；`send/saveTask/deleteTask/requestDelete/newTaskDraft/presentNewTask` 在聚合模式一律只读；不注册重复提醒。
+- `Sources/KshiftUI/WorkList/AppModel+WorkList.swift`、`WorkListSession.swift`
+  - 聚合 `WorkItem` 保留原始 `projectID` 与项目名；个人空间 WorkList 首次进入使用“全部事项”初始查询，避免只能看到空 Discussion 列表。
 - `Sources/KshiftUI/KshiftRootView.swift`
-  - 个人 Workspace 存在待应用工作视图时统一渲染 `PersonalWorkspaceWorkView`，不再只覆盖 `.launcher` 分支。
-- `Tests/KshiftCoreTests/WorkspaceIsolationTests.swift`
-  - 覆盖并行聚合、不打开项目、缓存、部分失败重试、全部失败、Workspace 切换清空、权限撤销清空、就绪项目只更新 `viewMode`。
-- `Tests/KshiftCoreTests/WorkspaceSwiftUISourceTests.swift`、`WorkspaceLauncherVisualTests.swift`
-  - 覆盖只读契约、identifier、视图结构和四种工作视图视觉夹具。
+  - 删除独立个人工作视图分支；个人工作视图直接渲染 `ProjectWorkspaceContentView`。
+  - 共享模板最外层按 `model.viewMode` 输出 `personal-work-view-<mode>`；模式切换时新视图身份重新建立，修复 AX identifier 缓存滞留。
+  - 项目级新建、审计、计划深度、GitHub 写入口在只读聚合模型下隐藏；个人状态条在同一模板内显示加载、空、失败与重试。
+- `Sources/KshiftUI/BoardView.swift`、`TaskCard.swift`、`PeopleSchedule/*`、`CalendarView.swift`、`CalendarTimelineView.swift`、`TaskDetailView.swift`、`TaskEditorView.swift`
+  - 复用现有组件并补齐只读降级：状态切换、拖拽、drop、双击新建、编辑菜单、删除与重排时不接收写入；任务详情进入只读编辑展示。
 - `docs/specs/ui.md`
-  - 更新 `UI-WS-001`、`UI-WS-021`、`UI-WS-022`、`QA-UI-035`，明确个人工作视图聚合详情宿主语义与验收范围。
+  - 更新 `UI-WS-001`、`UI-WS-021`、`UI-WS-022`、`QA-UI-035`：明确个人空间必须复用项目工作视图模板与真实组件，禁止第二套列表模板。
 
 ## AX 审计
 
-使用 `scripts/audit-macos-accessibility.swift` 审计真实 App 外部 AX tree（当前状态为个人看板详情 + 一个未激活就绪项目 Tab）：
+使用 `scripts/audit-macos-accessibility.swift` 审计真实 App 外部 AX tree（当前状态为个人看板模板 + 一个未激活就绪项目 Tab）：
 
 | 场景 | 元素数 | 交互元素 | 结果 |
 | --- | ---: | ---: | --- |
-| Light · personal board detail | 270 | 17 | PASS — 0 issue / 无重复应用 identifier |
-| Dark · personal board detail | 271 | 17 | PASS — 0 issue / 无重复应用 identifier |
-| Accessibility 3 · personal board detail | 271 | 17 | PASS — 0 issue / 无重复应用 identifier |
+| Light · personal board template | 285 | 29 | PASS — 0 issue / 无重复应用 identifier |
+| Dark · personal board template | 286 | 29 | PASS — 0 issue / 无重复应用 identifier |
+| Accessibility 3 · personal board template | 286 | 29 | PASS — 0 issue / 无重复应用 identifier |
 
 证据：[Light](after/ax/macos-light-board.json)、[Dark](after/ax/macos-dark-board.json)、[Accessibility 3](after/ax/macos-accessibility3-board.json)。
 
@@ -112,9 +119,9 @@ Dark 与 Accessibility 3：
 
 | 检查 | 实际结果 | 证据 |
 | --- | --- | --- |
-| 定向 tests | `WorkspaceIsolationTests` 20/20；`WorkspaceSwiftUISourceTests` 12/12，共 32/32 | [targeted-tests.txt](commands/logs/targeted-tests.txt) |
+| 定向 tests | `BoardTaskCardPresentationTests` 8/8、`ToolbarCompositionTests` 35/35、`WorkspaceIsolationTests` 21/21、`WorkspaceSwiftUISourceTests` 12/12，共 76/76 | [targeted-tests.txt](commands/logs/targeted-tests.txt) |
 | 可视化夹具 | `WorkspaceLauncherVisualTests/testPersonalWorkspaceWorkViewsRenderAggregateDetails` 1/1 | [visual-fixtures.txt](commands/logs/visual-fixtures.txt) |
-| 全量 Swift tests | Core 377（20 skipped）/ Adapter 20 / Swift Testing 7，0 failures | [swift-test.txt](commands/logs/swift-test.txt) |
+| 全量 Swift tests | Core 378（20 skipped）/ Adapter 20 / Swift Testing 7，0 failures | [swift-test.txt](commands/logs/swift-test.txt) |
 | macOS Debug build | `** BUILD SUCCEEDED **` | [mac-build.txt](commands/logs/mac-build.txt) |
 | iOS Debug build | `** BUILD SUCCEEDED **` | [ios-build.txt](commands/logs/ios-build.txt) |
 | iOS Simulator UI 回归 | 3/3：个人空间独立性、项目启动器第二 Tab、其他项目审计空态 | [ios-ui-tests.txt](commands/logs/ios-ui-tests.txt) |
@@ -128,14 +135,13 @@ Dark 与 Accessibility 3：
 | Capability catalog | 78 capabilities / 54 RPCs，hash `1aad5259317ec4c76aaa4a7139d8320ff8b02b175200ef6ae32404c8c4e8393f` | [capability-catalog.txt](commands/logs/capability-catalog.txt) |
 | Reverse coverage | 78 capabilities / 54 RPCs / 15 command variants / 55 client methods / 62 FFI symbols / 21 utilities | [reverse-coverage.txt](commands/logs/reverse-coverage.txt) |
 | Issue relations | `PASS #593`，0 error / 0 warning | [issue-relations.txt](commands/logs/issue-relations.txt) |
-| `git diff --check` | PASS | 提交前检查 |
 
 真实 App 走查命令源码：[macos-personal-work-view-details-verify.swift](commands/macos-personal-work-view-details-verify.swift)。
 
 ## 边界与未覆盖
 
 - 不涉及服务端 RPC、数据库 schema、Capability catalog、CLI 或 UI capability mapping；Capability 合同为不适用（客户端只读聚合，无协议或产品能力新增）。
-- 个人聚合详情是跨项目只读投影，不提供跨项目写入；任务修改仍在显式打开的项目上下文中进行。
+- 个人聚合视图不允许跨项目写入；所有写入都在显式打开的项目上下文中完成。任务详情在个人聚合模型下以只读模式展示。
 - 未运行全量 iOS UI suite、真机触控或 VoiceOver；运行了 macOS / iOS Debug build 和 3 个定向 iOS Simulator UI 回归。
 - 未发布新版本、未替换 `/Users/wyz/Applications/Kshift.app`；当前安装版本保持 v0.5.0，后续按 KS-RELEASE 流程发布。
 - Worktree 与 branch 暂保留，等待 PR 合并、用户验收与清理批准。

@@ -304,7 +304,9 @@ private struct PeopleScheduleYearDayCell: View {
         .contentShape(Rectangle())
         .contextMenu {
             Button("在日视图中打开") { model.openScheduleDay(day.date) }
-            Button("新建任务") { model.presentNewTask(assigneeIDs: [], date: day.date) }
+            if !model.isReadOnlyAggregate {
+                Button("新建任务") { model.presentNewTask(assigneeIDs: [], date: day.date) }
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel)
@@ -564,7 +566,7 @@ private struct PeopleScheduleCalendarDayCell: View {
                 .accessibilityIdentifier("\(prefix)-day-select-\(dayKey)")
                 .help(allowsDayDrilldown ? "点击选择日期；双击打开日视图" : "点击选择日期")
 
-                if isHovering || isSelected {
+                if !model.isReadOnlyAggregate && (isHovering || isSelected) {
                     Button {
                         draft = model.newTaskDraft(assigneeIDs: [], date: day.date)
                     } label: {
@@ -627,7 +629,8 @@ private struct PeopleScheduleCalendarDayCell: View {
         .onHover { isHovering = $0 }
         .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: isSelected)
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first,
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first,
                   let task = model.task(withID: taskID)
             else { return false }
             Swift.Task {
@@ -647,8 +650,10 @@ private struct PeopleScheduleCalendarDayCell: View {
             if allowsDayDrilldown {
                 Button("在日视图中打开") { model.openScheduleDay(day.date) }
             }
-            Button("新建任务") {
-                draft = model.newTaskDraft(assigneeIDs: [], date: day.date)
+            if !model.isReadOnlyAggregate {
+                Button("新建任务") {
+                    draft = model.newTaskDraft(assigneeIDs: [], date: day.date)
+                }
             }
         }
         .accessibilityElement(children: .contain)
@@ -804,10 +809,12 @@ private struct PeopleScheduleDayColumn: View {
                 .padding(.vertical, 10)
             }
 
-            newTaskMenu
-                .padding(.horizontal, 10)
-                .padding(.top, groups.isEmpty ? 2 : 4)
-                .padding(.bottom, 12)
+            if !model.isReadOnlyAggregate {
+                newTaskMenu
+                    .padding(.horizontal, 10)
+                    .padding(.top, groups.isEmpty ? 2 : 4)
+                    .padding(.bottom, 12)
+            }
 
             Spacer(minLength: 0)
         }
@@ -820,7 +827,8 @@ private struct PeopleScheduleDayColumn: View {
         .onHover { isHovering = $0 }
         .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: isSelected)
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first,
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first,
                   let task = model.task(withID: taskID)
             else { return false }
             Swift.Task {
@@ -935,7 +943,9 @@ private struct PeopleScheduleDayColumn: View {
             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
         )
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first else { return false }
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first
+            else { return false }
             Swift.Task {
                 await model.moveScheduleTask(
                     taskID: taskID,
@@ -1064,14 +1074,16 @@ private struct PeopleScheduleAgendaView: View {
             }
             .accessibilityElement(children: .combine)
 
-            Button {
-                emptyDraft = model.newTaskDraft(assigneeIDs: [], date: model.selectedDate)
-            } label: {
-                Label("新建任务", systemImage: "plus")
-                    .frame(minHeight: 28)
+            if !model.isReadOnlyAggregate {
+                Button {
+                    emptyDraft = model.newTaskDraft(assigneeIDs: [], date: model.selectedDate)
+                } label: {
+                    Label("新建任务", systemImage: "plus")
+                        .frame(minHeight: 28)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("schedule-agenda-new-task")
             }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("schedule-agenda-new-task")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(24)
@@ -1133,7 +1145,7 @@ private struct PeopleScheduleAgendaSectionView: View {
                     .font(.caption.monospacedDigit().weight(.medium))
                     .foregroundStyle(.secondary)
 
-                if isHovering || isSelected {
+                if !model.isReadOnlyAggregate && (isHovering || isSelected) {
                     Button {
                         draft = model.newTaskDraft(assigneeIDs: [], date: section.date)
                     } label: {
@@ -1169,8 +1181,10 @@ private struct PeopleScheduleAgendaSectionView: View {
             }
             .contextMenu {
                 Button("在日视图中打开") { model.openScheduleDay(section.date) }
-                Button("新建任务") {
-                    draft = model.newTaskDraft(assigneeIDs: [], date: section.date)
+                if !model.isReadOnlyAggregate {
+                    Button("新建任务") {
+                        draft = model.newTaskDraft(assigneeIDs: [], date: section.date)
+                    }
                 }
             }
 
@@ -1276,7 +1290,7 @@ private struct PeopleScheduleAgendaTaskRow: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .draggable(task.id)
+        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
         .modifier(ScheduleTaskHoverPreviewModifier(
             model: model,
             task: task,
@@ -1355,7 +1369,7 @@ private struct ScheduleCalendarTaskChip: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .draggable(task.id)
+        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
         .modifier(ScheduleTaskHoverPreviewModifier(
             model: model,
             task: task,

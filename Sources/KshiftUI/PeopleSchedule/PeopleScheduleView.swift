@@ -1129,22 +1129,24 @@ private struct PeopleScheduleMatrixCell: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if tasks.isEmpty {
-                Button {
-                    draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 11, weight: .semibold))
-                        .frame(width: 22, height: 22)
-                        .background(.quaternary, in: Circle())
-                        .foregroundStyle(.secondary)
-                        .opacity(isHovering ? 1 : 0)
-                        .frame(width: width, height: height)
-                        .contentShape(Rectangle())
+                if !model.isReadOnlyAggregate {
+                    Button {
+                        draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 11, weight: .semibold))
+                            .frame(width: 22, height: 22)
+                            .background(.quaternary, in: Circle())
+                            .foregroundStyle(.secondary)
+                            .opacity(isHovering ? 1 : 0)
+                            .frame(width: width, height: height)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(accessibilityLabel)
+                    .accessibilityHint("创建任务")
+                    .accessibilityIdentifier("schedule-matrix-add-\(row.id)-\(dayIdentifier)")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(accessibilityLabel)
-                .accessibilityHint("创建任务")
-                .accessibilityIdentifier("schedule-matrix-add-\(row.id)-\(dayIdentifier)")
             } else {
                 VStack(alignment: .leading, spacing: cellSpacing) {
                     ForEach(taskPartition.visible) { task in
@@ -1163,20 +1165,22 @@ private struct PeopleScheduleMatrixCell: View {
                 .padding(.vertical, cellVerticalPadding)
                 .frame(width: width, height: height, alignment: .topLeading)
 
-                Button {
-                    draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 9, weight: .bold))
-                        .frame(width: 20, height: 20)
-                        .background(.quaternary, in: Circle())
+                if !model.isReadOnlyAggregate {
+                    Button {
+                        draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 9, weight: .bold))
+                            .frame(width: 20, height: 20)
+                            .background(.quaternary, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .opacity(isHovering ? 1 : 0.45)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(5)
+                    .accessibilityLabel("为\(rowTitle)在\(dayLabel)添加任务")
+                    .accessibilityIdentifier("schedule-matrix-add-\(row.id)-\(dayIdentifier)")
                 }
-                .buttonStyle(.plain)
-                .opacity(isHovering ? 1 : 0.45)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(5)
-                .accessibilityLabel("为\(rowTitle)在\(dayLabel)添加任务")
-                .accessibilityIdentifier("schedule-matrix-add-\(row.id)-\(dayIdentifier)")
             }
         }
         .background(cellBackground)
@@ -1192,7 +1196,9 @@ private struct PeopleScheduleMatrixCell: View {
             TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
         }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first else { return false }
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first
+            else { return false }
             Swift.Task {
                 await model.moveScheduleTask(
                     taskID: taskID,
@@ -1226,7 +1232,7 @@ private struct PeopleScheduleMatrixCell: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .draggable(task.id)
+        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
         .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)")
         .accessibilityHint("编辑任务")
         .accessibilityIdentifier("schedule-matrix-task-\(row.id)-\(dayIdentifier)-\(task.id)")
@@ -1353,7 +1359,8 @@ private struct CompactSchedulePersonSection: View {
                 .strokeBorder(.separator.opacity(0.6), lineWidth: 1)
         }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first,
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first,
                   let task = model.task(withID: taskID),
                   let date = KshiftDate.date(
                       from: task.scheduleStartDate,
@@ -1582,7 +1589,11 @@ private struct CompactScheduleTaskCapsule: View {
     var body: some View {
         ZStack(alignment: .leading) {
             Button {
-                editDraft = model.editDraft(for: task)
+                if model.isReadOnlyAggregate {
+                    model.presentDetails(task)
+                } else {
+                    editDraft = model.editDraft(for: task)
+                }
             } label: {
                 taskButtonContent
             }
@@ -1596,13 +1607,13 @@ private struct CompactScheduleTaskCapsule: View {
             .frame(height: hitHeight)
             .contentShape(Rectangle())
             .accessibilityLabel("\(task.title)，\(task.priority.code)，\(task.status.title)，\(dateLabel)")
-            .accessibilityHint("编辑任务")
+            .accessibilityHint(model.isReadOnlyAggregate ? "打开只读任务详情" : "编辑任务")
             .accessibilityIdentifier("schedule-task-\(task.id)")
             .modifier(ScheduleTaskHoverPreviewModifier(model: model, task: task, isEditing: editDraft != nil))
             .contextMenu {
                 Button("查看历史和详情") { model.presentDetails(task) }
             }
-            .draggable(task.id)
+            .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
         }
         .overlay(alignment: .leading) {
             ScheduleTaskStatusMenu(
@@ -2071,11 +2082,14 @@ private struct PeopleScheduleBlankDayCell: View {
             .frame(width: dateWidth, height: height)
             .contentShape(Rectangle())
             .onTapGesture {
+                guard !model.isReadOnlyAggregate else { return }
                 let assigneeIDs = personID.map { [$0] } ?? []
                 draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
             }
             .dropDestination(for: String.self) { taskIDs, _ in
-                guard let taskID = taskIDs.first else { return false }
+                guard !model.isReadOnlyAggregate,
+                      let taskID = taskIDs.first
+                else { return false }
                 Swift.Task {
                     await model.moveScheduleTask(
                         taskID: taskID,
@@ -2289,7 +2303,7 @@ private struct PeopleScheduleTaskCapsule: View {
                 .contextMenu {
                     Button("查看历史和详情") { model.presentDetails(task) }
                 }
-                .draggable(task.id)
+                .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
             }
             .overlay(alignment: .leading) {
                 if isHovering {
@@ -2680,7 +2694,19 @@ private struct ScheduleTaskStatusMenu: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @ViewBuilder
     var body: some View {
+        if model.isReadOnlyAggregate {
+            Color.clear
+                .frame(width: hitSize, height: hitSize)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        } else {
+            statusMenu
+        }
+    }
+
+    private var statusMenu: some View {
         Menu {
             ForEach(TaskStatus.allCases) { status in
                 Toggle(

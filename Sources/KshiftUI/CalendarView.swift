@@ -271,7 +271,8 @@ private struct PlannerCalendarMonthView: View {
         .contentShape(Rectangle())
         .onTapGesture { model.selectDate(day.date) }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first,
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
             Swift.Task {
@@ -294,8 +295,12 @@ private struct PlannerCalendarMonthView: View {
         let timeLabel = monthTimeLabel(occurrence)
 
         return Button {
-            editOccurrenceKey = occurrenceKey
-            editDraft = model.editDraft(for: task)
+            if model.isReadOnlyAggregate {
+                model.presentDetails(task)
+            } else {
+                editOccurrenceKey = occurrenceKey
+                editDraft = model.editDraft(for: task)
+            }
         } label: {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 4) {
@@ -348,20 +353,24 @@ private struct PlannerCalendarMonthView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .draggable(task.id)
+        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            Button("编辑任务") {
-                editOccurrenceKey = occurrenceKey
-                editDraft = model.editDraft(for: task)
+            if !model.isReadOnlyAggregate {
+                Button("编辑任务") {
+                    editOccurrenceKey = occurrenceKey
+                    editDraft = model.editDraft(for: task)
+                }
             }
         }
         .accessibilityLabel(
             "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(calendarTravelAccessibilitySuffix(for: task))"
         )
-        .accessibilityHint("打开任务快速编辑浮层。拖拽到其他日期可改期。")
+        .accessibilityHint(model.isReadOnlyAggregate
+            ? "只读任务；打开任务详情。"
+            : "打开任务快速编辑浮层。拖拽到其他日期可改期。")
         .help("\(task.title) · \(timeLabel) · \(task.status.title)\(calendarTravelAccessibilitySuffix(for: task))")
         .accessibilityIdentifier("calendar-month-task-\(dayKey)-\(task.id)")
         .taskEditorPopover(
@@ -514,18 +523,22 @@ private struct PlannerCalendarListView: View {
         ContentUnavailableView {
             Label("此范围没有任务", systemImage: "calendar")
         } description: {
-            Text("\(model.calendarRangeTitle)。可以切换上一范围、下一范围，或新建任务。")
+            Text(model.isReadOnlyAggregate
+                ? "\(model.calendarRangeTitle)。可以切换上一范围或下一范围查看汇总。"
+                : "\(model.calendarRangeTitle)。可以切换上一范围、下一范围，或新建任务。")
         } actions: {
-            TaskCreationButton(
-                model: model,
-                assigneeIDs: [],
-                date: model.selectedDate,
-                arrowEdge: .top
-            ) {
-                Text("新建任务")
+            if !model.isReadOnlyAggregate {
+                TaskCreationButton(
+                    model: model,
+                    assigneeIDs: [],
+                    date: model.selectedDate,
+                    arrowEdge: .top
+                ) {
+                    Text("新建任务")
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("calendar-empty-new-task")
             }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("calendar-empty-new-task")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("calendar-list-empty")
@@ -568,7 +581,8 @@ private struct PlannerCalendarListView: View {
                 .strokeBorder(.separator.opacity(0.55), lineWidth: 0.5)
         }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first,
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
             Swift.Task {
@@ -589,8 +603,12 @@ private struct PlannerCalendarListView: View {
         let timeLabel = listTimeLabel(entry)
 
         return Button {
-            editOccurrenceKey = occurrenceKey
-            editDraft = model.editDraft(for: task)
+            if model.isReadOnlyAggregate {
+                model.presentDetails(task)
+            } else {
+                editOccurrenceKey = occurrenceKey
+                editDraft = model.editDraft(for: task)
+            }
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: task.status.symbol)
@@ -632,20 +650,24 @@ private struct PlannerCalendarListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .draggable(task.id)
+        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            Button("编辑任务") {
-                editOccurrenceKey = occurrenceKey
-                editDraft = model.editDraft(for: task)
+            if !model.isReadOnlyAggregate {
+                Button("编辑任务") {
+                    editOccurrenceKey = occurrenceKey
+                    editDraft = model.editDraft(for: task)
+                }
             }
         }
         .accessibilityLabel(
             "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(calendarTravelAccessibilitySuffix(for: task))"
         )
-        .accessibilityHint("打开任务快速编辑浮层。拖拽到其他日期分组可改期。")
+        .accessibilityHint(model.isReadOnlyAggregate
+            ? "只读任务；打开任务详情。"
+            : "打开任务快速编辑浮层。拖拽到其他日期分组可改期。")
         .accessibilityIdentifier("calendar-list-task-\(dayKey)-\(task.id)")
         .taskEditorPopover(
             model: model,

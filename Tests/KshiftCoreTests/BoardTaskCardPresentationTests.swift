@@ -183,7 +183,7 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         )
         XCTAssertTrue(
             taskCardSource.contains(
-                "        .onTapGesture {\n            openQuickEditor()\n        }"
+                "        .onTapGesture {\n            if model.isReadOnlyAggregate {\n                model.presentDetails(task)\n            } else {\n                openQuickEditor()\n            }\n        }"
             )
         )
         XCTAssertFalse(
@@ -193,7 +193,12 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         )
         XCTAssertTrue(
             taskCardSource.contains(
-                "        .accessibilityHint(\"打开任务快速编辑浮层；使用“查看详情”打开任务详情\")\n        .accessibilityAction {\n            openQuickEditor()\n        }\n        .accessibilityAction(named: Text(\"查看详情\")) {\n            model.presentDetails(task)\n        }"
+                ".accessibilityHint(model.isReadOnlyAggregate"
+            )
+        )
+        XCTAssertTrue(
+            taskCardSource.contains(
+                "if model.isReadOnlyAggregate {\n                model.presentDetails(task)\n            } else {\n                openQuickEditor()\n            }"
             )
         )
         XCTAssertTrue(taskCardSource.contains("Button(\"查看历史和详情\") { model.presentDetails(task) }"))

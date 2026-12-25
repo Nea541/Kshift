@@ -3,11 +3,11 @@
   "issues" : [
 
   ],
-  "pid" : 39778,
+  "pid" : 76923,
   "snapshots" : [
     {
       "active_tab_ids" : [
-        "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3"
+        "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B"
       ],
       "active_tab_labels" : [
         "个人空间，个人空间主页"
@@ -15,18 +15,18 @@
       "duplicate_identifiers" : [
 
       ],
-      "empty_present" : false,
-      "error_present" : false,
       "has_project_tab" : false,
-      "loading_present" : false,
-      "partial_error_present" : false,
+      "personal_aggregate_status_identifiers" : [
+
+      ],
       "personal_detail_identifiers" : [
 
       ],
-      "project_surface_identifiers" : [
-        "project-launcher"
+      "project_launcher_present" : true,
+      "screenshot" : "\/tmp\/kshift-593-rework-dark\/macos-dark-initial-home.png",
+      "shared_template_identifiers" : [
+
       ],
-      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-dark-initial-home.png",
       "sidebar_modes" : [
         {
           "identifier" : "sidebar-view-mode-board",
@@ -62,7 +62,7 @@
             "x" : 530,
             "y" : 39
           },
-          "identifier" : "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3",
+          "identifier" : "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B",
           "label" : "个人空间，个人空间主页",
           "selected" : false,
           "value" : "已激活"
@@ -72,44 +72,41 @@
     },
     {
       "active_tab_ids" : [
-        "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3"
+        "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B"
       ],
       "active_tab_labels" : [
         "个人空间，个人空间主页"
       ],
       "detail_content_present" : true,
       "detail_root_present" : true,
-      "detail_text_count" : 15,
+      "detail_text_count" : 59,
       "duplicate_identifiers" : [
 
       ],
-      "empty_present" : false,
-      "error_present" : false,
       "expected_texts_present" : [
         "Mia Chen",
         "Noah Li",
         "未分配",
         "Ship brief",
-        "Call customer"
+        "Call customer",
+        "VoiceOver"
       ],
       "has_project_tab" : false,
-      "loading_present" : false,
       "missing_texts" : [
 
       ],
       "mode" : "people_schedule",
-      "partial_error_present" : false,
-      "personal_detail_identifiers" : [
-        "personal-work-view-people-content",
-        "personal-work-view-people_schedule",
-        "personal-work-view-refresh",
-        "personal-work-view-summary",
-        "personal-work-view-title"
-      ],
-      "project_surface_identifiers" : [
+      "personal_aggregate_status_identifiers" : [
 
       ],
-      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-dark-detail-people_schedule.png",
+      "personal_detail_identifiers" : [
+        "personal-work-view-people_schedule"
+      ],
+      "project_launcher_present" : false,
+      "screenshot" : "\/tmp\/kshift-593-rework-dark\/macos-dark-detail-people_schedule.png",
+      "shared_template_identifiers" : [
+        "people-schedule-view"
+      ],
       "sidebar_modes" : [
         {
           "identifier" : "sidebar-view-mode-board",
@@ -145,7 +142,7 @@
             "x" : 530,
             "y" : 39
           },
-          "identifier" : "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3",
+          "identifier" : "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B",
           "label" : "个人空间，个人空间主页",
           "selected" : false,
           "value" : "已激活"
@@ -155,43 +152,39 @@
     },
     {
       "active_tab_ids" : [
-        "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3"
+        "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B"
       ],
       "active_tab_labels" : [
         "个人空间，个人空间主页"
       ],
       "detail_content_present" : true,
       "detail_root_present" : true,
-      "detail_text_count" : 12,
+      "detail_text_count" : 57,
       "duplicate_identifiers" : [
 
       ],
-      "empty_present" : false,
-      "error_present" : false,
       "expected_texts_present" : [
-        "Launch Room",
-        "Customer Follow-up",
+        "全部事项",
         "Ship brief",
-        "Call customer"
+        "Call customer",
+        "VoiceOver"
       ],
       "has_project_tab" : false,
-      "loading_present" : false,
       "missing_texts" : [
 
       ],
       "mode" : "work_list",
-      "partial_error_present" : false,
-      "personal_detail_identifiers" : [
-        "personal-work-view-refresh",
-        "personal-work-view-summary",
-        "personal-work-view-title",
-        "personal-work-view-work_list",
-        "personal-work-view-worklist-content"
-      ],
-      "project_surface_identifiers" : [
+      "personal_aggregate_status_identifiers" : [
 
       ],
-      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-dark-detail-work_list.png",
+      "personal_detail_identifiers" : [
+        "personal-work-view-work_list"
+      ],
+      "project_launcher_present" : false,
+      "screenshot" : "\/tmp\/kshift-593-rework-dark\/macos-dark-detail-work_list.png",
+      "shared_template_identifiers" : [
+        "work-list-view"
+      ],
       "sidebar_modes" : [
         {
           "identifier" : "sidebar-view-mode-board",
@@ -227,7 +220,7 @@
             "x" : 530,
             "y" : 39
           },
-          "identifier" : "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3",
+          "identifier" : "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B",
           "label" : "个人空间，个人空间主页",
           "selected" : false,
           "value" : "已激活"
@@ -237,45 +230,42 @@
     },
     {
       "active_tab_ids" : [
-        "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3"
+        "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B"
       ],
       "active_tab_labels" : [
         "个人空间，个人空间主页"
       ],
       "detail_content_present" : true,
       "detail_root_present" : true,
-      "detail_text_count" : 21,
+      "detail_text_count" : 43,
       "duplicate_identifiers" : [
 
       ],
-      "empty_present" : false,
-      "error_present" : false,
       "expected_texts_present" : [
         "待处理",
         "进行中",
         "受阻",
         "已完成",
         "Ship brief",
-        "Call customer"
+        "Call customer",
+        "VoiceOver"
       ],
       "has_project_tab" : false,
-      "loading_present" : false,
       "missing_texts" : [
 
       ],
       "mode" : "board",
-      "partial_error_present" : false,
-      "personal_detail_identifiers" : [
-        "personal-work-view-board",
-        "personal-work-view-board-content",
-        "personal-work-view-refresh",
-        "personal-work-view-summary",
-        "personal-work-view-title"
-      ],
-      "project_surface_identifiers" : [
+      "personal_aggregate_status_identifiers" : [
 
       ],
-      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-dark-detail-board.png",
+      "personal_detail_identifiers" : [
+        "personal-work-view-board"
+      ],
+      "project_launcher_present" : false,
+      "screenshot" : "\/tmp\/kshift-593-rework-dark\/macos-dark-detail-board.png",
+      "shared_template_identifiers" : [
+        "board-view"
+      ],
       "sidebar_modes" : [
         {
           "identifier" : "sidebar-view-mode-board",
@@ -311,7 +301,7 @@
             "x" : 530,
             "y" : 39
           },
-          "identifier" : "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3",
+          "identifier" : "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B",
           "label" : "个人空间，个人空间主页",
           "selected" : false,
           "value" : "已激活"
@@ -321,43 +311,39 @@
     },
     {
       "active_tab_ids" : [
-        "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3"
+        "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B"
       ],
       "active_tab_labels" : [
         "个人空间，个人空间主页"
       ],
       "detail_content_present" : true,
       "detail_root_present" : true,
-      "detail_text_count" : 13,
+      "detail_text_count" : 70,
       "duplicate_identifiers" : [
 
       ],
-      "empty_present" : false,
-      "error_present" : false,
       "expected_texts_present" : [
         "Ship brief",
         "Call customer",
         "VoiceOver",
-        "12月"
+        "Done item"
       ],
       "has_project_tab" : false,
-      "loading_present" : false,
       "missing_texts" : [
 
       ],
       "mode" : "calendar",
-      "partial_error_present" : false,
-      "personal_detail_identifiers" : [
-        "personal-work-view-calendar",
-        "personal-work-view-calendar-content",
-        "personal-work-view-refresh",
-        "personal-work-view-summary",
-        "personal-work-view-title"
-      ],
-      "project_surface_identifiers" : [
+      "personal_aggregate_status_identifiers" : [
 
       ],
-      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-dark-detail-calendar.png",
+      "personal_detail_identifiers" : [
+        "personal-work-view-calendar"
+      ],
+      "project_launcher_present" : false,
+      "screenshot" : "\/tmp\/kshift-593-rework-dark\/macos-dark-detail-calendar.png",
+      "shared_template_identifiers" : [
+        "calendar-view"
+      ],
       "sidebar_modes" : [
         {
           "identifier" : "sidebar-view-mode-board",
@@ -393,7 +379,7 @@
             "x" : 530,
             "y" : 39
           },
-          "identifier" : "project-tab-688D3FFE-81DD-435C-B1F2-9ED649CD32C3",
+          "identifier" : "project-tab-D39982D0-B0AA-4313-8B5C-2DFC4572289B",
           "label" : "个人空间，个人空间主页",
           "selected" : false,
           "value" : "已激活"
@@ -411,18 +397,18 @@
       "duplicate_identifiers" : [
 
       ],
-      "empty_present" : false,
-      "error_present" : false,
       "has_project_tab" : true,
-      "loading_present" : false,
-      "partial_error_present" : false,
+      "personal_aggregate_status_identifiers" : [
+
+      ],
       "personal_detail_identifiers" : [
 
       ],
-      "project_surface_identifiers" : [
+      "project_launcher_present" : false,
+      "screenshot" : "\/tmp\/kshift-593-rework-dark\/macos-dark-explicit-project-applies-calendar.png",
+      "shared_template_identifiers" : [
         "calendar-view"
       ],
-      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-dark-explicit-project-applies-calendar.png",
       "sidebar_modes" : [
         {
           "identifier" : "sidebar-view-mode-board",
@@ -468,7 +454,7 @@
     },
     {
       "active_tab_ids" : [
-        "project-tab-DDA6742D-B3F4-4801-9A76-6D6931122644"
+        "project-tab-702DEFDF-754A-4EEB-A214-EFC3F9526D12"
       ],
       "active_tab_labels" : [
         "个人空间，个人空间主页"
@@ -476,18 +462,18 @@
       "duplicate_identifiers" : [
 
       ],
-      "empty_present" : false,
-      "error_present" : false,
       "has_project_tab" : true,
-      "loading_present" : false,
-      "partial_error_present" : false,
+      "personal_aggregate_status_identifiers" : [
+
+      ],
       "personal_detail_identifiers" : [
 
       ],
-      "project_surface_identifiers" : [
-        "project-launcher"
+      "project_launcher_present" : true,
+      "screenshot" : "\/tmp\/kshift-593-rework-dark\/macos-dark-returned-personal-home.png",
+      "shared_template_identifiers" : [
+
       ],
-      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-dark-returned-personal-home.png",
       "sidebar_modes" : [
         {
           "identifier" : "sidebar-view-mode-board",
@@ -535,7 +521,7 @@
             "x" : 666,
             "y" : 39
           },
-          "identifier" : "project-tab-DDA6742D-B3F4-4801-9A76-6D6931122644",
+          "identifier" : "project-tab-702DEFDF-754A-4EEB-A214-EFC3F9526D12",
           "label" : "个人空间，个人空间主页",
           "selected" : false,
           "value" : "已激活"
@@ -545,45 +531,42 @@
     },
     {
       "active_tab_ids" : [
-        "project-tab-DDA6742D-B3F4-4801-9A76-6D6931122644"
+        "project-tab-702DEFDF-754A-4EEB-A214-EFC3F9526D12"
       ],
       "active_tab_labels" : [
         "个人空间，个人空间主页"
       ],
       "detail_content_present" : true,
       "detail_root_present" : true,
-      "detail_text_count" : 21,
+      "detail_text_count" : 46,
       "duplicate_identifiers" : [
 
       ],
-      "empty_present" : false,
-      "error_present" : false,
       "expected_texts_present" : [
         "待处理",
         "进行中",
         "受阻",
         "已完成",
         "Ship brief",
-        "Call customer"
+        "Call customer",
+        "VoiceOver"
       ],
       "has_project_tab" : true,
-      "loading_present" : false,
       "missing_texts" : [
 
       ],
       "mode" : "board",
-      "partial_error_present" : false,
-      "personal_detail_identifiers" : [
-        "personal-work-view-board",
-        "personal-work-view-board-content",
-        "personal-work-view-refresh",
-        "personal-work-view-summary",
-        "personal-work-view-title"
-      ],
-      "project_surface_identifiers" : [
+      "personal_aggregate_status_identifiers" : [
 
       ],
-      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-dark-board-with-inactive-ready-project.png",
+      "personal_detail_identifiers" : [
+        "personal-work-view-board"
+      ],
+      "project_launcher_present" : false,
+      "screenshot" : "\/tmp\/kshift-593-rework-dark\/macos-dark-board-with-inactive-ready-project.png",
+      "shared_template_identifiers" : [
+        "board-view"
+      ],
       "sidebar_modes" : [
         {
           "identifier" : "sidebar-view-mode-board",
@@ -631,7 +614,7 @@
             "x" : 666,
             "y" : 39
           },
-          "identifier" : "project-tab-DDA6742D-B3F4-4801-9A76-6D6931122644",
+          "identifier" : "project-tab-702DEFDF-754A-4EEB-A214-EFC3F9526D12",
           "label" : "个人空间，个人空间主页",
           "selected" : false,
           "value" : "已激活"

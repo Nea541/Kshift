@@ -256,20 +256,22 @@ struct PlannerCalendarTimelineView: View {
         )
 
         return ZStack(alignment: .topLeading) {
-            Color.clear
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .gesture(
-                    SpatialTapGesture(count: 2)
-                        .onEnded { _ in createAllDayDraft(for: day) }
-                )
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("在 \(dayTitle) 新建全天事件")
-                .accessibilityValue("双击空白区域")
-                .accessibilityHint("双击空白区域，或激活此辅助功能操作来新建全天事件。")
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { createAllDayDraft(for: day) }
-                .accessibilityIdentifier("calendar-all-day-create-\(key)")
+            if !model.isReadOnlyAggregate {
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        SpatialTapGesture(count: 2)
+                            .onEnded { _ in createAllDayDraft(for: day) }
+                    )
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("在 \(dayTitle) 新建全天事件")
+                    .accessibilityValue("双击空白区域")
+                    .accessibilityHint("双击空白区域，或激活此辅助功能操作来新建全天事件。")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { createAllDayDraft(for: day) }
+                    .accessibilityIdentifier("calendar-all-day-create-\(key)")
+            }
 
             VStack(alignment: .leading, spacing: 3) {
                 if let draft {
@@ -327,7 +329,8 @@ struct PlannerCalendarTimelineView: View {
         }
         .contentShape(Rectangle())
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first,
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
             Swift.Task {
@@ -472,7 +475,7 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) {
-        guard !days.isEmpty else { return }
+        guard !model.isReadOnlyAggregate, !days.isEmpty else { return }
         let dayIndex = min(
             max(Int(location.x / max(columnWidth, 1)), 0),
             days.count - 1
@@ -492,6 +495,7 @@ struct PlannerCalendarTimelineView: View {
     }
 
     private func createAllDayDraft(for day: Date) {
+        guard !model.isReadOnlyAggregate else { return }
         guard let draft = model.newCalendarEventDraft(
             assigneeIDs: [],
             date: day,
@@ -749,20 +753,24 @@ struct PlannerCalendarTimelineView: View {
                 .accessibilityHidden(true)
             Text("暂无已排期任务")
                 .font(.headline.weight(.semibold))
-            Text("双击空白时段新建时间块，双击全天区域新建全天事件；拖拽可改期或调整时长。")
+            Text(model.isReadOnlyAggregate
+                ? "当前个人项目的时间块会汇总显示在这里。"
+                : "双击空白时段新建时间块，双击全天区域新建全天事件；拖拽可改期或调整时长。")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            TaskCreationButton(
-                model: model,
-                assigneeIDs: [],
-                date: model.selectedDate,
-                arrowEdge: .top
-            ) {
-                Text("新建任务")
+            if !model.isReadOnlyAggregate {
+                TaskCreationButton(
+                    model: model,
+                    assigneeIDs: [],
+                    date: model.selectedDate,
+                    arrowEdge: .top
+                ) {
+                    Text("新建任务")
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("calendar-timeline-empty-new-task")
             }
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("calendar-timeline-empty-new-task")
         }
         .padding(16)
         .background(.background, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -781,6 +789,7 @@ struct PlannerCalendarTimelineView: View {
         dayCount: Int,
         columnWidth: CGFloat
     ) {
+        guard !model.isReadOnlyAggregate else { return }
         guard !segment.isContinuation else { return }
         let target = targetPosition(
             segment: segment,
@@ -806,6 +815,7 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) {
+        guard !model.isReadOnlyAggregate else { return }
         guard !segment.isContinuation else {
             manipulation = nil
             return
@@ -854,6 +864,7 @@ struct PlannerCalendarTimelineView: View {
         edge: PlannerTimelineResizeEdge,
         translation: CGSize
     ) {
+        guard !model.isReadOnlyAggregate else { return }
         guard !segment.isContinuation else { return }
         let values = resizedValues(segment: segment, edge: edge, translation: translation)
         manipulation = PlannerTimelineManipulation(
@@ -872,6 +883,7 @@ struct PlannerCalendarTimelineView: View {
         edge: PlannerTimelineResizeEdge,
         translation: CGSize
     ) {
+        guard !model.isReadOnlyAggregate else { return }
         guard !segment.isContinuation else {
             manipulation = nil
             return
@@ -910,7 +922,8 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) -> Bool {
-        guard let taskID = taskIDs.first,
+        guard !model.isReadOnlyAggregate,
+              let taskID = taskIDs.first,
               let task = model.task(withID: taskID),
               !days.isEmpty
         else { return false }
@@ -1177,7 +1190,9 @@ private struct PlannerCalendarAllDayChip: View {
     var body: some View {
         Button {
             onSelected()
-            if opensDetailsOnTap {
+            if model.isReadOnlyAggregate {
+                model.presentDetails(task)
+            } else if opensDetailsOnTap {
                 editDraft = model.editDraft(for: task)
             }
         } label: {
@@ -1225,18 +1240,24 @@ private struct PlannerCalendarAllDayChip: View {
                 if !opensDetailsOnTap { model.presentDetails(task) }
             }
         )
-        .draggable(task.id)
+        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            Button("编辑任务") {
-                editDraft = model.editDraft(for: task)
+            if !model.isReadOnlyAggregate {
+                Button("编辑任务") {
+                    editDraft = model.editDraft(for: task)
+                }
             }
         }
         .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))\(travelAccessibilitySuffix)")
         .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(travelAccessibilitySuffix)")
-        .accessibilityHint(opensDetailsOnTap ? "打开任务快速编辑浮层。拖拽到其他日期或时间轴时段可改期。" : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽到其他日期或时间轴时段可改期。")
+        .accessibilityHint(model.isReadOnlyAggregate
+            ? "只读任务；打开任务详情。"
+            : (opensDetailsOnTap
+                ? "打开任务快速编辑浮层。拖拽到其他日期或时间轴时段可改期。"
+                : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽到其他日期或时间轴时段可改期。"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("calendar-all-day-task-\(dayKey)-\(task.id)")
         .taskEditorPopover(model: model, draft: $editDraft, arrowEdge: .top)
@@ -1478,16 +1499,16 @@ private struct PlannerCalendarTimeBlock: View {
             .gesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { value in
-                        guard !segment.isContinuation else { return }
+                        guard !model.isReadOnlyAggregate, !segment.isContinuation else { return }
                         onMoveChanged(value.translation)
                     }
                     .onEnded { value in
-                        guard !segment.isContinuation else { return }
+                        guard !model.isReadOnlyAggregate, !segment.isContinuation else { return }
                         onMoveEnded(value.translation)
                     }
             )
             .overlay {
-                if !segment.isContinuation {
+                if !model.isReadOnlyAggregate, !segment.isContinuation {
                     resizeHandles
                 }
             }
@@ -1516,11 +1537,13 @@ private struct PlannerCalendarTimeBlock: View {
                 Button("打开详情") {
                     model.presentDetails(task)
                 }
-                Button("编辑时间块") {
-                    openEditor()
-                }
-                Button("设为全天") {
-                    Swift.Task { _ = await model.clearTimeBlock(taskID: task.id) }
+                if !model.isReadOnlyAggregate {
+                    Button("编辑时间块") {
+                        openEditor()
+                    }
+                    Button("设为全天") {
+                        Swift.Task { _ = await model.clearTimeBlock(taskID: task.id) }
+                    }
                 }
             }
             .help(timeBlockHelpText)
@@ -1528,7 +1551,11 @@ private struct PlannerCalendarTimeBlock: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityLabel(accessibilityText)
-            .accessibilityHint(opensDetailsOnTap ? "打开任务快速编辑浮层。拖拽移动时间块，拖动上下边缘调整时长。" : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。")
+            .accessibilityHint(model.isReadOnlyAggregate
+                ? "只读任务；打开任务详情。"
+                : (opensDetailsOnTap
+                    ? "打开任务快速编辑浮层。拖拽移动时间块，拖动上下边缘调整时长。"
+                    : "选择事项并在右侧预览；双击、详情按钮或“打开详情”辅助功能动作打开任务详情。拖拽移动时间块，拖动上下边缘调整时长。"))
             .accessibilityIdentifier("calendar-time-block-\(segment.dayKey)-\(task.id)-\(segment.visibleStartMinute)")
             .accessibilityAction {
                 if opensDetailsOnTap {
@@ -1540,21 +1567,26 @@ private struct PlannerCalendarTimeBlock: View {
             .accessibilityAction(named: Text("打开详情")) {
                 openDetails()
             }
-            .accessibilityAction(named: Text("编辑时间块")) {
-                openEditor()
-            }
-            .accessibilityAction(named: Text("提前 15 分钟")) {
-                moveBy(-15)
-            }
-            .accessibilityAction(named: Text("延后 15 分钟")) {
-                moveBy(15)
-            }
-            .accessibilityAction(named: Text("延长 15 分钟")) {
-                resizeBy(15)
-            }
-            .accessibilityAction(named: Text("缩短 15 分钟")) {
-                resizeBy(-15)
-            }
+            .kshiftAccessibilityAction(
+                named: "编辑时间块",
+                enabled: !model.isReadOnlyAggregate
+            ) { openEditor() }
+            .kshiftAccessibilityAction(
+                named: "提前 15 分钟",
+                enabled: !model.isReadOnlyAggregate
+            ) { moveBy(-15) }
+            .kshiftAccessibilityAction(
+                named: "延后 15 分钟",
+                enabled: !model.isReadOnlyAggregate
+            ) { moveBy(15) }
+            .kshiftAccessibilityAction(
+                named: "延长 15 分钟",
+                enabled: !model.isReadOnlyAggregate
+            ) { resizeBy(15) }
+            .kshiftAccessibilityAction(
+                named: "缩短 15 分钟",
+                enabled: !model.isReadOnlyAggregate
+            ) { resizeBy(-15) }
             .taskEditorPopover(
                 model: model,
                 draft: $editDraft,
@@ -1567,6 +1599,10 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func openEditor() {
+        if model.isReadOnlyAggregate {
+            openDetails()
+            return
+        }
         selectOnly()
         editDraft = model.editDraft(for: task)
     }
@@ -1701,6 +1737,7 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func moveBy(_ minutes: Int) {
+        guard !model.isReadOnlyAggregate else { return }
         let baseStart = segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute
         let target = PlannerCalendarTimeLayout.snapStartMinute(
             Double(baseStart + minutes)
@@ -1717,6 +1754,7 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func resizeBy(_ delta: Int) {
+        guard !model.isReadOnlyAggregate else { return }
         let start = segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute
         let duration = min(
             max(segment.fullDurationMinutes + delta, 15),

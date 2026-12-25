@@ -1,33 +1,12 @@
 CARGO_HOME="/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/.build/cargo-home" ./scripts/build-ffi.sh macos
-   Compiling ring v0.17.14
-   Compiling hashbrown v0.17.1
-   Compiling cfg-if v1.0.5
-   Compiling equivalent v1.0.3
-   Compiling once_cell v1.21.4
-   Compiling log v0.4.35
-   Compiling getrandom v0.4.3
-   Compiling tempfile v3.27.0
-   Compiling indexmap v2.14.2
-   Compiling petgraph v0.7.1
-   Compiling prost-build v0.13.5
-   Compiling rustls v0.23.46
-   Compiling tonic-build v0.13.1
-   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/crates/kshift-contract)
-   Compiling rustls-webpki v0.103.17
-   Compiling tokio-rustls v0.26.6
-   Compiling tonic v0.13.1
-   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/crates/kshift-client)
-   Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/crates/kshift-ffi)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.74s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.12s
 Built /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/.build/ffi/macos/libkshift_ffi.a
 KSHIFT_FFI_PATH="/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/.build/ffi/macos/libkshift_ffi.a" swift test
 Building for debugging...
 [Computing dependencies]
-[1 / 5]
-[2 / 6] KshiftUI
-[3 / 7] KshiftUI
-[7 / 11] KshiftUI
-[9 / 12] KshiftUI
+[1 / 4] KshiftUI
+[2 / 6] KshiftCoreTests-product
+[4 / 8] KshiftCoreTests-product
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[706](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[707](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[708](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
@@ -49,10 +28,9 @@ Building for debugging...
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[726](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[727](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[728](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
-[10 / 11] KshiftCoreTests-product
-[11 / 12] KshiftCoreTests-product
-[12 / 12] KshiftCoreTests-product
-[13 / 14] KshiftFFITests-product/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[706](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+[9 / 11] KshiftCoreTests-product
+[11 / 11] KshiftCoreTests-product
+[12 / 13] KshiftFFITests-product/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[706](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[707](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[708](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[709](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
@@ -74,37 +52,36 @@ Building for debugging...
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[727](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/target/debug/libkshift_ffi.a[728](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 
-[16 / 16] KshiftUI-product
-Build complete! (6.71 sec)
-Test Suite 'All tests' started at 2026-12-25 10:37:44.990.
-Test Suite 'KshiftFFITests.xctest' started at 2026-12-25 10:37:44.991.
-Test Suite 'KshiftFFITests' started at 2026-12-25 10:37:44.991.
+Build complete! (2.98 sec)
+Test Suite 'All tests' started at 2026-12-25 11:39:50.542.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-25 11:39:50.543.
+Test Suite 'KshiftFFITests' started at 2026-12-25 11:39:50.543.
 Test Case '-[KshiftFFITests.KshiftFFITests testBufferDataTakesOwnershipAndFreesThroughDeallocator]' started.
 Test Case '-[KshiftFFITests.KshiftFFITests testBufferDataTakesOwnershipAndFreesThroughDeallocator]' passed (0.002 seconds).
 Test Case '-[KshiftFFITests.KshiftFFITests testCancelTokenLifecycle]' started.
 Test Case '-[KshiftFFITests.KshiftFFITests testCancelTokenLifecycle]' passed (0.001 seconds).
 Test Case '-[KshiftFFITests.KshiftFFITests testCreateInvalidCommandAndDestroy]' started.
-Test Case '-[KshiftFFITests.KshiftFFITests testCreateInvalidCommandAndDestroy]' passed (0.004 seconds).
+Test Case '-[KshiftFFITests.KshiftFFITests testCreateInvalidCommandAndDestroy]' passed (0.005 seconds).
 Test Case '-[KshiftFFITests.KshiftFFITests testWorkspaceErrorEnvelopeDecodesConflictVersion]' started.
 Test Case '-[KshiftFFITests.KshiftFFITests testWorkspaceErrorEnvelopeDecodesConflictVersion]' passed (0.000 seconds).
 Test Case '-[KshiftFFITests.KshiftFFITests testWorkspaceWrappersRejectInvalidInputsThroughCABI]' started.
 Test Case '-[KshiftFFITests.KshiftFFITests testWorkspaceWrappersRejectInvalidInputsThroughCABI]' passed (0.001 seconds).
-Test Suite 'KshiftFFITests' passed at 2026-12-25 10:37:44.999.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.008 (0.008) seconds
-Test Suite 'KshiftFFITests.xctest' passed at 2026-12-25 10:37:44.999.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.008 (0.008) seconds
-Test Suite 'All tests' passed at 2026-12-25 10:37:44.999.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.008 (0.009) seconds
-Test Suite 'All tests' started at 2026-12-25 10:37:45.893.
-Test Suite 'KshiftCoreTests.xctest' started at 2026-12-25 10:37:45.894.
-Test Suite 'Acceptance231SentinelTests' started at 2026-12-25 10:37:45.894.
+Test Suite 'KshiftFFITests' passed at 2026-12-25 11:39:50.552.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-25 11:39:50.552.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'All tests' passed at 2026-12-25 11:39:50.552.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.009 (0.011) seconds
+Test Suite 'All tests' started at 2026-12-25 11:39:51.465.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-25 11:39:51.465.
+Test Suite 'Acceptance231SentinelTests' started at 2026-12-25 11:39:51.465.
 Test Case '-[KshiftCoreTests.Acceptance231SentinelTests testRawSourceSentinelDoesNotEnterDerivedWorkItemOrPeekRequest]' started.
 Test Case '-[KshiftCoreTests.Acceptance231SentinelTests testRawSourceSentinelDoesNotEnterDerivedWorkItemOrPeekRequest]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.Acceptance231SentinelTests testUnknownWriteRequiresReconciliationAndCannotRetry]' started.
 Test Case '-[KshiftCoreTests.Acceptance231SentinelTests testUnknownWriteRequiresReconciliationAndCannotRetry]' passed (0.002 seconds).
-Test Suite 'Acceptance231SentinelTests' passed at 2026-12-25 10:37:45.898.
+Test Suite 'Acceptance231SentinelTests' passed at 2026-12-25 11:39:51.469.
 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
-Test Suite 'AppModelTests' started at 2026-12-25 10:37:45.898.
+Test Suite 'AppModelTests' started at 2026-12-25 11:39:51.469.
 Test Case '-[KshiftCoreTests.AppModelTests testBootstrapLoadsFirstProjectAndDailyBoard]' started.
 Test Case '-[KshiftCoreTests.AppModelTests testBootstrapLoadsFirstProjectAndDailyBoard]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testConflictIsExplicitAndDoesNotReplaceSnapshot]' started.
@@ -112,34 +89,34 @@ Test Case '-[KshiftCoreTests.AppModelTests testConflictIsExplicitAndDoesNotRepla
 Test Case '-[KshiftCoreTests.AppModelTests testCreateCommandUsesCurrentRevision]' started.
 Test Case '-[KshiftCoreTests.AppModelTests testCreateCommandUsesCurrentRevision]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testInvalidUserTimeZoneFallsBackToProjectTimeZone]' started.
-Test Case '-[KshiftCoreTests.AppModelTests testInvalidUserTimeZoneFallsBackToProjectTimeZone]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.AppModelTests testInvalidUserTimeZoneFallsBackToProjectTimeZone]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testMultiAssigneeFilterAndBoardColumnsUseAnyMatch]' started.
 Test Case '-[KshiftCoreTests.AppModelTests testMultiAssigneeFilterAndBoardColumnsUseAnyMatch]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testNewTaskDraftUsesClickedAssigneeAndDateWithoutPresentingSheet]' started.
-Test Case '-[KshiftCoreTests.AppModelTests testNewTaskDraftUsesClickedAssigneeAndDateWithoutPresentingSheet]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.AppModelTests testNewTaskDraftUsesClickedAssigneeAndDateWithoutPresentingSheet]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testProjectSwitchKeepsDataIsolated]' started.
-Test Case '-[KshiftCoreTests.AppModelTests testProjectSwitchKeepsDataIsolated]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.AppModelTests testProjectSwitchKeepsDataIsolated]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testProjectSwitchUsesEachProjectTimeZoneForToday]' started.
-Test Case '-[KshiftCoreTests.AppModelTests testProjectSwitchUsesEachProjectTimeZoneForToday]' passed (0.009 seconds).
+Test Case '-[KshiftCoreTests.AppModelTests testProjectSwitchUsesEachProjectTimeZoneForToday]' passed (0.008 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testProjectTimeZoneControlsTodayDateSelectionAndDailyCounts]' started.
-Test Case '-[KshiftCoreTests.AppModelTests testProjectTimeZoneControlsTodayDateSelectionAndDailyCounts]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.AppModelTests testProjectTimeZoneControlsTodayDateSelectionAndDailyCounts]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testSearchAndFiltersReduceDailyTasks]' started.
-Test Case '-[KshiftCoreTests.AppModelTests testSearchAndFiltersReduceDailyTasks]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.AppModelTests testSearchAndFiltersReduceDailyTasks]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testSelectProjectIgnoresUnknownIdentifier]' started.
 Test Case '-[KshiftCoreTests.AppModelTests testSelectProjectIgnoresUnknownIdentifier]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testSelectProjectLoadsSnapshotWhenSelectionWasAlreadyUpdated]' started.
 Test Case '-[KshiftCoreTests.AppModelTests testSelectProjectLoadsSnapshotWhenSelectionWasAlreadyUpdated]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.AppModelTests testStaleUnknownProjectSelectionSelfHeals]' started.
 Test Case '-[KshiftCoreTests.AppModelTests testStaleUnknownProjectSelectionSelfHeals]' passed (0.002 seconds).
-Test Suite 'AppModelTests' passed at 2026-12-25 10:37:45.937.
-	 Executed 13 tests, with 0 failures (0 unexpected) in 0.038 (0.039) seconds
-Test Suite 'BoardHIGVisualTests' started at 2026-12-25 10:37:45.937.
+Test Suite 'AppModelTests' passed at 2026-12-25 11:39:51.506.
+	 Executed 13 tests, with 0 failures (0 unexpected) in 0.036 (0.037) seconds
+Test Suite 'BoardHIGVisualTests' started at 2026-12-25 11:39:51.506.
 Test Case '-[KshiftCoreTests.BoardHIGVisualTests testBoardCardsAndDarkChromeRenderAcrossWidths]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/BoardHIGVisualTests.swift:17: -[KshiftCoreTests.BoardHIGVisualTests testBoardCardsAndDarkChromeRenderAcrossWidths] : Test skipped - Set KSHIFT_BOARD_HIG_VISUAL_DIR for Board HIG visual evidence.
 Test Case '-[KshiftCoreTests.BoardHIGVisualTests testBoardCardsAndDarkChromeRenderAcrossWidths]' skipped (0.001 seconds).
-Test Suite 'BoardHIGVisualTests' passed at 2026-12-25 10:37:45.938.
+Test Suite 'BoardHIGVisualTests' passed at 2026-12-25 11:39:51.507.
 	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Suite 'BoardTaskCardPresentationTests' started at 2026-12-25 10:37:45.938.
+Test Suite 'BoardTaskCardPresentationTests' started at 2026-12-25 11:39:51.507.
 Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testActionControlsUsePlatformTargetsAndCenterWithFirstTitleLine]' started.
 Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testActionControlsUsePlatformTargetsAndCenterWithFirstTitleLine]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testDefaultPriorityAndEmptyNotesCollapseMetadataRow]' started.
@@ -156,11 +133,11 @@ Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testTaskCardSourceUs
 Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testTaskCardSourceUsesHIGStructureAndPreservesStableControls]' passed (0.010 seconds).
 Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testUnassignedColumnDoesNotProjectPlaceholderAssigneeMetadata]' started.
 Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testUnassignedColumnDoesNotProjectPlaceholderAssigneeMetadata]' passed (0.000 seconds).
-Test Suite 'BoardTaskCardPresentationTests' passed at 2026-12-25 10:37:45.954.
-	 Executed 8 tests, with 0 failures (0 unexpected) in 0.015 (0.015) seconds
-Test Suite 'CalendarTimeBlockTests' started at 2026-12-25 10:37:45.954.
+Test Suite 'BoardTaskCardPresentationTests' passed at 2026-12-25 11:39:51.523.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.015 (0.016) seconds
+Test Suite 'CalendarTimeBlockTests' started at 2026-12-25 11:39:51.523.
 Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testAppModelTimeBlockMutationsUseAuthoritativeUpdateCommands]' started.
-Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testAppModelTimeBlockMutationsUseAuthoritativeUpdateCommands]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testAppModelTimeBlockMutationsUseAuthoritativeUpdateCommands]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testCalendarEventPresetsFollowPresentationAndExplicitContext]' started.
 Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testCalendarEventPresetsFollowPresentationAndExplicitContext]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testCalendarTaskSurfaceSeparatesRestingHoverAndSelectedPriorityFill]' started.
@@ -181,36 +158,36 @@ Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testTimeBlockSegmentsAnchorP
 Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testTimeBlockSegmentsAnchorPlannedDateAndClipAcrossMidnight]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testTimeBlockSnapAndLabelHelpers]' started.
 Test Case '-[KshiftCoreTests.CalendarTimeBlockTests testTimeBlockSnapAndLabelHelpers]' passed (0.000 seconds).
-Test Suite 'CalendarTimeBlockTests' passed at 2026-12-25 10:37:45.966.
-	 Executed 11 tests, with 0 failures (0 unexpected) in 0.012 (0.012) seconds
-Test Suite 'CalendarTravelTimeTests' started at 2026-12-25 10:37:45.966.
+Test Suite 'CalendarTimeBlockTests' passed at 2026-12-25 11:39:51.535.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'CalendarTravelTimeTests' started at 2026-12-25 11:39:51.535.
 Test Case '-[KshiftCoreTests.CalendarTravelTimeTests testTimedTravelBlockStartsBeforeEventAndUsesConfiguredDuration]' started.
 Test Case '-[KshiftCoreTests.CalendarTravelTimeTests testTimedTravelBlockStartsBeforeEventAndUsesConfiguredDuration]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.CalendarTravelTimeTests testTravelBlockClipsAtMidnightAndSkipsContinuationAndAllDay]' started.
 Test Case '-[KshiftCoreTests.CalendarTravelTimeTests testTravelBlockClipsAtMidnightAndSkipsContinuationAndAllDay]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.CalendarTravelTimeTests testTravelLabelIsNilWhenTravelTimeIsUnsetOrZero]' started.
 Test Case '-[KshiftCoreTests.CalendarTravelTimeTests testTravelLabelIsNilWhenTravelTimeIsUnsetOrZero]' passed (0.000 seconds).
-Test Suite 'CalendarTravelTimeTests' passed at 2026-12-25 10:37:45.967.
+Test Suite 'CalendarTravelTimeTests' passed at 2026-12-25 11:39:51.536.
 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'DayInspectorVisualTests' started at 2026-12-25 10:37:45.967.
+Test Suite 'DayInspectorVisualTests' started at 2026-12-25 11:39:51.536.
 Test Case '-[KshiftCoreTests.DayInspectorVisualTests testDayInspectorAndEventEditorRenderLightDarkAccessibility]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/DayInspectorVisualTests.swift:17: -[KshiftCoreTests.DayInspectorVisualTests testDayInspectorAndEventEditorRenderLightDarkAccessibility] : Test skipped - Set KSHIFT_DAY_INSPECTOR_VISUAL_DIR for day-inspector visual evidence.
 Test Case '-[KshiftCoreTests.DayInspectorVisualTests testDayInspectorAndEventEditorRenderLightDarkAccessibility]' skipped (0.001 seconds).
-Test Suite 'DayInspectorVisualTests' passed at 2026-12-25 10:37:45.967.
+Test Suite 'DayInspectorVisualTests' passed at 2026-12-25 11:39:51.536.
 	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Suite 'DeliveryPipelineLiveTests' started at 2026-12-25 10:37:45.967.
+Test Suite 'DeliveryPipelineLiveTests' started at 2026-12-25 11:39:51.536.
 Test Case '-[KshiftCoreTests.DeliveryPipelineLiveTests testSwiftToFFIToLSToPostgreSQLInitialReadThenRevocationClearsHost]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/DeliveryPipelineLiveTests.swift:31: -[KshiftCoreTests.DeliveryPipelineLiveTests testSwiftToFFIToLSToPostgreSQLInitialReadThenRevocationClearsHost] : Test skipped - Set pipeline live coordinator paths and the standard TLS fixture environment.
 Test Case '-[KshiftCoreTests.DeliveryPipelineLiveTests testSwiftToFFIToLSToPostgreSQLInitialReadThenRevocationClearsHost]' skipped (0.000 seconds).
-Test Suite 'DeliveryPipelineLiveTests' passed at 2026-12-25 10:37:45.968.
+Test Suite 'DeliveryPipelineLiveTests' passed at 2026-12-25 11:39:51.537.
 	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'DeliveryPipelineTests' started at 2026-12-25 10:37:45.968.
+Test Suite 'DeliveryPipelineTests' started at 2026-12-25 11:39:51.537.
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testAcceptanceIdentityAccessibilityIsOptInOnly]' started.
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testAcceptanceIdentityAccessibilityIsOptInOnly]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testCrossProjectDestinationFailsClosedInSharedHost]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testCrossProjectDestinationFailsClosedInSharedHost]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testCrossProjectDestinationFailsClosedInSharedHost]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDecodesFrozenPipelineProjection]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDecodesFrozenPipelineProjection]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDecodesFrozenPipelineProjection]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDiscussionIssueAndPullRequestDestinationsUseTheSameHostAnchorPath]' started.
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testDiscussionIssueAndPullRequestDestinationsUseTheSameHostAnchorPath]' passed (0.014 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testFocusedNodeConditionDisplayFiltersBySelectedNode]' started.
@@ -221,15 +198,15 @@ Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNativeRegularAndNarrowFix
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNextConditionDisplayMergesBlockerDuplicatesWithoutMutatingSnapshot]' started.
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testNextConditionDisplayMergesBlockerDuplicatesWithoutMutatingSnapshot]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testPipelineSourcePreservesAccessibilityAndReadOnlyContract]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testPipelineSourcePreservesAccessibilityAndReadOnlyContract]' passed (0.055 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testPipelineSourcePreservesAccessibilityAndReadOnlyContract]' passed (0.053 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshFailureKeepsTransientCacheButRevokesRestrictedSnapshot]' started.
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshFailureKeepsTransientCacheButRevokesRestrictedSnapshot]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshLocksTheRulesetVersionReturnedByFirstSuccess]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshLocksTheRulesetVersionReturnedByFirstSuccess]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRefreshLocksTheRulesetVersionReturnedByFirstSuccess]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testResultIdentityChangeIsExplicitWithoutChangingRuleset]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testResultIdentityChangeIsExplicitWithoutChangingRuleset]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testResultIdentityChangeIsExplicitWithoutChangingRuleset]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRulesetUpgradeFailsClosedAndKeepsLockedSnapshot]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRulesetUpgradeFailsClosedAndKeepsLockedSnapshot]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testRulesetUpgradeFailsClosedAndKeepsLockedSnapshot]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRejectsCrossProjectOrAnchorResponse]' started.
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRejectsCrossProjectOrAnchorResponse]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRetainsCoreVerdictWithoutRecomputingRuleResults]' started.
@@ -237,53 +214,53 @@ Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelRetainsCoreVerdi
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelShowsEmptyWithoutInventingNodes]' started.
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelShowsEmptyWithoutInventingNodes]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelSurfacesPermissionDeniedWithoutRetry]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelSurfacesPermissionDeniedWithoutRetry]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testViewModelSurfacesPermissionDeniedWithoutRetry]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWireEnumsDecodeNumericAndProtoNames]' started.
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWireEnumsDecodeNumericAndProtoNames]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWorkListPeekAddsOneReadOnlyPipelineEntry]' started.
-Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWorkListPeekAddsOneReadOnlyPipelineEntry]' passed (0.013 seconds).
-Test Suite 'DeliveryPipelineTests' passed at 2026-12-25 10:37:46.092.
-	 Executed 18 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.122 (0.124) seconds
-Test Suite 'DemoDeliveryPipelineTests' started at 2026-12-25 10:37:46.092.
+Test Case '-[KshiftCoreTests.DeliveryPipelineTests testWorkListPeekAddsOneReadOnlyPipelineEntry]' passed (0.011 seconds).
+Test Suite 'DeliveryPipelineTests' passed at 2026-12-25 11:39:51.653.
+	 Executed 18 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.115 (0.116) seconds
+Test Suite 'DemoDeliveryPipelineTests' started at 2026-12-25 11:39:51.653.
 Test Case '-[KshiftCoreTests.DemoDeliveryPipelineTests testDemoClientProvidesStatusWorkflowForDiscussionIssueAndPR]' started.
-Test Case '-[KshiftCoreTests.DemoDeliveryPipelineTests testDemoClientProvidesStatusWorkflowForDiscussionIssueAndPR]' passed (0.009 seconds).
+Test Case '-[KshiftCoreTests.DemoDeliveryPipelineTests testDemoClientProvidesStatusWorkflowForDiscussionIssueAndPR]' passed (0.008 seconds).
 Test Case '-[KshiftCoreTests.DemoDeliveryPipelineTests testDemoProviderAcceptsLockedRulesetAndRejectsUnknownRuleset]' started.
 Test Case '-[KshiftCoreTests.DemoDeliveryPipelineTests testDemoProviderAcceptsLockedRulesetAndRejectsUnknownRuleset]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.DemoDeliveryPipelineTests testDemoProviderRejectsUnknownAnchorAndNonWorkflowKind]' started.
 Test Case '-[KshiftCoreTests.DemoDeliveryPipelineTests testDemoProviderRejectsUnknownAnchorAndNonWorkflowKind]' passed (0.000 seconds).
-Test Suite 'DemoDeliveryPipelineTests' passed at 2026-12-25 10:37:46.102.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.010 (0.010) seconds
-Test Suite 'DemoGitHubWriteTests' started at 2026-12-25 10:37:46.102.
+Test Suite 'DemoDeliveryPipelineTests' passed at 2026-12-25 11:39:51.663.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
+Test Suite 'DemoGitHubWriteTests' started at 2026-12-25 11:39:51.663.
 Test Case '-[KshiftCoreTests.DemoGitHubWriteTests testDemoClientCoversPendingConfirmedFailedAndUnknown]' started.
 Test Case '-[KshiftCoreTests.DemoGitHubWriteTests testDemoClientCoversPendingConfirmedFailedAndUnknown]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.DemoGitHubWriteTests testUnknownCanBeReconciledAndFailedCanBeAbandoned]' started.
 Test Case '-[KshiftCoreTests.DemoGitHubWriteTests testUnknownCanBeReconciledAndFailedCanBeAbandoned]' passed (0.001 seconds).
-Test Suite 'DemoGitHubWriteTests' passed at 2026-12-25 10:37:46.106.
+Test Suite 'DemoGitHubWriteTests' passed at 2026-12-25 11:39:51.666.
 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
-Test Suite 'GitHubImportModelsTests' started at 2026-12-25 10:37:46.106.
+Test Suite 'GitHubImportModelsTests' started at 2026-12-25 11:39:51.666.
 Test Case '-[KshiftCoreTests.GitHubImportModelsTests testAuthorizationStatusDecodesExplicitReauthorization]' started.
 Test Case '-[KshiftCoreTests.GitHubImportModelsTests testAuthorizationStatusDecodesExplicitReauthorization]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.GitHubImportModelsTests testBindingAndSyncSnapshotDecodeBackfillCheckpoint]' started.
 Test Case '-[KshiftCoreTests.GitHubImportModelsTests testBindingAndSyncSnapshotDecodeBackfillCheckpoint]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.GitHubImportModelsTests testProjectSummaryCarriesGitHubBindingThroughCodable]' started.
 Test Case '-[KshiftCoreTests.GitHubImportModelsTests testProjectSummaryCarriesGitHubBindingThroughCodable]' passed (0.000 seconds).
-Test Suite 'GitHubImportModelsTests' passed at 2026-12-25 10:37:46.107.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
-Test Suite 'GitHubWriteContractTests' started at 2026-12-25 10:37:46.107.
+Test Suite 'GitHubImportModelsTests' passed at 2026-12-25 11:39:51.667.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'GitHubWriteContractTests' started at 2026-12-25 11:39:51.667.
 Test Case '-[KshiftCoreTests.GitHubWriteContractTests testMutationEncodesContractShapeWithoutUIOnlyFields]' started.
 Test Case '-[KshiftCoreTests.GitHubWriteContractTests testMutationEncodesContractShapeWithoutUIOnlyFields]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.GitHubWriteContractTests testOperationJSONDecodesAllStatesAndActorEvidence]' started.
 Test Case '-[KshiftCoreTests.GitHubWriteContractTests testOperationJSONDecodesAllStatesAndActorEvidence]' passed (0.000 seconds).
-Test Suite 'GitHubWriteContractTests' passed at 2026-12-25 10:37:46.108.
+Test Suite 'GitHubWriteContractTests' passed at 2026-12-25 11:39:51.668.
 	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Suite 'GitHubWriteControllerTests' started at 2026-12-25 10:37:46.108.
+Test Suite 'GitHubWriteControllerTests' started at 2026-12-25 11:39:51.668.
 Test Case '-[KshiftCoreTests.GitHubWriteControllerTests testConfirmationCancelDoesNotSubmitAndConfirmSubmitsOnce]' started.
 Test Case '-[KshiftCoreTests.GitHubWriteControllerTests testConfirmationCancelDoesNotSubmitAndConfirmSubmitsOnce]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.GitHubWriteControllerTests testControllerMapsUnknownOperationToReconcileActions]' started.
 Test Case '-[KshiftCoreTests.GitHubWriteControllerTests testControllerMapsUnknownOperationToReconcileActions]' passed (0.001 seconds).
-Test Suite 'GitHubWriteControllerTests' passed at 2026-12-25 10:37:46.110.
-	 Executed 2 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
-Test Suite 'KshiftClientFactoryTests' started at 2026-12-25 10:37:46.110.
+Test Suite 'GitHubWriteControllerTests' passed at 2026-12-25 11:39:51.670.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'KshiftClientFactoryTests' started at 2026-12-25 11:39:51.670.
 Test Case '-[KshiftCoreTests.KshiftClientFactoryTests testExplicitDemoModeOverridesConfiguredEndpoint]' started.
 Test Case '-[KshiftCoreTests.KshiftClientFactoryTests testExplicitDemoModeOverridesConfiguredEndpoint]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.KshiftClientFactoryTests testExplicitDemoModeProvidesDeliveryPipeline]' started.
@@ -294,26 +271,26 @@ Test Case '-[KshiftCoreTests.KshiftClientFactoryTests testInjectedEndpointReache
 Test Case '-[KshiftCoreTests.KshiftClientFactoryTests testInjectedEndpointReachesRustClient]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.KshiftClientFactoryTests testMissingConfigurationDoesNotFallBackToDemo]' started.
 Test Case '-[KshiftCoreTests.KshiftClientFactoryTests testMissingConfigurationDoesNotFallBackToDemo]' passed (0.000 seconds).
-Test Suite 'KshiftClientFactoryTests' passed at 2026-12-25 10:37:46.112.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
-Test Suite 'KshiftPlanDepthFeatureTests' started at 2026-12-25 10:37:46.112.
+Test Suite 'KshiftClientFactoryTests' passed at 2026-12-25 11:39:51.671.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'KshiftPlanDepthFeatureTests' started at 2026-12-25 11:39:51.671.
 Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelRejectsStaleRevision]' started.
-Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelRejectsStaleRevision]' passed (0.013 seconds).
+Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelRejectsStaleRevision]' passed (0.012 seconds).
 Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelReschedulePersistsAuditEventAndPresentation]' started.
-Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelReschedulePersistsAuditEventAndPresentation]' passed (0.024 seconds).
+Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelReschedulePersistsAuditEventAndPresentation]' passed (0.022 seconds).
 Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelUsesServerAuthoritativeViewerRole]' started.
-Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelUsesServerAuthoritativeViewerRole]' passed (0.011 seconds).
+Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testFeatureModelUsesServerAuthoritativeViewerRole]' passed (0.010 seconds).
 Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testReportImageExportUsesTypedReportRevision]' started.
-Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testReportImageExportUsesTypedReportRevision]' passed (0.115 seconds).
-Test Suite 'KshiftPlanDepthFeatureTests' passed at 2026-12-25 10:37:46.276.
-	 Executed 4 tests, with 0 failures (0 unexpected) in 0.163 (0.163) seconds
-Test Suite 'KshiftPlanDepthPresentationTests' started at 2026-12-25 10:37:46.276.
+Test Case '-[KshiftCoreTests.KshiftPlanDepthFeatureTests testReportImageExportUsesTypedReportRevision]' passed (0.101 seconds).
+Test Suite 'KshiftPlanDepthFeatureTests' passed at 2026-12-25 11:39:51.816.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.144 (0.145) seconds
+Test Suite 'KshiftPlanDepthPresentationTests' started at 2026-12-25 11:39:51.816.
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testBoardCapsNativeGlassCardsAtSix]' started.
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testBoardCapsNativeGlassCardsAtSix]' passed (0.009 seconds).
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testBoardColumnTotalsIncludeHiddenTasks]' started.
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testBoardColumnTotalsIncludeHiddenTasks]' passed (0.009 seconds).
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testDelayedGanttRowKeepsBaselineAndCumulativeDelay]' started.
-Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testDelayedGanttRowKeepsBaselineAndCumulativeDelay]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testDelayedGanttRowKeepsBaselineAndCumulativeDelay]' passed (0.009 seconds).
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testGanttFractionsStayInsideWindowAndMarkCrossDayTasks]' started.
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testGanttFractionsStayInsideWindowAndMarkCrossDayTasks]' passed (0.009 seconds).
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testPredictionProjectionDoesNotReuseTheFactDelayLabel]' started.
@@ -322,68 +299,68 @@ Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testReportPrintAnd
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testReportPrintAndImageShareSourceRevision]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testSearchAndAssigneeFilterUseOneSnapshot]' started.
 Test Case '-[KshiftCoreTests.KshiftPlanDepthPresentationTests testSearchAndAssigneeFilterUseOneSnapshot]' passed (0.002 seconds).
-Test Suite 'KshiftPlanDepthPresentationTests' passed at 2026-12-25 10:37:46.319.
+Test Suite 'KshiftPlanDepthPresentationTests' passed at 2026-12-25 11:39:51.858.
 	 Executed 7 tests, with 0 failures (0 unexpected) in 0.042 (0.043) seconds
-Test Suite 'KshiftUpdateControllerTests' started at 2026-12-25 10:37:46.319.
+Test Suite 'KshiftUpdateControllerTests' started at 2026-12-25 11:39:51.858.
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticCheckDownloadsVerifiesAndInstallsReadyUpdate]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticCheckDownloadsVerifiesAndInstallsReadyUpdate]' passed (0.009 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticCheckDownloadsVerifiesAndInstallsReadyUpdate]' passed (0.008 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticCheckIsDueAtLaunchAndThrottledForInterval]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticCheckIsDueAtLaunchAndThrottledForInterval]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticCheckIsDueAtLaunchAndThrottledForInterval]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadPublishesProgressAndNeverExposesAvailable]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadPublishesProgressAndNeverExposesAvailable]' passed (0.015 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadPublishesProgressAndNeverExposesAvailable]' passed (0.016 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadRetriesTransientFailureAndSchedulesQuietInstall]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadRetriesTransientFailureAndSchedulesQuietInstall]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadRetriesTransientFailureAndSchedulesQuietInstall]' passed (0.006 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadRetryUsesBackgroundProgressAndSchedulesInstall]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadRetryUsesBackgroundProgressAndSchedulesInstall]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testAutomaticDownloadRetryUsesBackgroundProgressAndSchedulesInstall]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testChecksumFailureIsRetryableAndRetrySucceeds]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testChecksumFailureIsRetryableAndRetrySucceeds]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testChecksumFailureIsRetryableAndRetrySucceeds]' passed (0.007 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testDisablingAutomaticChecksStopsDueChecks]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testDisablingAutomaticChecksStopsDueChecks]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testDisablingAutomaticUpdatesCancelsScheduledQuietInstall]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testDisablingAutomaticUpdatesCancelsScheduledQuietInstall]' passed (0.009 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testDisablingAutomaticUpdatesCancelsScheduledQuietInstall]' passed (0.008 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testEnablingAutomaticUpdatesChecksImmediatelyDespiteThrottle]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testEnablingAutomaticUpdatesChecksImmediatelyDespiteThrottle]' passed (0.017 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testIOSInstallHandsOffWithoutDownloadingApplicationBinary]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testIOSInstallHandsOffWithoutDownloadingApplicationBinary]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testManualCheckWithAutomaticDisabledLeavesAvailableUntilDownload]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testManualCheckWithAutomaticDisabledLeavesAvailableUntilDownload]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testManualCheckWithAutomaticDisabledLeavesAvailableUntilDownload]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testManualCheckWithAutomaticUpdatesOnDownloadsRetriesAndSchedulesInstall]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testManualCheckWithAutomaticUpdatesOnDownloadsRetriesAndSchedulesInstall]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testManualCheckWithAutomaticUpdatesOnDownloadsRetriesAndSchedulesInstall]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testOpenedInstallerResultDoesNotClaimSelfInstallCompleted]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testOpenedInstallerResultDoesNotClaimSelfInstallCompleted]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testPendingVersionForcesRestartCheckButReadyUpdateDoesNotRecheck]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testPendingVersionForcesRestartCheckButReadyUpdateDoesNotRecheck]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testPendingVersionForcesRestartCheckButReadyUpdateDoesNotRecheck]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testPreferencesPersistAutoCheckAndLastCheckedTime]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testPreferencesPersistAutoCheckAndLastCheckedTime]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testResetCancelsScheduledQuietInstallAndClearsPendingVersion]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testResetCancelsScheduledQuietInstallAndClearsPendingVersion]' passed (0.006 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testUnsupportedQuietInstallKeepsReadyUpdateAndExplainsFallback]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testUnsupportedQuietInstallKeepsReadyUpdateAndExplainsFallback]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testUnsupportedQuietInstallKeepsReadyUpdateAndExplainsFallback]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testUpdateSurfaceUsesNativeGroupedControlsAndCentralLifecycle]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testUpdateSurfaceUsesNativeGroupedControlsAndCentralLifecycle]' passed (0.039 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testVerifiedUpdateRestoresFromDiskWithoutDownloadingAgain]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testVerifiedUpdateRestoresFromDiskWithoutDownloadingAgain]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testVerifiedUpdateRestoresFromDiskWithoutDownloadingAgain]' passed (0.009 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testWorkspaceAndProjectModelsShareApplicationUpdateController]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testWorkspaceAndProjectModelsShareApplicationUpdateController]' passed (0.001 seconds).
-Test Suite 'KshiftUpdateControllerTests' passed at 2026-12-25 10:37:46.494.
-	 Executed 20 tests, with 0 failures (0 unexpected) in 0.173 (0.175) seconds
-Test Suite 'KshiftUpdateSettingsVisualTests' started at 2026-12-25 10:37:46.494.
+Test Case '-[KshiftCoreTests.KshiftUpdateControllerTests testWorkspaceAndProjectModelsShareApplicationUpdateController]' passed (0.002 seconds).
+Test Suite 'KshiftUpdateControllerTests' passed at 2026-12-25 11:39:52.022.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.161 (0.163) seconds
+Test Suite 'KshiftUpdateSettingsVisualTests' started at 2026-12-25 11:39:52.022.
 Test Case '-[KshiftCoreTests.KshiftUpdateSettingsVisualTests testSettingsRendersNativeStructureAndUpdateStates]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/KshiftUpdateSettingsVisualTests.swift:19: -[KshiftCoreTests.KshiftUpdateSettingsVisualTests testSettingsRendersNativeStructureAndUpdateStates] : Test skipped - Set KSHIFT_UPDATE_SETTINGS_VISUAL_DIR for settings visual evidence.
-Test Case '-[KshiftCoreTests.KshiftUpdateSettingsVisualTests testSettingsRendersNativeStructureAndUpdateStates]' skipped (0.001 seconds).
-Test Suite 'KshiftUpdateSettingsVisualTests' passed at 2026-12-25 10:37:46.494.
-	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Suite 'KshiftUpdateTests' started at 2026-12-25 10:37:46.494.
+Test Case '-[KshiftCoreTests.KshiftUpdateSettingsVisualTests testSettingsRendersNativeStructureAndUpdateStates]' skipped (0.000 seconds).
+Test Suite 'KshiftUpdateSettingsVisualTests' passed at 2026-12-25 11:39:52.022.
+	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'KshiftUpdateTests' started at 2026-12-25 11:39:52.022.
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testAdHocSigningStatusMismatchIsIncompatible]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testAdHocSigningStatusMismatchIsIncompatible]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testAdHocStableReleaseIsAvailable]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateTests testAdHocStableReleaseIsAvailable]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateTests testAdHocStableReleaseIsAvailable]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testChecksumMismatchPreventsDownload]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateTests testChecksumMismatchPreventsDownload]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateTests testChecksumMismatchPreventsDownload]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testCompatibleStableReleaseIsAvailable]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testCompatibleStableReleaseIsAvailable]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testEqualOrOlderReleaseReturnsNoUpdate]' started.
-Test Case '-[KshiftCoreTests.KshiftUpdateTests testEqualOrOlderReleaseReturnsNoUpdate]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.KshiftUpdateTests testEqualOrOlderReleaseReturnsNoUpdate]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testInvalidManifestAndOfflineCheckAreRetryableFailures]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testInvalidManifestAndOfflineCheckAreRetryableFailures]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testMacOSPrefersZipAssetForSelfInstall]' started.
@@ -402,18 +379,18 @@ Test Case '-[KshiftCoreTests.KshiftUpdateTests testUpdateConfigurationUsesInject
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testUpdateConfigurationUsesInjectedHostPlatform]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testVerifyDownloadedDataRejectsWrongSizeAndDigest]' started.
 Test Case '-[KshiftCoreTests.KshiftUpdateTests testVerifyDownloadedDataRejectsWrongSizeAndDigest]' passed (0.001 seconds).
-Test Suite 'KshiftUpdateTests' passed at 2026-12-25 10:37:46.514.
+Test Suite 'KshiftUpdateTests' passed at 2026-12-25 11:39:52.042.
 	 Executed 14 tests, with 0 failures (0 unexpected) in 0.018 (0.019) seconds
-Test Suite 'LiveP0E2ETests' started at 2026-12-25 10:37:46.514.
+Test Suite 'LiveP0E2ETests' started at 2026-12-25 11:39:52.042.
 Test Case '-[KshiftCoreTests.LiveP0E2ETests testDefaultClientsShareRemoteWrites]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/LiveP0E2ETests.swift:13: -[KshiftCoreTests.LiveP0E2ETests testDefaultClientsShareRemoteWrites] : Test skipped - Set live P0 E2E environment to run the shared-write scenario.
 Test Case '-[KshiftCoreTests.LiveP0E2ETests testDefaultClientsShareRemoteWrites]' skipped (0.000 seconds).
 Test Case '-[KshiftCoreTests.LiveP0E2ETests testMacOSLiveP0Scenario]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/LiveP0E2ETests.swift:68: -[KshiftCoreTests.LiveP0E2ETests testMacOSLiveP0Scenario] : Test skipped - Set live P0 E2E environment to run the macOS scenario.
 Test Case '-[KshiftCoreTests.LiveP0E2ETests testMacOSLiveP0Scenario]' skipped (0.000 seconds).
-Test Suite 'LiveP0E2ETests' passed at 2026-12-25 10:37:46.515.
+Test Suite 'LiveP0E2ETests' passed at 2026-12-25 11:39:52.042.
 	 Executed 2 tests, with 2 tests skipped and 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Suite 'MarkdownEditorTests' started at 2026-12-25 10:37:46.515.
+Test Suite 'MarkdownEditorTests' started at 2026-12-25 11:39:52.042.
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testActiveFormatsReflectCurrentSpan]' started.
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testActiveFormatsReflectCurrentSpan]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testAttributeOnlyPresentationRefreshPreservesCharacters]' started.
@@ -474,9 +451,9 @@ Test Case '-[KshiftCoreTests.MarkdownEditorTests testTodoToolbarInsertionKeepsVa
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testTodoToolbarInsertionKeepsValidPrefixAndCaret]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testUnicodeSelectionUsesCharacterOffsetsWithoutCorruptingText]' started.
 Test Case '-[KshiftCoreTests.MarkdownEditorTests testUnicodeSelectionUsesCharacterOffsetsWithoutCorruptingText]' passed (0.000 seconds).
-Test Suite 'MarkdownEditorTests' passed at 2026-12-25 10:37:46.526.
-	 Executed 30 tests, with 0 failures (0 unexpected) in 0.010 (0.012) seconds
-Test Suite 'ModelEncodingTests' started at 2026-12-25 10:37:46.526.
+Test Suite 'MarkdownEditorTests' passed at 2026-12-25 11:39:52.053.
+	 Executed 30 tests, with 0 failures (0 unexpected) in 0.009 (0.011) seconds
+Test Suite 'ModelEncodingTests' started at 2026-12-25 11:39:52.053.
 Test Case '-[KshiftCoreTests.ModelEncodingTests testAbsoluteTimestampUsesUserTimeZoneForDisplay]' started.
 Test Case '-[KshiftCoreTests.ModelEncodingTests testAbsoluteTimestampUsesUserTimeZoneForDisplay]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.ModelEncodingTests testCommandEncodingUsesCStableWireKeys]' started.
@@ -499,23 +476,23 @@ Test Case '-[KshiftCoreTests.ModelEncodingTests testTaskItemDecodesOptionalTimeB
 Test Case '-[KshiftCoreTests.ModelEncodingTests testTaskItemDecodesOptionalTimeBlock]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.ModelEncodingTests testUpdateTaskFFIEncodingDistinguishesKeepClearAndSetTimeBlock]' started.
 Test Case '-[KshiftCoreTests.ModelEncodingTests testUpdateTaskFFIEncodingDistinguishesKeepClearAndSetTimeBlock]' passed (0.000 seconds).
-Test Suite 'ModelEncodingTests' passed at 2026-12-25 10:37:46.539.
-	 Executed 11 tests, with 0 failures (0 unexpected) in 0.012 (0.013) seconds
-Test Suite 'NavigationTransitionPerformanceTests' started at 2026-12-25 10:37:46.539.
+Test Suite 'ModelEncodingTests' passed at 2026-12-25 11:39:52.065.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.011 (0.012) seconds
+Test Suite 'NavigationTransitionPerformanceTests' started at 2026-12-25 11:39:52.066.
 Test Case '-[KshiftCoreTests.NavigationTransitionPerformanceTests testNavigationTransitionBenchmarks]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/NavigationTransitionPerformanceTests.swift:240: -[KshiftCoreTests.NavigationTransitionPerformanceTests testNavigationTransitionBenchmarks] : Test skipped - set KSHIFT_NAVIGATION_BENCHMARK=1 to run navigation transition benchmarks
 Test Case '-[KshiftCoreTests.NavigationTransitionPerformanceTests testNavigationTransitionBenchmarks]' skipped (0.000 seconds).
 Test Case '-[KshiftCoreTests.NavigationTransitionPerformanceTests testPlannerTableMatchesLegacyAndCachesByQueryAndDataRevision]' started.
-Test Case '-[KshiftCoreTests.NavigationTransitionPerformanceTests testPlannerTableMatchesLegacyAndCachesByQueryAndDataRevision]' passed (0.648 seconds).
+Test Case '-[KshiftCoreTests.NavigationTransitionPerformanceTests testPlannerTableMatchesLegacyAndCachesByQueryAndDataRevision]' passed (0.644 seconds).
 Test Case '-[KshiftCoreTests.NavigationTransitionPerformanceTests testWorkListPresentationAndBoardMatchLegacyAndRespectCacheInvalidation]' started.
-Test Case '-[KshiftCoreTests.NavigationTransitionPerformanceTests testWorkListPresentationAndBoardMatchLegacyAndRespectCacheInvalidation]' passed (4.254 seconds).
-Test Suite 'NavigationTransitionPerformanceTests' passed at 2026-12-25 10:37:51.442.
-	 Executed 3 tests, with 1 test skipped and 0 failures (0 unexpected) in 4.903 (4.903) seconds
-Test Suite 'PeopleScheduleTests' started at 2026-12-25 10:37:51.442.
+Test Case '-[KshiftCoreTests.NavigationTransitionPerformanceTests testWorkListPresentationAndBoardMatchLegacyAndRespectCacheInvalidation]' passed (4.301 seconds).
+Test Suite 'NavigationTransitionPerformanceTests' passed at 2026-12-25 11:39:57.011.
+	 Executed 3 tests, with 1 test skipped and 0 failures (0 unexpected) in 4.945 (4.946) seconds
+Test Suite 'PeopleScheduleTests' started at 2026-12-25 11:39:57.011.
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarPresentationPersistsPerProject]' started.
-Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarPresentationPersistsPerProject]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarPresentationPersistsPerProject]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarPresentationRangeAndNavigationSteps]' started.
-Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarPresentationRangeAndNavigationSteps]' passed (0.009 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarPresentationRangeAndNavigationSteps]' passed (0.010 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarProjectionAggregatesSpanningTasksAndAgendaSections]' started.
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarProjectionAggregatesSpanningTasksAndAgendaSections]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testCalendarRangesKeepCivilDaysAcrossDST]' started.
@@ -533,7 +510,7 @@ Test Case '-[KshiftCoreTests.PeopleScheduleTests testHiddenSuccessorMarkersAreAt
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testLaneAllocationReusesTracksAndKeepsOverlapsSeparate]' started.
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testLaneAllocationReusesTracksAndKeepsOverlapsSeparate]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testLargeScheduleDatasetLaysOutFiftyPeopleThirtyDaysTwentyTasksEach]' started.
-Test Case '-[KshiftCoreTests.PeopleScheduleTests testLargeScheduleDatasetLaysOutFiftyPeopleThirtyDaysTwentyTasksEach]' passed (0.021 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testLargeScheduleDatasetLaysOutFiftyPeopleThirtyDaysTwentyTasksEach]' passed (0.020 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testLegacyMonthPeriodPreferencesStillDefaultToTimeline]' started.
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testLegacyMonthPeriodPreferencesStillDefaultToTimeline]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testLegacyPreferencesDefaultToTimelinePresentation]' started.
@@ -559,7 +536,7 @@ Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleColumnWidthsClampTo
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleMatrixMetricsCompactRowsAndOverflowAccess]' started.
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleMatrixMetricsCompactRowsAndOverflowAccess]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleStateIsRestoredPerProject]' started.
-Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleStateIsRestoredPerProject]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleStateIsRestoredPerProject]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleWeekMatchesSharedWindowsFixture]' started.
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testScheduleWeekMatchesSharedWindowsFixture]' passed (0.025 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testSearchMatchesDescriptionAndTagsAndTagFilterNarrowsResults]' started.
@@ -572,9 +549,9 @@ Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekBucketsCountCrossWeekTa
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekBucketsCountCrossWeekTasksAndKeepIncludedEmptyWeeks]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekMonthAndPeriodNavigationUseProjectCalendar]' started.
 Test Case '-[KshiftCoreTests.PeopleScheduleTests testWeekMonthAndPeriodNavigationUseProjectCalendar]' passed (0.003 seconds).
-Test Suite 'PeopleScheduleTests' passed at 2026-12-25 10:37:51.532.
-	 Executed 30 tests, with 0 failures (0 unexpected) in 0.087 (0.089) seconds
-Test Suite 'PlannerBoardCalendarLayoutTests' started at 2026-12-25 10:37:51.532.
+Test Suite 'PeopleScheduleTests' passed at 2026-12-25 11:39:57.101.
+	 Executed 30 tests, with 0 failures (0 unexpected) in 0.088 (0.090) seconds
+Test Suite 'PlannerBoardCalendarLayoutTests' started at 2026-12-25 11:39:57.101.
 Test Case '-[KshiftCoreTests.PlannerBoardCalendarLayoutTests testBoardColumnsUseAllFilteredTasksInFixedStatusOrder]' started.
 Test Case '-[KshiftCoreTests.PlannerBoardCalendarLayoutTests testBoardColumnsUseAllFilteredTasksInFixedStatusOrder]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.PlannerBoardCalendarLayoutTests testBoardColumnWidthFillsRegularLayoutAndClampsNarrowLayout]' started.
@@ -593,18 +570,18 @@ Test Case '-[KshiftCoreTests.PlannerBoardCalendarLayoutTests testCalendarProject
 Test Case '-[KshiftCoreTests.PlannerBoardCalendarLayoutTests testCalendarProjectsSpanningTaskOnEveryCoveredNaturalDay]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.PlannerBoardCalendarLayoutTests testDayInspectorCompactMonthUsesFiveOrSixWeeksAndDropsExtraTrailingWeek]' started.
 Test Case '-[KshiftCoreTests.PlannerBoardCalendarLayoutTests testDayInspectorCompactMonthUsesFiveOrSixWeeksAndDropsExtraTrailingWeek]' passed (0.001 seconds).
-Test Suite 'PlannerBoardCalendarLayoutTests' passed at 2026-12-25 10:37:51.540.
+Test Suite 'PlannerBoardCalendarLayoutTests' passed at 2026-12-25 11:39:57.109.
 	 Executed 9 tests, with 0 failures (0 unexpected) in 0.007 (0.008) seconds
-Test Suite 'PlannerQueryTests' started at 2026-12-25 10:37:51.540.
+Test Suite 'PlannerQueryTests' started at 2026-12-25 11:39:57.109.
 Test Case '-[KshiftCoreTests.PlannerQueryTests testSharedSnapshotBoardReassignmentSendsOnlyAssigneePatchOnDueDay]' started.
 Test Case '-[KshiftCoreTests.PlannerQueryTests testSharedSnapshotBoardReassignmentSendsOnlyAssigneePatchOnDueDay]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.PlannerQueryTests testSharedSnapshotDeduplicatesAndFiltersCanonicallyEquivalentTags]' started.
 Test Case '-[KshiftCoreTests.PlannerQueryTests testSharedSnapshotDeduplicatesAndFiltersCanonicallyEquivalentTags]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.PlannerQueryTests testSharedWindowsPlannerQueries]' started.
 Test Case '-[KshiftCoreTests.PlannerQueryTests testSharedWindowsPlannerQueries]' passed (0.001 seconds).
-Test Suite 'PlannerQueryTests' passed at 2026-12-25 10:37:51.545.
+Test Suite 'PlannerQueryTests' passed at 2026-12-25 11:39:57.115.
 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.005 (0.006) seconds
-Test Suite 'ProjectNaturalDateTests' started at 2026-12-25 10:37:51.545.
+Test Suite 'ProjectNaturalDateTests' started at 2026-12-25 11:39:57.115.
 Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testAccessibilityFormatsProjectDayNotDeviceOrUserDay]' started.
 Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testAccessibilityFormatsProjectDayNotDeviceOrUserDay]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testFormattedMarkdownNotesAreSavedAsVerbatimSource]' started.
@@ -612,37 +589,37 @@ Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testFormattedMarkdownNotesA
 Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testReadingAndSavingTaskKeepsUnsetStartUntilExplicitEdit]' started.
 Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testReadingAndSavingTaskKeepsUnsetStartUntilExplicitEdit]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testTaskEditorDateButtonsUseProjectCalendarInThaiBuddhistEnvironment]' started.
-Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testTaskEditorDateButtonsUseProjectCalendarInThaiBuddhistEnvironment]' passed (0.395 seconds).
-Test Suite 'ProjectNaturalDateTests' passed at 2026-12-25 10:37:51.945.
-	 Executed 4 tests, with 0 failures (0 unexpected) in 0.399 (0.400) seconds
-Test Suite 'RuntimeIndexPerformanceTests' started at 2026-12-25 10:37:51.945.
+Test Case '-[KshiftCoreTests.ProjectNaturalDateTests testTaskEditorDateButtonsUseProjectCalendarInThaiBuddhistEnvironment]' passed (0.403 seconds).
+Test Suite 'ProjectNaturalDateTests' passed at 2026-12-25 11:39:57.523.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.408 (0.408) seconds
+Test Suite 'RuntimeIndexPerformanceTests' started at 2026-12-25 11:39:57.523.
 Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testLargeFixtureBeforeAfter]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/RuntimeIndexPerformanceTests.swift:250: -[KshiftCoreTests.RuntimeIndexPerformanceTests testLargeFixtureBeforeAfter] : Test skipped - set KSHIFT_RUNTIME_INDEX_BENCHMARK=1 to run the large fixture benchmark
-Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testLargeFixtureBeforeAfter]' skipped (0.001 seconds).
+Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testLargeFixtureBeforeAfter]' skipped (0.000 seconds).
 Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testNavigationBoardBenchmarkBeforeAfter]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/RuntimeIndexPerformanceTests.swift:181: -[KshiftCoreTests.RuntimeIndexPerformanceTests testNavigationBoardBenchmarkBeforeAfter] : Test skipped - set KSHIFT_NAVIGATION_BENCHMARK=1 to run the Board projection benchmark
 Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testNavigationBoardBenchmarkBeforeAfter]' skipped (0.000 seconds).
 Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testRuntimeBoardProjectionMatchesLegacyAcrossFiltersSortsDatesAndCaches]' started.
-Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testRuntimeBoardProjectionMatchesLegacyAcrossFiltersSortsDatesAndCaches]' passed (0.066 seconds).
+Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testRuntimeBoardProjectionMatchesLegacyAcrossFiltersSortsDatesAndCaches]' passed (0.067 seconds).
 Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testRuntimeFilteredTaskOrderMatchesLegacyForEverySort]' started.
 Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testRuntimeFilteredTaskOrderMatchesLegacyForEverySort]' passed (0.008 seconds).
 Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testRuntimeIndexMatchesLegacyProjectionAndCachesByRevision]' started.
 Test Case '-[KshiftCoreTests.RuntimeIndexPerformanceTests testRuntimeIndexMatchesLegacyProjectionAndCachesByRevision]' passed (0.063 seconds).
-Test Suite 'RuntimeIndexPerformanceTests' passed at 2026-12-25 10:37:52.084.
-	 Executed 5 tests, with 2 tests skipped and 0 failures (0 unexpected) in 0.138 (0.139) seconds
-Test Suite 'RustFFIIntegrationTests' started at 2026-12-25 10:37:52.084.
+Test Suite 'RuntimeIndexPerformanceTests' passed at 2026-12-25 11:39:57.662.
+	 Executed 5 tests, with 2 tests skipped and 0 failures (0 unexpected) in 0.139 (0.139) seconds
+Test Suite 'RustFFIIntegrationTests' started at 2026-12-25 11:39:57.662.
 Test Case '-[KshiftCoreTests.RustFFIIntegrationTests testRustClientImplementsTheSharedPlanDepthBoundary]' started.
 Test Case '-[KshiftCoreTests.RustFFIIntegrationTests testRustClientImplementsTheSharedPlanDepthBoundary]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.RustFFIIntegrationTests testRustClientReadsSnapshotWhenServerConfigurationIsProvided]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/RustFFIIntegrationTests.swift:37: -[KshiftCoreTests.RustFFIIntegrationTests testRustClientReadsSnapshotWhenServerConfigurationIsProvided] : Test skipped - Set KSHIFT_ENDPOINT and KSHIFT_CA_PATH to run the live FFI test.
-Test Case '-[KshiftCoreTests.RustFFIIntegrationTests testRustClientReadsSnapshotWhenServerConfigurationIsProvided]' skipped (0.001 seconds).
+Test Case '-[KshiftCoreTests.RustFFIIntegrationTests testRustClientReadsSnapshotWhenServerConfigurationIsProvided]' skipped (0.000 seconds).
 Test Case '-[KshiftCoreTests.RustFFIIntegrationTests testRustClientReportsMissingConfigurationExplicitly]' started.
 Test Case '-[KshiftCoreTests.RustFFIIntegrationTests testRustClientReportsMissingConfigurationExplicitly]' passed (0.000 seconds).
-Test Suite 'RustFFIIntegrationTests' passed at 2026-12-25 10:37:52.085.
+Test Suite 'RustFFIIntegrationTests' passed at 2026-12-25 11:39:57.663.
 	 Executed 3 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Suite 'SourceReaderTests' started at 2026-12-25 10:37:52.085.
+Test Suite 'SourceReaderTests' started at 2026-12-25 11:39:57.663.
 Test Case '-[KshiftCoreTests.SourceReaderTests testRegistryFocusesDefaultAndAllowsExplicitCopies]' started.
-Test Case '-[KshiftCoreTests.SourceReaderTests testRegistryFocusesDefaultAndAllowsExplicitCopies]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.SourceReaderTests testRegistryFocusesDefaultAndAllowsExplicitCopies]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.SourceReaderTests testRegistryRestoresPersistedWindowValue]' started.
 Test Case '-[KshiftCoreTests.SourceReaderTests testRegistryRestoresPersistedWindowValue]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.SourceReaderTests testSourceDocumentJSONDecodesBoundedProjection]' started.
@@ -653,24 +630,24 @@ Test Case '-[KshiftCoreTests.SourceReaderTests testViewModelMaintainsProviderOrd
 Test Case '-[KshiftCoreTests.SourceReaderTests testViewModelMaintainsProviderOrderAcrossPagination]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.SourceReaderTests testWorkItemPeekRequestMapsToStableSourceIdentity]' started.
 Test Case '-[KshiftCoreTests.SourceReaderTests testWorkItemPeekRequestMapsToStableSourceIdentity]' passed (0.000 seconds).
-Test Suite 'SourceReaderTests' passed at 2026-12-25 10:37:52.087.
+Test Suite 'SourceReaderTests' passed at 2026-12-25 11:39:57.666.
 	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
-Test Suite 'TableViewRemovalTests' started at 2026-12-25 10:37:52.087.
+Test Suite 'TableViewRemovalTests' started at 2026-12-25 11:39:57.666.
 Test Case '-[KshiftCoreTests.TableViewRemovalTests testLegacyTablePreferencesFallbackAndPreserveSupportedAnchors]' started.
 Test Case '-[KshiftCoreTests.TableViewRemovalTests testLegacyTablePreferencesFallbackAndPreserveSupportedAnchors]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.TableViewRemovalTests testPlannerUIAndMenuRemoveTopLevelTableMode]' started.
 Test Case '-[KshiftCoreTests.TableViewRemovalTests testPlannerUIAndMenuRemoveTopLevelTableMode]' passed (0.008 seconds).
 Test Case '-[KshiftCoreTests.TableViewRemovalTests testPlannerViewModeContainsOnlyRetainedTopLevelModesInOrder]' started.
 Test Case '-[KshiftCoreTests.TableViewRemovalTests testPlannerViewModeContainsOnlyRetainedTopLevelModesInOrder]' passed (0.000 seconds).
-Test Suite 'TableViewRemovalTests' passed at 2026-12-25 10:37:52.096.
+Test Suite 'TableViewRemovalTests' passed at 2026-12-25 11:39:57.675.
 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.009 (0.009) seconds
-Test Suite 'TaskEditorPriorityLayoutVisualTests' started at 2026-12-25 10:37:52.096.
+Test Suite 'TaskEditorPriorityLayoutVisualTests' started at 2026-12-25 11:39:57.675.
 Test Case '-[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/TaskEditorPriorityLayoutVisualTests.swift:15: -[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts] : Test skipped - Set KSHIFT_TASK_EDITOR_VISUAL_DIR for task editor visual evidence.
 Test Case '-[KshiftCoreTests.TaskEditorPriorityLayoutVisualTests testPeopleScheduleTaskBarsAndTaskEditorRenderAcrossAcceptedLayouts]' skipped (0.000 seconds).
-Test Suite 'TaskEditorPriorityLayoutVisualTests' passed at 2026-12-25 10:37:52.097.
+Test Suite 'TaskEditorPriorityLayoutVisualTests' passed at 2026-12-25 11:39:57.675.
 	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'TaskReminderTests' started at 2026-12-25 10:37:52.097.
+Test Suite 'TaskReminderTests' started at 2026-12-25 11:39:57.675.
 Test Case '-[KshiftCoreTests.TaskReminderTests testAllDayTaskReminderAnchorsToProjectLocalNineAM]' started.
 Test Case '-[KshiftCoreTests.TaskReminderTests testAllDayTaskReminderAnchorsToProjectLocalNineAM]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.TaskReminderTests testCustomRepeatRuleSerializesAndAdvancesByInterval]' started.
@@ -693,18 +670,18 @@ Test Case '-[KshiftCoreTests.TaskReminderTests testTimedTaskReminderAnchorsToTim
 Test Case '-[KshiftCoreTests.TaskReminderTests testTimedTaskReminderAnchorsToTimeBlockStart]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.TaskReminderTests testTravelTimeUsesSameEventAnchorAsReminder]' started.
 Test Case '-[KshiftCoreTests.TaskReminderTests testTravelTimeUsesSameEventAnchorAsReminder]' passed (0.000 seconds).
-Test Suite 'TaskReminderTests' passed at 2026-12-25 10:37:52.100.
+Test Suite 'TaskReminderTests' passed at 2026-12-25 11:39:57.679.
 	 Executed 11 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
-Test Suite 'TaskTagTests' started at 2026-12-25 10:37:52.100.
+Test Suite 'TaskTagTests' started at 2026-12-25 11:39:57.679.
 Test Case '-[KshiftCoreTests.TaskTagTests testAddingTagsRemovesEmptyValuesAndCaseInsensitiveDuplicates]' started.
 Test Case '-[KshiftCoreTests.TaskTagTests testAddingTagsRemovesEmptyValuesAndCaseInsensitiveDuplicates]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.TaskTagTests testTagInputSplitsAndTrimsValues]' started.
 Test Case '-[KshiftCoreTests.TaskTagTests testTagInputSplitsAndTrimsValues]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.TaskTagTests testTogglingTagAddsAndRemovesCaseInsensitively]' started.
 Test Case '-[KshiftCoreTests.TaskTagTests testTogglingTagAddsAndRemovesCaseInsensitively]' passed (0.000 seconds).
-Test Suite 'TaskTagTests' passed at 2026-12-25 10:37:52.101.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
-Test Suite 'ToolbarCompositionTests' started at 2026-12-25 10:37:52.101.
+Test Suite 'TaskTagTests' passed at 2026-12-25 11:39:57.679.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'ToolbarCompositionTests' started at 2026-12-25 11:39:57.679.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testAppleCalendarDayWorkspaceUsesTimelineInspectorAndMiniMonth]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testAppleCalendarDayWorkspaceUsesTimelineInspectorAndMiniMonth]' passed (0.011 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' started.
@@ -714,11 +691,11 @@ Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBoardCardsAndDarkChrome
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarBlankAreaDoubleClickShowsDraftCardsAnchoredToEditor]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarBlankAreaDoubleClickShowsDraftCardsAnchoredToEditor]' passed (0.018 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEntryUsesSingleToolbarAndFivePresentations]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEntryUsesSingleToolbarAndFivePresentations]' passed (0.019 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEntryUsesSingleToolbarAndFivePresentations]' passed (0.020 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventPresetsAndAppleCalendarFormCoverDayAndWeekEntryPoints]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventPresetsAndAppleCalendarFormCoverDayAndWeekEntryPoints]' passed (0.027 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventPresetsAndAppleCalendarFormCoverDayAndWeekEntryPoints]' passed (0.028 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventsAndSlotsUseAnchoredTaskPopoversInsteadOfSheets]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventsAndSlotsUseAnchoredTaskPopoversInsteadOfSheets]' passed (0.040 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventsAndSlotsUseAnchoredTaskPopoversInsteadOfSheets]' passed (0.041 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarRendersTravelTimeBlockAndCompactBadges]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarRendersTravelTimeBlockAndCompactBadges]' passed (0.009 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTaskSurfacesUsePriorityColorWhileStatusRemainsSemanticIcon]' started.
@@ -726,7 +703,7 @@ Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTaskSurfacesUse
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimeBlocksUseNativeFillFocusWithoutSystemFocusRing]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimeBlocksUseNativeFillFocusWithoutSystemFocusRing]' passed (0.016 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites]' passed (0.038 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites]' passed (0.039 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCapsulePressedStateAndToolbarFilterConvergence]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCapsulePressedStateAndToolbarFilterConvergence]' passed (0.006 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacExpandedSidebarToggleSitsAtTrailingEdge]' started.
@@ -746,9 +723,9 @@ Test Case '-[KshiftCoreTests.ToolbarCompositionTests testObsidianStyleMarkdownCh
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleCalendarModesShareProjectionAndInteractionContract]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleCalendarModesShareProjectionAndInteractionContract]' passed (0.014 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleStatusControlUsesSharedSemanticGlyphAndNativeMenu]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleStatusControlUsesSharedSemanticGlyphAndNativeMenu]' passed (0.077 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleStatusControlUsesSharedSemanticGlyphAndNativeMenu]' passed (0.076 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleTaskBarDoesNotDisplayPriorityTag]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleTaskBarDoesNotDisplayPriorityTag]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleTaskBarDoesNotDisplayPriorityTag]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testScheduleMatrixUsesDensityMetricsAndOverflowAccess]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testScheduleMatrixUsesDensityMetricsAndOverflowAccess]' passed (0.011 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' started.
@@ -760,13 +737,13 @@ Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorOmitsInlineRe
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPlacesRepeatTravelAndAlertInOneNativeRow]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPlacesRepeatTravelAndAlertInOneNativeRow]' passed (0.021 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' passed (0.036 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' passed (0.037 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorReminderMenuAndLocalNotificationPolicyUseNativeControls]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorReminderMenuAndLocalNotificationPolicyUseNativeControls]' passed (0.008 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' passed (0.155 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' passed (0.158 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' started.
-Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' passed (0.025 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' passed (0.026 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskStatusSegmentsUseDistinctSemanticColorsAndNativeAccessibility]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskStatusSegmentsUseDistinctSemanticColorsAndNativeAccessibility]' passed (0.026 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskTagPickerUsesNativeMenuStyleAndCheckmarkPopover]' started.
@@ -775,9 +752,9 @@ Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintrodu
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' started.
 Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' passed (0.001 seconds).
-Test Suite 'ToolbarCompositionTests' passed at 2026-12-25 10:37:52.789.
-	 Executed 35 tests, with 0 failures (0 unexpected) in 0.685 (0.688) seconds
-Test Suite 'WorkItemProjectionTests' started at 2026-12-25 10:37:52.789.
+Test Suite 'ToolbarCompositionTests' passed at 2026-12-25 11:39:58.377.
+	 Executed 35 tests, with 0 failures (0 unexpected) in 0.694 (0.697) seconds
+Test Suite 'WorkItemProjectionTests' started at 2026-12-25 11:39:58.377.
 Test Case '-[KshiftCoreTests.WorkItemProjectionTests testBlocksBlockedByAndRelatedLinksDoNotCollapse]' started.
 Test Case '-[KshiftCoreTests.WorkItemProjectionTests testBlocksBlockedByAndRelatedLinksDoNotCollapse]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkItemProjectionTests testCycleAndOrphanAreReportedAsDiagnosticsWithoutRecursing]' started.
@@ -794,19 +771,19 @@ Test Case '-[KshiftCoreTests.WorkItemProjectionTests testReviewOverdueAndStaleAg
 Test Case '-[KshiftCoreTests.WorkItemProjectionTests testReviewOverdueAndStaleAggregatesAreDerivedOnly]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkItemProjectionTests testTaskItemDecodesParentAndDependencyFields]' started.
 Test Case '-[KshiftCoreTests.WorkItemProjectionTests testTaskItemDecodesParentAndDependencyFields]' passed (0.000 seconds).
-Test Suite 'WorkItemProjectionTests' passed at 2026-12-25 10:37:52.792.
+Test Suite 'WorkItemProjectionTests' passed at 2026-12-25 11:39:58.379.
 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
-Test Suite 'WorkListMatrixPerformanceTests' started at 2026-12-25 10:37:52.792.
+Test Suite 'WorkListMatrixPerformanceTests' started at 2026-12-25 11:39:58.379.
 Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testIndexedProjectionMatchesLegacyForEveryMatrixSubitem]' started.
-Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testIndexedProjectionMatchesLegacyForEveryMatrixSubitem]' passed (0.853 seconds).
+Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testIndexedProjectionMatchesLegacyForEveryMatrixSubitem]' passed (0.866 seconds).
 Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testWorkListMatrixSubitemBenchmarks]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkListMatrixPerformanceTests.swift:253: -[KshiftCoreTests.WorkListMatrixPerformanceTests testWorkListMatrixSubitemBenchmarks] : Test skipped - set KSHIFT_WORKLIST_MATRIX_BENCHMARK=1 to run Work List matrix benchmarks
-Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testWorkListMatrixSubitemBenchmarks]' skipped (0.002 seconds).
-Test Suite 'WorkListMatrixPerformanceTests' passed at 2026-12-25 10:37:53.646.
-	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.855 (0.855) seconds
-Test Suite 'WorkListSessionTests' started at 2026-12-25 10:37:53.646.
+Test Case '-[KshiftCoreTests.WorkListMatrixPerformanceTests testWorkListMatrixSubitemBenchmarks]' skipped (0.001 seconds).
+Test Suite 'WorkListMatrixPerformanceTests' passed at 2026-12-25 11:39:59.247.
+	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.867 (0.868) seconds
+Test Suite 'WorkListSessionTests' started at 2026-12-25 11:39:59.247.
 Test Case '-[KshiftCoreTests.WorkListSessionTests testBoardPresentationBuildsRowsByStatusOnceAndSelectionDoesNotInvalidate]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testBoardPresentationBuildsRowsByStatusOnceAndSelectionDoesNotInvalidate]' passed (0.054 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testBoardPresentationBuildsRowsByStatusOnceAndSelectionDoesNotInvalidate]' passed (0.053 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testDemoCreatePreservesParentAndDependencyFields]' started.
 Test Case '-[KshiftCoreTests.WorkListSessionTests testDemoCreatePreservesParentAndDependencyFields]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testDemoProjectionExposesAllKindsAndExpandsParents]' started.
@@ -814,30 +791,30 @@ Test Case '-[KshiftCoreTests.WorkListSessionTests testDemoProjectionExposesAllKi
 Test Case '-[KshiftCoreTests.WorkListSessionTests testExternalProjectionRevisionInvalidatesCachedProjectionAndPresentation]' started.
 Test Case '-[KshiftCoreTests.WorkListSessionTests testExternalProjectionRevisionInvalidatesCachedProjectionAndPresentation]' passed (0.012 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testFilterPreviewCacheDoesNotEvictAppliedPresentationAndPreservesStaleFiltering]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testFilterPreviewCacheDoesNotEvictAppliedPresentationAndPreservesStaleFiltering]' passed (0.050 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testFilterPreviewCacheDoesNotEvictAppliedPresentationAndPreservesStaleFiltering]' passed (0.048 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testFreshWorkListStartsWithDiscussionDemandScope]' started.
 Test Case '-[KshiftCoreTests.WorkListSessionTests testFreshWorkListStartsWithDiscussionDemandScope]' passed (0.006 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testKeyboardSelectionAndSavedViewRoundTrip]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testKeyboardSelectionAndSavedViewRoundTrip]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testKeyboardSelectionAndSavedViewRoundTrip]' passed (0.011 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testLargePresentationCacheAvoidsRepeatedProjectionConstruction]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testLargePresentationCacheAvoidsRepeatedProjectionConstruction]' passed (1.570 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testLargePresentationCacheAvoidsRepeatedProjectionConstruction]' passed (1.599 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testMatrixPresentationAndBoardCachesInvalidateForEveryQueryDimension]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testMatrixPresentationAndBoardCachesInvalidateForEveryQueryDimension]' passed (0.020 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testMatrixPresentationAndBoardCachesInvalidateForEveryQueryDimension]' passed (0.022 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testPresentationCacheReusesUntilRelevantQueryOrExpansionChanges]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testPresentationCacheReusesUntilRelevantQueryOrExpansionChanges]' passed (0.056 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testPresentationCacheReusesUntilRelevantQueryOrExpansionChanges]' passed (0.057 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testProjectTabSessionRetainsWorkListSession]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testProjectTabSessionRetainsWorkListSession]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testProjectTabSessionRetainsWorkListSession]' passed (0.006 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testStoreRemovesClosedTabAndDeletedProjectState]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testStoreRemovesClosedTabAndDeletedProjectState]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testStoreRemovesClosedTabAndDeletedProjectState]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testTabScopedSelectionPeekAndPerLayoutAnchorsRestore]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testTabScopedSelectionPeekAndPerLayoutAnchorsRestore]' passed (0.017 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testTabScopedSelectionPeekAndPerLayoutAnchorsRestore]' passed (0.018 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testUnavailableSelectedItemClearsPeekAndExplainsDegradation]' started.
-Test Case '-[KshiftCoreTests.WorkListSessionTests testUnavailableSelectedItemClearsPeekAndExplainsDegradation]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkListSessionTests testUnavailableSelectedItemClearsPeekAndExplainsDegradation]' passed (0.007 seconds).
 Test Case '-[KshiftCoreTests.WorkListSessionTests testV1ProjectPreferencesMigrateToTabScopedV2Payload]' started.
 Test Case '-[KshiftCoreTests.WorkListSessionTests testV1ProjectPreferencesMigrateToTabScopedV2Payload]' passed (0.003 seconds).
-Test Suite 'WorkListSessionTests' passed at 2026-12-25 10:37:55.476.
-	 Executed 15 tests, with 0 failures (0 unexpected) in 1.828 (1.829) seconds
-Test Suite 'WorkTimelineProjectionTests' started at 2026-12-25 10:37:55.476.
+Test Suite 'WorkListSessionTests' passed at 2026-12-25 11:40:01.109.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 1.860 (1.862) seconds
+Test Suite 'WorkTimelineProjectionTests' started at 2026-12-25 11:40:01.109.
 Test Case '-[KshiftCoreTests.WorkTimelineProjectionTests testEnvironmentGatedTimelineProjectionBenchmark]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkTimelineProjectionTests.swift:169: -[KshiftCoreTests.WorkTimelineProjectionTests testEnvironmentGatedTimelineProjectionBenchmark] : Test skipped - Set KSHIFT_NAVIGATION_BENCHMARK=1 to run the timeline benchmark
 Test Case '-[KshiftCoreTests.WorkTimelineProjectionTests testEnvironmentGatedTimelineProjectionBenchmark]' skipped (0.000 seconds).
@@ -849,49 +826,49 @@ Test Case '-[KshiftCoreTests.WorkTimelineProjectionTests testTimelineGeometryMat
 Test Case '-[KshiftCoreTests.WorkTimelineProjectionTests testTimelineGeometryMatchesLegacyForBoundaryCases]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.WorkTimelineProjectionTests testTimelineProjectionCacheInvalidationAndReadCounters]' started.
 Test Case '-[KshiftCoreTests.WorkTimelineProjectionTests testTimelineProjectionCacheInvalidationAndReadCounters]' passed (0.006 seconds).
-Test Suite 'WorkTimelineProjectionTests' passed at 2026-12-25 10:37:55.487.
+Test Suite 'WorkTimelineProjectionTests' passed at 2026-12-25 11:40:01.120.
 	 Executed 5 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.011 (0.012) seconds
-Test Suite 'WorkflowBindingVisualTests' started at 2026-12-25 10:37:55.487.
+Test Suite 'WorkflowBindingVisualTests' started at 2026-12-25 11:40:01.120.
 Test Case '-[KshiftCoreTests.WorkflowBindingVisualTests testNativeFixtureRendersCockpitEntryAndPreview]' started.
-Test Case '-[KshiftCoreTests.WorkflowBindingVisualTests testNativeFixtureRendersCockpitEntryAndPreview]' passed (0.625 seconds).
+Test Case '-[KshiftCoreTests.WorkflowBindingVisualTests testNativeFixtureRendersCockpitEntryAndPreview]' passed (0.623 seconds).
 Test Case '-[KshiftCoreTests.WorkflowBindingVisualTests testNativeS3FixtureRendersPreviewWithoutSigningOrSubmitting]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkflowBindingVisualTests.swift:33: -[KshiftCoreTests.WorkflowBindingVisualTests testNativeS3FixtureRendersPreviewWithoutSigningOrSubmitting] : Test skipped - Set KSHIFT_S3_VISUAL_DIR for native fixture renders.
 Test Case '-[KshiftCoreTests.WorkflowBindingVisualTests testNativeS3FixtureRendersPreviewWithoutSigningOrSubmitting]' skipped (0.001 seconds).
-Test Suite 'WorkflowBindingVisualTests' passed at 2026-12-25 10:37:56.114.
-	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.626 (0.626) seconds
-Test Suite 'WorkflowCockpitLiveTests' started at 2026-12-25 10:37:56.114.
+Test Suite 'WorkflowBindingVisualTests' passed at 2026-12-25 11:40:01.744.
+	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.624 (0.624) seconds
+Test Suite 'WorkflowCockpitLiveTests' started at 2026-12-25 11:40:01.744.
 Test Case '-[KshiftCoreTests.WorkflowCockpitLiveTests testPreviewExecuteConflictAndProviderReadOverTLS]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkflowCockpitLiveTests.swift:16: -[KshiftCoreTests.WorkflowCockpitLiveTests testPreviewExecuteConflictAndProviderReadOverTLS] : Test skipped - Requires the dedicated local PostgreSQL/TLS WorkflowService fixture
 Test Case '-[KshiftCoreTests.WorkflowCockpitLiveTests testPreviewExecuteConflictAndProviderReadOverTLS]' skipped (0.000 seconds).
-Test Suite 'WorkflowCockpitLiveTests' passed at 2026-12-25 10:37:56.114.
+Test Suite 'WorkflowCockpitLiveTests' passed at 2026-12-25 11:40:01.745.
 	 Executed 1 test, with 1 test skipped and 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'WorkflowS3HandoffTests' started at 2026-12-25 10:37:56.114.
+Test Suite 'WorkflowS3HandoffTests' started at 2026-12-25 11:40:01.745.
 Test Case '-[KshiftCoreTests.WorkflowS3HandoffTests testDraftParsingRejectsDuplicateAndConfirmationKeys]' started.
 Test Case '-[KshiftCoreTests.WorkflowS3HandoffTests testDraftParsingRejectsDuplicateAndConfirmationKeys]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.WorkflowS3HandoffTests testLostAcknowledgmentKeepsExactEnvelopeAcrossAdapterRestart]' started.
-Test Case '-[KshiftCoreTests.WorkflowS3HandoffTests testLostAcknowledgmentKeepsExactEnvelopeAcrossAdapterRestart]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.WorkflowS3HandoffTests testLostAcknowledgmentKeepsExactEnvelopeAcrossAdapterRestart]' passed (0.002 seconds).
 Test Case '-[KshiftCoreTests.WorkflowS3HandoffTests testNeverDeliveredStaysPendingUntilExactExpiredNoncommit]' started.
 Test Case '-[KshiftCoreTests.WorkflowS3HandoffTests testNeverDeliveredStaysPendingUntilExactExpiredNoncommit]' passed (0.001 seconds).
-Test Suite 'WorkflowS3HandoffTests' passed at 2026-12-25 10:37:56.118.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
-Test Suite 'WorkspaceContractMappingTests' started at 2026-12-25 10:37:56.118.
+Test Suite 'WorkflowS3HandoffTests' passed at 2026-12-25 11:40:01.749.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
+Test Suite 'WorkspaceContractMappingTests' started at 2026-12-25 11:40:01.749.
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testProjectSummaryDecodesLegacyMissingAndEmptyWorkspaceIDs]' started.
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testProjectSummaryDecodesLegacyMissingAndEmptyWorkspaceIDs]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testRustWorkspaceListAndProjectMappingPreserveRolesAndOrdering]' started.
-Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testRustWorkspaceListAndProjectMappingPreserveRolesAndOrdering]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testRustWorkspaceListAndProjectMappingPreserveRolesAndOrdering]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceCommandEncodingUsesStrictSnakeCaseEnvelopeAndOmitsNilFields]' started.
-Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceCommandEncodingUsesStrictSnakeCaseEnvelopeAndOmitsNilFields]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceCommandEncodingUsesStrictSnakeCaseEnvelopeAndOmitsNilFields]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceConflictErrorCarriesCurrentVersionToUserFacingMessage]' started.
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceConflictErrorCarriesCurrentVersionToUserFacingMessage]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceInputValidationMatchesContractBounds]' started.
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceInputValidationMatchesContractBounds]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceSnapshotCandidatesAndCommandResultDecodeContractJSON]' started.
-Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceSnapshotCandidatesAndCommandResultDecodeContractJSON]' passed (0.001 seconds).
-Test Suite 'WorkspaceContractMappingTests' passed at 2026-12-25 10:37:56.120.
+Test Case '-[KshiftCoreTests.WorkspaceContractMappingTests testWorkspaceSnapshotCandidatesAndCommandResultDecodeContractJSON]' passed (0.000 seconds).
+Test Suite 'WorkspaceContractMappingTests' passed at 2026-12-25 11:40:01.752.
 	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
-Test Suite 'WorkspaceDemoClientTests' started at 2026-12-25 10:37:56.120.
+Test Suite 'WorkspaceDemoClientTests' started at 2026-12-25 11:40:01.752.
 Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoClientExposesPersonalFirstAndIsolatesProjectLists]' started.
-Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoClientExposesPersonalFirstAndIsolatesProjectLists]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoClientExposesPersonalFirstAndIsolatesProjectLists]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoCustomActorHasDefaultPersonalWorkspaceProjectsAndSnapshotAccess]' started.
 Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoCustomActorHasDefaultPersonalWorkspaceProjectsAndSnapshotAccess]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoMemberWorkspaceIsReadOnlyAndWritesAreRejected]' started.
@@ -900,37 +877,39 @@ Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoProjectCreationBin
 Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoProjectCreationBindsToSelectedWorkspace]' passed (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoWorkspaceCommandsEnforceVersionAndMemberPreconditions]' started.
 Test Case '-[KshiftCoreTests.WorkspaceDemoClientTests testDemoWorkspaceCommandsEnforceVersionAndMemberPreconditions]' passed (0.000 seconds).
-Test Suite 'WorkspaceDemoClientTests' passed at 2026-12-25 10:37:56.123.
-	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
-Test Suite 'WorkspaceIsolationTests' started at 2026-12-25 10:37:56.123.
+Test Suite 'WorkspaceDemoClientTests' passed at 2026-12-25 11:40:01.754.
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'WorkspaceIsolationTests' started at 2026-12-25 11:40:01.754.
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testCreateTeamWorkspaceUsesTypedCommandAndSelectsAuthoritativeWorkspace]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testCreateTeamWorkspaceUsesTypedCommandAndSelectsAuthoritativeWorkspace]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testCreateTeamWorkspaceUsesTypedCommandAndSelectsAuthoritativeWorkspace]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyClientFallbackDoesNotClearProjects]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyClientFallbackDoesNotClearProjects]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyClientFallbackDoesNotClearProjects]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyPersonalProjectTabMigratesToInactiveHomeOnce]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyPersonalProjectTabMigratesToInactiveHomeOnce]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyPersonalProjectTabMigratesToInactiveHomeOnce]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelConflictRefreshesAndKeepsExplicitVersionError]' started.
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelConflictRefreshesAndKeepsExplicitVersionError]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelReadOnlyAndErrorCopy]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelReadOnlyAndErrorCopy]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelReadOnlyAndErrorCopy]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateBlocksWritesAndPreservesTaskProjectOwnership]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateBlocksWritesAndPreservesTaskProjectOwnership]' passed (0.006 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkspaceWithoutAccessibleProjectsShowsLauncher]' started.
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkspaceWithoutAccessibleProjectsShowsLauncher]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewAllFailuresAndWorkspaceSwitchClearSnapshots]' started.
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewAllFailuresAndWorkspaceSwitchClearSnapshots]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewFromHomeDoesNotOpenProjectUntilExplicitSelection]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewFromHomeDoesNotOpenProjectUntilExplicitSelection]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewFromHomeDoesNotOpenProjectUntilExplicitSelection]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLoadsAggregateSnapshotsWithoutOpeningProject]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLoadsAggregateSnapshotsWithoutOpeningProject]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLoadsAggregateSnapshotsWithoutOpeningProject]' passed (0.006 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPermissionRevocationClearsStaleSnapshots]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPermissionRevocationClearsStaleSnapshots]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPermissionRevocationClearsStaleSnapshots]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedOrMissingPersonalTabFallsBackToPersonalHome]' started.
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedOrMissingPersonalTabFallsBackToPersonalHome]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedProjectShowsServerDenialWithoutTaskContent]' started.
@@ -938,19 +917,19 @@ Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedProjectShowsS
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSelectionPersistsPerActorAndMissingSavedSelectionFallsBackToPersonal]' started.
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSelectionPersistsPerActorAndMissingSavedSelectionFallsBackToPersonal]' passed (0.005 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSwitchingWorkspacesIsolatesProjectsTabsTasksSearchAndFilters]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSwitchingWorkspacesIsolatesProjectsTabsTasksSearchAndFilters]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSwitchingWorkspacesIsolatesProjectsTabsTasksSearchAndFilters]' passed (0.006 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip]' started.
-Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspacePermissionRevocationClearsStateAndFallsBackToPersonal]' started.
 Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspacePermissionRevocationClearsStateAndFallsBackToPersonal]' passed (0.004 seconds).
-Test Suite 'WorkspaceIsolationTests' passed at 2026-12-25 10:37:56.214.
-	 Executed 20 tests, with 0 failures (0 unexpected) in 0.089 (0.091) seconds
-Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-25 10:37:56.214.
+Test Suite 'WorkspaceIsolationTests' passed at 2026-12-25 11:40:01.849.
+	 Executed 21 tests, with 0 failures (0 unexpected) in 0.093 (0.095) seconds
+Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-25 11:40:01.849.
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testMacLauncherRendersAcrossWidthsDarkModeAndAccessibility3]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkspaceLauncherVisualTests.swift:15: -[KshiftCoreTests.WorkspaceLauncherVisualTests testMacLauncherRendersAcrossWidthsDarkModeAndAccessibility3] : Test skipped - Set KSHIFT_LAUNCHER_VISUAL_DIR for launcher visual evidence.
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testMacLauncherRendersAcrossWidthsDarkModeAndAccessibility3]' skipped (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalSettingsRendersWorkspaceContextAndScheduleFallback]' started.
-/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkspaceLauncherVisualTests.swift:162: -[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalSettingsRendersWorkspaceContextAndScheduleFallback] : Test skipped - Set KSHIFT_LAUNCHER_VISUAL_DIR for personal settings visual evidence.
+/Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkspaceLauncherVisualTests.swift:165: -[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalSettingsRendersWorkspaceContextAndScheduleFallback] : Test skipped - Set KSHIFT_LAUNCHER_VISUAL_DIR for personal settings visual evidence.
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalSettingsRendersWorkspaceContextAndScheduleFallback]' skipped (0.000 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceDefaultHomeRendersAcrossThemesAndAccessibility]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkspaceLauncherVisualTests.swift:68: -[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceDefaultHomeRendersAcrossThemesAndAccessibility] : Test skipped - Set KSHIFT_LAUNCHER_VISUAL_DIR for personal workspace visual evidence.
@@ -958,13 +937,13 @@ Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceD
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceWorkViewsRenderAggregateDetails]' started.
 /Users/wyz/repo/_worktrees/Kshift/issue-593-personal-work-view-details/Tests/KshiftCoreTests/WorkspaceLauncherVisualTests.swift:110: -[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceWorkViewsRenderAggregateDetails] : Test skipped - Set KSHIFT_LAUNCHER_VISUAL_DIR for personal work-view visual evidence.
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceWorkViewsRenderAggregateDetails]' skipped (0.000 seconds).
-Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-25 10:37:56.216.
+Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-25 11:40:01.851.
 	 Executed 4 tests, with 4 tests skipped and 0 failures (0 unexpected) in 0.001 (0.002) seconds
-Test Suite 'WorkspaceModelTests' started at 2026-12-25 10:37:56.216.
+Test Suite 'WorkspaceModelTests' started at 2026-12-25 11:40:01.851.
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testBootstrapLoadsFirstProjectIntoAReadyTab]' started.
-Test Case '-[KshiftCoreTests.WorkspaceModelTests testBootstrapLoadsFirstProjectIntoAReadyTab]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceModelTests testBootstrapLoadsFirstProjectIntoAReadyTab]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testClosingTabDoesNotDeleteProject]' started.
-Test Case '-[KshiftCoreTests.WorkspaceModelTests testClosingTabDoesNotDeleteProject]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceModelTests testClosingTabDoesNotDeleteProject]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testCreateProjectUsesClientAndOpensNewTab]' started.
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testCreateProjectUsesClientAndOpensNewTab]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testDuplicateGitHubImportReusesExistingProjectAndTab]' started.
@@ -976,25 +955,25 @@ Test Case '-[KshiftCoreTests.WorkspaceModelTests testLauncherCanBindSelectedProj
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testOpeningAnAlreadyOpenProjectFocusesExistingTab]' started.
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testOpeningAnAlreadyOpenProjectFocusesExistingTab]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testTabsKeepProjectSpecificViewFilterSelectionPeekAndScrollState]' started.
-Test Case '-[KshiftCoreTests.WorkspaceModelTests testTabsKeepProjectSpecificViewFilterSelectionPeekAndScrollState]' passed (0.012 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceModelTests testTabsKeepProjectSpecificViewFilterSelectionPeekAndScrollState]' passed (0.011 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testTabViewStateRestoresFromProjectPreferencesAfterRelaunch]' started.
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testTabViewStateRestoresFromProjectPreferencesAfterRelaunch]' passed (0.010 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testUnauthorizedGitHubBindingExposesRecoveryWithoutSyncContent]' started.
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testUnauthorizedGitHubBindingExposesRecoveryWithoutSyncContent]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testUnavailableProjectTabIsRestoredWithRecoveryState]' started.
-Test Case '-[KshiftCoreTests.WorkspaceModelTests testUnavailableProjectTabIsRestoredWithRecoveryState]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceModelTests testUnavailableProjectTabIsRestoredWithRecoveryState]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceModelTests testWorkspaceTabsRestoreWithActiveTab]' started.
-Test Case '-[KshiftCoreTests.WorkspaceModelTests testWorkspaceTabsRestoreWithActiveTab]' passed (0.006 seconds).
-Test Suite 'WorkspaceModelTests' passed at 2026-12-25 10:37:56.279.
-	 Executed 12 tests, with 0 failures (0 unexpected) in 0.063 (0.064) seconds
-Test Suite 'WorkspaceSnapshotToolbarTests' started at 2026-12-25 10:37:56.279.
+Test Case '-[KshiftCoreTests.WorkspaceModelTests testWorkspaceTabsRestoreWithActiveTab]' passed (0.005 seconds).
+Test Suite 'WorkspaceModelTests' passed at 2026-12-25 11:40:01.910.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.059 (0.060) seconds
+Test Suite 'WorkspaceSnapshotToolbarTests' started at 2026-12-25 11:40:01.910.
 Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testPeopleScheduleToolbarUsesAdaptiveSemanticRows]' started.
-Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testPeopleScheduleToolbarUsesAdaptiveSemanticRows]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testPeopleScheduleToolbarUsesAdaptiveSemanticRows]' passed (0.003 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testSnapshotIsAWindowStatusControlRatherThanSidebarCard]' started.
 Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testSnapshotIsAWindowStatusControlRatherThanSidebarCard]' passed (0.001 seconds).
-Test Suite 'WorkspaceSnapshotToolbarTests' passed at 2026-12-25 10:37:56.284.
-	 Executed 2 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
-Test Suite 'WorkspaceSwiftUISourceTests' started at 2026-12-25 10:37:56.284.
+Test Suite 'WorkspaceSnapshotToolbarTests' passed at 2026-12-25 11:40:01.915.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'WorkspaceSwiftUISourceTests' started at 2026-12-25 11:40:01.915.
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testCompactAndCompactRegularContextDisplayCurrentWorkspace]' started.
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testCompactAndCompactRegularContextDisplayCurrentWorkspace]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testMacFullHeightSidebarOmitsFavoritesWhileAdvancedToolsRemainReachable]' started.
@@ -1009,8 +988,8 @@ Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testManagementUsesNativ
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testManagementUsesNativeGroupedSectionsAndRoleAwareCopy]' passed (0.018 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkspaceSidebarProvidesDefaultViewsAndSettings]' started.
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkspaceSidebarProvidesDefaultViewsAndSettings]' passed (0.011 seconds).
-Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkViewRendersReadOnlyAggregateDetailsWithoutProjectMutation]' started.
-Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkViewRendersReadOnlyAggregateDetailsWithoutProjectMutation]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkViewReusesProjectWorkViewTemplateAsReadOnlyAggregate]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkViewReusesProjectWorkViewTemplateAsReadOnlyAggregate]' passed (0.016 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testProjectTabBarSuppressesDuplicateLauncherSubtitle]' started.
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testProjectTabBarSuppressesDuplicateLauncherSubtitle]' passed (0.001 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testRestrictedProjectAndNoAccessRecoveryAreRendered]' started.
@@ -1019,89 +998,89 @@ Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testSwitcherExposesWork
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testSwitcherExposesWorkspaceHIGAndStableIdentifiers]' passed (0.004 seconds).
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testWorkspaceModelOwnsScopedSelectionDraftConfirmationAndPermissionFallback]' started.
 Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testWorkspaceModelOwnsScopedSelectionDraftConfirmationAndPermissionFallback]' passed (0.003 seconds).
-Test Suite 'WorkspaceSwiftUISourceTests' passed at 2026-12-25 10:37:56.357.
-	 Executed 12 tests, with 0 failures (0 unexpected) in 0.072 (0.073) seconds
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-25 10:37:56.357.
-	 Executed 377 tests, with 20 tests skipped and 0 failures (0 unexpected) in 10.430 (10.463) seconds
-Test Suite 'All tests' passed at 2026-12-25 10:37:56.357.
-	 Executed 377 tests, with 20 tests skipped and 0 failures (0 unexpected) in 10.430 (10.464) seconds
-KSHIFT_WORKLIST_CACHE_BENCH items=10006 uncached_3=1133.741542ms cached_cold=46.959334ms cached_50=0.27075ms
-Test Suite 'All tests' started at 2026-12-25 10:37:56.485.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-25 10:37:56.486.
-Test Suite 'KshiftAdapterBoundaryTests' started at 2026-12-25 10:37:56.486.
+Test Suite 'WorkspaceSwiftUISourceTests' passed at 2026-12-25 11:40:01.996.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.080 (0.081) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-25 11:40:01.996.
+	 Executed 378 tests, with 20 tests skipped and 0 failures (0 unexpected) in 10.499 (10.531) seconds
+Test Suite 'All tests' passed at 2026-12-25 11:40:01.996.
+	 Executed 378 tests, with 20 tests skipped and 0 failures (0 unexpected) in 10.499 (10.532) seconds
+KSHIFT_WORKLIST_CACHE_BENCH items=10006 uncached_3=1169.546333ms cached_cold=46.741292ms cached_50=0.26225ms
+Test Suite 'All tests' started at 2026-12-25 11:40:02.111.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-25 11:40:02.111.
+Test Suite 'KshiftAdapterBoundaryTests' started at 2026-12-25 11:40:02.111.
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitAdapterUsesInjectedSystemBoundary]' started.
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitAdapterUsesInjectedSystemBoundary]' passed (0.002 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitArmedUpdateInstallsAfterQuietWindowIdleDelay]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-E46A0C0D-1887-48AC-B41D-78489F079B88/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-E46A0C0D-1887-48AC-B41D-78489F079B88/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitArmedUpdateInstallsAfterQuietWindowIdleDelay]' passed (0.506 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-3A0BABF6-FA74-4E42-9F2D-4EF07F5DFB89/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-3A0BABF6-FA74-4E42-9F2D-4EF07F5DFB89/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitArmedUpdateInstallsAfterQuietWindowIdleDelay]' passed (0.535 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitCancelQuietInstallRemovesStagingWithoutLaunchingHelper]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-EC25A763-C064-481E-921A-F0B8C96CAC2B/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-EC25A763-C064-481E-921A-F0B8C96CAC2B/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitCancelQuietInstallRemovesStagingWithoutLaunchingHelper]' passed (0.230 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-03FED95D-2BEB-4F9A-8D86-6B494941ADAD/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-03FED95D-2BEB-4F9A-8D86-6B494941ADAD/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitCancelQuietInstallRemovesStagingWithoutLaunchingHelper]' passed (0.228 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitExtractsAndVerifiesReleaseApplicationBundle]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateExtract-43AA5207-DE76-4BE1-91C3-5D26E0D3E479/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitExtractsAndVerifiesReleaseApplicationBundle]' passed (0.279 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateExtract-0DD959F9-D09B-4908-86EC-1C4F10259F61/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitExtractsAndVerifiesReleaseApplicationBundle]' passed (0.275 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitImmediateInstallReportsHelperLaunchFailureWithoutTerminating]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-D2720F6E-233E-419F-9FC1-2D6640E18312/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-D2720F6E-233E-419F-9FC1-2D6640E18312/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitImmediateInstallReportsHelperLaunchFailureWithoutTerminating]' passed (0.232 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-EDDF0A90-AAC4-4E10-8DED-293ACA655993/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-EDDF0A90-AAC4-4E10-8DED-293ACA655993/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitImmediateInstallReportsHelperLaunchFailureWithoutTerminating]' passed (0.225 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitImmediateInstallReusesPreparedPlanWithoutDuplicateHelper]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-E0E68647-71B0-493E-AB8D-4BC0D1A5D668/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-E0E68647-71B0-493E-AB8D-4BC0D1A5D668/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitImmediateInstallReusesPreparedPlanWithoutDuplicateHelper]' passed (0.225 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-5A5EA5CE-435A-468E-85AC-E5BFA617E226/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-5A5EA5CE-435A-468E-85AC-E5BFA617E226/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitImmediateInstallReusesPreparedPlanWithoutDuplicateHelper]' passed (0.221 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitInstallFallsBackWithoutReplacingDerivedDataApplication]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateFallback-B7614789-BEF8-4B1E-8725-169F23751256/DerivedData/Build/Products/Debug/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateFallback-B7614789-BEF8-4B1E-8725-169F23751256/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitInstallFallsBackWithoutReplacingDerivedDataApplication]' passed (0.207 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateFallback-7DAA24D4-2064-4E2A-AB39-2F4A4F67E5B9/DerivedData/Build/Products/Debug/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdateFallback-7DAA24D4-2064-4E2A-AB39-2F4A4F67E5B9/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitInstallFallsBackWithoutReplacingDerivedDataApplication]' passed (0.200 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitOpenWindowCancelsIdleInstallAndQuietCloseReschedules]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-D20360F8-F009-40C0-B638-4D0FF43C83F3/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-D20360F8-F009-40C0-B638-4D0FF43C83F3/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitOpenWindowCancelsIdleInstallAndQuietCloseReschedules]' passed (0.797 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-4CFEE0DD-385A-4E37-9C04-5972A7F9F25A/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-4CFEE0DD-385A-4E37-9C04-5972A7F9F25A/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitOpenWindowCancelsIdleInstallAndQuietCloseReschedules]' passed (0.786 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitOpenWindowPreventsAutomaticInstall]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-858EFA3A-F321-43DC-9FA1-6A53D3502A2B/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-858EFA3A-F321-43DC-9FA1-6A53D3502A2B/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitOpenWindowPreventsAutomaticInstall]' passed (0.382 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-7DAA4294-8AAA-409B-BA72-59B6C370DA0D/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-7DAA4294-8AAA-409B-BA72-59B6C370DA0D/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitOpenWindowPreventsAutomaticInstall]' passed (0.383 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitQuietInstallPreparesStagingAndLaunchesOnceOnTermination]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-C5F7AB95-790E-4627-AA35-718109DF03BC/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-C5F7AB95-790E-4627-AA35-718109DF03BC/Source/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitQuietInstallPreparesStagingAndLaunchesOnceOnTermination]' passed (0.235 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-E0D0C3B3-7EAE-4765-A84F-6A162A875699/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-E0D0C3B3-7EAE-4765-A84F-6A162A875699/Source/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitQuietInstallPreparesStagingAndLaunchesOnceOnTermination]' passed (0.226 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitQuietInstallRejectsNonZipAndDerivedDataApplications]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-2BC45A92-3025-4B70-A1EE-0E5AF4D7F8B4/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-2BC45A92-3025-4B70-A1EE-0E5AF4D7F8B4/Source/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-2BC45A92-3025-4B70-A1EE-0E5AF4D7F8B4/DerivedData/Build/Products/Release/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitQuietInstallRejectsNonZipAndDerivedDataApplications]' passed (0.276 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-B818A906-E959-41D4-8004-AF2C1166307E/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-B818A906-E959-41D4-8004-AF2C1166307E/Source/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftQuietInstall-B818A906-E959-41D4-8004-AF2C1166307E/DerivedData/Build/Products/Release/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitQuietInstallRejectsNonZipAndDerivedDataApplications]' passed (0.272 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallPolicyRequiresWritableInstalledReleaseVersion]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-E5826908-4C37-4A21-BD01-36D04A107CC0/Applications/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-E5826908-4C37-4A21-BD01-36D04A107CC0/DerivedData/Build/Products/Debug/Kshift.app: replacing existing signature
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-E5826908-4C37-4A21-BD01-36D04A107CC0/Applications/Kshift Dev.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallPolicyRequiresWritableInstalledReleaseVersion]' passed (0.212 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-E53CE141-8069-421A-B323-51D31A945988/Applications/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-E53CE141-8069-421A-B323-51D31A945988/DerivedData/Build/Products/Debug/Kshift.app: replacing existing signature
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftUpdatePolicy-E53CE141-8069-421A-B323-51D31A945988/Applications/Kshift Dev.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallPolicyRequiresWritableInstalledReleaseVersion]' passed (0.205 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptInstallsWithoutRelaunchWhenRestartDisabled]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptInstallsWithoutRelaunchWhenRestartDisabled]' passed (0.072 seconds).
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptInstallsWithoutRelaunchWhenRestartDisabled]' passed (0.070 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptRestoresBackupWhenRelaunchFails]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptRestoresBackupWhenRelaunchFails]' passed (0.070 seconds).
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptRestoresBackupWhenRelaunchFails]' passed (0.069 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptSwapsAndCleansUp]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptSwapsAndCleansUp]' passed (0.073 seconds).
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitSelfInstallScriptSwapsAndCleansUp]' passed (0.069 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitVerifiesAdHocCodeSignatureAndRejectsTamper]' started.
-/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftAdHocSignature-C9F8A140-CAEE-4FB3-9061-09E460BA7BAF/Kshift.app: replacing existing signature
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitVerifiesAdHocCodeSignatureAndRejectsTamper]' passed (0.072 seconds).
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T/KshiftAdHocSignature-1E5A9BD4-F99E-4642-960A-7C79ACAA920D/Kshift.app: replacing existing signature
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testAppKitVerifiesAdHocCodeSignatureAndRejectsTamper]' passed (0.071 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testScrollWheelRoutesVerticalAndShiftHorizontal]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testScrollWheelRoutesVerticalAndShiftHorizontal]' passed (0.076 seconds).
-Test Suite 'KshiftAdapterBoundaryTests' passed at 2026-12-25 10:38:00.436.
-	 Executed 17 tests, with 0 failures (0 unexpected) in 3.947 (3.950) seconds
-Test Suite 'KshiftPlatformIsolationTests' started at 2026-12-25 10:38:00.436.
+Test Case '-[KshiftAdapterBoundaryTests.KshiftAdapterBoundaryTests testScrollWheelRoutesVerticalAndShiftHorizontal]' passed (0.089 seconds).
+Test Suite 'KshiftAdapterBoundaryTests' passed at 2026-12-25 11:40:06.042.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 3.927 (3.930) seconds
+Test Suite 'KshiftPlatformIsolationTests' started at 2026-12-25 11:40:06.042.
 Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testBothAppEntrypointsComposeTheSameSharedFeature]' started.
 Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testBothAppEntrypointsComposeTheSameSharedFeature]' passed (0.002 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' passed (0.063 seconds).
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testConditionalOSCompilationIsConfinedToAllowedBoundaries]' passed (0.067 seconds).
 Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' started.
-Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' passed (0.496 seconds).
-Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-25 10:38:00.998.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.561 (0.561) seconds
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-25 10:38:00.998.
-	 Executed 20 tests, with 0 failures (0 unexpected) in 4.508 (4.511) seconds
-Test Suite 'All tests' passed at 2026-12-25 10:38:00.998.
-	 Executed 20 tests, with 0 failures (0 unexpected) in 4.508 (4.512) seconds
+Test Case '-[KshiftAdapterBoundaryTests.KshiftPlatformIsolationTests testSharedTargetsDoNotImportPlatformOrTransportFrameworks]' passed (0.500 seconds).
+Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-25 11:40:06.610.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.568 (0.569) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-25 11:40:06.611.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 4.496 (4.499) seconds
+Test Suite 'All tests' passed at 2026-12-25 11:40:06.611.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 4.496 (4.500) seconds
 ◇ Test run started.
 ↳ Testing Library Version: 2503
 ↳ Target Platform: arm64e-apple-macos14.0
@@ -1109,32 +1088,32 @@ Test Suite 'All tests' passed at 2026-12-25 10:38:00.998.
 ◇ Test run started.
 ↳ Testing Library Version: 2503
 ↳ Target Platform: arm64e-apple-macos14.0
-◇ Suite WorkflowBindingJournalTests started.
 ◇ Suite WorkflowCockpitTests started.
-◇ Test confirmedEnvelopeSurvivesOwnerChangeAndOnlyExactReceiptResolvesIt() started.
-◇ Test providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
-◇ Test canonicalStatusesReviewGatesAndSingleDRI() started.
+◇ Suite WorkflowBindingJournalTests started.
 ◇ Test onlyAValidatedTerminalReceiptReleasesAnExpiredUncommittedSlot() started.
 ◇ Test platformCellsFollowTheBoundaryNotHardcodedDefaults() started.
-◇ Test everySnapshotUsesTheSameDownstreamLockRule() started.
+◇ Test providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
+◇ Test confirmedEnvelopeSurvivesOwnerChangeAndOnlyExactReceiptResolvesIt() started.
 ◇ Test transitionAppendsWritebackWithoutChangingHistoryOrDuplicatingRows() started.
+◇ Test canonicalStatusesReviewGatesAndSingleDRI() started.
+◇ Test everySnapshotUsesTheSameDownstreamLockRule() started.
 ◇ Test case passing 1 argument scenario → .fresh to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
+◇ Test case passing 1 argument scenario → .permissionDenied to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
 ◇ Test case passing 1 argument scenario → .error to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
-◇ Test case passing 1 argument scenario → .missing to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
+◇ Test case passing 1 argument scenario → .unauthorized to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
 ◇ Test case passing 1 argument scenario → .loading to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
 ◇ Test case passing 1 argument scenario → .stale to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
-◇ Test case passing 1 argument scenario → .permissionDenied to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
-◇ Test case passing 1 argument scenario → .unauthorized to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
+◇ Test case passing 1 argument scenario → .missing to providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) started.
 ✔ Test platformCellsFollowTheBoundaryNotHardcodedDefaults() passed after 0.001 seconds.
-✔ Test canonicalStatusesReviewGatesAndSingleDRI() passed after 0.001 seconds.
 ✔ Test providerHealthCarriesNoUnauthorizedOrInventedDocument(_:) with 7 test cases passed after 0.001 seconds.
 ✔ Test transitionAppendsWritebackWithoutChangingHistoryOrDuplicatingRows() passed after 0.001 seconds.
-✔ Test everySnapshotUsesTheSameDownstreamLockRule() passed after 0.002 seconds.
+✔ Test canonicalStatusesReviewGatesAndSingleDRI() passed after 0.001 seconds.
+✔ Test everySnapshotUsesTheSameDownstreamLockRule() passed after 0.001 seconds.
 ✔ Suite WorkflowCockpitTests passed after 0.002 seconds.
-✔ Test onlyAValidatedTerminalReceiptReleasesAnExpiredUncommittedSlot() passed after 0.006 seconds.
-✔ Test confirmedEnvelopeSurvivesOwnerChangeAndOnlyExactReceiptResolvesIt() passed after 0.014 seconds.
-✔ Suite WorkflowBindingJournalTests passed after 0.014 seconds.
-✔ Test run with 7 tests in 2 suites passed after 0.014 seconds.
+✔ Test onlyAValidatedTerminalReceiptReleasesAnExpiredUncommittedSlot() passed after 0.005 seconds.
+✔ Test confirmedEnvelopeSurvivesOwnerChangeAndOnlyExactReceiptResolvesIt() passed after 0.012 seconds.
+✔ Suite WorkflowBindingJournalTests passed after 0.012 seconds.
+✔ Test run with 7 tests in 2 suites passed after 0.012 seconds.
 ◇ Test run started.
 ↳ Testing Library Version: 2503
 ↳ Target Platform: arm64e-apple-macos14.0

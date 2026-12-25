@@ -73,15 +73,18 @@ struct TaskEditorView: View {
     @State private var isDuplicating = false
     @State private var rememberedTimeBlock: TaskTimeBlock?
     private let presentation: TaskEditorPresentation
+    private let isReadOnly: Bool
 
     init(
         model: AppModel,
         initialDraft: TaskDraft,
         presentation: TaskEditorPresentation = .sheet,
-        layoutMode: TaskEditorLayoutMode = .compact
+        layoutMode: TaskEditorLayoutMode = .compact,
+        isReadOnly: Bool = false
     ) {
         self.model = model
         self.presentation = presentation
+        self.isReadOnly = isReadOnly
         _draft = State(initialValue: initialDraft)
         _markdownMode = State(initialValue: .livePreview)
         _layoutMode = State(initialValue: layoutMode)
@@ -1072,7 +1075,30 @@ struct TaskEditorView: View {
         }
     }
 
+    @ViewBuilder
     private var sheetFooter: some View {
+        if isReadOnly {
+            HStack(spacing: 8) {
+                Spacer()
+                Button("关闭") { dismiss() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("close-task-editor")
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+            .background(.bar)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(.separator.opacity(0.7))
+                    .frame(height: 0.5)
+            }
+        } else {
+            editableSheetFooter
+        }
+    }
+
+    private var editableSheetFooter: some View {
         HStack(spacing: 8) {
             if currentTask != nil {
                 Button {
@@ -1244,6 +1270,7 @@ struct TaskEditorView: View {
             classicTitlebar
 
             compactSheetContent
+                .disabled(isReadOnly)
                 .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: layoutMode)
 
             Divider()
@@ -1261,13 +1288,14 @@ struct TaskEditorView: View {
     }
 
     private var titleText: String {
-        draft.isNew ? "新建任务" : "修改任务"
+        if isReadOnly { return "查看任务" }
+        return draft.isNew ? "新建任务" : "修改任务"
     }
 
     private var popoverBody: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text(draft.isNew ? "新建任务" : "编辑任务")
+                Text(isReadOnly ? "查看任务" : (draft.isNew ? "新建任务" : "编辑任务"))
                     .font(.headline.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 8)
@@ -1292,6 +1320,7 @@ struct TaskEditorView: View {
             Divider()
 
             popoverFormContent
+                .disabled(isReadOnly)
 
             Divider()
 
@@ -1311,7 +1340,23 @@ struct TaskEditorView: View {
         .accessibilityIdentifier("task-editor-popover")
     }
 
+    @ViewBuilder
     private var popoverFooter: some View {
+        if isReadOnly {
+            HStack {
+                Spacer()
+                Button("关闭") { dismiss() }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("close-task-editor")
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+        } else {
+            editablePopoverFooter
+        }
+    }
+
+    private var editablePopoverFooter: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let validationMessage {
                 Label(validationMessage, systemImage: "exclamationmark.triangle.fill")
@@ -1367,6 +1412,7 @@ struct TaskEditorView: View {
     }
 
     private func save() {
+        guard !isReadOnly else { return }
         let trimmedTitle = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else {
             validationMessage = "任务标题不能为空。"
