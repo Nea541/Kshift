@@ -199,6 +199,23 @@ final class WorkspaceIsolationTests: XCTestCase {
         )
         XCTAssertFalse(workspace.isLoadingPersonalWork)
         XCTAssertNil(workspace.personalWorkLoadMessage)
+        let aggregate = try XCTUnwrap(workspace.personalWorkModel)
+        XCTAssertTrue(aggregate.isReadOnlyAggregate)
+        XCTAssertEqual(aggregate.viewMode, .peopleSchedule)
+        XCTAssertEqual(aggregate.selectedProject?.name, "个人空间")
+        XCTAssertEqual(
+            aggregate.tasks.map(\.id).sorted(),
+            ["task-personal-1", "task-personal-2"]
+        )
+        XCTAssertEqual(
+            Set(aggregate.workItems.map(\.id.projectID)),
+            Set(["personal-1", "personal-2"])
+        )
+        XCTAssertEqual(
+            Set(aggregate.workItems.map(\.source.displayName)),
+            Set(["Personal One", "Personal Two"])
+        )
+        XCTAssertNotNil(workspace.personalWorkListSession)
 
         let firstProjectCalls = await context.client.snapshotCallCount(projectID: "personal-1")
         let secondProjectCalls = await context.client.snapshotCallCount(projectID: "personal-2")
@@ -208,6 +225,7 @@ final class WorkspaceIsolationTests: XCTestCase {
         await workspace.openPersonalWorkView(.board)
 
         XCTAssertEqual(workspace.pendingPersonalViewMode, .board)
+        XCTAssertEqual(workspace.personalWorkModel?.viewMode, .board)
         XCTAssertEqual(workspace.activeTab?.state, .launcher)
         let cachedFirstProjectCalls = await context.client.snapshotCallCount(projectID: "personal-1")
         let cachedSecondProjectCalls = await context.client.snapshotCallCount(projectID: "personal-2")
@@ -227,12 +245,14 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertEqual(workspace.personalWorkSnapshots.map(\.project.id), ["personal-1"])
         XCTAssertTrue(workspace.personalWorkLoadMessage?.contains("部分项目未加载") == true)
         XCTAssertFalse(workspace.isLoadingPersonalWork)
+        XCTAssertEqual(workspace.personalWorkModel?.tasks.map(\.id), ["task-personal-1"])
         XCTAssertEqual(workspace.activeTab?.state, .launcher)
 
         await context.client.setSnapshotFailure(projectID: "personal-2", failing: false)
         await workspace.loadPersonalWorkSnapshots(force: true)
 
         XCTAssertEqual(workspace.personalWorkSnapshots.map(\.project.id), ["personal-1", "personal-2"])
+        XCTAssertEqual(workspace.personalWorkModel?.tasks.count, 2)
         XCTAssertNil(workspace.personalWorkLoadMessage)
         XCTAssertFalse(workspace.isLoadingPersonalWork)
     }
@@ -250,12 +270,15 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertTrue(workspace.personalWorkSnapshots.isEmpty)
         XCTAssertTrue(workspace.personalWorkLoadMessage?.contains("无法加载个人空间详情") == true)
         XCTAssertFalse(workspace.isLoadingPersonalWork)
+        XCTAssertEqual(workspace.personalWorkModel?.tasks, [])
+        XCTAssertEqual(workspace.personalWorkModel?.viewMode, .calendar)
         XCTAssertEqual(workspace.activeTab?.state, .launcher)
 
         await context.client.setSnapshotFailure(projectID: "personal-1", failing: false)
         await context.client.setSnapshotFailure(projectID: "personal-2", failing: false)
         await workspace.loadPersonalWorkSnapshots(force: true)
         XCTAssertEqual(workspace.personalWorkSnapshots.count, 2)
+        XCTAssertEqual(workspace.personalWorkModel?.tasks.count, 2)
 
         let switched = await workspace.selectWorkspace(context.client.teamWorkspaceID)
         XCTAssertTrue(switched)
@@ -263,6 +286,8 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertNil(workspace.personalWorkLoadMessage)
         XCTAssertFalse(workspace.isLoadingPersonalWork)
         XCTAssertNil(workspace.pendingPersonalViewMode)
+        XCTAssertNil(workspace.personalWorkModel)
+        XCTAssertNil(workspace.personalWorkListSession)
     }
 
     func testPersonalWorkViewPermissionRevocationClearsStaleSnapshots() async throws {
@@ -281,9 +306,45 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertTrue(workspace.personalWorkSnapshots.isEmpty)
         XCTAssertNil(workspace.personalWorkLoadMessage)
         XCTAssertFalse(workspace.isLoadingPersonalWork)
+        XCTAssertEqual(workspace.personalWorkModel?.tasks, [])
         XCTAssertEqual(workspace.pendingPersonalViewMode, .calendar)
         XCTAssertEqual(workspace.activeTab?.state, .launcher)
         XCTAssertEqual(workspace.tabs.count, 1)
+    }
+
+    func testPersonalWorkAggregateBlocksWritesAndPreservesTaskProjectOwnership() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        await workspace.openPersonalWorkView(.board)
+
+        let aggregate = try XCTUnwrap(workspace.personalWorkModel)
+        let task = try XCTUnwrap(aggregate.tasks.first(where: { $0.id == "task-personal-1" }))
+        let originalTasks = aggregate.tasks
+        let editDraft = aggregate.editDraft(for: task)
+
+        XCTAssertTrue(aggregate.isReadOnlyAggregate)
+        XCTAssertNil(aggregate.newTaskDraft(assigneeIDs: [], date: aggregate.selectedDate))
+        let saved = await aggregate.saveTask(editDraft)
+        let deleted = await aggregate.deleteTask(task)
+        XCTAssertFalse(saved)
+        XCTAssertFalse(deleted)
+        await aggregate.setStatus(task, to: .done)
+        await aggregate.toggleDone(task)
+
+        XCTAssertEqual(aggregate.tasks, originalTasks)
+        XCTAssertNil(aggregate.editorDraft)
+        XCTAssertNil(aggregate.taskPendingDeletion)
+        XCTAssertNil(aggregate.errorMessage)
+        XCTAssertEqual(
+            aggregate.workItems.first(where: { $0.id.objectID == task.id })?.id.projectID,
+            "personal-1"
+        )
+        XCTAssertEqual(
+            aggregate.workItems.first(where: { $0.id.objectID == task.id })?.source.displayName,
+            "Personal One"
+        )
     }
 
     func testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects() async throws {

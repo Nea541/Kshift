@@ -118,6 +118,9 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             XCTAssertEqual(workspace.pendingPersonalViewMode, mode)
             XCTAssertEqual(workspace.activeTab?.state, .launcher)
             XCTAssertEqual(workspace.personalWorkSnapshots.count, 2)
+            XCTAssertEqual(workspace.personalWorkModel?.viewMode, mode)
+            XCTAssertEqual(workspace.personalWorkModel?.isReadOnlyAggregate, true)
+            XCTAssertNotNil(workspace.personalWorkListSession)
             let png = try await capture(
                 KshiftRootView(model: workspace)
                     .environment(\.horizontalSizeClass, .regular)
@@ -206,7 +209,7 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
                 AppModel(
                     client: client,
                     platform: platform,
-                    now: { Date(timeIntervalSince1970: 1_794_528_000) },
+                    now: Date.init,
                     scheduleFirstWeekday: 2,
                     initialViewMode: .board,
                     preferencesStore: plannerStore

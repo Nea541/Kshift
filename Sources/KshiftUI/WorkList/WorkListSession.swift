@@ -72,6 +72,7 @@ final class WorkListSession: ObservableObject {
     private let preferencesStore: WorkListPreferencesStore
     private let initialLayout: WorkListLayout?
     private let initialSelectedObjectID: String?
+    private let initialQuery: WorkItemQueryState?
     private var loadedProjectID: String?
     private var knownParentIDs: Set<WorkItemID> = []
     private var appliedInitialSelectionProjectID: String?
@@ -108,7 +109,8 @@ final class WorkListSession: ObservableObject {
         workspaceID: String? = nil,
         preferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         initialLayout: WorkListLayout? = nil,
-        initialSelectedObjectID: String? = nil
+        initialSelectedObjectID: String? = nil,
+        initialQuery: WorkItemQueryState? = nil
     ) {
         self.model = model
         self.tabID = tabID
@@ -116,6 +118,7 @@ final class WorkListSession: ObservableObject {
         self.preferencesStore = preferencesStore
         self.initialLayout = initialLayout
         self.initialSelectedObjectID = initialSelectedObjectID
+        self.initialQuery = initialQuery
         observePersistedState()
     }
 
@@ -524,7 +527,7 @@ final class WorkListSession: ObservableObject {
             boardColumnAnchors = preferences.boardColumnAnchors
             boardVisibleStatus = preferences.boardVisibleStatus
         } else {
-            query = .discussionFirst
+            query = initialQuery ?? .discussionFirst
             savedViews = []
             activeSavedViewID = nil
             expandedItemIDs = []

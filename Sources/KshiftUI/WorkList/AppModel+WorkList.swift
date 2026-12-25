@@ -7,7 +7,8 @@ extension AppModel {
     public var workItems: [WorkItem] {
         guard let projectID = snapshot?.project.id else { return [] }
         let local = tasks.map { task in
-            task.workItem(projectID: projectID, projectName: snapshot?.project.name ?? "Kshift")
+            let scope = workItemProjectScope(for: task, fallbackID: projectID)
+            return task.workItem(projectID: scope.id, projectName: scope.name)
         }
         let external = externalWorkItems.filter { $0.id.projectID == projectID }
         var seen: Set<WorkItemID> = []
@@ -18,15 +19,16 @@ extension AppModel {
         guard let projectID = snapshot?.project.id else { return [] }
         let local = tasks.compactMap { task -> WorkItemHierarchyLink? in
             guard let parentID = task.parentID else { return nil }
+            let scopeID = workItemProjectScope(for: task, fallbackID: projectID).id
             return WorkItemHierarchyLink(
                 child: WorkItemID(
-                    projectID: projectID,
+                    projectID: scopeID,
                     provider: .kshift,
                     kind: .task,
                     objectID: task.id
                 ),
                 parent: WorkItemID(
-                    projectID: projectID,
+                    projectID: scopeID,
                     provider: .kshift,
                     kind: .task,
                     objectID: parentID
@@ -40,16 +42,17 @@ extension AppModel {
     public var workItemLinks: [WorkItemLink] {
         guard let projectID = snapshot?.project.id else { return [] }
         let local = tasks.flatMap { task in
-            task.dependencyTaskIDs.map { dependencyID in
+            let scopeID = workItemProjectScope(for: task, fallbackID: projectID).id
+            return task.dependencyTaskIDs.map { dependencyID in
                 WorkItemLink(
                     source: WorkItemID(
-                        projectID: projectID,
+                        projectID: scopeID,
                         provider: .kshift,
                         kind: .task,
                         objectID: task.id
                     ),
                     target: WorkItemID(
-                        projectID: projectID,
+                        projectID: scopeID,
                         provider: .kshift,
                         kind: .task,
                         objectID: dependencyID
@@ -71,6 +74,16 @@ extension AppModel {
 
     public var workItemToday: String {
         KshiftDate.isoString(from: projectToday, calendar: projectCalendar)
+    }
+
+    private func workItemProjectScope(
+        for task: TaskItem,
+        fallbackID: String
+    ) -> (id: String, name: String) {
+        if isReadOnlyAggregate, let project = aggregateProjectLookup[task.projectID] {
+            return (project.id, project.name)
+        }
+        return (fallbackID, snapshot?.project.name ?? "Kshift")
     }
 
     public func localTaskID(for itemID: WorkItemID) -> String? {

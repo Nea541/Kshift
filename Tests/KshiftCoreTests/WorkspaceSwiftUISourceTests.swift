@@ -341,52 +341,77 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         }
     }
 
-    func testPersonalWorkViewRendersReadOnlyAggregateDetailsWithoutProjectMutation() throws {
-        let model = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
+    func testPersonalWorkViewReusesProjectWorkViewTemplateAsReadOnlyAggregate() throws {
+        let workspaceModel = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
         for marker in [
             "public private(set) var personalWorkSnapshots",
+            "public private(set) var personalWorkModel",
+            "personalWorkListSession: WorkListSession?",
             "public private(set) var isLoadingPersonalWork",
             "public private(set) var personalWorkLoadMessage",
             "public func loadPersonalWorkSnapshots",
             "withTaskGroup(of: PersonalSnapshotFetch.self)",
             "orderedPersonalSnapshots(for:",
             "personalSnapshotCache",
+            "applyWorkspaceAggregate(",
         ] {
-            XCTAssertTrue(model.contains(marker), "Missing personal work snapshot marker: \(marker)")
+            XCTAssertTrue(workspaceModel.contains(marker), "Missing personal aggregate marker: \(marker)")
         }
-        let loadStart = try XCTUnwrap(model.range(of: "public func loadPersonalWorkSnapshots"))
-        let applyStart = try XCTUnwrap(model.range(of: "private func applyPendingPersonalViewModeIfNeeded"))
-        let loadBody = model[loadStart.lowerBound..<applyStart.lowerBound]
-        XCTAssertFalse(loadBody.contains("execute("), "Personal detail loading must stay read-only")
-        XCTAssertFalse(loadBody.contains("saveTask("), "Personal detail loading must not mutate tasks")
+        let loadStart = try XCTUnwrap(workspaceModel.range(of: "public func loadPersonalWorkSnapshots"))
+        let applyStart = try XCTUnwrap(workspaceModel.range(of: "private func applyPendingPersonalViewModeIfNeeded"))
+        let loadBody = workspaceModel[loadStart.lowerBound..<applyStart.lowerBound]
+        XCTAssertFalse(loadBody.contains("execute("), "Personal aggregate loading must stay read-only")
+        XCTAssertFalse(loadBody.contains("saveTask("), "Personal aggregate loading must not mutate tasks")
 
-        let view = try read("Sources/KshiftUI/Workspace/PersonalWorkspaceWorkView.swift")
+        let appModel = try read("Sources/KshiftUI/AppModel.swift")
         for marker in [
-            #"personal-work-view-\(mode.rawValue)"#,
-            "personal-work-view-people-content",
-            "personal-work-view-worklist-content",
-            "personal-work-view-board-content",
-            "personal-work-view-calendar-content",
-            "personal-work-view-loading",
-            "personal-work-view-empty",
-            "personal-work-view-error",
-            "personal-work-view-partial-error",
-            "personal-work-view-retry",
-            "personal-work-view-refresh",
-            "PersonalSchedulePersonGroup",
-            "PersonalProjectWorkGroup",
-            "PersonalDateWorkGroup",
-            "TaskStatus.allCases",
+            "public var isReadOnlyAggregate: Bool",
+            "func applyWorkspaceAggregate(",
+            "aggregateProjectLookup",
+            "aggregateRefreshHandler",
+            "guard !isReadOnlyAggregate",
+            "guard !isReadOnlyAggregate else { return false }",
         ] {
-            XCTAssertTrue(view.contains(marker), "Missing personal work detail marker: \(marker)")
+            XCTAssertTrue(appModel.contains(marker), "Missing read-only aggregate guard: \(marker)")
         }
-        XCTAssertFalse(view.contains("execute("), "Personal work detail is a read-only projection")
-        XCTAssertFalse(view.contains("saveTask("), "Personal work detail must not write tasks")
-        XCTAssertFalse(view.contains("deleteTask("), "Personal work detail must not delete tasks")
 
         let root = try read("Sources/KshiftUI/KshiftRootView.swift")
-        XCTAssertTrue(root.contains("PersonalWorkspaceWorkView(workspace: workspace, mode: mode)"))
-        XCTAssertTrue(root.contains("workspace.pendingPersonalViewMode"))
+        for marker in [
+            "workspace.personalWorkModel",
+            "workspace.personalWorkListSession",
+            "ProjectWorkspaceContentView(",
+            "identifiedRootContent",
+            #"personal-work-view-\(model.viewMode.rawValue)"#,
+            "personal-work-aggregate-loading",
+            "personal-work-aggregate-error",
+            "personal-work-aggregate-empty",
+            "personal-work-aggregate-retry",
+        ] {
+            XCTAssertTrue(root.contains(marker), "Missing shared-template personal aggregate marker: \(marker)")
+        }
+        XCTAssertFalse(root.contains("PersonalWorkspaceWorkView"))
+        XCTAssertFalse(root.contains("PersonalSchedulePersonGroup"))
+        XCTAssertFalse(root.contains("PersonalProjectWorkGroup"))
+        XCTAssertFalse(root.contains("PersonalDateWorkGroup"))
+
+        let planner = try read("Sources/KshiftUI/PlannerView.swift")
+        for marker in [
+            "PeopleScheduleView(model: model",
+            "WorkListView(",
+            "BoardView(model: model)",
+            "CalendarView(model: model)",
+            "showsFloatingAddButton",
+        ] {
+            XCTAssertTrue(planner.contains(marker), "Planner template is missing shared concrete view: \(marker)")
+        }
+
+        let oldPersonalView = self.root.appendingPathComponent(
+            "Sources/KshiftUI/Workspace/PersonalWorkspaceWorkView.swift"
+        )
+        XCTAssertFalse(
+            FileManager.default.fileExists(atPath: oldPersonalView.path),
+            "Personal work views must not keep a second custom list template"
+        )
     }
 
     func testWorkspaceModelOwnsScopedSelectionDraftConfirmationAndPermissionFallback() throws {

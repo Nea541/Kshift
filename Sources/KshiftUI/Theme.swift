@@ -170,4 +170,26 @@ extension View {
     func kshiftGlassCard(tint: Color? = nil) -> some View {
         modifier(GlassCardSurface(tint: tint))
     }
+
+    @ViewBuilder
+    func kshiftDraggableTask(_ taskID: String, enabled: Bool) -> some View {
+        if enabled {
+            draggable(taskID)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func kshiftAccessibilityAction(
+        named name: String,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        if enabled {
+            accessibilityAction(named: Text(name), action)
+        } else {
+            self
+        }
+    }
 }

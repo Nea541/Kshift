@@ -3,16 +3,18 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 271,
+  "element_count" : 286,
   "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 2,
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
+    "board-view",
+    "mac-workspace-filter-button",
+    "mac-workspace-navigation-group",
+    "mac-workspace-toolbar",
     "personal-work-view-board",
-    "personal-work-view-board-content",
-    "personal-work-view-refresh",
-    "personal-work-view-summary",
-    "personal-work-view-title",
     "project-switcher",
     "project-tabs",
     "sidebar-view-mode-board",
@@ -21,7 +23,7 @@
     "sidebar-view-mode-work_list",
     "workspace-switcher"
   ],
-  "interactive_element_count" : 17,
+  "interactive_element_count" : 29,
   "issue_count" : 0,
   "issues" : [
 
@@ -31,17 +33,20 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 17,
-    "AXGroup" : 11,
+    "AXButton" : 27,
+    "AXGroup" : 22,
     "AXHeading" : 1,
-    "AXImage" : 4,
     "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
+    "AXMenuButton" : 1,
     "AXMenuItem" : 190,
-    "AXOpaqueProviderGroup" : 1,
-    "AXScrollArea" : 3,
-    "AXStaticText" : 18,
+    "AXOpaqueProviderGroup" : 5,
+    "AXScrollArea" : 7,
+    "AXScrollBar" : 1,
+    "AXStaticText" : 4,
+    "AXTextField" : 1,
+    "AXValueIndicator" : 1,
     "AXWindow" : 1
   },
   "scope" : "external-ax-tree",

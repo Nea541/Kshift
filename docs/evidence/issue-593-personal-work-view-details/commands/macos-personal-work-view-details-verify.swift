@@ -232,8 +232,7 @@ func visibleText(_ elements: [AXUIElement]) -> [String] {
     })).sorted()
 }
 
-let projectSurfaceIdentifiers = Set([
-    "project-launcher",
+let sharedTemplateIdentifiers = Set([
     "calendar-view",
     "calendar-view-mode",
     "calendar-day-view",
@@ -245,14 +244,14 @@ let projectSurfaceIdentifiers = Set([
     "people-schedule-view",
 ])
 
-let modes: [(raw: String, content: String, markers: [String])] = [
-    ("people_schedule", "people-content", ["Mia Chen", "Noah Li", "未分配", "Ship brief", "Call customer"]),
-    ("work_list", "worklist-content", ["Launch Room", "Customer Follow-up", "Ship brief", "Call customer"]),
-    ("board", "board-content", ["待处理", "进行中", "受阻", "已完成", "Ship brief", "Call customer"]),
-    ("calendar", "calendar-content", ["Ship brief", "Call customer", "VoiceOver", "12月"]),
+let modes: [(raw: String, component: String, markers: [String])] = [
+    ("people_schedule", "people-schedule-view", ["Mia Chen", "Noah Li", "未分配", "Ship brief", "Call customer", "VoiceOver"]),
+    ("work_list", "work-list-view", ["全部事项", "Ship brief", "Call customer", "VoiceOver"]),
+    ("board", "board-view", ["待处理", "进行中", "受阻", "已完成", "Ship brief", "Call customer", "VoiceOver"]),
+    ("calendar", "calendar-view", ["Ship brief", "Call customer", "VoiceOver", "Done item"]),
 ]
 
-func snapshot(_ step: String, mode: (raw: String, content: String, markers: [String])? = nil) -> [String: Any] {
+func snapshot(_ step: String, mode: (raw: String, component: String, markers: [String])? = nil) -> [String: Any] {
     let elements = allElements()
     let identifiers = Set(elements.map { stringAttribute($0, "AXIdentifier") }.filter { !$0.isEmpty })
     let tabs = tabState()
@@ -268,18 +267,16 @@ func snapshot(_ step: String, mode: (raw: String, content: String, markers: [Str
         "active_tab_labels": activeTabs.compactMap { $0["label"] as? String },
         "sidebar_modes": sidebarModeState(),
         "has_project_tab": tabs.contains { ($0["identifier"] as? String)?.hasPrefix("project-tab-project-") == true },
-        "project_surface_identifiers": projectSurfaceIdentifiers.intersection(identifiers).sorted(),
+        "project_launcher_present": identifiers.contains("project-launcher"),
+        "shared_template_identifiers": sharedTemplateIdentifiers.intersection(identifiers).sorted(),
         "personal_detail_identifiers": identifiers.filter { $0.hasPrefix("personal-work-view-") }.sorted(),
-        "loading_present": identifiers.contains("personal-work-view-loading"),
-        "empty_present": identifiers.contains("personal-work-view-empty"),
-        "error_present": identifiers.contains("personal-work-view-error"),
-        "partial_error_present": identifiers.contains("personal-work-view-partial-error"),
+        "personal_aggregate_status_identifiers": identifiers.filter { $0.hasPrefix("personal-work-aggregate-") }.sorted(),
         "duplicate_identifiers": duplicateIdentifiers(elements),
     ]
     if let mode {
         payload["mode"] = mode.raw
         payload["detail_root_present"] = root != nil
-        payload["detail_content_present"] = identifiers.contains("personal-work-view-\(mode.content)")
+        payload["detail_content_present"] = identifiers.contains(mode.component)
         payload["expected_texts_present"] = mode.markers.filter { marker in
             rootTexts.contains { $0.localizedCaseInsensitiveContains(marker) }
         }
@@ -355,7 +352,7 @@ for mode in modes {
     }
     click(trigger)
     guard waitFor("personal-work-view-\(mode.raw)", timeout: 12) != nil,
-          waitFor("personal-work-view-\(mode.content)", timeout: 12) != nil
+          waitFor(mode.component, timeout: 12) != nil
     else {
         issues.append("\(mode.raw): aggregate detail did not render")
         continue
@@ -379,13 +376,14 @@ for mode in modes {
     if tabIdentities(state) != initialTabIdentities {
         issues.append("\(mode.raw): clicking personal detail changed the tab set")
     }
-    if (state["project_surface_identifiers"] as? [String] ?? []).isEmpty == false {
-        issues.append("\(mode.raw): project surface leaked into personal detail")
+    if (state["project_launcher_present"] as? Bool) == true {
+        issues.append("\(mode.raw): project launcher leaked into personal detail")
     }
-    if (state["loading_present"] as? Bool) == true ||
-        (state["empty_present"] as? Bool) == true ||
-        (state["error_present"] as? Bool) == true ||
-        (state["partial_error_present"] as? Bool) == true {
+    let shared = state["shared_template_identifiers"] as? [String] ?? []
+    if shared.contains(mode.component) == false {
+        issues.append("\(mode.raw): shared project work-view component \(mode.component) is missing")
+    }
+    if (state["personal_aggregate_status_identifiers"] as? [String] ?? []).isEmpty == false {
         issues.append("\(mode.raw): unexpected loading/empty/error state in demo aggregate")
     }
     if (state["duplicate_identifiers"] as? [String] ?? []).isEmpty == false {
@@ -426,7 +424,7 @@ snapshots.append(explicitOpen)
 if !activeTabLabels(explicitOpen).contains(where: { $0.contains("Launch Room") }) {
     issues.append("explicit project open did not activate Launch Room")
 }
-if (explicitOpen["project_surface_identifiers"] as? [String] ?? []).contains("calendar-view") == false {
+if (explicitOpen["shared_template_identifiers"] as? [String] ?? []).contains("calendar-view") == false {
     issues.append("explicit project open did not render calendar-view")
 }
 if (explicitOpen["personal_detail_identifiers"] as? [String] ?? []).isEmpty == false {
@@ -456,7 +454,7 @@ guard let boardTrigger = waitFor("sidebar-view-mode-board", timeout: 6) else {
 }
 click(boardTrigger)
 if waitFor("personal-work-view-board", timeout: 12) == nil
-    || waitFor("personal-work-view-board-content", timeout: 12) == nil {
+    || waitFor("board-view", timeout: 12) == nil {
     issues.append("board aggregate detail did not render with an inactive ready project tab")
 }
 usleep(350_000)
@@ -468,8 +466,11 @@ if !isPersonalHome(boardWithInactiveReady) || activeTabLabels(boardWithInactiveR
 if (boardWithInactiveReady["tabs"] as? [[String: Any]] ?? []).count != 2 {
     issues.append("clicking board unexpectedly created or removed tabs")
 }
-if (boardWithInactiveReady["project_surface_identifiers"] as? [String] ?? []).isEmpty == false {
-    issues.append("project content leaked into board detail with inactive ready project")
+if (boardWithInactiveReady["project_launcher_present"] as? Bool) == true {
+    issues.append("project launcher leaked into board detail with inactive ready project")
+}
+if (boardWithInactiveReady["shared_template_identifiers"] as? [String] ?? []).contains("board-view") == false {
+    issues.append("shared board-view component disappeared with an inactive ready project")
 }
 if (boardWithInactiveReady["personal_detail_identifiers"] as? [String] ?? []).contains("personal-work-view-board") == false {
     issues.append("board aggregate detail disappeared with an inactive ready project")

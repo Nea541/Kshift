@@ -172,7 +172,9 @@ struct PlannerView: View {
     }
 
     private var showsFloatingAddButton: Bool {
-        horizontalSizeClass != .regular && model.viewMode != .workList
+        !model.isReadOnlyAggregate
+            && horizontalSizeClass != .regular
+            && model.viewMode != .workList
     }
 
     private var floatingAddButtonBottomPadding: CGFloat {
@@ -191,7 +193,7 @@ struct PlannerView: View {
                         .accessibilityIdentifier("selected-date")
                 }
                 Spacer()
-                if model.viewMode != .peopleSchedule {
+                if model.viewMode != .peopleSchedule && !model.isReadOnlyAggregate {
                     Button(action: onOpenPlanDepth) {
                         Image(systemName: "chart.bar.doc.horizontal")
                             .font(.title3.weight(.semibold))

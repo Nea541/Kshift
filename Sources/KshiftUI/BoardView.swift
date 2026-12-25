@@ -122,7 +122,8 @@ private struct PlannerBoardColumnView: View {
             }
         }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard let taskID = taskIDs.first,
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first,
                   let task = model.task(withID: taskID)
             else { return false }
             Swift.Task { await model.setStatus(task, to: column.status) }

@@ -28,6 +28,8 @@ public final class WorkspaceModel: ObservableObject {
     @Published public private(set) var pendingWorkspaceSwitchMessage: String?
     @Published public private(set) var pendingPersonalViewMode: PlannerViewMode?
     @Published public private(set) var personalWorkSnapshots: [ProjectSnapshot] = []
+    @Published public private(set) var personalWorkModel: AppModel?
+    @Published private(set) var personalWorkListSession: WorkListSession?
     @Published public private(set) var isLoadingPersonalWork = false
     @Published public private(set) var personalWorkLoadMessage: String?
 
@@ -58,6 +60,7 @@ public final class WorkspaceModel: ObservableObject {
     private var workspaceGeneration: UInt64 = 0
     private var personalWorkLoadGeneration: UInt64 = 0
     private var personalSnapshotCache: [String: ProjectSnapshot] = [:]
+    private var personalAggregateTabIDs: [String: UUID] = [:]
     private var contexts: [String: StoredWorkspaceContext] = [:]
     private var preservedDrafts: [String: [UUID: TaskDraft]] = [:]
 
@@ -182,7 +185,11 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public var personalWorkViewSelection: PlannerViewMode? {
-        activeModel?.viewMode ?? pendingPersonalViewMode
+        if let activeModel { return activeModel.viewMode }
+        if pendingPersonalViewMode != nil, let personalWorkModel {
+            return personalWorkModel.viewMode
+        }
+        return pendingPersonalViewMode
     }
 
     public func project(withID id: String?) -> ProjectSummary? {
@@ -419,6 +426,7 @@ public final class WorkspaceModel: ObservableObject {
             return
         }
         pendingPersonalViewMode = mode
+        synchronizePersonalWorkModel(viewModeOverride: mode)
         await loadPersonalWorkSnapshots()
     }
 
@@ -436,11 +444,13 @@ public final class WorkspaceModel: ObservableObject {
         guard !targets.isEmpty else {
             isLoadingPersonalWork = false
             personalWorkLoadMessage = nil
+            synchronizePersonalWorkModel()
             return
         }
 
         isLoadingPersonalWork = true
         personalWorkLoadMessage = nil
+        synchronizePersonalWorkModel()
         let client = self.client
         let fetched = await withTaskGroup(of: PersonalSnapshotFetch.self) { group in
             for project in targets {
@@ -488,6 +498,59 @@ public final class WorkspaceModel: ObservableObject {
         } else {
             personalWorkLoadMessage = "部分项目未加载：\(errors.joined(separator: "；"))"
         }
+        synchronizePersonalWorkModel()
+    }
+
+    private func ensurePersonalWorkModel() {
+        guard personalWorkModel == nil,
+              let workspace = currentWorkspace,
+              workspace.kind == .personal
+        else { return }
+        let workspaceID = workspace.id
+        let tabID: UUID
+        if let saved = personalAggregateTabIDs[workspaceID] {
+            tabID = saved
+        } else if let stableWorkspaceUUID = UUID(uuidString: workspaceID) {
+            tabID = stableWorkspaceUUID
+            personalAggregateTabIDs[workspaceID] = stableWorkspaceUUID
+        } else {
+            tabID = UUID()
+            personalAggregateTabIDs[workspaceID] = tabID
+        }
+        let projectID = "workspace-aggregate:\(workspaceID)"
+        let model = tabModelFactory(workspaceID, tabID, projectID)
+        personalWorkModel = model
+        personalWorkListSession = WorkListSession(
+            model: model,
+            tabID: tabID,
+            workspaceID: workspaceID,
+            preferencesStore: workListPreferencesStore,
+            initialQuery: WorkItemQueryState()
+        )
+    }
+
+    private func synchronizePersonalWorkModel(
+        viewModeOverride: PlannerViewMode? = nil
+    ) {
+        guard currentWorkspace?.kind == .personal,
+              pendingPersonalViewMode != nil
+        else { return }
+        ensurePersonalWorkModel()
+        guard let workspace = currentWorkspace,
+              let model = personalWorkModel
+        else { return }
+        model.applyWorkspaceAggregate(
+            workspaceID: workspace.id,
+            workspaceName: workspace.name,
+            workspaceColorHex: workspace.colorHex,
+            projects: personalAccessibleProjects,
+            snapshots: personalWorkSnapshots,
+            viewMode: viewModeOverride ?? model.viewMode,
+            isLoading: isLoadingPersonalWork,
+            refreshHandler: { [weak self] in
+                await self?.loadPersonalWorkSnapshots(force: true)
+            }
+        )
     }
 
     private func orderedPersonalSnapshots(for projects: [ProjectSummary]) -> [ProjectSnapshot] {
@@ -499,7 +562,7 @@ public final class WorkspaceModel: ObservableObject {
               let pending = pendingPersonalViewMode,
               let model = tab.model
         else { return }
-        model.viewMode = pending
+        model.viewMode = personalWorkModel?.viewMode ?? pending
         pendingPersonalViewMode = nil
     }
 
@@ -970,6 +1033,8 @@ public final class WorkspaceModel: ObservableObject {
         personalWorkLoadGeneration &+= 1
         personalSnapshotCache = [:]
         personalWorkSnapshots = []
+        personalWorkModel = nil
+        personalWorkListSession = nil
         isLoadingPersonalWork = false
         personalWorkLoadMessage = nil
         isRefreshingGitHub = false

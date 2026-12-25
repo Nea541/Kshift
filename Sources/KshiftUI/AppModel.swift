@@ -343,6 +343,9 @@ public final class AppModel: ObservableObject {
     public let updateController: KshiftUpdateController
     private var hasBootstrapped = false
     private var isApplyingPreferences = false
+    private var isWorkspaceAggregateModel = false
+    var aggregateProjectLookup: [String: ProjectSummary] = [:]
+    private var aggregateRefreshHandler: (@MainActor () async -> Void)?
     var runtimeTaskDataGeneration: UInt64 = 0
     var runtimeTaskDataIndexCache: RuntimeTaskDataIndex?
     var runtimeFilteredTaskIndexCache: RuntimeFilteredTaskIndex?
@@ -395,6 +398,74 @@ public final class AppModel: ObservableObject {
 
     public var platformCapabilities: any KshiftPlatformCapabilities {
         platform
+    }
+
+    /// Personal Workspace work views reuse the concrete project planner
+    /// components with one read-only aggregate snapshot spanning accessible
+    /// personal projects. All project-scoped writes are blocked in this mode.
+    public var isReadOnlyAggregate: Bool {
+        isWorkspaceAggregateModel
+    }
+
+    func applyWorkspaceAggregate(
+        workspaceID: String,
+        workspaceName: String,
+        workspaceColorHex: String,
+        projects sourceProjects: [ProjectSummary],
+        snapshots: [ProjectSnapshot],
+        viewMode: PlannerViewMode,
+        isLoading: Bool,
+        refreshHandler: (@MainActor () async -> Void)? = nil
+    ) {
+        let wasAggregate = isWorkspaceAggregateModel
+        isWorkspaceAggregateModel = true
+        aggregateRefreshHandler = refreshHandler
+        aggregateProjectLookup = Dictionary(
+            uniqueKeysWithValues: sourceProjects.map { ($0.id, $0) }
+        )
+
+        var seenPeople = Set<String>()
+        let people = snapshots.flatMap(\.people).filter { seenPeople.insert($0.id).inserted }
+        var seenMembers = Set<String>()
+        let memberIDs = (sourceProjects.flatMap(\.memberIDs) + people.map(\.id))
+            .filter { seenMembers.insert($0).inserted }
+        let aggregateID = "workspace-aggregate:\(workspaceID)"
+        let timeZone = sourceProjects.first?.timeZone ?? TimeZone.current.identifier
+        let revision = snapshots.reduce(UInt64(0)) { $0 &+ $1.project.revision }
+        let aggregateProject = ProjectSummary(
+            id: aggregateID,
+            name: workspaceName,
+            code: "PERSONAL",
+            colorHex: workspaceColorHex,
+            timeZone: timeZone,
+            memberIDs: memberIDs,
+            revision: revision,
+            workspaceID: workspaceID,
+            role: .viewer
+        )
+        let aggregateSnapshot = ProjectSnapshot(
+            project: aggregateProject,
+            people: people,
+            tasks: snapshots.flatMap(\.tasks),
+            audit: []
+        )
+
+        externalWorkItems = []
+        externalWorkItemHierarchyLinks = []
+        externalWorkItemLinks = []
+        externalGitHubAccess = .unknown
+        workItemProjectionError = nil
+        projects = [aggregateProject]
+        selectedProjectID = aggregateID
+        snapshot = aggregateSnapshot
+        if !wasAggregate {
+            applyPreferences(for: aggregateID)
+        }
+        if self.viewMode != viewMode {
+            self.viewMode = viewMode
+        }
+        self.isLoading = isLoading
+        hasLoaded = true
     }
 
     public var tasks: [TaskItem] {
@@ -740,6 +811,10 @@ public final class AppModel: ObservableObject {
     }
 
     public func refresh() async {
+        if let aggregateRefreshHandler {
+            await aggregateRefreshHandler()
+            return
+        }
         _ = await refreshCurrentProject()
     }
 
@@ -772,7 +847,9 @@ public final class AppModel: ObservableObject {
         date: Date? = nil,
         timeBlock: TaskTimeBlock? = nil
     ) -> TaskDraft? {
-        guard let projectID = selectedProject?.id else { return nil }
+        guard !isReadOnlyAggregate,
+              let projectID = selectedProject?.id
+        else { return nil }
         let targetDate = KshiftDate.startOfDay(date ?? selectedDate, calendar: projectCalendar)
         let position = selectedDateTasks
             .filter { task in
@@ -799,6 +876,7 @@ public final class AppModel: ObservableObject {
         date: Date? = nil,
         timeBlock: TaskTimeBlock? = nil
     ) {
+        guard !isReadOnlyAggregate else { return }
         editorDraft = newTaskDraft(
             assigneeIDs: assigneeIDs,
             date: date,
@@ -992,6 +1070,7 @@ public final class AppModel: ObservableObject {
 
     @discardableResult
     public func saveTask(_ draft: TaskDraft) async -> Bool {
+        guard !isReadOnlyAggregate else { return false }
         let dueDate = KshiftDate.isoString(from: draft.dueDate, calendar: projectCalendar)
         let startDate = draft.startDate.map {
             KshiftDate.isoString(from: $0, calendar: projectCalendar)
@@ -1066,6 +1145,7 @@ public final class AppModel: ObservableObject {
     }
 
     public func requestDelete(_ task: TaskItem) {
+        guard !isReadOnlyAggregate else { return }
         taskPendingDeletion = task
     }
 
@@ -1074,6 +1154,7 @@ public final class AppModel: ObservableObject {
     }
 
     public func deleteTask(_ task: TaskItem) async -> Bool {
+        guard !isReadOnlyAggregate else { return false }
         guard let response = await send(
             .delete(taskID: task.id, expectedTaskVersion: task.version)
         ) else { return false }
@@ -1086,6 +1167,7 @@ public final class AppModel: ObservableObject {
     }
 
     private func refreshReminderNotifications(requestAuthorization: Bool) {
+        guard !isReadOnlyAggregate else { return }
         guard NSClassFromString("XCTestCase") == nil else { return }
         guard ProcessInfo.processInfo.environment["KSHIFT_DISABLE_REMINDER_NOTIFICATIONS"] != "1" else { return }
         let tasks = snapshot?.tasks ?? []
@@ -1456,6 +1538,7 @@ public final class AppModel: ObservableObject {
         _ command: TaskCommand,
         refreshNotifications: Bool = true
     ) async -> CommandResponse? {
+        guard !isReadOnlyAggregate else { return nil }
         guard let projectID = snapshot?.project.id, let revision = snapshot?.project.revision else {
             errorMessage = "项目尚未加载。"
             return nil

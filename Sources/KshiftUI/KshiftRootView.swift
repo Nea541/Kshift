@@ -241,7 +241,16 @@ private struct WorkspaceTabContentView: View {
     }
 
     var body: some View {
-        if usesMacFullHeightShell && !hasReadyWorkspace {
+        if workspace.currentWorkspace?.kind == .personal,
+           workspace.pendingPersonalViewMode != nil,
+           let personalModel = workspace.personalWorkModel,
+           let personalSession = workspace.personalWorkListSession {
+            ProjectWorkspaceContentView(
+                model: personalModel,
+                workspace: workspace,
+                workListSession: personalSession
+            )
+        } else if usesMacFullHeightShell && !hasReadyWorkspace {
             MacWorkspaceLauncherShell(workspace: workspace) {
                 nonReadyDetail
             }
@@ -252,37 +261,32 @@ private struct WorkspaceTabContentView: View {
 
     @ViewBuilder
     private var tabContent: some View {
-        if workspace.currentWorkspace?.kind == .personal,
-           let mode = workspace.pendingPersonalViewMode {
-            PersonalWorkspaceWorkView(workspace: workspace, mode: mode)
-        } else {
-            switch tab.state {
-            case .launcher:
-                ProjectLauncherView(
+        switch tab.state {
+        case .launcher:
+            ProjectLauncherView(
+                workspace: workspace,
+                launcherState: launcherState,
+                context: .tab
+            )
+        case .idle, .loading:
+            ProgressView("正在加载 \(tab.projectName)…")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .ready:
+            if let model = tab.model, let workListSession = tab.workListSession {
+                ProjectWorkspaceContentView(
+                    model: model,
                     workspace: workspace,
-                    launcherState: launcherState,
-                    context: .tab
+                    workListSession: workListSession
                 )
-            case .idle, .loading:
-                ProgressView("正在加载 \(tab.projectName)…")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .ready:
-                if let model = tab.model, let workListSession = tab.workListSession {
-                    ProjectWorkspaceContentView(
-                        model: model,
-                        workspace: workspace,
-                        workListSession: workListSession
-                    )
-                } else {
-                    unavailableView("项目已标记为就绪，但缺少工作区状态。")
-                }
-            case let .restricted(message):
-                restrictedProjectView(message)
-            case let .unavailable(message):
-                unavailableView(message)
-            case let .failed(message):
-                unavailableView(message)
+            } else {
+                unavailableView("项目已标记为就绪，但缺少工作区状态。")
             }
+        case let .restricted(message):
+            restrictedProjectView(message)
+        case let .unavailable(message):
+            unavailableView(message)
+        case let .failed(message):
+            unavailableView(message)
         }
     }
 
@@ -407,8 +411,17 @@ struct ProjectWorkspaceContentView: View {
     }
 
     private var workflowProjectID: String? {
-        guard let id = model.snapshot?.project.id, model.selectedProjectID == id else { return nil }
+        guard !model.isReadOnlyAggregate,
+              let id = model.snapshot?.project.id,
+              model.selectedProjectID == id
+        else { return nil }
         return id
+    }
+
+    private var isPersonalAggregate: Bool {
+        model.isReadOnlyAggregate
+            && workspace.currentWorkspace?.kind == .personal
+            && workspace.pendingPersonalViewMode != nil
     }
 
     private var workflowEntryTitle: String? {
@@ -423,7 +436,7 @@ struct ProjectWorkspaceContentView: View {
     }
 
     var body: some View {
-        rootContent
+        identifiedRootContent
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
         .modifier(
             WorkspaceSearchModifier(
@@ -480,35 +493,39 @@ struct ProjectWorkspaceContentView: View {
                     .help("刷新共享快照")
                     .accessibilityIdentifier("workspace-refresh-button")
 
-                    Button {
-                        isShowingProjectAudit = true
-                    } label: {
-                        Label("审计", systemImage: "clock.arrow.circlepath")
+                    if !model.isReadOnlyAggregate {
+                        Button {
+                            isShowingProjectAudit = true
+                        } label: {
+                            Label("审计", systemImage: "clock.arrow.circlepath")
+                        }
+                        .labelStyle(.iconOnly)
+                        .help("查看项目审计")
+                        .accessibilityIdentifier("project-audit")
                     }
-                    .labelStyle(.iconOnly)
-                    .help("查看项目审计")
-                    .accessibilityIdentifier("project-audit")
                 }
 
-                ToolbarSpacer(.fixed)
+                if !model.isReadOnlyAggregate {
+                    ToolbarSpacer(.fixed)
 
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        model.presentNewTaskForCurrentView(assigneeIDs: [])
-                    } label: {
-                        Label("新建任务", systemImage: "plus")
-                            .foregroundStyle(Color.accentColor)
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            model.presentNewTaskForCurrentView(assigneeIDs: [])
+                        } label: {
+                            Label("新建任务", systemImage: "plus")
+                                .foregroundStyle(Color.accentColor)
+                        }
+                        .labelStyle(.iconOnly)
+                        .tint(Color.accentColor)
+                        .taskEditorPopover(
+                            model: model,
+                            draft: newTaskDraftBinding,
+                            arrowEdge: .top
+                        )
+                        .accessibilityIdentifier(
+                            dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
+                        )
                     }
-                    .labelStyle(.iconOnly)
-                    .tint(Color.accentColor)
-                    .taskEditorPopover(
-                        model: model,
-                        draft: newTaskDraftBinding,
-                        arrowEdge: .top
-                    )
-                    .accessibilityIdentifier(
-                        dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
-                    )
                 }
             }
         }
@@ -612,6 +629,17 @@ struct ProjectWorkspaceContentView: View {
     }
 
     @ViewBuilder
+    private var identifiedRootContent: some View {
+        if isPersonalAggregate {
+            rootContent
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("personal-work-view-\(model.viewMode.rawValue)")
+        } else {
+            rootContent
+        }
+    }
+
+    @ViewBuilder
     private var rootContent: some View {
         if usesFullHeightMacShell {
             MacWorkspaceShell(
@@ -627,7 +655,7 @@ struct ProjectWorkspaceContentView: View {
                 // navigation bar is an empty band. `.automatic` is the
                 // navigation bar on iOS; search lives in the bottom toolbar
                 // and stays visible with the bar hidden.
-                planner
+                plannerSurface
                     .toolbarVisibility(.hidden, for: .automatic)
             }
         } else {
@@ -639,7 +667,7 @@ struct ProjectWorkspaceContentView: View {
                 )
                     .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 310)
             } detail: {
-                planner
+                plannerSurface
             }
             .navigationSplitViewStyle(.balanced)
         }
@@ -657,8 +685,86 @@ struct ProjectWorkspaceContentView: View {
                 GitHubSyncStatusBanner(workspace: workspace, tab: tab)
             }
 
+            personalAggregateStatusBar
             planner
         }
+    }
+
+    private var plannerSurface: some View {
+        VStack(spacing: 0) {
+            personalAggregateStatusBar
+            planner
+        }
+    }
+
+    @ViewBuilder
+    private var personalAggregateStatusBar: some View {
+        if isPersonalAggregate {
+            if workspace.isLoadingPersonalWork {
+                aggregateStatusRow(
+                    symbol: nil,
+                    message: workspace.personalWorkSnapshots.isEmpty
+                        ? "正在加载个人空间详情…"
+                        : "正在刷新个人空间详情…",
+                    identifier: "personal-work-aggregate-loading"
+                )
+            } else if let message = workspace.personalWorkLoadMessage {
+                aggregateStatusRow(
+                    symbol: "exclamationmark.triangle.fill",
+                    message: message,
+                    identifier: "personal-work-aggregate-error",
+                    showsRetry: true
+                )
+            } else if workspace.personalAccessibleProjects.isEmpty {
+                aggregateStatusRow(
+                    symbol: "folder.badge.plus",
+                    message: "还没有可用项目。从顶部「项目」切换器创建或导入项目后，这里会显示汇总。",
+                    identifier: "personal-work-aggregate-empty"
+                )
+            } else if model.tasks.isEmpty {
+                aggregateStatusRow(
+                    symbol: "tray",
+                    message: "当前个人项目中还没有任务。",
+                    identifier: "personal-work-aggregate-empty"
+                )
+            }
+        }
+    }
+
+    private func aggregateStatusRow(
+        symbol: String?,
+        message: String,
+        identifier: String,
+        showsRetry: Bool = false
+    ) -> some View {
+        HStack(spacing: 8) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .foregroundStyle(symbol == "exclamationmark.triangle.fill" ? Color.orange : Color.secondary)
+            } else {
+                ProgressView().controlSize(.small)
+            }
+            Text(message)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Spacer(minLength: 8)
+            if showsRetry {
+                Button("重试") {
+                    Swift.Task { await workspace.loadPersonalWorkSnapshots(force: true) }
+                }
+                .buttonStyle(.plain)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .accessibilityIdentifier("personal-work-aggregate-retry")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 7)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider().opacity(0.5) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(identifier)
     }
 
     private var macWorkspaceToolbar: some View {
@@ -766,27 +872,29 @@ struct ProjectWorkspaceContentView: View {
             HStack(spacing: 6) {
                 macWorkspaceOverflowMenu
 
-                Button {
-                    model.presentNewTaskForCurrentView(assigneeIDs: [])
-                } label: {
-                    Label("新建任务", systemImage: "plus")
-                        .font(.callout.weight(.semibold))
-                        .fixedSize(horizontal: true, vertical: false)
+                if !model.isReadOnlyAggregate {
+                    Button {
+                        model.presentNewTaskForCurrentView(assigneeIDs: [])
+                    } label: {
+                        Label("新建任务", systemImage: "plus")
+                            .font(.callout.weight(.semibold))
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.regular)
+                    .taskEditorPopover(
+                        model: model,
+                        draft: newTaskDraftBinding,
+                        arrowEdge: .top
+                    )
+                    .help("在当前项目中新建任务")
+                    .accessibilityLabel("新建任务")
+                    .accessibilityHint("在当前项目中创建任务")
+                    .accessibilityValue("当前项目")
+                    .accessibilityIdentifier(
+                        dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
+                    )
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
-                .taskEditorPopover(
-                    model: model,
-                    draft: newTaskDraftBinding,
-                    arrowEdge: .top
-                )
-                .help("在当前项目中新建任务")
-                .accessibilityLabel("新建任务")
-                .accessibilityHint("在当前项目中创建任务")
-                .accessibilityValue("当前项目")
-                .accessibilityIdentifier(
-                    dynamicTypeSize.isAccessibilitySize ? "add-task" : "toolbar-add-task"
-                )
             }
         }
     }
@@ -979,10 +1087,14 @@ struct ProjectWorkspaceContentView: View {
             project: model.selectedProject,
             workListSession: workListSession,
             onOpenPlanDepth: { isShowingPlanDepth = true },
-            onOpenProjectAudit: usesCompactProjectAudit ? { isShowingProjectAudit = true } : nil,
-            onOpenWorkListAudit: { isShowingProjectAudit = true },
-            workflowEntryTitle: usesPlannerWorkflowEntry ? workflowEntryTitle : nil,
-            workListWorkflowTitle: workflowEntryTitle,
+            onOpenProjectAudit: usesCompactProjectAudit && !model.isReadOnlyAggregate
+                ? { isShowingProjectAudit = true }
+                : nil,
+            onOpenWorkListAudit: model.isReadOnlyAggregate ? nil : { isShowingProjectAudit = true },
+            workflowEntryTitle: usesPlannerWorkflowEntry && !model.isReadOnlyAggregate
+                ? workflowEntryTitle
+                : nil,
+            workListWorkflowTitle: model.isReadOnlyAggregate ? nil : workflowEntryTitle,
             onOpenWorkflow: { isShowingWorkflowCockpit = true },
             hidesPlannerHeader: usesFullHeightMacShell
         )
