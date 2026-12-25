@@ -588,8 +588,8 @@ struct PeopleScheduleView: View {
             scheduleDisplayGroup
             if embedsWorkspaceSearch {
                 scheduleWorkspaceSearch
+                scheduleOverflowMenu
             }
-            scheduleCountLabel
             scheduleUtilityGroup
         }
         .fixedSize(horizontal: true, vertical: false)
@@ -600,10 +600,9 @@ struct PeopleScheduleView: View {
             KshiftToolbarGlassRow(groupSpacing: 12) {
                 scheduleNavigationGroup
                 Spacer(minLength: 8)
-                scheduleCountLabel
+                scheduleDisplayGroup
             }
             KshiftToolbarGlassRow(groupSpacing: 12) {
-                scheduleDisplayGroup
                 Spacer(minLength: 8)
                 scheduleUtilityGroup
             }
@@ -616,7 +615,6 @@ struct PeopleScheduleView: View {
                 scheduleNavigationGroup
                 Spacer(minLength: 8)
                 scheduleWorkspaceSearch
-                scheduleCountLabel
                 scheduleOverflowMenu
             }
             KshiftToolbarGlassRow(groupSpacing: 12) {
@@ -632,7 +630,7 @@ struct PeopleScheduleView: View {
             KshiftToolbarGlassRow(groupSpacing: 12) {
                 scheduleNavigationGroup
                 Spacer(minLength: 8)
-                scheduleCountLabel
+                scheduleOverflowMenu
             }
             KshiftToolbarGlassRow(groupSpacing: 12) {
                 scheduleDisplayGroup
@@ -642,7 +640,6 @@ struct PeopleScheduleView: View {
             KshiftToolbarGlassRow(groupSpacing: 12) {
                 Spacer(minLength: 8)
                 scheduleUtilityGroup
-                scheduleOverflowMenu
             }
         }
     }
@@ -928,21 +925,6 @@ struct PeopleScheduleView: View {
         .padding(.horizontal, 8)
         .frame(minHeight: 34)
         .fixedSize(horizontal: true, vertical: false)
-    }
-
-    private var scheduleCountLabel: some View {
-        let text = model.schedulePresentation.isCalendarStyle
-            ? "\(model.scheduleRangeTitle) · \(model.scheduleVisibleTaskCount) 项"
-            : "\(model.filteredTasks.count) 项任务 · \(personCount) 人"
-        return Text(text)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .frame(minWidth: 86, idealWidth: 110, alignment: .leading)
-            .padding(.horizontal, 2)
-            .help(text)
-            .accessibilityLabel(text)
     }
 
     private var scheduleUtilityGroup: some View {
