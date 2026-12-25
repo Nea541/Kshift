@@ -57,6 +57,7 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
 
         XCTAssertGreaterThan(regular.count, 20_000)
         XCTAssertGreaterThan(narrow.count, 20_000)
+        XCTAssertGreaterThan(narrow.count, 20_000)
         XCTAssertGreaterThan(dark.count, 20_000)
         XCTAssertGreaterThan(accessibility.count, 20_000)
         XCTAssertNotEqual(regular, narrow)
@@ -135,6 +136,15 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         }
 
         await workspace.openPersonalWorkView(.peopleSchedule)
+        let narrow = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 940, height: 760),
+            name: "personal-work-people_schedule-940-light",
+            appearance: .aqua,
+            output: output
+        )
         let dark = try await capture(
             KshiftRootView(model: workspace)
                 .environment(\.horizontalSizeClass, .regular)
