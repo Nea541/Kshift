@@ -3,7 +3,7 @@ slug: /specs
 title: Kshift Active Spec 索引
 type: reference
 status: active
-updated: "2026-12-19"
+updated: "2026-12-25"
 keywords:
   - Active Spec
   - 索引
@@ -39,11 +39,11 @@ ADR 不在权威顺序中。ADR 只解释历史原因。
 
 | ID | 路径 | Owner | 状态 | 范围 |
 | --- | --- | --- | --- | --- |
-| `KS-CORE` | [core.md](core.md) | `@wyz541` | `active` | 文件化日常目标、待办 / 日历 / 笔记、用户、场景、范围、非目标和路线 |
+| `KS-CORE` | [core.md](core.md) | `@wyz541` | `active` | 文件化日常目标、本地游客与可选云同步、待办 / 日历 / 笔记、用户、场景、范围、非目标和路线 |
 | `KS-DOMAIN` | [domain.md](domain.md) | `@wyz541` | `active` | 项目、成员、文件化 Task / Note 文档、日期、查询、并发历史与 [Discussion 交付工作流](domain.md#71-discussion-统一交付工作流) |
 | `KS-ARCH` | [architecture.md](architecture.md) | `@wyz541` | `active` | 运行时边界、权威 Markdown 文档与本地镜像、同步、缓存、协议和数据库架构 |
-| `KS-INT` | [integration.md](integration.md) | `@wyz541` | `active` | GitHub 认证、事实源、仓库映射、同步、权限和读写边界 |
-| `KS-OPS` | [operations.md](operations.md) | `@wyz541` | `active` | 安全、容量、备份、恢复和部署 |
+| `KS-INT` | [integration.md](integration.md) | `@wyz541` | `active` | Kshift 账号登录与加密同步边界，以及 GitHub 认证、事实源、仓库映射、同步、权限和读写边界 |
+| `KS-OPS` | [operations.md](operations.md) | `@wyz541` | `active` | 本地与云端加密、安全、容量、备份、恢复和部署 |
 | `KS-UI` | [ui.md](ui.md) | `@wyz541` | `active` | 平台、共享 UI、待办 / 日历 / 笔记三入口、文件式编辑、Liquid Glass、无障碍和性能 |
 | `KS-RELEASE` | [release.md](release.md) | `@wyz541` | `active` | 质量门禁、Release、签名、provenance 和回滚 |
 | `KS-GOV` | [governance.md](governance.md) | `@wyz541` | `active` | Issue、PR、标签、Project、证据和本地构建 |

@@ -4,7 +4,7 @@ title: Kshift Protocol Contract v0.1
 type: reference
 status: active
 version: "0.1"
-updated: "2026-12-07"
+updated: "2026-12-25"
 keywords:
   - gRPC
   - protobuf
@@ -25,7 +25,7 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 | Protobuf | [`proto/kshift/v1/kshift.proto`](../../proto/kshift/v1/kshift.proto) |
 | Workflow protobuf | [`proto/kshift/v1/workflow.proto`](../../proto/kshift/v1/workflow.proto) |
 | GitHub protobuf | [`proto/kshift/v1/github.proto`](../../proto/kshift/v1/github.proto) |
-| Package | `kshift.v1` |
+| Package | `kshift.v1`（团队）；个人本地同步使用独立 `kshift.sync.v1`，见 [Local-First Sync Contract](local-first-sync-v1.md) |
 | 传输 | gRPC over HTTP/2 + TLS |
 | 流式接口 | `WatchProjectChanges`、`WatchGitHubChanges` |
 | Schema version | `3` |
@@ -49,6 +49,7 @@ description: 定义 Kshift v1 的传输、错误、幂等、快照、事件和 F
 | `WorkflowAutomationService` | unary | 独立 automation workload 的 Prepare/Execute/Recover 合同；#312 才注册 runtime |
 
 - `PROTO-001`：所有 RPC 必须设置 deadline。
+- `PROTO-000`：本文件不改变个人本地优先存储和 `kshift.sync.v1` 同步合同；账号登录、设备会话、加密 envelope、outbox、冲突与密钥生命周期以 [Local-First Sync Contract](local-first-sync-v1.md) 为准。旧客户端可不实现 `kshift.sync.v1`。
 - `PROTO-002`：取消必须传递到 server。
 - `PROTO-003`：Stable 禁止明文 gRPC。
 - `PROTO-004`：Stable 禁止启用 gRPC reflection。

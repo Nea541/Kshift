@@ -14,16 +14,16 @@ keywords:
   - 文档
   - 笔记
   - Markdown
-description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件化 Task / Note 文档、负责人、自然日期、查询、并发、历史、附件和 Discussion 交付工作流语义。
+description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、本地优先个人空间、文件化 Task / Note 文档、负责人、自然日期、查询、并发、历史、附件和 Discussion 交付工作流语义。
 ---
 
 # KS-DOMAIN Kshift 任务领域规范
 
-> 结论：Workspace 是组织、成员与权限的一级隔离边界，项目是 Task 与 Note 文档的归属边界。每个 Task / Note 都是服务端权威的 Markdown 文档；更新必须带版本前置条件，项目时区决定自然日期，负责人是无序成员集合。
+> 结论：Workspace 是组织、成员与权限的一级隔离边界，项目是 Task 与 Note 文档的归属边界。团队 Workspace 的 Task / Note 由服务端权威保存；个人游客空间默认在本地加密保存并可显式登录同步。更新必须带版本前置条件，项目时区决定自然日期，负责人是无序成员集合。
 
 ## 1. 适用范围
 
-本 Spec 约束项目、成员、文件化 Task / Note 文档、负责人、自然日期、视图、并发、历史、附件和 Discussion 交付工作流的业务语义。
+本 Spec 约束项目、成员、文件化 Task / Note 文档、本地优先个人空间、负责人、自然日期、视图、并发、历史、附件和 Discussion 交付工作流的业务语义。
 
 本 Spec 不定义传输格式、数据库事务实现、UI 外观或运维程序。GitHub object identity、原生 sub-issue authority 和 repository binding 见 [KS-INT](integration.md)。接口细节见 [Protocol Contract](../contracts/protocol-v0.1.md)。
 
@@ -55,15 +55,30 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 
 ### 2.2 文件化文档与笔记
 
-- `FR-DOC-001`：每个 Task 与 Note 都必须是一份服务端权威的 Markdown 文档，拥有永不复用的稳定 `document_id`；Task 复用既有 Task ID，Note 使用独立 UUID，重命名或移动路径不得改变 `document_id`。
-- `FR-DOC-002`：每份文档必须且只能归属一个 Project，并通过 Project 继承唯一 Workspace；读取、写入、搜索、日历投影与本地镜像均遵循 Workspace / Project 权限、revision 与审计边界，跨 Workspace 访问由服务端拒绝。
+- `FR-DOC-001`：每个 Task 与 Note 都必须是一份 Markdown 文档，拥有永不复用的稳定 `document_id`；Task 复用既有 Task ID，Note 使用独立 UUID，重命名或移动路径不得改变 `document_id`。团队 Workspace 以 Core / Server 为权威，个人游客空间以本地加密 store 为权威并按 Local-First Sync Contract 可选同步。
+- `FR-DOC-002`：每份文档必须且只能归属一个 Project，并通过 Project 继承唯一 Workspace；团队路径的读取、写入、搜索、日历投影与本地镜像遵循 Workspace / Project 权限、revision 与审计边界，跨 Workspace 访问由服务端拒绝。个人游客 Project 只属于本地个人 Workspace，登录同步后仍只绑定该用户的唯一 personal Workspace。
 - `FR-DOC-003`：文档类型只能是 `task` 或 `note`。标题去除首尾空白后长度为 1–200 字符；Markdown 正文与 frontmatter 大小限制由协议合同定义。类型转换必须是显式 typed command，保留 `document_id` 与正文，不得复制成第二份文档。
 - `FR-DOC-004`：每份文档必须拥有 Workspace 内唯一的相对 `.md` 路径。路径使用 `/` 分隔、规范化后禁止绝对路径、空段、`.`、`..`、反斜杠、NUL 与重复路径；重命名 / 移动必须携带实体版本并通过 typed command 提交，路径冲突必须返回结构化冲突，不得静默改号。
-- `FR-DOC-005`：frontmatter 是服务端权威字段的确定性投影；导入外部 Markdown 时，保留键必须解析、校验并转换为 typed command，未识别键不得静默丢弃，必须在导入预览中显式保留或拒绝。
+- `FR-DOC-005`：frontmatter 是权威字段的确定性投影（团队来自 Core / Server，个人游客来自本地加密 store）；导入外部 Markdown 时，保留键必须解析、校验并转换为 typed command 或本地原子事务，未识别键不得静默丢弃，必须在导入预览中显式保留或拒绝。
 - `FR-DOC-006`：Note 文档保存 Markdown 正文、标签、Project 与 Workspace，不拥有状态、优先级、负责人、自然日期或时间块；Note 可在显式命令下转换为 Task 文档并复用同一 `document_id` 与 Markdown 正文。
 - `FR-DOC-007`：Task 文档的 Markdown 正文与现有任务 `notes` 是同一权威字段；待办、日历、笔记与本地 Markdown 镜像都消费同一份 Task 文档事实，不得为不同入口创建隐藏副本或独立业务状态。
-- `FR-DOC-008`：从待办、日历、笔记或快速捕获创建条目时，必须创建同一文档模型中的 Task 或 Note 文档并记录创建者、Workspace、Project、版本与审计；个人 Workspace 文档私有，团队 Workspace 文档继续遵循 Workspace / Project 成员权限。
-- `FR-DOC-009`：文档创建、更新、重命名 / 移动、转换与删除必须通过 typed command 与实体版本检查；本地文件镜像、外部编辑器或 Demo 状态不得绕过 Core / Server 权威或伪装写入成功。
+- `FR-DOC-008`：从待办、日历、笔记或快速捕获创建条目时，必须创建同一文档模型中的 Task 或 Note 文档并记录创建者、Workspace、Project、版本与审计；个人 Workspace 文档私有，团队 Workspace 文档继续遵循 Workspace / Project 成员权限。游客本地创建在离线时先持久化本地 revision 与 outbox，不得要求服务端在线。
+- `FR-DOC-009`：文档创建、更新、重命名 / 移动、转换与删除必须通过 typed command 与实体版本检查；团队文档不得绕过 Core / Server 权威，个人游客文档不得绕过本地事务、加密与 outbox 合同，本地文件镜像、外部编辑器或 Demo 状态不得伪装写入成功。
+
+### 2.3 本地优先个人空间与加密同步
+
+- `FR-LFS-001`：首次启动不要求 `KSHIFT_ENDPOINT`、CA、token、账号或网络；客户端必须创建或恢复唯一本地游客个人 Workspace，并允许离线创建、编辑、删除和重启恢复 Task / Note 文档。
+- `FR-LFS-002`：游客 Workspace 的唯一 actor 是本地 `guest_actor_id`，没有邀请、成员、团队角色或跨账号共享能力。登录后该 actor 只能绑定当前用户，个人 Workspace 的 `workspace_member` 仍只有 Owner 一人。
+- `FR-LFS-003`：本地优先权威适用于 personal Workspace 的 Task、Note、Project、目录和个人偏好；团队 Workspace、ProjectMember、GitHub binding 与成员权限仍以服务端为权威，游客离线状态不得伪造成团队写入成功。
+- `FR-LFS-004`：本地与云端使用同一稳定 `document_id`、Project 归属、相对路径、文档类型、Markdown 正文、frontmatter 投影和任务元数据语义；同步不得创建第二份隐藏文档或因设备切换改写自然日期、时间块、提醒、循环或路程时间。
+- `FR-LFS-005`：云同步必须由已登录用户显式开启，默认 `local_only`。未确认、登出、撤销或关闭同步时不得上传本地文档，客户端不得把本地保存、网络请求成功或后台排队显示成已同步。
+- `FR-LFS-006`：个人离线编辑必须先在本机事务中成功，并把文档 revision 与 outbox mutation 原子记录；网络失败、超时或异步重试不得回滚已提交的本地内容，也不得静默丢失未发送 mutation。
+- `FR-LFS-007`：同步冲突使用明确的三路合并与 conflict 语义。无重叠字段可确定性合并；同一字段、Markdown 正文、路径或删除/更新竞争必须保留双方完整载荷并呈现可解释状态，禁止静默最后写入者覆盖。
+- `FR-LFS-008`：删除作为可同步 tombstone 传播；本地删除在云端确认前不得丢弃唯一可恢复内容。并发删除/更新保留冲突双方；用户显式选择删除或恢复后才提交新的版本、审计和同步 mutation。
+- `FR-LFS-009`：登录同步只能写入当前用户唯一 personal Workspace 对应的 sync vault；撤销设备后旧设备不得继续获取新 epoch 密钥、刷新会话或写入新数据，不得以客户端自报 owner、角色或 Workspace ID 绕过服务端授权。
+- `FR-LFS-010`：登出必须清除当前设备云端凭据与内存密钥，但默认保留本地游客 Workspace；存在未同步账号内容时必须要求用户先同步、另存为游客副本或明确确认保留本机加密副本，不得静默删除。
+- `FR-LFS-011`：个人本地文档不会因登录自动变成团队共享文档；显式导出、导入或显式升级为团队项目必须走独立确认流程，保留源文档、目标和审计，失败时不得删除源文档。
+- `FR-LFS-012`：本地和云端存储的敏感内容、密钥、token、日志、崩溃报告和导出备份遵循 [Local-First Sync Contract](../contracts/local-first-sync-v1.md) 的加密、nonce、密钥生命周期与隐私规则；本 Spec 不定义具体 wire 消息或加密实现细节。
 
 ## 3. 任务与负责人
 
@@ -99,7 +114,7 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 - `FR-TB-003`：`duration_minutes` 范围是 `15...1440`，且 `start_minute` 与 `duration_minutes` 均为 15 分钟倍数；`start_minute + duration_minutes` 必须不超过 2880。
 - `FR-TB-004`：当 `start_minute + duration_minutes > 1440` 时允许跨午夜，时间块可延伸至次日 24:00，但不得跨两个以上自然日；时间块跨午夜不自动改写 `starts_on / due_on`。
 - `FR-TB-005`：创建、更新和清除时间块必须通过 typed command；更新 patch 中 `time_block` 缺省表示保持不变，`null` 表示清除，值表示设置。
-- `FR-TB-006`：Core/Server 是时间块合法性与持久化的唯一权威；创建、更新、冲突、权限和非法分钟/时长必须 fail closed，客户端不得在本地伪造时间块成功。
+- `FR-TB-006`：团队时间块以 Core / Server 为唯一权威，个人游客时间块以本地加密 store 为权威并进入 outbox；创建、更新、冲突、权限和非法分钟/时长必须 fail closed，UI 不得伪造时间块成功。
 - `FR-TB-007`：已完成任务可以保留时间块并继续编辑；状态变为 `done` 不得自动清除时间块。
 - `FR-TB-008`：时间块必须随 Task snapshot、command result、event、outbox、FFI/CLI/MCP 投影和 Swift/Windows 模型一致传播；旧快照或旧客户端缺少该字段时解码为无时间块。
 
@@ -108,7 +123,7 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 
 - `FR-RM-001`：Task 可以包含可选的 `reminder_minutes_before` 非负整数；缺省表示不提醒，`0` 表示开始时提醒；有效范围为 `0...10080` 且必须为 5 的倍数，非法值必须由 Domain / Server 拒绝。
 - `FR-RM-002`：带 `time_block` 的任务以 `planned_on` 项目时区自然日 + `time_block.start_minute` 为事件起点；无时间块的全天任务以 `planned_on` 项目时区 `09:00` 为锚点。提醒时间均为锚点减去 `reminder_minutes_before`，不得改写 `planned_on`、`starts_on`、`due_on` 或 `time_block`。
-- `FR-RM-003`：创建、修改和清除提醒必须通过 typed command；更新 patch 中 `reminder_minutes_before` 缺省表示保持、`null` 表示清除、整数表示设置。Core / Server 是提醒配置的权威，客户端不得保存第二套任务提醒事实。
+- `FR-RM-003`：创建、修改和清除提醒必须通过 typed command 或本地事务；更新 patch 中 `reminder_minutes_before` 缺省表示保持、`null` 表示清除、整数表示设置。团队提醒以 Core / Server 为权威，个人游客提醒以本地加密 store 为权威并同步，UI 不得保存第二套任务提醒事实。
 - `FR-RM-004`：提醒字段必须随 Task snapshot、command result、event、outbox、FFI/CLI/MCP 读取投影、Swift 与 Windows 模型一致传播；旧快照或旧客户端缺少该字段时解码为不提醒，不提升既有 schema version。
 - `FR-RM-005`：macOS / iOS 本地通知只是权威提醒字段的设备投影；授权被拒绝或系统投递失败不得改写任务提醒字段或声称已送达。关闭提醒、完成任务或删除任务后不得继续保留旧 pending 通知。
 
@@ -251,6 +266,7 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 
 - [KS-INT](integration.md)：GitHub 原生 sub-issue、外部对象身份和本地父子关系分型。
 - [Protocol Contract](../contracts/protocol-v0.1.md)：ID、负责人集合、时区、命令、快照和审计记录。
+- [Local-First Sync Contract](../contracts/local-first-sync-v1.md)：游客本地权威、加密存储、显式登录同步、离线 outbox、冲突、密钥与设备生命周期。
 - [Workspace Contract](../contracts/workspace-v1.md)：Workspace、成员角色、默认迁移、兼容读取和 Workspace 命令合同。
 - [Workflow Contract v1](../contracts/workflow-v1.md)：交付模型、模板和兼容边界。
 - [Unified Delivery Pipeline Contract v1](../contracts/pipeline-v1.md)：只读事实裁决、15 节点、criteria、图隔离和 UI/MCP 同源输出。
@@ -262,12 +278,13 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、文件
 - 负责人和时区：[Issue #16](https://github.com/wyz541/Kshift/issues/16)
 - 任务和视图：[Issue #7](https://github.com/wyz541/Kshift/issues/7)、[Issue #8](https://github.com/wyz541/Kshift/issues/8)
 - 历史与审计：[MVP](../MVP.md)、[R1 Acceptance](../r1-acceptance.md)
+- 本地优先与加密同步：[Feature #598](https://github.com/wyz541/Kshift/issues/598)、[Task #599](https://github.com/wyz541/Kshift/issues/599)
 - 迁移来源：[ADR-0008](../adr/0008-task-ownership-and-time-zones.md)
 
 ## 10. 变更和回滚
 
 改变项目隔离、文档身份 / 路径、任务版本、负责人或时区语义时，必须先建立 Research 或 Task Issue。合同和客户端映射必须在同一个 PR 更新。
 
-回滚使用 Git 中上一版 Active Spec。回滚禁止自动改写已有自然日期或业务数据。
+回滚使用 Git 中上一版 Active Spec。回滚禁止自动改写已有自然日期或业务数据，也禁止把个人本地加密文档降级为明文或破坏未同步 outbox。
 
 交付工作流模板变更发布新版本，不静默迁移旧实例。回退文档合同或禁用入口时保留旧 Task、Note、provider 事实、已记录历史与用户已导出的 Markdown 文件。

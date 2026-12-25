@@ -1,0 +1,10 @@
+ecd7a39ecb6d481eb723f4fcc89317e394c8eafeef9bcebf919c4983766216ff  ./README.md
+b5642ff011b4a24a56698d974b36a24b30e53c36c71b92af4077fbc8a57e0785  ./commands/capability-catalog.txt
+edac08447421f249ff3991c434c528a9c614a36b60d558d2e42061b4c4e0bab1  ./commands/check-docs.txt
+9669a70283080d29d20bfdf96f0056374079c2ce6781abdf3ec58cc56e363ab9  ./commands/check-r0.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./commands/git-diff-check.txt
+e1192302f76a2c8e828c94ab05596a2cbe84b636a2e5654338a767bf94f7e0f2  ./commands/issue-relations.txt
+92284d5ee736c378048fc31e280c76b509f98e032df6753647540059448b9f6e  ./commands/platform-boundaries.txt
+376d809b07cbb0aa7213a832285b414f0152452254254415f136fa3c0a0bae90  ./commands/reverse-coverage.txt
+43527dcfdc1e4890fa59ea8f3655ac6028e884e4accd3ae7d3eae1ec7a590b65  ./commands/spec-governance.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./commands/sync-proto-lint.txt

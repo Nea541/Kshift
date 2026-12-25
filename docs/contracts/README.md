@@ -3,7 +3,7 @@ slug: /contracts
 title: Kshift 合同基线
 type: reference
 status: active
-updated: "2026-12-18"
+updated: "2026-12-25"
 keywords:
   - 合同
   - protobuf
@@ -14,7 +14,7 @@ description: 列出 Kshift v0.1 的协议、Workspace 隔离、FFI 和 Release �
 
 # Kshift 合同基线
 
-> 结论：`kshift.v1` 是 Rust client 和 server 的协议基线。Workspace Contract 定义 Project 之上的服务端隔离、默认空间和成员权限兼容边界。GitHub Integration Contract 定义外部身份、同步和写入兼容边界。Release JSON Schema 是 manifest 和 fragment 的结构基线。
+> 结论：`kshift.v1` 是 Rust client 和 server 的团队协作协议基线。Local-First Sync Contract 定义默认游客本地加密存储、可选登录和 `kshift.sync.v1` 云同步边界。Workspace Contract 定义 Project 之上的服务端隔离、默认空间和成员权限兼容边界。GitHub Integration Contract 定义外部身份、同步和写入兼容边界。Release JSON Schema 是 manifest 和 fragment 的结构基线。
 
 ## 1. 文件
 
@@ -35,6 +35,7 @@ description: 列出 Kshift v0.1 的协议、Workspace 隔离、FFI 和 Release �
 | 领域 | 当前规则 |
 | --- | --- |
 | 领域语义 | [KS-DOMAIN](../specs/domain.md) |
+| 本地优先与加密同步 | [KS-DOMAIN](../specs/domain.md)、[KS-ARCH](../specs/architecture.md)、[KS-INT](../specs/integration.md)、[KS-UI](../specs/ui.md) |
 | 协议、同步和 FFI | [KS-ARCH](../specs/architecture.md) |
 | GitHub 集成边界 | [KS-INT](../specs/integration.md) |
 | 安全、容量和恢复 | [KS-OPS](../specs/operations.md) |
@@ -45,6 +46,7 @@ description: 列出 Kshift v0.1 的协议、Workspace 隔离、FFI 和 Release �
 | 文档 | 内容 |
 | --- | --- |
 | [Protocol Contract](protocol-v0.1.md) | 传输、错误、幂等、快照、事件和 FFI 边界 |
+| [Local-First Sync Contract](local-first-sync-v1.md) | 游客本地加密存储、登录会话、加密同步、离线 outbox、冲突、密钥轮换与设备撤销 |
 | [Workspace Contract](workspace-v1.md) | Workspace 隔离、默认个人空间、团队角色、迁移、命令幂等和 v1 兼容扩展 |
 | [GitHub Integration Contract](github-integration-v1.md) | 外部身份、仓库映射、权限、同步、写入和迁移边界 |
 | [Workflow Contract](workflow-v1.md) | 模板、状态边、门禁、平台、Baseline 与写回身份 |

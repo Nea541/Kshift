@@ -14,16 +14,16 @@ keywords:
   - Markdown
   - 文件镜像
   - 文档
-description: 定义 Kshift 的运行时边界、Rust workspace、服务端权威 Markdown 文档与本地镜像、快照、outbox、缓存、协议和数据库架构规则。
+description: 定义 Kshift 的运行时边界、Rust workspace、本地优先个人加密存储、服务端权威团队 Markdown 文档与本地镜像、快照、outbox、缓存、协议和数据库架构规则。
 ---
 
 # KS-ARCH Kshift 架构与同步规范
 
-> 结论：所有 UI host 只通过 `kshift-ffi` 调用 Rust client，Task / Note 文档以 Core / Server 为唯一权威，本地 Markdown 文件只是受控镜像。CLI、MCP 等非 UI 外壳通过共享 client 调用唯一的 Core Runtime。Core API 先作为 server 内的 shell 无关应用服务边界，拥有业务用例编排；server 负责协议、事务、持久化适配和唯一的 GitHub 出站集成。Rust client 和 server 使用 `kshift.v1` protobuf，同步使用 revisioned snapshot 和 transactional outbox。统一 capability catalog 是跨适配器能力语义和暴露矩阵的 canonical manifest；protobuf 仍是 wire schema authority。
+> 结论：所有 UI host 只通过 `kshift-ffi` 调用 Rust client。团队 Workspace 的 Task / Note 以 Core / Server 为唯一权威，个人游客文档由本地加密 store 权威保存并通过 `kshift.sync.v1` 可选同步；本地 Markdown 文件只是受控镜像。CLI、MCP 等非 UI 外壳通过共享 client 调用唯一的 Core Runtime。Core API 是 server 内 shell 无关应用服务边界，拥有业务用例编排；server 负责协议、事务、持久化适配和唯一的 GitHub 出站集成。Rust client 和 server 保留 `kshift.v1` 团队协议，并新增 `kshift.sync.v1` 本地同步合同。统一 capability catalog 是跨适配器能力语义和暴露矩阵的 canonical manifest；protobuf 仍是 wire schema authority。
 
 ## 1. 适用范围
 
-本 Spec 约束运行时边界、Rust crate 责任、协议传输、数据库访问边界、快照、事件流、缓存和兼容性。
+本 Spec 约束运行时边界、Rust crate 责任、本地优先存储、协议传输、数据库访问边界、快照、事件流、缓存和兼容性。
 
 GitHub 认证、事实源、同步和权限语义见 [KS-INT](integration.md)。安全边界、部署和容量限制见 [KS-OPS](operations.md)。Release JSON Schema 兼容规则见 [KS-RELEASE](release.md)。
 
@@ -91,7 +91,7 @@ flowchart LR
 
 ### 2.3 Workspace 隔离架构
 
-- `ARC-027`：Workspace 是服务端持久化的租户边界。PostgreSQL 必须新增 `workspace`、`workspace_member`、`workspace_audit_log` 和 `workspace_command_result`，并给 `project` 增加非空 `workspace_id`；所有 project-scoped 业务表继续通过 `project_id` 归属 Workspace。Domain/Core/Server 是 Workspace 角色、成员与归属的唯一权威，客户端和 FFI 不得自行推断或补全权限。
+- `ARC-027`：团队与云端个人 Workspace 是服务端持久化的租户边界。PostgreSQL 必须维护 `workspace`、`workspace_member`、`workspace_audit_log` 和 `workspace_command_result`，并给 `project` 增加非空 `workspace_id`；所有 project-scoped 业务表继续通过 `project_id` 归属 Workspace。游客本地 Workspace 由本地加密 store 权威保存，登录后只绑定该用户唯一 personal Workspace；Domain/Core/Server 是服务端 Workspace 角色、成员与归属的唯一权威，客户端和 FFI 不得推断或补全服务端权限。
 - `ARC-028`：所有 project-scoped RPC 必须先由服务端以 `project_id` 解析 `project.workspace_id`，再验证 active `app_user`、active Workspace 成员身份与 active ProjectMember 角色；ProjectSnapshot 的 people 投影必须在服务端显式连接 active `workspace_member`、active `project_member` 与 `app_user`，不得由任务负责人、全局用户表或客户端 Demo 数据推断。Workspace Owner/Admin 未加入 Project 时只能访问项目元数据和成员配置，不能读取 Task、Audit、附件或 GitHub 派生数据。跨 Workspace 请求必须返回 `PERMISSION_DENIED`，不能通过 `NOT_FOUND` 区分存在性。旧客户端 `ListProjects` 省略 `workspace_id` 时只返回调用者 ProjectMember 可访问项目；提供 `workspace_id` 时严格按 Workspace 过滤。
 - `ARC-029`：Workspace 写入通过 `ExecuteWorkspaceCommand` 进入 Core Runtime；每条命令必须使用 `(client_id, command_id)` 幂等键、规范化请求摘要和 `expected_workspace_version` 乐观并发，并在同一事务写入 Workspace 变更、版本递增、审计和命令结果。首次提交与成功重放返回同一结果；版本过期按冲突返回；最后 Owner 保护、成员移除活跃任务指派保护和角色约束必须在事务内再次校验。PostgreSQL 约束/触发器必须同时拒绝个人 Workspace 非 Owner 成员、非 Workspace 成员的 ProjectMember 与 Guest Project Admin；真实 PostgreSQL 集成测试必须覆盖通过服务端持久化以及直接 SQL 绕过失败。服务端有责任为缺失个人 Workspace 的 active 用户创建默认个人 Workspace，且该操作幂等。
 - `ARC-030`：Workspace 数据迁移必须是显式 migration、可审计、非破坏并经过 populated-database 测试：创建每个 active 用户的个人 Workspace 与迁移团队 Workspace，回填全部 `project.workspace_id`，按 `FR-WS-012` 映射成员角色，并保持既有 project ID、revision、Task、Audit、GitHub binding 不变。迁移不得在 server 启动时自动执行；失败必须回滚整个 migration；生产降级必须有迁移前备份。
@@ -105,7 +105,7 @@ flowchart LR
 
 - `ARC-TB-001`：Task 时间块是 `kshift.v1` additive 扩展：新增 `TaskTimeBlock { start_minute, duration_minutes }` 与 `TaskTimeBlockPatch`；`Task`、`TaskDraft`、`TaskPatch` 使用新字段编号，不改变既有字段或自然日期语义。旧 protobuf/JSON 客户端必须忽略新字段，旧快照解码为无时间块。
 - `ARC-TB-002`：PostgreSQL `kshift.task` 增加可空的 `time_block_start_minute` 与 `time_block_duration_minutes` 列；两列必须同时为空或同时满足 `FR-TB-003`。迁移只新增列/约束，不回填、不改变既有日期、版本、审计或 revision。
-- `ARC-TB-003`：时间块写入必须经 Core/Server typed command 与现有事务、幂等、版本冲突、审计和授权路径；snapshot、event、outbox、FFI JSON、CLI/MCP read 投影、Swift client 与 Windows model 只能消费同一权威值，不得保存第二套本地事实。
+- `ARC-TB-003`：团队时间块写入必须经 Core/Server typed command 与现有事务、幂等、版本冲突、审计和授权路径；个人游客写入经过本地原子事务、加密 store、outbox 和可选同步。团队 snapshot/event 与 FFI JSON、CLI/MCP read 投影、Swift client、Windows model 只能消费同一权威值，个人游客 UI 只消费本地 store 投影，不得保存第二套隐藏事实。
 - `ARC-TB-004`：时间块 additive 扩展不提升 snapshot/event `SCHEMA_VERSION`（当前 3）；`kshift-contract`、`kshift-ffi`、`kshift-windows` 与 Swift `TaskItem` 必须对缺失字段使用无时间块默认解码，并在 CI 中验证旧 JSON 兼容。
 
 
@@ -125,14 +125,30 @@ flowchart LR
 
 ### 2.5 文件化 Markdown 文档与本地镜像
 
-- `ARC-DOC-001`：PostgreSQL 与 Core API 是 Task / Note 文档身份、相对路径、Markdown 正文、元数据、版本与审计的唯一权威；本地 `.md` 文件和 SwiftUI / Windows 临时状态不得成为第二业务事实。
-- `ARC-DOC-002`：文档合同是 `kshift.v1` additive 扩展：既有 Task 字段、编号与自然日期语义保持不变；Task 补充文档路径 / frontmatter 投影，Note 使用新的文档消息与 typed command。旧快照和旧客户端缺失字段时必须兼容解码，文档扩展不提升 snapshot / event `SCHEMA_VERSION`（当前 3）。
-- `ARC-DOC-003`：Core API 必须在同一事务中校验文档类型、稳定 ID、标题、相对 `.md` 路径唯一性、Markdown 正文与元数据，并原子提交文档写入、审计、命令结果、project revision 和 outbox；重命名 / 移动只改变路径，不改变 `document_id`。
-- `ARC-DOC-004`：本地 Markdown 镜像按 `workspace_id` 与认证 actor 隔离根目录，只从权威 snapshot / event 物化；正文与 frontmatter 写入必须使用临时文件与原子替换，删除只能在服务端确认后执行，且不得把 token、密钥或未授权元数据写入文件。
-- `ARC-DOC-005`：外部 Markdown 修改只能经显式导入流程解析、校验、展示差异并通过 typed command 写回；禁止目录监听自动静默写回。冲突必须使用实体版本检出，保留本地未提交内容并提供恢复 / 导出，不得覆盖权威数据。
-- `ARC-DOC-006`：Workspace 切换、退出登录、成员移除、角色变化或 Project 权限撤销时，客户端必须立即隐藏并清除该 Workspace 的镜像访问范围与内存状态；本地文件启用平台文件保护，禁止跨 Workspace / actor 读取。
-- `ARC-DOC-007`：待办、日历、笔记、搜索、CLI 与 MCP 必须查询服务端权威索引 / 投影，不得从本地镜像反推业务结果；frontmatter 只是权威字段的确定性投影，任何适配器不得独立编辑保留键。
+- `ARC-DOC-001`：团队 Workspace 的 Task / Note 文档身份、相对路径、Markdown 正文、元数据、版本与审计以 PostgreSQL 与 Core API 为唯一权威；个人游客文档以本地加密 store 为权威，登录同步后由 `kshift.sync.v1` 加密镜像。本地 `.md` 文件和 SwiftUI / Windows 临时状态不得成为第二业务事实。
+- `ARC-DOC-002`：团队文档合同是 `kshift.v1` additive 扩展：既有 Task 字段、编号与自然日期语义保持不变；Task 补充文档路径 / frontmatter 投影，Note 使用新的文档消息与 typed command。个人游客文档沿用同一语义，通过本地加密 store 与 `kshift.sync.v1` envelope 保存。旧快照和旧客户端缺失字段时必须兼容解码，文档扩展不提升 snapshot / event `SCHEMA_VERSION`（当前 3）。
+- `ARC-DOC-003`：团队路径的 Core API 必须在同一事务中校验文档类型、稳定 ID、标题、相对 `.md` 路径唯一性、Markdown 正文与元数据，并原子提交文档写入、审计、命令结果、project revision 和 outbox；个人游客路径的本地 store 必须在同一 SQLite 事务中完成等价校验、revision、密文与 outbox。重命名 / 移动只改变路径，不改变 `document_id`。
+- `ARC-DOC-004`：本地 Markdown 镜像按 `workspace_id` 与 actor 隔离根目录，只从权威来源物化：团队来源为 snapshot / event，个人游客来源为本地加密 store，已登录个人空间可来自解密后的 sync 投影。正文与 frontmatter 写入使用临时文件与原子替换；团队删除只能在服务端确认后执行，个人删除只能在本地事务或 sync 确认后执行，且不得把 token、密钥或未授权元数据写入文件。
+- `ARC-DOC-005`：外部 Markdown 修改只能经显式导入流程解析、校验、展示差异并通过 typed command 写回；个人游客可写回本地事务与 outbox，团队必须写回 Core / Server。禁止目录监听自动静默写回；冲突必须使用实体版本检出，保留本地未提交内容并提供恢复 / 导出，不得覆盖权威数据。
+- `ARC-DOC-006`：Workspace 切换、退出登录、成员移除、角色变化或 Project 权限撤销时，客户端必须立即隐藏并清除该上下文的镜像访问范围与内存状态；个人游客本地加密 store 按 Local-First Sync Contract 保留或隔离，本地文件启用平台文件保护，禁止跨 Workspace / actor 读取。
+- `ARC-DOC-007`：团队 Workspace 的待办、日历、笔记、搜索、CLI 与 MCP 查询服务端权威索引 / 投影；个人游客查询本地加密 store 的解密内存投影，登录同步后查询经过 envelope 校验的本地投影，均不得从本地 Markdown 镜像反推业务结果。frontmatter 只是权威字段的确定性投影，任何适配器不得独立编辑保留键。
 - `ARC-DOC-008`：镜像引擎必须提供确定性 manifest 与失败恢复合同，覆盖创建、重命名 / 移动、删除、导入 / 导出、冲突、权限拒绝与原子替换；迁移与回滚必须 additive，禁止以镜像同步为由破坏既有 Task 数据或自动删除用户文件。
+
+### 2.6 本地优先加密存储与同步架构
+
+- `ARC-LFS-001`：实现阶段新增独立本地存储模块（首选 `kshift-local-store` crate），拥有本地 SQLite schema、AES-256-GCM 记录加密、事务、索引缓存、outbox、conflict record 和本地 migration；`kshift-ffi` 只暴露 typed opaque handle / JSON projection，UI host 不得直接打开数据库、读取密文或持有原始密钥。
+- `ARC-LFS-002`：本地 store 使用 SQLite WAL + foreign keys，按 [Local-First Sync Contract](../contracts/local-first-sync-v1.md) 第 4 节保存结构字段与密文。标题、Markdown、标签、负责人和其他用户内容不得以明文进入 SQLite 列、FTS、日志、临时文件或导出；路径等结构元数据按合同最小化保存。
+- `ARC-LFS-003`：本地文档写入、本地 revision、加密 envelope 和 outbox mutation 必须在同一 SQLite 事务中提交。同步器只能在该事务提交后读取 outbox；`inflight` 恢复重试保留原设备序号与 payload digest，服务端以 `(vault_id, device_id, device_sequence)` 幂等去重。
+- `ARC-LFS-004`：本地 256-bit device key 只由平台安全存储提供：Apple Keychain（ThisDeviceOnly、禁止 iCloud 同步）或 Windows DPAPI / Credential Manager。key 缺失、损坏或跨设备不可解密时 fail closed；禁止纯内存 fallback、自动新建空 store 覆盖旧数据或明文降级。
+- `ARC-LFS-005`：本地 key、云端 vault key、access token、refresh token 和明文载荷不得穿过普通 FFI JSON 字段或崩溃附件的持久化路径；平台 bridge 仅向 Rust 内核交接内存中的密钥材料，使用后清零，SwiftUI / gpui 只接收状态、错误码和已授权文档投影。
+- `ARC-LFS-006`：云同步使用独立 additive package `kshift.sync.v1` 与 `KshiftSyncService`，不修改既有 `kshift.v1` package、字段编号和团队 RPC 语义。旧服务端缺少 sync capability 时客户端保持 `local_only` 并明确提示，不得删除或隔离本地数据。
+- `ARC-LFS-007`：个人云端 vault 以 opaque encrypted entity 保存同步载荷；服务端只存 vault/device/key epoch/entity/nonce/ciphertext/receipt 元数据，并通过 KMS 包装 vault data key。普通 DB、对象存储、备份、搜索和审计不读写明文正文；服务端不得把 `kshift.sync.v1` 密文投影成团队 `kshift.v1` Task / Note。
+- `ARC-LFS-008`：同步器以 cursor 增量 Pull、batch Push 和有界重试运行，全部状态变更与本地 outbox / cursor / cloud version 原子落盘。`snapshot_required`、cursor 过期、key epoch 变化或 schema 升级必须进入 staging snapshot 合并；禁止用空 snapshot 清空未同步本地数据。
+- `ARC-LFS-009`：冲突检测与三路合并由 Rust 内核在解密后执行：互不重叠字段确定性合并；Markdown、数组或 delete/update 竞争写 ConflictRecord 并保留双方密文。服务端只做 `base_cloud_version` CAS 和 opaque 存储，不得用机器时钟或 HLC 静默覆盖内容。
+- `ARC-LFS-010`：本地 schema migration、vault key epoch 轮换和设备撤销必须事务化并可恢复。遇到高于当前二进制支持的 schema、缺失 KMS key、Keychain/DPAPI 拒绝或 migration 校验失败时必须 fail closed，保留原文件并给出可恢复错误。
+- `ARC-LFS-011`：日志、遥测、错误和诊断只包含随机 ID、状态码、耗时、大小与版本；禁止日志输出标题、正文、标签、token、密钥、nonce、AAD、密文或完整 RPC payload。脱敏规则必须有自动化负向测试。
+- `ARC-LFS-012`：团队 Workspace 的在线写入、snapshot/event stream、R3、GitHub、成员和权限路径保持既有 `kshift.v1` 架构；个人同步 vault 与团队数据不得共享授权缓存或业务表投影。
+- `ARC-LFS-013`：本地查询、日历投影、待办筛选与搜索必须从解密后的内存投影或加密存储的可验证索引生成；变更文档、Workspace、schema 或 sync cursor 时必须确定性失效缓存，禁止用旧投影冒充最新 revision。
 
 ## 3. Rust workspace
 
@@ -216,26 +232,27 @@ sequenceDiagram
 
 ## 6. 客户端缓存
 
-- `CACHE-001`：业务缓存只存在内存。
+- `CACHE-001`：团队 Workspace 的瞬态业务缓存只存在内存；本地优先个人文档属于持久化加密 store，不属于缓存。
 - `CACHE-002`：缓存最多保留 3 个最近项目。
 - `CACHE-003`：normalized snapshot 总内存预算为 128 MiB。
 - `CACHE-004`：超过预算时按 LRU 清理项目。
 - `CACHE-005`：revision gap、schema mismatch 或授权变化时清除项目缓存。
-- `CACHE-006`：除 `ARC-DOC-004` 至 `ARC-DOC-007` 约束的本地 Markdown 镜像外，首版禁止把任务 / 笔记业务数据写入磁盘。
-- `CACHE-007`：首版禁止离线写队列。
-- `CACHE-008`：断网时只读展示内存 snapshot，并禁用写入。
+- `CACHE-006`：除 `ARC-DOC-004` 至 `ARC-DOC-007` 约束的本地 Markdown 镜像和 `ARC-LFS-001` 至 `ARC-LFS-013` 的本地优先个人 store 外，团队 Workspace 禁止把任务 / 笔记业务数据明文或未受合同保护的缓存写入磁盘。
+- `CACHE-007`：团队 Workspace 实时路径禁止未经版本/权限/冲突控制的离线写队列；个人本地优先路径使用 Local-First Sync Contract 定义的事务 outbox。
+- `CACHE-008`：团队 Workspace 断网时只读展示已授权内存 snapshot 并禁用写入；个人游客空间断网时继续本地读写并把 mutation 留在 outbox，且显示未同步状态。
 - `CACHE-009`：附件缓存可以使用磁盘 LRU，默认上限 256 MiB。
 - `CACHE-010`：附件缓存以 SHA-256 为键，并开启平台文件保护。
-- `CACHE-011`：退出账号、切换账号或失去权限时必须清除缓存。
-- `CACHE-012`：认证 token 只存 macOS/iOS Keychain。
+- `CACHE-011`：退出账号、切换账号或失去权限时必须清除团队缓存与当前账号内存密钥/同步上下文；个人游客本地加密 store 按 Local-First Sync Contract 保留或隔离，不得混入新账号。
+- `CACHE-012`：认证 token 只存平台安全存储：macOS/iOS Keychain、Windows DPAPI / Credential Manager；不得进入 SQLite、UserDefaults、日志或明文配置。
 - `CACHE-013`：客户端 project/snapshot/Tab 缓存必须以 Workspace 为分区；Workspace 切换、Workspace 角色变化、成员移除或 Workspace 权限撤销时，旧分区的任务、快照和订阅必须立即清除/隐藏，禁止跨 Workspace 复用内存状态。
-- `CACHE-014`：本地 Markdown 镜像不是缓存，也不能作为权威读取来源；镜像文件的存在、时间戳或本地编辑不得越权替代 snapshot / event。
+- `CACHE-014`：本地 Markdown 镜像不是缓存，也不能作为权威读取来源；团队镜像不得替代 snapshot / event，个人镜像不得替代本地加密 store 或同步 envelope，镜像文件的存在、时间戳或本地编辑不得越权改写权威数据。
 
 ## 7. 合同与兼容
 
 | 合同 | 文件 | 版本 |
 | --- | --- | --- |
 | gRPC/protobuf | [`kshift.proto`](../../proto/kshift/v1/kshift.proto) | `kshift.v1` |
+| Local-first sync | [Local-First Sync Contract](../contracts/local-first-sync-v1.md) | `kshift.sync.v1` |
 | GitHub integration | [GitHub Integration Contract](../contracts/github-integration-v1.md) | `1.0` |
 | Unified delivery pipeline | [Delivery Pipeline Contract](../contracts/pipeline-v1.md) | `1.0` |
 | Workspace boundary | [Workspace Contract](../contracts/workspace-v1.md) | `1.0` |
@@ -244,7 +261,7 @@ sequenceDiagram
 - `CAPC-001`：`capabilities/catalog.v1.json` 是 Kshift capability 的 canonical manifest，同时是版本化机器可读 snapshot。禁止再生成内容重复的第二份 capability snapshot。
 - `CAPC-002`：Capability catalog 必须通过 `schemas/capability-catalog.schema.json` 的 JSON Schema Draft 2019-09 校验。
 - `CAPC-003`：每个 capability 必须有稳定 id、`since`、summary、status、effect、auth、input/output Schema、errors、revision、recovery、exposure 和 implementation bindings。
-- `CAPC-004`：`kshift.v1` protobuf 继续是 wire RPC、message 和 field number 的权威。Capability catalog 通过 binding 引用 protobuf，不得取代或复制 wire 合同。
+- `CAPC-004`：`kshift.v1` protobuf 是团队 wire RPC、message 和 field number 的权威；`kshift.sync.v1` 是本地优先同步的 wire 权威。Capability catalog 通过 binding 引用对应 protobuf，不得取代或复制 wire 合同。
 - `CAPC-005`：Core API 是 server 内 shell 无关用例边界。Capability catalog 的 `core_api` binding 只记录实现映射，不得把 server 内部类型暴露给 CLI、MCP、FFI 或 UI。
 - `CAPC-006`：所有 active exposure 必须与实现 binding 一致。gRPC binding 必须由 `buf build` descriptor set 校验；适配器载荷不同时必须声明 `adapter_schemas` 并用 golden fixture 验证；MCP 工具必须有真实 dispatch；CLI active exposure 必须有显式 typed dispatch。
 - `CAPC-007`：任何 `write` 或 `destructive` capability 的 MCP exposure 必须是 `forbidden`，包括 `workflow.transition.execute` 及 `workflow.transition.automation.*`。`ARC-016` 的 S3 草稿和 `ARC-023` 的 automation prepare 结果都不授予 execute 权限，不预留业务成功，不得借 preview、Recover、旧 Execute、CLI 或其他 adapter 绕过授权。#312 已激活 grpc/core/client exposure，但项目 policy 仍默认关闭；MCP 始终 `forbidden`。扩大已批准范围须经新 Research 和 Active Spec 变更。
@@ -253,7 +270,7 @@ sequenceDiagram
 - `CAPC-010`：Capability id 发布后不得重命名。删除公开字段、改变 effect/auth/confirmation/recovery 语义或新增必填输入属于破坏性变化，必须提升 catalog major 或建立新 capability id；任何破坏性 protobuf 变化仍必须新增 package major。
 - `CAPC-011`：CLI 必须根据 catalog 做 fail-closed dispatch；未登记、未启用 CLI exposure 或 binding 缺失的 capability 不得被动态反射调用。
 
-- `CTR-001`：protobuf package 必须是 `kshift.v1`。
+- `CTR-001`：团队 gRPC/protobuf package 必须是 `kshift.v1`；个人本地同步必须使用独立 `kshift.sync.v1` package，不得把同步 envelope 塞入既有 `kshift.v1` 消息或改变其字段语义。
 - `CTR-002`：删除字段时，必须保留 field number 和 field name。
 - `CTR-003`：改变字段语义或删除字段时，必须新增 package major version。
 - `CTR-004`：所有 RPC 必须显式设置 deadline。
@@ -274,6 +291,7 @@ sequenceDiagram
 - Capability catalog：`python3 scripts/check_capability_catalog.py`
 - Capability checker 负向测试：`python3 scripts/test_check_capability_catalog.py`
 - Capability Schema：`npx --yes --package ajv-cli@5 --package ajv-formats@3 ajv validate --spec=draft2019 --strict=false -c ajv-formats -s schemas/capability-catalog.schema.json -d capabilities/catalog.v1.json`
+- 本地优先加密存储与同步：本地 AWS/Keychain/DPAPI 加密、SQLite 事务、outbox、迁移、冲突、TLS、幂等、设备撤销和双设备恢复测试；合同见 [Local-First Sync Contract](../contracts/local-first-sync-v1.md)。
 - client/FFI 检查：`cargo test --locked -p kshift-client -p kshift-ffi`
 - 文档合同与本地镜像：由 #500 Spec 与后续文档合同 / 镜像交付 Issue 执行；覆盖真实 PostgreSQL 18、FFI、CLI、Swift / Windows 投影与文件系统 fixture。
 - 迁移来源：[ADR-0001](../adr/0001-rust-authority-and-swiftui-host.md)、[ADR-0005](../adr/0005-revisioned-snapshot-outbox.md)、[ADR-0006](../adr/0006-grpc-protobuf-ffi.md)
@@ -282,4 +300,4 @@ sequenceDiagram
 
 改变调用链、文档权威 / 镜像边界、同步模型、缓存策略或协议兼容规则时，必须先建立 Research 或 Task Issue。
 
-回滚使用 Git 中上一版 Active Spec。协议回滚必须遵守兼容规则，禁止复用 field number 或静默改变字段语义；关闭镜像或文档能力不得删除用户已导出的本地 Markdown 文件。
+回滚使用 Git 中上一版 Active Spec。协议回滚必须遵守兼容规则，禁止复用 field number 或静默改变字段语义；关闭镜像、个人 store 或同步能力不得删除用户已导出的本地 Markdown 文件、本地加密文档或未同步 outbox。
