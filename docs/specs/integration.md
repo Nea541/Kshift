@@ -3,7 +3,7 @@ slug: /specs/integration
 title: KS-INT Kshift GitHub 集成规范
 type: standard
 status: active
-updated: "2026-12-08"
+updated: "2026-12-25"
 owner: "@wyz541"
 keywords:
   - GitHub
@@ -12,16 +12,17 @@ keywords:
   - 同步
   - 权限
   - 仓库映射
-description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、权限、secret、读取和写入边界。
+  - 本地登录
+description: 定义 Kshift 账号登录与加密同步边界，以及首版 GitHub 集成、认证、事实源、同步、权限、secret、读取和写入边界。
 ---
 
 # KS-INT Kshift GitHub 集成规范
 
-> 结论：首版只集成 GitHub。GitHub 保持 GitHub 自有对象的来源权威；Kshift 保存有界投影并拥有项目映射、本地关系和同步状态。服务端以 GitHub App 安装身份接收经签名验证的 Webhook 事实，并以 outbound polling 和周期完整对账兜底；用户 GitHub 授权用于计算仓库权限交集和用户归因写入。Webhook 只推进事实 revision，不直接推进流水线有效阶段，也不增加 GitHub 写权限。
+> 结论：Kshift 账号登录用于可选的个人空间加密同步，身份与设备由服务端会话解析；云同步默认关闭且与团队权限隔离。团队成员资格和 GitHub 集成仍以服务端权威会话与授权为准。首版只集成 GitHub，GitHub 保持 GitHub 自有对象的来源权威；Kshift 保存有界投影并拥有项目映射、本地关系和同步状态。
 
 ## 1. 适用范围
 
-本 Spec 约束 Kshift 与 GitHub 的认证、出站网络、项目与仓库映射、事实源、权限交集、同步、新鲜度、secret、读取范围和写入范围。
+本 Spec 约束 Kshift 账号登录、加密同步的认证边界，以及 Kshift 与 GitHub 的认证、出站网络、项目与仓库映射、事实源、权限交集、同步、新鲜度、secret、读取范围和写入范围。
 
 本 Spec 只把 GitHub.com 纳入首版交付；GHES 保持接口兼容但不作为首版发布门禁。GitHub 对象在 Kshift 中的呈现仍受 [KS-UI](ui.md) 约束。调用链仍受 [KS-ARCH](architecture.md) 约束。安全部署仍受 [KS-OPS](operations.md) 约束。项目、任务和关系的本地语义仍受 [KS-DOMAIN](domain.md) 约束。版本化数据与协议兼容边界见 [GitHub Integration Contract](../contracts/github-integration-v1.md)。
 
@@ -29,8 +30,8 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 
 - `INT-AUTH-001`：GitHub-backed 项目的服务端读取默认使用 GitHub App installation access token。App 必须只申请读取和后续写入范围所需的最小 repository permissions。
 - `INT-AUTH-002`：每个访问 GitHub-backed 项目的 Kshift 用户必须完成 GitHub App user authorization；该授权用于验证用户对目标仓库的实际访问权限，并为未来用户归因写入提供身份基础。没有有效用户授权时不得读取 GitHub-derived 数据。
-- `INT-AUTH-003`：Fine-grained PAT 只能用于本地诊断或一次性迁移，禁止作为产品长期认证方式。禁止在客户端分发 installation token、user token、refresh token 或 App private key。
-- `INT-AUTH-004`：App private key、App JWT、client secret、webhook secret、installation token、用户 token、authorization code、OAuth `state` 和 PKCE verifier 只能由 `kshift-server` 的 integration service 在其有效窗口内使用。原始 secret 禁止进入 UI、日志、崩溃报告、审计正文、URL、测试夹具或 Git；authorization code、state 和 verifier 使用后必须立即失效。
+- `INT-AUTH-003`：Fine-grained PAT 只能用于本地诊断或一次性迁移，禁止作为产品长期认证方式。禁止在客户端分发 GitHub App installation token、GitHub 用户 token 或 App private key。
+- `INT-AUTH-004`：GitHub App private key、App JWT、client secret、webhook secret、installation token、GitHub 用户 token、GitHub OAuth authorization code、`state` 和 PKCE verifier 只能由 `kshift-server` 的 GitHub integration service 在其有效窗口内使用。原始 secret 禁止进入 UI、日志、崩溃报告、审计正文、URL、测试夹具或 Git；GitHub OAuth code、state 和 verifier 使用后必须立即失效。Kshift 账号登录的会话规则见 2.1。
 - `INT-AUTH-005`：GitHub.com 的 web base 为 `https://github.com`、REST base 为 `https://api.github.com`、GraphQL endpoint 为 `https://api.github.com/graphql`。GHES 只能通过管理员显式配置的 web/REST/GraphQL base 和 capability profile 启用，设计兼容基线为 3.18；低版本必须独立资格验证。禁止用户提交任意回调地址或 API origin。
 - `INT-AUTH-006`：connection 必须区分 `configuring`、`active`、`unauthorized`、`disabled` 和 `error`。installation 撤销、权限不足、用户授权撤销或 repository allowlist 变化必须使相关缓存访问失效。
 - `INT-AUTH-007`：用户授权必须保存 `active`、`reauth_required` 或 `revoked` 状态、access/refresh expiry 和 granted permissions，并启用 expiring user token。刷新必须按 `(Kshift user, host)` single-flight、原子替换旋转后的 refresh token；并发旧 refresh token、`invalid_grant` 或重新授权要求必须立即使该用户状态进入 `reauth_required` 并要求重新连接。
@@ -42,6 +43,18 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - `INT-NET-002`：允许 Kshift server 主动访问受控 GitHub API，但不改变 [KS-OPS](operations.md) 的入站边界；Kshift server 仍禁止直接暴露到公网。
 - `INT-NET-003`：Webhook 不是首版正确性依赖。GitHub.com 无法到达内网 server 时不得为此开放入站端口。未来启用时必须另立 Research 或 Task，批准 DMZ relay、来源验证、持久化和运维责任。
 - `INT-NET-004`：受控 relay 只能把已验证的 delivery 当作“尽快拉取”的触发信号。GitHub API 拉取结果仍是事实源；重复、乱序、漏投或伪造的 delivery 不得直接改写对象投影。
+
+## 2.1 本地优先账号登录与同步边界
+
+- `INT-LFS-001`：Kshift 账号登录必须通过系统浏览器或 `ASWebAuthenticationSession` 完成 OAuth 2.0 Authorization Code + PKCE S256；第一方登录页由服务端托管，如使用密码必须使用 Argon2id 和恒定时间校验。登录凭据、authorization code、PKCE verifier、密码和 token 不得进入日志、URL、崩溃报告、遥测、测试夹具或 Git；一次性登录材料完成交换后立即失效。
+- `INT-LFS-002`：服务端签发高熵 opaque access token（不超过 15 分钟）和 single-use rotating refresh token（不超过 30 天），只保存摘要、设备 ID、会话 ID、有效期与撤销状态。刷新按 `(device_id, session_id)` single-flight；旧 refresh token 重放必须撤销整个设备会话。客户端 token 只存 Keychain / Windows Credential Manager。
+- `INT-LFS-003`：所有 `kshift.sync.v1` RPC 必须从已认证会话解析 `user_id`、`actor_id`、`device_id`、`vault_id`、Workspace owner 和角色；客户端自报主体、角色、owner 或 Workspace 关系不得成为授权依据。vault 只能绑定该用户唯一 personal Workspace，跨账号和跨 Workspace 访问返回 `PERMISSION_DENIED` 且不得泄露对象存在性。
+- `INT-LFS-004`：用户必须显式调用并确认 `EnableSync`（含 `consent_version` 和上传范围）后才允许上传本地文档；`DisableSync`、登出和设备撤销不得删除本机游客数据。服务端不得在登录、刷新 token 或后台读取时隐式开启同步或上传。
+- `INT-LFS-005`：同步网络失败、deadline、取消、`UNAVAILABLE`、`RESOURCE_EXHAUSTED` 和 5xx 使用有界退避与幂等重试；认证失败、权限拒绝、设备撤销、cursor 无效和 key epoch 不匹配必须 fail closed 并映射为稳定结构化错误，不得无限重试或降级明文。
+- `INT-LFS-006`：`RevokeDevice`、`Logout`、refresh token 重放或管理员安全事件必须立即使相关会话/设备失效；设备撤销必须触发新的 vault key epoch，使被撤销设备不能解密或写入新 epoch 数据。撤销不能追溯删除已在本机下载的数据，产品与 API 文案不得宣称远程抹除。
+- `INT-LFS-007`：Kshift 账号登录与个人同步不得改变 GitHub App installation、GitHub 用户授权、团队 Workspace 成员或 ProjectMember 权限。个人同步 vault 不得被用于 GitHub writeback、成员邀请、项目共享或跨 Workspace 授权。
+- `INT-LFS-008`：同步写、登录、登出、设备撤销、密钥轮换和冲突提交的 MCP exposure 必须为 `forbidden`；CLI 只能提供显式确认的同步/管理命令和脱敏输出。任何 adapter 不得绕过 `kshift.sync.v1` 的授权、幂等和设备状态检查。
+- `INT-LFS-009`：`kshift.sync.v1` 必须使用 TLS 1.2+ AEAD（优先 TLS 1.3）、严格证书校验、deadline、取消传播和有界请求/响应；禁止明文 gRPC、gRPC reflection、任意用户提交的同步 origin 和无上限 retry。具体消息、错误码与大小限制见 [Local-First Sync Contract](../contracts/local-first-sync-v1.md)。
 
 ## 3. 项目和仓库映射
 
@@ -177,7 +190,7 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 
 ## 10. 合同和兼容
 
-- `INT-CTR-001`：Kshift/GitHub integration 的版本化兼容边界由 [GitHub Integration Contract](../contracts/github-integration-v1.md) 定义。实施不得只靠 UI 文案或隐式数据库约定表达合同。
+- `INT-CTR-001`：Kshift/GitHub integration 的版本化兼容边界由 [GitHub Integration Contract](../contracts/github-integration-v1.md) 定义。Kshift 账号登录与个人加密同步的兼容边界由 [Local-First Sync Contract](../contracts/local-first-sync-v1.md) 定义。实施不得只靠 UI 文案或隐式数据库约定表达合同。
 - `INT-CTR-002`：`kshift.v1` 内只允许添加可忽略的字段、RPC 和 enum value；删除、复用 field number 或改变既有语义必须升级 package major version。
 - `INT-CTR-003`：共享类型必须先由 Core API 定义稳定的 external identity、source version、freshness、permission decision 和 write result，再由 gRPC、FFI 和 UI 做适配；外壳不得各自实现 GitHub 状态机。
 - `INT-CTR-004`：integration 实施必须更新 `protocol-v0.1.md` 的 RPC、错误和快照描述，并在生成代码、FFI 和客户端测试中证明旧客户端可忽略新增字段。
@@ -192,11 +205,12 @@ description: 定义 Kshift 首版 GitHub 集成、认证、事实源、同步、
 - #230 消费受控写入、权限交集、幂等、未知结果和审计契约。
 - #231 执行端到端验收，并证明未把 summary 冒充原文。
 - Source Reader 实现与窗口/状态证据：[#229 Source Reader Evidence](../evidence/source-reader/README.md)。
+- 本地登录与加密同步：[Feature #598](https://github.com/wyz541/Kshift/issues/598)、[Local-First Sync Contract](../contracts/local-first-sync-v1.md)。
 - 合同和检查：`python3 scripts/check_spec_governance.py`、`python3 scripts/check_docs.py`、`./scripts/check-r0.sh`。
 - 决策证据：[GitHub Integration Decision Evidence](../evidence/github-integration-boundaries.md)。
 
 ## 12. 变更和回滚
 
-改变认证方式、网络方向、事实源、项目仓库映射、权限交集、同步状态或读取/写入范围时，必须先建立 Research 或 Task Issue，并同时更新本 Spec、integration contract、Protocol Contract 和下游实现 Issue。
+改变账号登录、设备会话、个人同步认证、网络方向、事实源、项目仓库映射、权限交集、同步状态或读取/写入范围时，必须先建立 Research 或 Task Issue，并同时更新本 Spec、对应合同、Protocol Contract（如涉及 `kshift.v1`）和下游实现 Issue。
 
 回滚使用 Git 中上一版 Active Spec。回滚必须保留已产生的 GitHub write audit 和 tombstone，不得把旧 projection 重新标记为 fresh，也不得恢复已撤销的 secret 或 installation token。

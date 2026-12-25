@@ -3,7 +3,7 @@ slug: /specs/core
 title: KS-CORE Kshift 产品核心规范
 type: standard
 status: active
-updated: "2026-12-19"
+updated: "2026-12-25"
 owner: "@wyz541"
 keywords:
   - 产品范围
@@ -13,13 +13,13 @@ keywords:
   - 日历
   - 笔记
   - Markdown
-  - 文件
+  - 本地优先
 description: 定义 Kshift 文件化待办、日历与笔记工作空间的产品目标、用户、场景、范围、非目标和交付路线。
 ---
 
 # KS-CORE Kshift 产品核心规范
 
-> 结论：Kshift 是面向个人与小团队的文件化日常工作空间，以 macOS、iOS 和 Windows 提供共享的待办清单、日历与笔记。每个任务或笔记都是服务端权威的 Markdown 文档，并可维护本地 `.md` 镜像；项目管理、GitHub 聚合与人员排期作为次级能力保留。
+> 结论：Kshift 是面向个人与小团队的文件化日常工作空间，以 macOS、iOS 和 Windows 提供共享的待办清单、日历与笔记。默认游客个人空间在本地加密保存，登录后可选同步到云端；团队 Workspace 继续以服务端为权威。每个任务或笔记都是 Markdown 文档，项目管理、GitHub 聚合与人员排期作为次级能力保留。
 
 ## 1. 适用范围
 
@@ -52,7 +52,7 @@ Kshift 的目标如下。
 
 - 提供以「待办 / 日历 / 笔记」为一级入口的个人与团队日常使用体验。
 - 让 Task 与 Note 共享稳定文档身份、Workspace / Project 归属、相对 `.md` 路径、Markdown 正文、版本与事件投影。
-- 保持 PostgreSQL / Core Runtime 为个人与团队协作的唯一权威，本地 Markdown 文件作为可移植镜像与显式导入导出形态。
+- 保持 PostgreSQL / Core Runtime 为团队协作的唯一权威，同时让个人空间默认可离线使用：游客文档加密保存在本机，登录后可选同步到个人云端 vault；本地 Markdown 文件仍作为可移植镜像与显式导入导出形态。
 - 提供个人 Workspace 与团队 Workspace 的自然切换、权限隔离和幂等共享协作。
 - 继续保留既有项目、人员排期、看板、交付链路与 GitHub 只读项目上下文，但将其放入次级入口。
 
@@ -78,7 +78,7 @@ Kshift 继续对齐既有的可观察用户能力与内部交付门禁；Kshift 
 | `SCN-004` | 用户拖拽任务到其他人员或日期 | 任务和事件原子更新 |
 | `SCN-005` | 两名用户编辑同一任务 | 过期写入被拒绝 |
 | `SCN-006` | 用户按状态、优先级或负责人筛选 | 结果保持项目隔离 |
-| `SCN-007` | 用户断网后继续查看内存快照 | 写入禁用并提示重连 |
+| `SCN-007` | 个人游客断网 / 团队 Workspace 断网 | 个人空间继续本地读写并显示待同步；团队 Workspace 只读展示已授权内存快照并提示重连 |
 | `SCN-008` | Admin 创建备份并恢复测试库 | 数据通过不变量检查 |
 | `SCN-009` | 用户导入 GitHub repository 并打开项目 | 只看到该项目仓库对象；GitHub 原文与 Kshift 派生视图可区分 |
 | `SCN-010` | 用户创建待办清单项或时间任务 | 生成一份具有稳定 ID、相对路径与 Markdown 正文的文件，并出现在待办 / 日历对应投影中 |
@@ -86,6 +86,7 @@ Kshift 继续对齐既有的可观察用户能力与内部交付门禁；Kshift 
 | `SCN-012` | 用户随手记录笔记 | 生成一份 Note 文件，可在笔记视图中预览 / 编辑 Markdown，也可被显式转换为任务文档 |
 | `SCN-013` | 用户在个人与团队 Workspace 间切换 | 个人内容保持私有，团队文件按 Workspace / Project 权限共享或隐藏 |
 | `SCN-014` | 用户导出或导入本地 Markdown 文件 | 正文与 frontmatter 往返一致；冲突 / 权限 / 非法路径显式失败，不静默覆盖 |
+| `SCN-015` | 新安装用户启动、登录并同步个人空间 | 未配置服务端也可进入游客个人空间；登录后显式确认才上传，离线、冲突和设备撤销均有真实状态 |
 
 首轮内网试用不设采用率、节省时间等量化业务成功指标：当前没有可靠基线、样本和测量周期（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-026）。试用后按上表记录已覆盖场景及完成结果、阻断、反馈和样本限制，由产品 owner 复盘并决定是否立独立量化指标 Issue。只收集所需的脱敏记录；不得以通过工程门禁宣称业务目标达成。发布判断见 [KS-RELEASE](release.md)。
 
@@ -97,7 +98,7 @@ Kshift 继续对齐既有的可观察用户能力与内部交付门禁；Kshift 
 - Rust server、Rust client、PostgreSQL 18 共享数据库与统一 Core Runtime。
 - 一级产品体验：待办清单、日历（日 / 三日 / 周 / 月 / 列表与时间块）、笔记。
 - 统一文件化文档：Task 与 Note 的稳定 ID、Workspace / Project 归属、相对 `.md` 路径、Markdown 正文、可读 frontmatter 投影、版本与审计。
-- 个人 Workspace 默认私有；团队 Workspace 支持成员、权限、项目、并发编辑和 revision 同步。
+- 个人 Workspace 默认私有且默认游客本地加密存储；登录后可显式开启云同步；团队 Workspace 支持成员、权限、项目、并发编辑和 revision 同步。
 - 本地 Markdown 文件镜像、显式导入导出、冲突检测与恢复入口；镜像不成为第二写入路径。
 - 搜索、筛选、排序、批量处理、冲突提示、子任务、依赖、甘特、历史、附件与报告。
 - 次级项目管理能力：人员排期、人员与日期看板、看板、基础统计、交付链路与项目审计。
@@ -110,8 +111,9 @@ Kshift 继续对齐既有的可观察用户能力与内部交付门禁；Kshift 
 - Android 客户端。
 - 除 GitHub 以外的通用外部平台导入或 Connector 市场。
 - 公网部署。
-- 离线写入和离线写队列。
-- 把任意本地文件系统当作个人 / 团队协作的唯一事实源。
+- 团队 Workspace 在无版本前置条件、离线冲突处理或权限校验时的离线写入。
+- 未加密的本地业务数据落盘或默认静默上传。
+- 把任意本地文件系统当作团队协作的唯一事实源；本地个人 store 仅按 Local-First Sync Contract 拥有游客个人文档权威性。
 - 在没有 typed command、版本冲突和权限校验的情况下从外部队列静默写回。
 - 客户端直接连接 PostgreSQL。
 - SwiftUI UI 直接调用 HTTP。
@@ -156,13 +158,14 @@ flowchart LR
 | 质量门禁和 Release | [KS-RELEASE](release.md) |
 | Issue、PR、标签和 Project | [KS-GOV](governance.md) |
 
-本 Spec 不直接定义接口。产品范围约束 [Protocol Contract](../contracts/protocol-v0.1.md)、[GitHub Integration Contract](../contracts/github-integration-v1.md) 和 [Release Contract](../contracts/release-v0.1.md)。
+本 Spec 不直接定义接口。产品范围约束 [Protocol Contract](../contracts/protocol-v0.1.md)、[Local-First Sync Contract](../contracts/local-first-sync-v1.md)、[GitHub Integration Contract](../contracts/github-integration-v1.md) 和 [Release Contract](../contracts/release-v0.1.md)。
 
 ## 7. 验收入口
 
 - 产品目标、用户和场景：[Traceability](../spec/traceability.md)
 - 正式评审：[R0 Spec Review](../reviews/2026-11-13-r0-spec-review.md)
 - 总目标：[Issue #2](https://github.com/wyz541/Kshift/issues/2)
+- 本地优先与加密同步：[Feature #598](https://github.com/wyz541/Kshift/issues/598)
 - 来源讨论：[Discussion #1](https://github.com/wyz541/Kshift/discussions/1)
 
 ## 8. 变更和回滚

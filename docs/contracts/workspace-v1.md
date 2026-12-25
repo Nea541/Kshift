@@ -4,7 +4,7 @@ title: Kshift Workspace Contract v1
 type: reference
 status: active
 version: "1.0"
-updated: "2026-12-18"
+updated: "2026-12-25"
 keywords:
   - Workspace
   - Tenant

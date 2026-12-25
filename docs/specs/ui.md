@@ -14,7 +14,7 @@ keywords:
   - 日历
   - 笔记
   - Markdown
-description: 定义 Kshift 的平台范围、共享 SwiftUI、待办 / 日历 / 笔记三入口、文件式 Markdown 编辑、Workspace 项目 Tabs、Windows gpui、capability 边界、人员排期、Liquid Glass 和无障碍。
+description: 定义 Kshift 的平台范围、共享 SwiftUI、本地优先游客与登录同步体验、待办 / 日历 / 笔记三入口、文件式 Markdown 编辑、Workspace 项目 Tabs、Windows gpui、capability 边界、人员排期、Liquid Glass 和无障碍。
 ---
 
 # KS-UI Kshift 界面与无障碍规范
@@ -98,7 +98,7 @@ flowchart TB
 - `UI-CAP-014`：move/reassign 等 Swift presentation command 必须分别匹配 RustClient 的对应 adapter branch，不能复用一个泛化的 `update` marker。
 - `UI-CAP-015`：平台系统行为、本地偏好、未来能力和明确不适用项必须登记在 `capabilities/platform-capabilities.v1.json`；该文件只做分类，不是业务 capability catalog。
 - `UI-CAP-016`：App Update、release notes、系统无障碍设置、installer/browser handoff、print/export 和 Settings 页面只能作为 `platform_system` 或 `local_preference` 处理；不得借此新增业务状态或绕过 Core Runtime。
-- `UI-CAP-017`：`updateToken`、`clearToken` 和 launch-environment session bootstrap 是 `local_utility`；交互式登录、登出、凭证管理和 Keychain 会话仍是未实现的 future capability。
+- `UI-CAP-017`：`updateToken`、`clearToken` 和 launch-environment session bootstrap 是 `local_utility`；交互式登录、登出、凭证管理、设备撤销和 Keychain 会话必须作为 auth/sync capability 登记后才能暴露给 UI，在 #601 实现并登记前保持 future capability。
 - `UI-CAP-018`：Windows 当前缺失的项目切换、task command、GitHub、Plan 和 Settings/Update surface 必须在平台 manifest 中标记为 `not_applicable` 并指向后续 Issue，不得伪造 `ui-map.v1.json` entry。
 - `UI-SET-001`：Settings 必须采用参考原生 macOS 设置中心的信息架构：regular horizontal size 使用 `NavigationSplitView` 原生侧栏与详情面板；侧栏按「工作」「配置」「其他」分组，包含「更多」「排期」「更新」「外观」「辅助功能」「关于」入口（每项提供稳定 identifier `settings-category-<rawValue>`，选中态由系统 List 表达），默认选中「更多」。详情使用系统 `Form(.grouped)`、`LabeledContent`、`Slider`、`Toggle`（switch）、`Picker`（menu/segmented）和原生按钮；禁止自定义彩色/玻璃卡片、大圆角底板、粗描边、渐变背景或卡片套卡片，使用系统背景、inset 分隔线、系统间距与字号、原生 control size 和单一系统 accent。`更多` 概览页必须以原生列表行呈现分组目标：彩色图标 tile、主标题、次级副标题与 trailing chevron；点击行进入对应详情，macOS 详情工具栏提供返回「更多」的 chevron 按钮与「完成」按钮。Appearance 子页必须提供语言（跟随系统/简体中文）、主题模式（跟随系统/浅色/深色）与强调色（系统动态/蓝/紫/粉/橙/绿）原生选择行、说明 footer 和系统文本大小提示行，并持久化到客户端偏好；主题、强调色与语言至少作用于 Kshift 根视图。排期页显示人员列宽度、日期列宽度、显示密度及“布局设置按项目保存”说明；辅助功能页只提供打开系统辅助功能设置的 handoff 与说明；关于页显示应用名、版本、Build、当前项目与时区。更新页必须使用原生行控件显示当前版本与 Build、自动检查开关、上次检查时间、当前更新状态（idle / checking / available / downloading / ready / installing / opened / installed / no-update / incompatible / failed）、真实下载进度（字节或百分比）、发布说明入口与当前可执行动作。更新状态必须由应用级 `KshiftUpdateController` 在所有项目 Tab 与 Settings 间共享，禁止由单个项目 `AppModel` 持有易失状态。自动检查发现更新后必须直接在后台下载并验证，且不得以模态弹窗打断用户；自动更新开启时，downloading 状态必须显示进度且不出现手动下载按钮，ready 状态必须明确显示“退出或 60 秒无窗口后自动安装”并提供可选的“立即重启安装”，自然退出或无可见窗口空闲时由平台 quiet install 自动完成替换。已验证的待安装更新必须在重启后恢复 ready 状态与自动安装安排。若当前构建为 Debug / DerivedData / 只读位置或资产不可自替换，ready 状态必须说明无法自动替换并保留安全的手动安装程序或发布页入口，不得误导用户。关闭自动更新必须取消后台下载重试和已安排的自动安装并清理暂存；失败状态提供重试，不兼容状态说明原因，release notes 可访问。侧边栏设置入口可在 available / downloading / ready 时显示克制的状态提示（ready 时 labels 应表达可自动安装），但不得增加高饱和通知胶囊。所有状态使用中文主文案和系统语义图标，不只靠颜色；iOS 必须使用“前往 App Store / TestFlight”语义，不得伪造客户端内安装。compact horizontal size 回退为原生 `NavigationStack` 列表导航并复用同一组详情内容；所有可交互控件 AX 命中区域至少 `20×20pt`；Light / Dark / Accessibility 3 与窄屏下不得裁切、重叠或产生重复 AX identifier。
 - `UI-CAP-019`：debug/evidence harness 不进入 product UI capability；其路径必须登记在平台 manifest 的 `excluded_product_surfaces`，且不得与 UI mapping 或 UI exception 重叠。
@@ -213,6 +213,21 @@ flowchart TB
 - `UI-DOC-008`：个人与团队 Workspace 复用 `UI-WS-012` 至 `UI-WS-016`：个人 Workspace 始终置顶且不提供共享入口，团队 Workspace 显示当前角色；三入口的列表、搜索、最近打开和本地镜像只显示当前 Workspace / Project 授权范围，Workspace 切换时立即隐藏旧范围。
 - `UI-DOC-009`：文件编辑器与 Markdown 工具区遵循 Apple HIG 和 `UI-GLS` / `QA-UI-018` / `QA-UI-019`：使用系统分组与原生控件、单一编辑视口，不叠加彩底毛玻璃或大圆角悬浮卡片；正文优先、元数据克制，macOS pointer target 至少 32pt、iOS 触控目标至少 44pt，支持 Light / Dark / Accessibility 3、键盘与 VoiceOver。
 - `UI-DOC-010`：高级视图收纳后必须保持既有能力可达：人员排期、Work List、看板、项目审计、计划深度与交付链路不得被删除或改变权限；顶层表格视图模式不属于保留范围，必须按 `UI-PPL-001` 与 `UI-PPL-054` 移除；首次从「更多」进入时保留当前 Project Tab 上下文，并提供返回待办 / 日历 / 笔记的清晰路径。
+
+## 4.6 本地优先游客、登录与同步体验
+
+- `UI-LFS-001`：首次启动、缺少 endpoint/CA/token 或断网时，应用必须直接进入本地游客个人空间，展示待办、日历与笔记可用内容；不得显示登录墙、配置错误页或阻塞式网络加载。账户入口以次级状态显示“游客 · 仅在此设备”，不制造数据丢失恐惧。
+- `UI-LFS-002`：登录、同步、设备与会话入口必须始终可从个人账户 footer 和原生 Settings 的「工作 / 个人空间」分组到达。未登录时显示登录入口；已登录时显示账号、同步开关、真实状态、最后成功同步时间和设备管理入口。设置界面遵循 `UI-SET-001` 的系统 `Form(.grouped)`、原生 `Toggle` / 列表行 / 分隔线，禁止自定义玻璃卡片、渐变背景和夸张权限徽章。
+- `UI-LFS-003`：首次开启云同步必须显示独立确认 sheet，明确列出将同步的数据类别（个人 Task / Note 文档、Project / 目录、个人偏好）、当前设备名、云端加密与传输保护摘要、可随时关闭同步和登出策略；确认按钮必须具体（如“开启同步”），不得预选、暗黑模式诱导或一键上传。用户取消后保持 `local_only`。
+- `UI-LFS-004`：同步状态必须直接映射合同状态：`local_only` / `disabled` / `offline` / `pending` / `syncing` / `up_to_date` / `conflict` / `auth_required` / `revoked` / `error`。状态文本使用系统 secondary label 与语义图标，不只依赖颜色；`pending`、`conflict`、`revoked`、`error` 与尚未同步不得显示为“已同步”，最后同步时间必须来自真实成功事实。
+- `UI-LFS-005`：游客和个人空间离线编辑必须即时保存并在本地界面显示成功；网络失败只呈现克制的待同步状态和可重试入口，不得阻塞编辑器、回滚本地内容或弹出面向开发者的网络错误。团队 Workspace 的在线只读/禁用写入规则保持不变。
+- `UI-LFS-006`：发生同步冲突时，入口必须显示可解释的 conflict 状态与受影响文档数量，并允许在原生 popover / sheet 中查看本地与远端差异；至少提供“保留本地”“采用远端”“保留两者”“手工合并”。Markdown 正文冲突必须保留双方完整内容，禁止默认覆盖；解决后状态回到真实 pending / up_to_date。
+- `UI-LFS-007`：关闭同步、登出和撤销设备必须分别提供不同确认文案与后果说明。登出默认保留本机游客数据；存在未同步账号内容时必须让用户选择先同步、另存为游客副本或明确确认保留本机加密副本。撤销设备必须说明“旧设备已下载的数据不会被远程擦除”，且不得与普通登出混淆。
+- `UI-LFS-008`：设备管理列表必须使用原生列表行显示设备名、平台、当前设备标记、最后活动和状态；撤销为破坏性操作，要求二次确认并显示结果。当前设备撤销必须给出额外警告并允许用户取消。所有动作提供稳定 AX identifier（如 `sync-device-row-<id>`、`sync-device-revoke-<id>`）。
+- `UI-LFS-009`：登录认证必须在系统浏览器或 `ASWebAuthenticationSession` 中完成，显示明确的进行中、失败、取消、重新登录和网络不可用状态；禁止在 UI、日志、崩溃报告或剪贴板中回显密码、token、密钥或原始认证错误。macOS pointer target 至少 32pt，iOS 触控目标至少 44pt，完整支持 VoiceOver、键盘、Light / Dark / Accessibility 3 与 Reduce Motion。
+- `UI-LFS-010`：本地密钥不可用、store 损坏、schema 过新或解密失败时必须 fail closed：保留原文件，显示可理解的原因与“导出诊断 / 恢复 / 退出”安全动作，禁止显示空清单伪装成功或自动创建新 store 覆盖旧数据。
+- `UI-LFS-011`：登录、同步开关、设备管理和冲突面板必须在 macOS、iOS 与 Windows Preview 保持相同信息架构、状态语义和操作结果；Windows 使用高对比内容底板与原生 gpui 控件，禁止复制 Liquid Glass 或在 UI 层实现加密、同步或冲突算法。
+- `UI-LFS-012`：Workspace / 账号切换、登出、设备撤销、同步关闭和登录失败回退时必须立即清除旧上下文的内存投影、搜索、选择、Popover 和 draft；游客本地个人空间与云端个人空间分开展示，禁止短暂串显其他账号、其他 Workspace 或其他成员的标题、标签或排期。
 
 ## 5. Liquid Glass 边界
 
@@ -434,6 +449,7 @@ flowchart TB
 UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snapshot/event 和稳定错误。
 
 - [Protocol Contract](../contracts/protocol-v0.1.md)
+- [Local-First Sync Contract](../contracts/local-first-sync-v1.md)
 - [Delivery Pipeline Contract](../contracts/pipeline-v1.md)
 - [`kshift.proto`](../../proto/kshift/v1/kshift.proto)
 
@@ -447,6 +463,7 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 - Swift 测试：`swift test`
 - 人员排期单元测试：`swift test --filter PeopleScheduleTests`
 - 人员排期证据：[People Schedule Evidence](../evidence/people-schedule/README.md)
+- 本地优先游客、登录、加密同步与设备管理：[Feature #598](https://github.com/wyz541/Kshift/issues/598)、[Task #599](https://github.com/wyz541/Kshift/issues/599) 及 #600–#603 交付证据
 - 文件化待办、日历与笔记：由 #498 Feature 的交付子 Issue 与 Acceptance #504 提供真实 App、AX、合同与文件镜像证据
 - GitHub Source Reader 证据：[Source Reader Evidence](../evidence/source-reader/README.md)
 - GitHub 导入、binding 与回填证据：[GitHub Import Evidence](../evidence/issue-252-github-import/README.md)
@@ -456,9 +473,9 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 
 ## 10. 变更和回滚
 
-改变平台范围、共享 UI 入口、三入口信息架构、文件式编辑边界、Liquid Glass 边界或无障碍门禁时，必须先建立 Research 或 Task Issue。
+改变平台范围、共享 UI 入口、本地优先游客与同步体验、三入口信息架构、文件式编辑边界、Liquid Glass 边界或无障碍门禁时，必须先建立 Research 或 Task Issue。
 
-回滚使用 Git 中上一版 Active Spec。回滚不得恢复第二套 app 入口，也不得静默降低无障碍门禁。
+回滚使用 Git 中上一版 Active Spec。回滚不得恢复第二套 app 入口、静默降低无障碍门禁或把已加密个人文档降级为明文。
 
 
 - `QA-UI-034`：胶囊工具栏与原生 Settings 中心必须通过源结构测试、`ToolbarCompositionTests`、`KshiftUpdateSettingsVisualTests`、macOS / iOS Debug build、真实 App Light/Dark/Accessibility 3 与窄屏截图、外部 AX audit：验证 board/calendar 的 `mac-workspace-filter-button` 与 PeopleSchedule 的 `filter-button` 在各自视图中唯一可达、日期 Popover 无内嵌 stepper、period segmented、统计 secondary 文本、overflow 分组、grouped pressed 使用 Capsule/圆形、More 概览彩色图标行、Appearance 子页语言/主题/强调色与返回工具条；所有 identifier 唯一、无裁切重叠，且主题/强调色偏好跨 Settings 与根视图生效。

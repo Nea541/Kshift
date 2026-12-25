@@ -1,0 +1,5 @@
+PASS #599 [Task] 更新游客本地优先与加密同步 Active Spec 和合同
+  INFO  type=Task
+  INFO  blocking=#600, #601, #602, #603
+  URL   https://github.com/Nea541/Kshift/issues/599
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)
