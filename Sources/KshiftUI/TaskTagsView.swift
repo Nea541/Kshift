@@ -100,12 +100,6 @@ struct TaskTagPicker: View {
         return merged.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
-    private var summary: String {
-        guard let first = tags.first else { return "无标签" }
-        if tags.count == 1 { return "#\(first)" }
-        return "#\(first) +\(tags.count - 1)"
-    }
-
     private var fullSummary: String {
         tags.isEmpty ? "无标签" : tags.map { "#\($0)" }.joined(separator: "，")
     }
@@ -121,11 +115,8 @@ struct TaskTagPicker: View {
                     .frame(width: 18, height: rowHeight)
                     .accessibilityHidden(true)
 
-                Text(summary)
-                    .font(.callout)
-                    .foregroundStyle(tags.isEmpty ? .secondary : .primary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                TaskTagSummary(tags: tags)
+                    .layoutPriority(1)
 
                 Spacer(minLength: 6)
 
@@ -170,6 +161,42 @@ struct TaskTagPicker: View {
 
     private func toggle(_ tag: String) {
         tags = TaskTagValues.toggling(tag, in: tags)
+    }
+}
+
+private struct TaskTagSummary: View {
+    let tags: [String]
+
+    var body: some View {
+        if tags.isEmpty {
+            Text("无标签")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                ForEach((0...tags.count).reversed(), id: \.self) { visibleCount in
+                    HStack(spacing: 6) {
+                        ForEach(Array(tags.prefix(visibleCount).enumerated()), id: \.offset) { _, tag in
+                            Text("#\(tag)")
+                                .font(.callout)
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+
+                        if visibleCount < tags.count {
+                            Text("+\(tags.count - visibleCount)")
+                                .font(.callout.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                }
+            }
+        }
     }
 }
 
