@@ -1,0 +1,15 @@
+codesign verification:
+/Users/wyz/Applications/Kshift.app: valid on disk
+/Users/wyz/Applications/Kshift.app: satisfies its Designated Requirement
+bundle_id=com.wyz541.kshift.mac
+CFBundleShortVersionString=0.5.1
+CFBundleVersion=0.5.1
+backup=build/local-app-backups/Kshift-0.5.0-20261225-191200.app
+official_app_ax_audit=passed
+official_app_ax_elements=282
+official_app_ax_interactive=35
+official_app_ax_issue_count=0
+official_app_ax_duplicate_identifiers=0
+official_app_ax_missing_identifiers=0
+official_app_toolbar_count_summary_present=false
+published_assets_verified=13/13 (source asset verified by GitHub immutable digest)

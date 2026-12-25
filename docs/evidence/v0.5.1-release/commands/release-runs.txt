@@ -1,0 +1,11 @@
+release=v0.5.1
+source_commit=135b5e089302b7ca653cabe4912fbd69b9580d2f
+candidate_run=51773515923 success
+prepare_run=51774745406 success
+verify_run=51774984590 success
+promote_run=51775303585 success
+manifest_sha256=ce7f62755e9924ba19b6646fdb7c50696b814103b95898f8e1213d3585a63213
+release_evidence_sha256=2da54bd6f35746277eb417de24be730a28b91bf37ddf277fc3d8a588c6c5207b
+published_at=2026-12-25T11:09:52Z
+immutable=true
+latest=true

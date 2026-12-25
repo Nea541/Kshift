@@ -1,0 +1,4 @@
+PASS #611 [Release] 发布 Kshift v0.5.1 Stable（个人空间工作视图与排期工具栏优化）
+  INFO  type=Release
+  URL   https://github.com/Nea541/Kshift/issues/611
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

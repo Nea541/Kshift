@@ -1,0 +1,10 @@
+release=v0.5.1
+release_status=promoted
+github_release=non-draft,prerelease=false,immutable=true,latest=true
+source_commit=135b5e089302b7ca653cabe4912fbd69b9580d2f
+server_runtime_gates=5/5 passed
+macos_runtime_gates=7/7 passed
+published_manifest_assets=13
+local_app_version=0.5.1
+official_app_ax=282 elements,35 interactive,0 issues
+people_schedule_toolbar_count_summary=absent

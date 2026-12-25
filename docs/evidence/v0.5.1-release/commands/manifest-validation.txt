@@ -1,0 +1,1 @@
+{"status":"passed","mode":"stable","assets":8,"platforms":["macos","server","source"]}
