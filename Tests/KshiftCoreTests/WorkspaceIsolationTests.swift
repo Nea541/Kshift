@@ -180,6 +180,112 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertNil(workspace.pendingPersonalViewMode)
     }
 
+    func testPersonalWorkViewLoadsAggregateSnapshotsWithoutOpeningProject() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        await workspace.openPersonalWorkView(.peopleSchedule)
+
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertNil(workspace.activeTab?.projectID)
+        XCTAssertEqual(workspace.tabs.count, 1)
+        XCTAssertEqual(workspace.pendingPersonalViewMode, .peopleSchedule)
+        XCTAssertEqual(workspace.personalWorkSnapshots.map(\.project.id), ["personal-1", "personal-2"])
+        XCTAssertEqual(
+            workspace.personalWorkSnapshots.flatMap(\.tasks).map(\.id).sorted(),
+            ["task-personal-1", "task-personal-2"]
+        )
+        XCTAssertFalse(workspace.isLoadingPersonalWork)
+        XCTAssertNil(workspace.personalWorkLoadMessage)
+
+        let firstProjectCalls = await context.client.snapshotCallCount(projectID: "personal-1")
+        let secondProjectCalls = await context.client.snapshotCallCount(projectID: "personal-2")
+        XCTAssertEqual(firstProjectCalls, 1)
+        XCTAssertEqual(secondProjectCalls, 1)
+
+        await workspace.openPersonalWorkView(.board)
+
+        XCTAssertEqual(workspace.pendingPersonalViewMode, .board)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        let cachedFirstProjectCalls = await context.client.snapshotCallCount(projectID: "personal-1")
+        let cachedSecondProjectCalls = await context.client.snapshotCallCount(projectID: "personal-2")
+        XCTAssertEqual(cachedFirstProjectCalls, 1)
+        XCTAssertEqual(cachedSecondProjectCalls, 1)
+    }
+
+    func testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        await context.client.setSnapshotFailure(projectID: "personal-2", failing: true)
+
+        await workspace.openPersonalWorkView(.workList)
+
+        XCTAssertEqual(workspace.personalWorkSnapshots.map(\.project.id), ["personal-1"])
+        XCTAssertTrue(workspace.personalWorkLoadMessage?.contains("部分项目未加载") == true)
+        XCTAssertFalse(workspace.isLoadingPersonalWork)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+
+        await context.client.setSnapshotFailure(projectID: "personal-2", failing: false)
+        await workspace.loadPersonalWorkSnapshots(force: true)
+
+        XCTAssertEqual(workspace.personalWorkSnapshots.map(\.project.id), ["personal-1", "personal-2"])
+        XCTAssertNil(workspace.personalWorkLoadMessage)
+        XCTAssertFalse(workspace.isLoadingPersonalWork)
+    }
+
+    func testPersonalWorkViewAllFailuresAndWorkspaceSwitchClearSnapshots() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        await context.client.setSnapshotFailure(projectID: "personal-1", failing: true)
+        await context.client.setSnapshotFailure(projectID: "personal-2", failing: true)
+
+        await workspace.openPersonalWorkView(.calendar)
+
+        XCTAssertTrue(workspace.personalWorkSnapshots.isEmpty)
+        XCTAssertTrue(workspace.personalWorkLoadMessage?.contains("无法加载个人空间详情") == true)
+        XCTAssertFalse(workspace.isLoadingPersonalWork)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+
+        await context.client.setSnapshotFailure(projectID: "personal-1", failing: false)
+        await context.client.setSnapshotFailure(projectID: "personal-2", failing: false)
+        await workspace.loadPersonalWorkSnapshots(force: true)
+        XCTAssertEqual(workspace.personalWorkSnapshots.count, 2)
+
+        let switched = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(switched)
+        XCTAssertTrue(workspace.personalWorkSnapshots.isEmpty)
+        XCTAssertNil(workspace.personalWorkLoadMessage)
+        XCTAssertFalse(workspace.isLoadingPersonalWork)
+        XCTAssertNil(workspace.pendingPersonalViewMode)
+    }
+
+    func testPersonalWorkViewPermissionRevocationClearsStaleSnapshots() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        await workspace.openPersonalWorkView(.calendar)
+        XCTAssertEqual(workspace.personalWorkSnapshots.count, 2)
+
+        await context.client.restrictAllPersonalProjects()
+        await workspace.refreshProjects(refreshGitHub: false)
+
+        XCTAssertTrue(workspace.personalAccessibleProjects.isEmpty)
+        XCTAssertTrue(workspace.personalWorkSnapshots.isEmpty)
+        XCTAssertNil(workspace.personalWorkLoadMessage)
+        XCTAssertFalse(workspace.isLoadingPersonalWork)
+        XCTAssertEqual(workspace.pendingPersonalViewMode, .calendar)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertEqual(workspace.tabs.count, 1)
+    }
+
     func testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects() async throws {
         let context = makeContext()
         defer { context.cleanup() }
@@ -553,6 +659,8 @@ private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
     private var recordedCommands: [WorkspaceCommandRequest] = []
     private var conflictNextUpdate = false
     private var failNextCommand = false
+    private var failingSnapshotProjectIDs: Set<String> = []
+    private var snapshotCallCounts: [String: Int] = [:]
 
     init() {
         let personal = Workspace(
@@ -689,6 +797,10 @@ private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
     }
 
     func snapshot(projectID: String) async throws -> ProjectSnapshot {
+        snapshotCallCounts[projectID, default: 0] += 1
+        if failingSnapshotProjectIDs.contains(projectID) {
+            throw KshiftClientError.transport("simulated snapshot failure")
+        }
         guard let project = allProjects.first(where: { $0.id == projectID }) else {
             throw KshiftClientError.invalidResponse("missing snapshot")
         }
@@ -928,6 +1040,18 @@ private actor MultiWorkspaceFakeClient: KshiftClientProtocol {
 
     func revokeAccess(to workspaceID: String) {
         revokedWorkspaceIDs.insert(workspaceID)
+    }
+
+    func setSnapshotFailure(projectID: String, failing: Bool) {
+        if failing {
+            failingSnapshotProjectIDs.insert(projectID)
+        } else {
+            failingSnapshotProjectIDs.remove(projectID)
+        }
+    }
+
+    func snapshotCallCount(projectID: String) -> Int {
+        snapshotCallCounts[projectID, default: 0]
     }
 
     private var allProjects: [ProjectSummary] {

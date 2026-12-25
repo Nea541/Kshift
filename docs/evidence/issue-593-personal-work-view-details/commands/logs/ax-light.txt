@@ -1,0 +1,49 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 270,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "personal-work-view-board",
+    "personal-work-view-board-content",
+    "personal-work-view-refresh",
+    "personal-work-view-summary",
+    "personal-work-view-title",
+    "project-switcher",
+    "project-tabs",
+    "sidebar-view-mode-board",
+    "sidebar-view-mode-calendar",
+    "sidebar-view-mode-people_schedule",
+    "sidebar-view-mode-work_list",
+    "workspace-switcher"
+  ],
+  "interactive_element_count" : 17,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 17,
+    "AXGroup" : 10,
+    "AXHeading" : 1,
+    "AXImage" : 4,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 190,
+    "AXOpaqueProviderGroup" : 1,
+    "AXScrollArea" : 3,
+    "AXStaticText" : 18,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

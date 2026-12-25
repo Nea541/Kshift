@@ -252,32 +252,37 @@ private struct WorkspaceTabContentView: View {
 
     @ViewBuilder
     private var tabContent: some View {
-        switch tab.state {
-        case .launcher:
-            ProjectLauncherView(
-                workspace: workspace,
-                launcherState: launcherState,
-                context: .tab
-            )
-        case .idle, .loading:
-            ProgressView("正在加载 \(tab.projectName)…")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .ready:
-            if let model = tab.model, let workListSession = tab.workListSession {
-                ProjectWorkspaceContentView(
-                    model: model,
+        if workspace.currentWorkspace?.kind == .personal,
+           let mode = workspace.pendingPersonalViewMode {
+            PersonalWorkspaceWorkView(workspace: workspace, mode: mode)
+        } else {
+            switch tab.state {
+            case .launcher:
+                ProjectLauncherView(
                     workspace: workspace,
-                    workListSession: workListSession
+                    launcherState: launcherState,
+                    context: .tab
                 )
-            } else {
-                unavailableView("项目已标记为就绪，但缺少工作区状态。")
+            case .idle, .loading:
+                ProgressView("正在加载 \(tab.projectName)…")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .ready:
+                if let model = tab.model, let workListSession = tab.workListSession {
+                    ProjectWorkspaceContentView(
+                        model: model,
+                        workspace: workspace,
+                        workListSession: workListSession
+                    )
+                } else {
+                    unavailableView("项目已标记为就绪，但缺少工作区状态。")
+                }
+            case let .restricted(message):
+                restrictedProjectView(message)
+            case let .unavailable(message):
+                unavailableView(message)
+            case let .failed(message):
+                unavailableView(message)
             }
-        case let .restricted(message):
-            restrictedProjectView(message)
-        case let .unavailable(message):
-            unavailableView(message)
-        case let .failed(message):
-            unavailableView(message)
         }
     }
 

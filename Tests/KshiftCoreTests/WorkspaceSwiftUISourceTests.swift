@@ -341,6 +341,54 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         }
     }
 
+    func testPersonalWorkViewRendersReadOnlyAggregateDetailsWithoutProjectMutation() throws {
+        let model = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
+        for marker in [
+            "public private(set) var personalWorkSnapshots",
+            "public private(set) var isLoadingPersonalWork",
+            "public private(set) var personalWorkLoadMessage",
+            "public func loadPersonalWorkSnapshots",
+            "withTaskGroup(of: PersonalSnapshotFetch.self)",
+            "orderedPersonalSnapshots(for:",
+            "personalSnapshotCache",
+        ] {
+            XCTAssertTrue(model.contains(marker), "Missing personal work snapshot marker: \(marker)")
+        }
+        let loadStart = try XCTUnwrap(model.range(of: "public func loadPersonalWorkSnapshots"))
+        let applyStart = try XCTUnwrap(model.range(of: "private func applyPendingPersonalViewModeIfNeeded"))
+        let loadBody = model[loadStart.lowerBound..<applyStart.lowerBound]
+        XCTAssertFalse(loadBody.contains("execute("), "Personal detail loading must stay read-only")
+        XCTAssertFalse(loadBody.contains("saveTask("), "Personal detail loading must not mutate tasks")
+
+        let view = try read("Sources/KshiftUI/Workspace/PersonalWorkspaceWorkView.swift")
+        for marker in [
+            #"personal-work-view-\(mode.rawValue)"#,
+            "personal-work-view-people-content",
+            "personal-work-view-worklist-content",
+            "personal-work-view-board-content",
+            "personal-work-view-calendar-content",
+            "personal-work-view-loading",
+            "personal-work-view-empty",
+            "personal-work-view-error",
+            "personal-work-view-partial-error",
+            "personal-work-view-retry",
+            "personal-work-view-refresh",
+            "PersonalSchedulePersonGroup",
+            "PersonalProjectWorkGroup",
+            "PersonalDateWorkGroup",
+            "TaskStatus.allCases",
+        ] {
+            XCTAssertTrue(view.contains(marker), "Missing personal work detail marker: \(marker)")
+        }
+        XCTAssertFalse(view.contains("execute("), "Personal work detail is a read-only projection")
+        XCTAssertFalse(view.contains("saveTask("), "Personal work detail must not write tasks")
+        XCTAssertFalse(view.contains("deleteTask("), "Personal work detail must not delete tasks")
+
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        XCTAssertTrue(root.contains("PersonalWorkspaceWorkView(workspace: workspace, mode: mode)"))
+        XCTAssertTrue(root.contains("workspace.pendingPersonalViewMode"))
+    }
+
     func testWorkspaceModelOwnsScopedSelectionDraftConfirmationAndPermissionFallback() throws {
         let source = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
         for marker in [

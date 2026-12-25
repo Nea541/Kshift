@@ -27,6 +27,9 @@ public final class WorkspaceModel: ObservableObject {
     @Published public private(set) var pendingWorkspaceSwitchID: String?
     @Published public private(set) var pendingWorkspaceSwitchMessage: String?
     @Published public private(set) var pendingPersonalViewMode: PlannerViewMode?
+    @Published public private(set) var personalWorkSnapshots: [ProjectSnapshot] = []
+    @Published public private(set) var isLoadingPersonalWork = false
+    @Published public private(set) var personalWorkLoadMessage: String?
 
     public let client: any KshiftClientProtocol
     public let platform: any KshiftPlatformCapabilities
@@ -39,6 +42,12 @@ public final class WorkspaceModel: ObservableObject {
         var personalHomeVersion: Int?
     }
 
+    private struct PersonalSnapshotFetch: Sendable {
+        let projectID: String
+        let snapshot: ProjectSnapshot?
+        let errorMessage: String?
+    }
+
     private let tabModelFactory: ScopedTabModelFactory
     private let preferencesStore: WorkspacePreferencesStore
     private let selectionStore: WorkspaceSelectionStore
@@ -47,6 +56,8 @@ public final class WorkspaceModel: ObservableObject {
     private var hasBootstrapped = false
     private var gitHubMonitorTask: Task<Void, Never>?
     private var workspaceGeneration: UInt64 = 0
+    private var personalWorkLoadGeneration: UInt64 = 0
+    private var personalSnapshotCache: [String: ProjectSnapshot] = [:]
     private var contexts: [String: StoredWorkspaceContext] = [:]
     private var preservedDrafts: [String: [UUID: TaskDraft]] = [:]
 
@@ -317,6 +328,9 @@ public final class WorkspaceModel: ObservableObject {
                 }
             }
             persistWorkspace()
+            if pendingPersonalViewMode != nil, currentWorkspace?.kind == .personal {
+                await loadPersonalWorkSnapshots()
+            }
             if refreshGitHub {
                 await refreshGitHubBindings()
             }
@@ -402,9 +416,82 @@ public final class WorkspaceModel: ObservableObject {
         if let activeTab, activeTab.state == .ready, let model = activeTab.model {
             pendingPersonalViewMode = nil
             model.viewMode = mode
-        } else {
-            pendingPersonalViewMode = mode
+            return
         }
+        pendingPersonalViewMode = mode
+        await loadPersonalWorkSnapshots()
+    }
+
+    public func loadPersonalWorkSnapshots(force: Bool = false) async {
+        guard currentWorkspace?.kind == .personal else { return }
+        personalWorkLoadGeneration &+= 1
+        let generation = personalWorkLoadGeneration
+        let projects = personalAccessibleProjects
+        let accessibleIDs = Set(projects.map(\.id))
+        personalSnapshotCache = personalSnapshotCache.filter { accessibleIDs.contains($0.key) }
+        personalWorkSnapshots = orderedPersonalSnapshots(for: projects)
+        let targets = projects.filter { project in
+            force || personalSnapshotCache[project.id]?.project.revision != project.revision
+        }
+        guard !targets.isEmpty else {
+            isLoadingPersonalWork = false
+            personalWorkLoadMessage = nil
+            return
+        }
+
+        isLoadingPersonalWork = true
+        personalWorkLoadMessage = nil
+        let client = self.client
+        let fetched = await withTaskGroup(of: PersonalSnapshotFetch.self) { group in
+            for project in targets {
+                group.addTask {
+                    do {
+                        let snapshot = try await client.snapshot(projectID: project.id)
+                        return PersonalSnapshotFetch(
+                            projectID: project.id,
+                            snapshot: snapshot,
+                            errorMessage: nil
+                        )
+                    } catch {
+                        return PersonalSnapshotFetch(
+                            projectID: project.id,
+                            snapshot: nil,
+                            errorMessage: error.localizedDescription
+                        )
+                    }
+                }
+            }
+            var results: [PersonalSnapshotFetch] = []
+            for await result in group {
+                results.append(result)
+            }
+            return results
+        }
+
+        guard personalWorkLoadGeneration == generation,
+              currentWorkspace?.kind == .personal
+        else { return }
+        var errors: [String] = []
+        for result in fetched {
+            if let snapshot = result.snapshot {
+                personalSnapshotCache[result.projectID] = snapshot
+            } else {
+                errors.append(result.errorMessage ?? "项目 \(result.projectID) 加载失败")
+            }
+        }
+        personalWorkSnapshots = orderedPersonalSnapshots(for: personalAccessibleProjects)
+        isLoadingPersonalWork = false
+        if errors.isEmpty {
+            personalWorkLoadMessage = nil
+        } else if personalWorkSnapshots.isEmpty {
+            personalWorkLoadMessage = "无法加载个人空间详情：\(errors.joined(separator: "；"))"
+        } else {
+            personalWorkLoadMessage = "部分项目未加载：\(errors.joined(separator: "；"))"
+        }
+    }
+
+    private func orderedPersonalSnapshots(for projects: [ProjectSummary]) -> [ProjectSnapshot] {
+        projects.compactMap { personalSnapshotCache[$0.id] }
     }
 
     private func applyPendingPersonalViewModeIfNeeded(to tab: ProjectTabSession) {
@@ -880,6 +967,11 @@ public final class WorkspaceModel: ObservableObject {
         tabs = []
         activeTabID = nil
         pendingPersonalViewMode = nil
+        personalWorkLoadGeneration &+= 1
+        personalSnapshotCache = [:]
+        personalWorkSnapshots = []
+        isLoadingPersonalWork = false
+        personalWorkLoadMessage = nil
         isRefreshingGitHub = false
         gitHubImportFlow.configure(workspaceID: nil, projects: [])
     }

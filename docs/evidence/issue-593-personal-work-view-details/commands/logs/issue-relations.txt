@@ -1,0 +1,4 @@
+PASS #593 [Bug] 个人空间工作视图选中后未显示详情内容
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/593
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)
