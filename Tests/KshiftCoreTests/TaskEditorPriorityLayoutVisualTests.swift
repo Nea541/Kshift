@@ -114,6 +114,13 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         timedDraft.reminderMinutesBefore = 45
         timedDraft.repeatRule = .every(interval: 2, unit: .week)
         timedDraft.travelMinutesBefore = 45
+        var manyTagsDraft = draft
+        manyTagsDraft.tags = ["launch", "review", "design", "ship", "blocked"]
+        var overflowTagsDraft = draft
+        overflowTagsDraft.tags = [
+            "launch", "review", "design", "ship", "blocked",
+            "mobile", "desktop", "accessibility", "release", "documentation",
+        ]
         var markdownDraft = draft
         markdownDraft.notes = """
         # Launch checklist
@@ -130,6 +137,22 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
                 .preferredColorScheme(.light),
             size: CGSize(width: 420, height: 680),
             name: "editor-compact-420x680-light",
+            appearance: .aqua,
+            output: output
+        )
+        let editorCompactManyTagsLight = try await capture(
+            TaskEditorView(model: model, initialDraft: manyTagsDraft, presentation: .popover, layoutMode: .compact)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 420, height: 680),
+            name: "editor-compact-many-tags-420x680-light",
+            appearance: .aqua,
+            output: output
+        )
+        let editorCompactOverflowTagsLight = try await capture(
+            TaskEditorView(model: model, initialDraft: overflowTagsDraft, presentation: .popover, layoutMode: .compact)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 420, height: 680),
+            name: "editor-compact-overflow-tags-420x680-light",
             appearance: .aqua,
             output: output
         )
@@ -227,7 +250,9 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
 
         for image in [
             scheduleRegular, scheduleNarrow, scheduleDark, scheduleAccessibility,
-            editorCompactLight, editorCompactDark, editorCompactTimedLight, editorCompactAccessibility,
+            editorCompactLight, editorCompactManyTagsLight, editorCompactOverflowTagsLight,
+            editorCompactDark,
+            editorCompactTimedLight, editorCompactAccessibility,
             editorSimpleSheet,
             editorDetailLight, editorDetailDark, editorDetailAccessibility, editorDetailTimed,
             editorDetailMarkdownLight, editorDetailMarkdownDark, editorDetailMarkdownAccessibility,

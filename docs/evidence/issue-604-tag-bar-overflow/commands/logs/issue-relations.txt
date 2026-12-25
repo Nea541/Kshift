@@ -1,0 +1,4 @@
+PASS #604 [Bug] 标签行过早折叠：空间足够时仍只显示 #1 +N
+  INFO  type=Bug
+  URL   https://github.com/Nea541/Kshift/issues/604
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

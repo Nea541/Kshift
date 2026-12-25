@@ -601,12 +601,29 @@ final class ToolbarCompositionTests: XCTestCase {
       "chevron.up.chevron.down",
       ".buttonStyle(.plain)",
       ".accessibilityIdentifier(\"task-tags-picker\")",
+      ".accessibilityValue(fullSummary)",
+      ".help(fullSummary)",
       "TaskTagPickerPopover(",
       "allTags: allTags",
+      "TaskTagSummary(tags: tags)",
+      "private struct TaskTagSummary: View",
+      "ViewThatFits(in: .horizontal)",
+      "(0...tags.count).reversed()",
+      "tags.prefix(visibleCount)",
+      #"+\(tags.count - visibleCount)"#,
+      ".fixedSize(horizontal: true, vertical: false)",
     ] {
       XCTAssertTrue(picker.contains(marker), "Native tag row missing marker: \(marker)")
     }
     XCTAssertFalse(picker.contains("Capsule()"), "Tag row must not use custom capsule chips")
+    XCTAssertFalse(
+      picker.contains(##"return "#\(first) +\(tags.count - 1)""##),
+      "Tag summary must not collapse to the first tag + count when more tags fit"
+    )
+    XCTAssertFalse(
+      picker.contains(".truncationMode(.tail)"),
+      "Individual tags must stay complete; only the overflow count may replace remaining tags"
+    )
     XCTAssertFalse(tags.contains(".accessibilityIdentifier(\"task-tags-popover\")"), "Container IDs must not override child identifiers")
     for marker in [
       "TextField(\"新建标签\", text: $input)",
