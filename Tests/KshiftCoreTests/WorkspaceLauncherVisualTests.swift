@@ -105,6 +105,58 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         XCTAssertNotEqual(light, dark)
     }
 
+    func testPersonalWorkspaceWorkViewsRenderAggregateDetails() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal work-view visual evidence.")
+        }
+
+        let workspace = try await makeWorkspace()
+        var snapshots: [Data] = []
+
+        for mode in PlannerViewMode.allCases {
+            await workspace.openPersonalWorkView(mode)
+            XCTAssertEqual(workspace.pendingPersonalViewMode, mode)
+            XCTAssertEqual(workspace.activeTab?.state, .launcher)
+            XCTAssertEqual(workspace.personalWorkSnapshots.count, 2)
+            let png = try await capture(
+                KshiftRootView(model: workspace)
+                    .environment(\.horizontalSizeClass, .regular)
+                    .preferredColorScheme(.light),
+                size: CGSize(width: 1_142, height: 845),
+                name: "personal-work-\(mode.rawValue)-1142-light",
+                appearance: .aqua,
+                output: output
+            )
+            XCTAssertGreaterThan(png.count, 20_000)
+            snapshots.append(png)
+        }
+
+        await workspace.openPersonalWorkView(.peopleSchedule)
+        let dark = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 1_142, height: 845),
+            name: "personal-work-people_schedule-1142-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let accessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "personal-work-people_schedule-1142-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+
+        XCTAssertGreaterThan(dark.count, 20_000)
+        XCTAssertGreaterThan(accessibility.count, 20_000)
+        XCTAssertGreaterThan(Set(snapshots.map(\.count)).count, 1)
+    }
+
     func testPersonalSettingsRendersWorkspaceContextAndScheduleFallback() async throws {
         guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
             throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal settings visual evidence.")

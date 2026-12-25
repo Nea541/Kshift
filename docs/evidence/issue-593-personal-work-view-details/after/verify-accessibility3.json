@@ -1,0 +1,644 @@
+{
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "pid" : 40072,
+  "snapshots" : [
+    {
+      "active_tab_ids" : [
+        "project-tab-75573346-2A6C-4414-B76F-231710829B80"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "duplicate_identifiers" : [
+
+      ],
+      "empty_present" : false,
+      "error_present" : false,
+      "has_project_tab" : false,
+      "loading_present" : false,
+      "partial_error_present" : false,
+      "personal_detail_identifiers" : [
+
+      ],
+      "project_surface_identifiers" : [
+        "project-launcher"
+      ],
+      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-accessibility3-initial-home.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "initial-home",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 530,
+            "y" : 39
+          },
+          "identifier" : "project-tab-75573346-2A6C-4414-B76F-231710829B80",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-75573346-2A6C-4414-B76F-231710829B80"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "detail_content_present" : true,
+      "detail_root_present" : true,
+      "detail_text_count" : 15,
+      "duplicate_identifiers" : [
+
+      ],
+      "empty_present" : false,
+      "error_present" : false,
+      "expected_texts_present" : [
+        "Mia Chen",
+        "Noah Li",
+        "未分配",
+        "Ship brief",
+        "Call customer"
+      ],
+      "has_project_tab" : false,
+      "loading_present" : false,
+      "missing_texts" : [
+
+      ],
+      "mode" : "people_schedule",
+      "partial_error_present" : false,
+      "personal_detail_identifiers" : [
+        "personal-work-view-people-content",
+        "personal-work-view-people_schedule",
+        "personal-work-view-refresh",
+        "personal-work-view-summary",
+        "personal-work-view-title"
+      ],
+      "project_surface_identifiers" : [
+
+      ],
+      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-accessibility3-detail-people_schedule.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "detail-people_schedule",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 530,
+            "y" : 39
+          },
+          "identifier" : "project-tab-75573346-2A6C-4414-B76F-231710829B80",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-75573346-2A6C-4414-B76F-231710829B80"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "detail_content_present" : true,
+      "detail_root_present" : true,
+      "detail_text_count" : 12,
+      "duplicate_identifiers" : [
+
+      ],
+      "empty_present" : false,
+      "error_present" : false,
+      "expected_texts_present" : [
+        "Launch Room",
+        "Customer Follow-up",
+        "Ship brief",
+        "Call customer"
+      ],
+      "has_project_tab" : false,
+      "loading_present" : false,
+      "missing_texts" : [
+
+      ],
+      "mode" : "work_list",
+      "partial_error_present" : false,
+      "personal_detail_identifiers" : [
+        "personal-work-view-refresh",
+        "personal-work-view-summary",
+        "personal-work-view-title",
+        "personal-work-view-work_list",
+        "personal-work-view-worklist-content"
+      ],
+      "project_surface_identifiers" : [
+
+      ],
+      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-accessibility3-detail-work_list.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : true,
+          "value" : ""
+        }
+      ],
+      "step" : "detail-work_list",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 530,
+            "y" : 39
+          },
+          "identifier" : "project-tab-75573346-2A6C-4414-B76F-231710829B80",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-75573346-2A6C-4414-B76F-231710829B80"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "detail_content_present" : true,
+      "detail_root_present" : true,
+      "detail_text_count" : 21,
+      "duplicate_identifiers" : [
+
+      ],
+      "empty_present" : false,
+      "error_present" : false,
+      "expected_texts_present" : [
+        "待处理",
+        "进行中",
+        "受阻",
+        "已完成",
+        "Ship brief",
+        "Call customer"
+      ],
+      "has_project_tab" : false,
+      "loading_present" : false,
+      "missing_texts" : [
+
+      ],
+      "mode" : "board",
+      "partial_error_present" : false,
+      "personal_detail_identifiers" : [
+        "personal-work-view-board",
+        "personal-work-view-board-content",
+        "personal-work-view-refresh",
+        "personal-work-view-summary",
+        "personal-work-view-title"
+      ],
+      "project_surface_identifiers" : [
+
+      ],
+      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-accessibility3-detail-board.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "detail-board",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 530,
+            "y" : 39
+          },
+          "identifier" : "project-tab-75573346-2A6C-4414-B76F-231710829B80",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-75573346-2A6C-4414-B76F-231710829B80"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "detail_content_present" : true,
+      "detail_root_present" : true,
+      "detail_text_count" : 13,
+      "duplicate_identifiers" : [
+
+      ],
+      "empty_present" : false,
+      "error_present" : false,
+      "expected_texts_present" : [
+        "Ship brief",
+        "Call customer",
+        "VoiceOver",
+        "12月"
+      ],
+      "has_project_tab" : false,
+      "loading_present" : false,
+      "missing_texts" : [
+
+      ],
+      "mode" : "calendar",
+      "partial_error_present" : false,
+      "personal_detail_identifiers" : [
+        "personal-work-view-calendar",
+        "personal-work-view-calendar-content",
+        "personal-work-view-refresh",
+        "personal-work-view-summary",
+        "personal-work-view-title"
+      ],
+      "project_surface_identifiers" : [
+
+      ],
+      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-accessibility3-detail-calendar.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "detail-calendar",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 530,
+            "y" : 39
+          },
+          "identifier" : "project-tab-75573346-2A6C-4414-B76F-231710829B80",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-project-focus"
+      ],
+      "active_tab_labels" : [
+        "Launch Room，已加载"
+      ],
+      "duplicate_identifiers" : [
+
+      ],
+      "empty_present" : false,
+      "error_present" : false,
+      "has_project_tab" : true,
+      "loading_present" : false,
+      "partial_error_present" : false,
+      "personal_detail_identifiers" : [
+
+      ],
+      "project_surface_identifiers" : [
+        "calendar-view"
+      ],
+      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-accessibility3-explicit-project-applies-calendar.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "explicit-project-applies-calendar",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 94,
+            "x" : 530,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-77F75BB0-9E4D-4798-AF0C-418B3BF48FFC"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "duplicate_identifiers" : [
+
+      ],
+      "empty_present" : false,
+      "error_present" : false,
+      "has_project_tab" : true,
+      "loading_present" : false,
+      "partial_error_present" : false,
+      "personal_detail_identifiers" : [
+
+      ],
+      "project_surface_identifiers" : [
+        "project-launcher"
+      ],
+      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-accessibility3-returned-personal-home.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "returned-personal-home",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 91,
+            "x" : 530,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "selected" : false,
+          "value" : "未激活"
+        },
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 666,
+            "y" : 39
+          },
+          "identifier" : "project-tab-77F75BB0-9E4D-4798-AF0C-418B3BF48FFC",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    },
+    {
+      "active_tab_ids" : [
+        "project-tab-77F75BB0-9E4D-4798-AF0C-418B3BF48FFC"
+      ],
+      "active_tab_labels" : [
+        "个人空间，个人空间主页"
+      ],
+      "detail_content_present" : true,
+      "detail_root_present" : true,
+      "detail_text_count" : 21,
+      "duplicate_identifiers" : [
+
+      ],
+      "empty_present" : false,
+      "error_present" : false,
+      "expected_texts_present" : [
+        "待处理",
+        "进行中",
+        "受阻",
+        "已完成",
+        "Ship brief",
+        "Call customer"
+      ],
+      "has_project_tab" : true,
+      "loading_present" : false,
+      "missing_texts" : [
+
+      ],
+      "mode" : "board",
+      "partial_error_present" : false,
+      "personal_detail_identifiers" : [
+        "personal-work-view-board",
+        "personal-work-view-board-content",
+        "personal-work-view-refresh",
+        "personal-work-view-summary",
+        "personal-work-view-title"
+      ],
+      "project_surface_identifiers" : [
+
+      ],
+      "screenshot" : "\/Users\/wyz\/repo\/_worktrees\/Kshift\/issue-593-personal-work-view-details\/docs\/evidence\/issue-593-personal-work-view-details\/after\/macos-accessibility3-board-with-inactive-ready-project.png",
+      "sidebar_modes" : [
+        {
+          "identifier" : "sidebar-view-mode-board",
+          "label" : "看板",
+          "selected" : true,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-calendar",
+          "label" : "日历",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-people_schedule",
+          "label" : "人员排期",
+          "selected" : false,
+          "value" : ""
+        },
+        {
+          "identifier" : "sidebar-view-mode-work_list",
+          "label" : "工作列表",
+          "selected" : false,
+          "value" : ""
+        }
+      ],
+      "step" : "board-with-inactive-ready-project",
+      "tabs" : [
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 91,
+            "x" : 530,
+            "y" : 39
+          },
+          "identifier" : "project-tab-project-focus",
+          "label" : "Launch Room，已加载",
+          "selected" : false,
+          "value" : "未激活"
+        },
+        {
+          "frame" : {
+            "height" : 26,
+            "width" : 62,
+            "x" : 666,
+            "y" : 39
+          },
+          "identifier" : "project-tab-77F75BB0-9E4D-4798-AF0C-418B3BF48FFC",
+          "label" : "个人空间，个人空间主页",
+          "selected" : false,
+          "value" : "已激活"
+        }
+      ],
+      "workspace_switcher" : "切换工作区，当前 个人空间，个人，个人 · 所有者"
+    }
+  ],
+  "verification_passed" : true
+}
