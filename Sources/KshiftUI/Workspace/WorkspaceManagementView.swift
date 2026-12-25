@@ -213,7 +213,7 @@ final class WorkspaceManagementModel: ObservableObject {
             selectedCandidateID = nil
             candidateQuery = ""
             await loadCandidates()
-            successMessage = "已将 \(candidate.displayName) 添加为\(selectedCandidateRole.title)。"
+            successMessage = "已邀请 \(candidate.displayName) 以\(selectedCandidateRole.title)身份加入工作区。"
         } catch {
             await handleCommandError(error)
         }
@@ -588,8 +588,8 @@ struct WorkspaceManagementView: View {
         }
 
         if model.canManageMembers {
-            Section("添加成员") {
-                TextField("搜索已有 app_user", text: $model.candidateQuery)
+            Section("邀请成员") {
+                TextField("搜索已有账号", text: $model.candidateQuery)
                     .accessibilityLabel("搜索成员")
                     .accessibilityIdentifier("workspace-member-search")
 
@@ -597,7 +597,7 @@ struct WorkspaceManagementView: View {
                     ProgressView("正在搜索成员…")
                         .controlSize(.small)
                 } else if model.candidates.isEmpty {
-                    Text("没有可添加的匹配用户。")
+                    Text("没有可邀请的匹配用户。")
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(model.candidates) { candidate in
@@ -631,7 +631,7 @@ struct WorkspaceManagementView: View {
                         isPresentingAddRolePicker = true
                     } label: {
                         HStack(spacing: 8) {
-                            Text("添加角色")
+                            Text("邀请角色")
                             Spacer(minLength: 8)
                             Text(model.selectedCandidateRole.title)
                                 .foregroundStyle(.secondary)
@@ -643,12 +643,12 @@ struct WorkspaceManagementView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("添加成员角色")
+                    .accessibilityLabel("邀请成员角色")
                     .accessibilityValue(model.selectedCandidateRole.title)
                     .accessibilityIdentifier("workspace-member-add-role")
                     .popover(isPresented: $isPresentingAddRolePicker, arrowEdge: .bottom) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("添加成员角色")
+                            Text("邀请成员角色")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 8)
@@ -666,7 +666,7 @@ struct WorkspaceManagementView: View {
                     Button {
                         Swift.Task { await model.addSelectedCandidate() }
                     } label: {
-                        Label("添加成员", systemImage: "person.badge.plus")
+                        Label("邀请加入", systemImage: "person.badge.plus")
                             .frame(maxWidth: .infinity, minHeight: minimumHitTarget, alignment: .leading)
                     }
                     .disabled(model.selectedCandidateID == nil || model.isMutatingMembers)

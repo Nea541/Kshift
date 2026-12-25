@@ -3197,7 +3197,11 @@ async fn load_project_members(
         r#"
         SELECT pm.user_id, u.display_name, pm.role
         FROM kshift.project_member pm
-        JOIN kshift.app_user u ON u.id = pm.user_id
+        JOIN kshift.project p ON p.id = pm.project_id
+        JOIN kshift.workspace_member wm
+          ON wm.workspace_id = p.workspace_id
+         AND wm.user_id = pm.user_id
+        JOIN kshift.app_user u ON u.id = pm.user_id AND u.is_active = true
         WHERE pm.project_id = $1
         ORDER BY u.display_name, pm.user_id
         "#,

@@ -424,10 +424,13 @@ public final class AppModel: ObservableObject {
             uniqueKeysWithValues: sourceProjects.map { ($0.id, $0) }
         )
 
+        let projectMemberIDs = Set(snapshots.flatMap(\.project.memberIDs))
         var seenPeople = Set<String>()
-        let people = snapshots.flatMap(\.people).filter { seenPeople.insert($0.id).inserted }
+        let people = snapshots.flatMap(\.people).filter {
+            projectMemberIDs.contains($0.id) && seenPeople.insert($0.id).inserted
+        }
         var seenMembers = Set<String>()
-        let memberIDs = (sourceProjects.flatMap(\.memberIDs) + people.map(\.id))
+        let memberIDs = snapshots.flatMap(\.project.memberIDs)
             .filter { seenMembers.insert($0).inserted }
         let aggregateID = "workspace-aggregate:\(workspaceID)"
         let timeZone = sourceProjects.first?.timeZone ?? TimeZone.current.identifier

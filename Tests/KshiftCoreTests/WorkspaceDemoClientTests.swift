@@ -54,10 +54,112 @@ final class WorkspaceDemoClientTests: XCTestCase {
         XCTAssertEqual(projects.map(\.id), ["project-focus", "project-customer"])
         XCTAssertTrue(projects.allSatisfy { $0.role == .admin })
 
+        let workspaceSnapshot = try await client.getWorkspaceSnapshot(
+            workspaceID: DemoKshiftClient.personalWorkspaceID
+        )
+        XCTAssertEqual(workspaceSnapshot.members.map(\.userID), [actorID])
+        XCTAssertEqual(workspaceSnapshot.members.map(\.role), [.owner])
+
         let snapshot = try await client.snapshot(projectID: "project-focus")
         XCTAssertEqual(snapshot.project.workspaceID, DemoKshiftClient.personalWorkspaceID)
         XCTAssertEqual(snapshot.project.role, .admin)
-        XCTAssertTrue(snapshot.people.contains(where: { $0.id == actorID }))
+        XCTAssertEqual(snapshot.project.memberIDs, [actorID])
+        XCTAssertEqual(snapshot.people.map(\.id), [actorID])
+        XCTAssertFalse(snapshot.tasks.contains { $0.assigneeIDs.contains("person-noah") })
+    }
+
+    func testDemoPersonalWorkspaceExposesOnlyOwnerAndNeverInfersMembersFromAssignees() async throws {
+        let client = DemoKshiftClient()
+        let personalWorkspaceID = DemoKshiftClient.personalWorkspaceID
+
+        let workspaceSnapshot = try await client.getWorkspaceSnapshot(
+            workspaceID: personalWorkspaceID
+        )
+        XCTAssertEqual(workspaceSnapshot.workspace.kind, .personal)
+        XCTAssertEqual(workspaceSnapshot.members.map(\.userID), ["person-mia"])
+        XCTAssertEqual(workspaceSnapshot.users.map(\.id), ["person-mia"])
+
+        let projects = try await client.listWorkspaceProjects(workspaceID: personalWorkspaceID)
+        XCTAssertEqual(projects.map(\.id), ["project-focus", "project-customer"])
+        for project in projects {
+            XCTAssertEqual(project.memberIDs, ["person-mia"])
+            let snapshot = try await client.snapshot(projectID: project.id)
+            XCTAssertEqual(snapshot.people.map(\.id), ["person-mia"])
+            XCTAssertTrue(snapshot.tasks.allSatisfy { task in
+                task.assigneeIDs.allSatisfy { $0 == "person-mia" }
+            })
+        }
+    }
+
+    func testDemoRejectsAssigneesOutsideWorkspaceAndProjectMembership() async throws {
+        let client = DemoKshiftClient()
+
+        let personalCommand = CommandEnvelope(
+            expectedRevision: 8,
+            actorID: "person-mia",
+            command: .create(
+                CreateTaskCommand(
+                    title: "Invalid personal assignment",
+                    notes: "",
+                    status: .todo,
+                    priority: .medium,
+                    assigneeIDs: ["person-noah"],
+                    dueDate: "2026-12-25"
+                )
+            )
+        )
+        do {
+            _ = try await client.execute(projectID: "project-focus", envelope: personalCommand)
+            XCTFail("Personal workspace must reject non-owner assignees")
+        } catch let KshiftClientError.remote(remote) {
+            XCTAssertEqual(remote.code, "invalid_argument")
+        }
+
+        let teamInvalidCommand = CommandEnvelope(
+            expectedRevision: 2,
+            actorID: "person-mia",
+            command: .create(
+                CreateTaskCommand(
+                    title: "Invalid team assignment",
+                    notes: "",
+                    status: .todo,
+                    priority: .medium,
+                    assigneeIDs: ["person-lin"],
+                    dueDate: "2026-12-25"
+                )
+            )
+        )
+        do {
+            _ = try await client.execute(
+                projectID: "project-team-roadmap",
+                envelope: teamInvalidCommand
+            )
+            XCTFail("Project must reject an assignee who is not a workspace/project member")
+        } catch let KshiftClientError.remote(remote) {
+            XCTAssertEqual(remote.code, "invalid_argument")
+        }
+
+        let teamValidCommand = CommandEnvelope(
+            expectedRevision: 2,
+            actorID: "person-mia",
+            command: .create(
+                CreateTaskCommand(
+                    title: "Valid team assignment",
+                    notes: "",
+                    status: .todo,
+                    priority: .medium,
+                    assigneeIDs: ["person-noah"],
+                    dueDate: "2026-12-25"
+                )
+            )
+        )
+        let created = try await client.execute(
+            projectID: "project-team-roadmap",
+            envelope: teamValidCommand
+        )
+        let createdSnapshot = try XCTUnwrap(created.snapshot)
+        XCTAssertEqual(createdSnapshot.tasks.last?.title, "Valid team assignment")
+        XCTAssertEqual(createdSnapshot.tasks.last?.assigneeIDs, ["person-noah"])
     }
 
     func testDemoWorkspaceCommandsEnforceVersionAndMemberPreconditions() async throws {
@@ -114,6 +216,11 @@ final class WorkspaceDemoClientTests: XCTestCase {
         )
         XCTAssertEqual(added.member?.role, .member)
         XCTAssertEqual(added.workspaceVersion, 4)
+        let snapshotAfterAdd = try await client.getWorkspaceSnapshot(workspaceID: team.id)
+        XCTAssertEqual(
+            snapshotAfterAdd.members.first(where: { $0.userID == "person-lin" })?.role,
+            .member
+        )
 
         do {
             _ = try await client.executeWorkspaceCommand(
