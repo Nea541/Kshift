@@ -552,12 +552,29 @@ struct PeopleScheduleView: View {
         .accessibilityIdentifier(identifier)
     }
 
+    private var embedsWorkspaceSearch: Bool {
+        model.isReadOnlyAggregate
+            && model.platformCapabilities.platform == .macOS
+            && horizontalSizeClass == .regular
+    }
+
     private var regularScheduleToolbar: some View {
         Group {
-            if dynamicTypeSize.isAccessibilitySize || horizontalSizeClass == .compact {
-                twoRowScheduleToolbar
+            if dynamicTypeSize.isAccessibilitySize {
+                if embedsWorkspaceSearch {
+                    accessibilityEmbeddedSearchScheduleToolbar
+                } else {
+                    twoRowScheduleToolbar
+                }
             } else {
-                singleRowScheduleToolbar
+                ViewThatFits(in: .horizontal) {
+                    singleRowScheduleToolbar
+                    if embedsWorkspaceSearch {
+                        twoRowEmbeddedSearchScheduleToolbar
+                    } else {
+                        twoRowScheduleToolbar
+                    }
+                }
             }
         }
         .padding(.horizontal, 14)
@@ -569,9 +586,13 @@ struct PeopleScheduleView: View {
         KshiftToolbarGlassRow(groupSpacing: 12) {
             scheduleNavigationGroup
             scheduleDisplayGroup
+            if embedsWorkspaceSearch {
+                scheduleWorkspaceSearch
+            }
             scheduleCountLabel
             scheduleUtilityGroup
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private var twoRowScheduleToolbar: some View {
@@ -587,6 +608,74 @@ struct PeopleScheduleView: View {
                 scheduleUtilityGroup
             }
         }
+    }
+
+    private var twoRowEmbeddedSearchScheduleToolbar: some View {
+        VStack(spacing: 8) {
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                scheduleNavigationGroup
+                Spacer(minLength: 8)
+                scheduleWorkspaceSearch
+                scheduleCountLabel
+                scheduleOverflowMenu
+            }
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                scheduleDisplayGroup
+                Spacer(minLength: 8)
+                scheduleUtilityGroup
+            }
+        }
+    }
+
+    private var accessibilityEmbeddedSearchScheduleToolbar: some View {
+        VStack(spacing: 8) {
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                scheduleNavigationGroup
+                Spacer(minLength: 8)
+                scheduleCountLabel
+            }
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                scheduleDisplayGroup
+                Spacer(minLength: 8)
+                scheduleWorkspaceSearch
+            }
+            KshiftToolbarGlassRow(groupSpacing: 12) {
+                Spacer(minLength: 8)
+                scheduleUtilityGroup
+                scheduleOverflowMenu
+            }
+        }
+    }
+
+    private var scheduleWorkspaceSearch: some View {
+        ZStack {
+            WorkspaceSearchField(text: $model.searchText)
+        }
+        .frame(minWidth: 150, idealWidth: 220, maxWidth: 280)
+        .layoutPriority(1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("搜索任务")
+        .accessibilityIdentifier("mac-workspace-search-group")
+    }
+
+    private var scheduleOverflowMenu: some View {
+        Menu {
+            Button {
+                Swift.Task { await model.refresh() }
+            } label: {
+                Label("刷新共享快照", systemImage: "arrow.clockwise")
+            }
+            .accessibilityIdentifier("mac-workspace-refresh-button")
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 30, height: 30)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .accessibilityLabel("更多操作")
+        .accessibilityHint("包含刷新共享快照")
+        .accessibilityIdentifier("mac-workspace-overflow")
     }
 
     private var scheduleNavigationGroup: some View {
@@ -641,6 +730,7 @@ struct PeopleScheduleView: View {
                 .environment(\.timeZone, model.projectTimeZone)
             }
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     @ViewBuilder
@@ -658,6 +748,7 @@ struct PeopleScheduleView: View {
                     }
                 }
             }
+            .fixedSize(horizontal: true, vertical: false)
         } else {
             KshiftToolbarGroup(
                 role: .display,
@@ -693,6 +784,7 @@ struct PeopleScheduleView: View {
                     .accessibilityIdentifier("schedule-density")
                 }
             }
+            .fixedSize(horizontal: true, vertical: false)
         }
     }
 
@@ -847,7 +939,7 @@ struct PeopleScheduleView: View {
             .foregroundStyle(.secondary)
             .lineLimit(1)
             .truncationMode(.tail)
-            .frame(minWidth: 108, idealWidth: 140, alignment: .leading)
+            .frame(minWidth: 86, idealWidth: 110, alignment: .leading)
             .padding(.horizontal, 2)
             .help(text)
             .accessibilityLabel(text)

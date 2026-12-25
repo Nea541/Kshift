@@ -1,0 +1,52 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 283,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "mac-workspace-overflow",
+    "mac-workspace-search-group",
+    "people-schedule-view",
+    "schedule-density",
+    "schedule-display-group",
+    "schedule-navigation-group",
+    "schedule-next",
+    "schedule-previous",
+    "schedule-settings",
+    "schedule-today",
+    "schedule-utility-group",
+    "settings-button"
+  ],
+  "interactive_element_count" : 35,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 28,
+    "AXGroup" : 13,
+    "AXHeading" : 1,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 4,
+    "AXMenuItem" : 191,
+    "AXRadioButton" : 2,
+    "AXRadioGroup" : 1,
+    "AXScrollArea" : 4,
+    "AXStaticText" : 3,
+    "AXTextField" : 1,
+    "AXUnknown" : 9,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

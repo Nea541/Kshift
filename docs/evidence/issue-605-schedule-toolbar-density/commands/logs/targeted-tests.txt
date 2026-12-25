@@ -1,0 +1,108 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 5]
+[2 / 3] KshiftCoreTests-product
+[4 / 4] KshiftCoreTests-product
+[5 / 6] KshiftFFITests-product
+[7 / 7] KshiftFFITests-product
+Build complete! (2.24 sec)
+Test Suite 'Selected tests' started at 2026-12-25 15:49:50.121.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-25 15:49:50.122.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-25 15:49:50.122.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 15:49:50.122.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-25 15:49:50.236.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-25 15:49:50.237.
+Test Suite 'ToolbarCompositionTests' started at 2026-12-25 15:49:50.237.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testAppleCalendarDayWorkspaceUsesTimelineInspectorAndMiniMonth]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testAppleCalendarDayWorkspaceUsesTimelineInspectorAndMiniMonth]' passed (0.011 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBareButtonGroupsRetainSharedGlassSurface]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBoardCardsAndDarkChromeUseFlatNativeHIGStructure]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testBoardCardsAndDarkChromeUseFlatNativeHIGStructure]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarBlankAreaDoubleClickShowsDraftCardsAnchoredToEditor]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarBlankAreaDoubleClickShowsDraftCardsAnchoredToEditor]' passed (0.019 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEntryUsesSingleToolbarAndFivePresentations]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEntryUsesSingleToolbarAndFivePresentations]' passed (0.020 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventPresetsAndAppleCalendarFormCoverDayAndWeekEntryPoints]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventPresetsAndAppleCalendarFormCoverDayAndWeekEntryPoints]' passed (0.028 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventsAndSlotsUseAnchoredTaskPopoversInsteadOfSheets]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarEventsAndSlotsUseAnchoredTaskPopoversInsteadOfSheets]' passed (0.042 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarRendersTravelTimeBlockAndCompactBadges]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarRendersTravelTimeBlockAndCompactBadges]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTaskSurfacesUsePriorityColorWhileStatusRemainsSemanticIcon]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTaskSurfacesUsePriorityColorWhileStatusRemainsSemanticIcon]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimeBlocksUseNativeFillFocusWithoutSystemFocusRing]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimeBlocksUseNativeFillFocusWithoutSystemFocusRing]' passed (0.017 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCalendarTimelineExposesTimeBlockContractAndAuthoritativeWrites]' passed (0.040 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCapsulePressedStateAndToolbarFilterConvergence]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testCapsulePressedStateAndToolbarFilterConvergence]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacExpandedSidebarToggleSitsAtTrailingEdge]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacExpandedSidebarToggleSitsAtTrailingEdge]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacFullHeightSidebarUsesSingleWorkspaceSwitcherAndTitlebarProjectTabs]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacFullHeightSidebarUsesSingleWorkspaceSwitcherAndTitlebarProjectTabs]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacOSChoiceControlsUseSingleLayerMenuCapsules]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMacOSChoiceControlsUseSingleLayerMenuCapsules]' passed (0.017 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownEditorUsesNeutralSurfaceCompactToolbarAndChineseModeControl]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownEditorUsesNeutralSurfaceCompactToolbarAndChineseModeControl]' passed (0.026 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownToolbarExposesTodoAndOrderedTodoCommands]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testMarkdownToolbarExposesTodoAndOrderedTodoCommands]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesComposeSemanticGroupsInStableOrder]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testNavigationScenesComposeSemanticGroupsInStableOrder]' passed (0.012 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testObsidianStyleMarkdownCheckboxesAndListEditingAreWired]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testObsidianStyleMarkdownCheckboxesAndListEditingAreWired]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleCalendarModesShareProjectionAndInteractionContract]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleCalendarModesShareProjectionAndInteractionContract]' passed (0.015 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleStatusControlUsesSharedSemanticGlyphAndNativeMenu]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleStatusControlUsesSharedSemanticGlyphAndNativeMenu]' passed (0.081 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleTaskBarDoesNotDisplayPriorityTag]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testPeopleScheduleTaskBarDoesNotDisplayPriorityTag]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testReadOnlyPeopleScheduleEmbedsSearchWithoutEmptyWindowToolbarRow]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testReadOnlyPeopleScheduleEmbedsSearchWithoutEmptyWindowToolbarRow]' passed (0.016 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testScheduleMatrixUsesDensityMetricsAndOverflowAccess]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testScheduleMatrixUsesDensityMetricsAndOverflowAccess]' passed (0.012 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testSharedToolbarPrimitiveUsesNativeGlassGrouping]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorModesUseNativeControlAndPreserveDraft]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorModesUseNativeControlAndPreserveDraft]' passed (0.020 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorOmitsInlineRecentHistoryWhileKeepingExplicitHistoryEntry]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorOmitsInlineRecentHistoryWhileKeepingExplicitHistoryEntry]' passed (0.014 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPlacesRepeatTravelAndAlertInOneNativeRow]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPlacesRepeatTravelAndAlertInOneNativeRow]' passed (0.022 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorPopoverSharesHIGGroupedFormAndNativeControls]' passed (0.038 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorReminderMenuAndLocalNotificationPolicyUseNativeControls]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorReminderMenuAndLocalNotificationPolicyUseNativeControls]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskEditorSheetUsesHIGGroupedFormAndNativeControls]' passed (0.164 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskPrioritySegmentsUseDistinctSemanticColorsAndNativeAccessibility]' passed (0.027 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskStatusSegmentsUseDistinctSemanticColorsAndNativeAccessibility]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskStatusSegmentsUseDistinctSemanticColorsAndNativeAccessibility]' passed (0.028 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskTagPickerUsesNativeMenuStyleAndCheckmarkPopover]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testTaskTagPickerUsesNativeMenuStyleAndCheckmarkPopover]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testToolbarDoesNotReintroducePerButtonContainersOrMultipleProminentActions]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' started.
+Test Case '-[KshiftCoreTests.ToolbarCompositionTests testWorkListUsesSingleRowUntilTrueCompactOrAccessibilityWidth]' passed (0.002 seconds).
+Test Suite 'ToolbarCompositionTests' passed at 2026-12-25 15:49:50.983.
+	 Executed 36 tests, with 0 failures (0 unexpected) in 0.743 (0.747) seconds
+Test Suite 'WorkspaceSnapshotToolbarTests' started at 2026-12-25 15:49:50.983.
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testPeopleScheduleToolbarUsesAdaptiveSemanticRows]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testPeopleScheduleToolbarUsesAdaptiveSemanticRows]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testSnapshotIsAWindowStatusControlRatherThanSidebarCard]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSnapshotToolbarTests testSnapshotIsAWindowStatusControlRatherThanSidebarCard]' passed (0.001 seconds).
+Test Suite 'WorkspaceSnapshotToolbarTests' passed at 2026-12-25 15:49:50.990.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.007 (0.007) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-25 15:49:50.990.
+	 Executed 38 tests, with 0 failures (0 unexpected) in 0.749 (0.753) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 15:49:50.990.
+	 Executed 38 tests, with 0 failures (0 unexpected) in 0.749 (0.754) seconds
+Test Suite 'Selected tests' started at 2026-12-25 15:49:51.112.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-25 15:49:51.114.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-25 15:49:51.114.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 15:49:51.114.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

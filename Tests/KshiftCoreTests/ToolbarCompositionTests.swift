@@ -899,6 +899,45 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(planner.contains("identifier: \"planner-display-group\""))
   }
 
+  func testReadOnlyPeopleScheduleEmbedsSearchWithoutEmptyWindowToolbarRow() throws {
+    let root = try source("Sources/KshiftUI/KshiftRootView.swift")
+    for marker in [
+      "private var showsMacWorkspaceToolbar: Bool",
+      "model.viewMode == .peopleSchedule && model.isReadOnlyAggregate",
+      "if showsMacWorkspaceToolbar {",
+    ] {
+      XCTAssertTrue(root.contains(marker), "Missing read-only toolbar suppression marker: \(marker)")
+    }
+
+    let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+    for marker in [
+      "private var embedsWorkspaceSearch: Bool",
+      "model.isReadOnlyAggregate",
+      "ViewThatFits(in: .horizontal)",
+      "twoRowEmbeddedSearchScheduleToolbar",
+      "accessibilityEmbeddedSearchScheduleToolbar",
+      "scheduleWorkspaceSearch",
+      "WorkspaceSearchField(text: $model.searchText)",
+      "mac-workspace-search-group",
+      "scheduleOverflowMenu",
+      "mac-workspace-overflow",
+      "scheduleNavigationGroup\n                Spacer(minLength: 8)\n                scheduleWorkspaceSearch\n                scheduleCountLabel\n                scheduleOverflowMenu",
+      "scheduleDisplayGroup\n                Spacer(minLength: 8)\n                scheduleUtilityGroup",
+    ] {
+      XCTAssertTrue(schedule.contains(marker), "Missing embedded PeopleSchedule toolbar marker: \(marker)")
+    }
+    XCTAssertEqual(
+      schedule.components(separatedBy: #"accessibilityIdentifier("mac-workspace-search-group")"#).count - 1,
+      1,
+      "Embedded schedule search must have exactly one identifier"
+    )
+    XCTAssertEqual(
+      schedule.components(separatedBy: #"accessibilityIdentifier("mac-workspace-overflow")"#).count - 1,
+      1,
+      "Read-only schedule overflow must have exactly one identifier"
+    )
+  }
+
   func testNavigationScenesComposeSemanticGroupsInStableOrder() throws {
     let expectations: [(String, [String])] = [
       (
@@ -1020,7 +1059,7 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(toolbar.contains("KshiftToolbarGlassRow"))
     XCTAssertFalse(toolbar.contains("KshiftCompactGlassButtonStyle()"))
 
-    let searchStart = try XCTUnwrap(root.range(of: "private struct WorkspaceSearchField")?.lowerBound)
+    let searchStart = try XCTUnwrap(root.range(of: "struct WorkspaceSearchField")?.lowerBound)
     let search = String(root[searchStart..<root.endIndex])
     XCTAssertTrue(search.contains("RoundedRectangle(cornerRadius: 7, style: .continuous)"))
     XCTAssertTrue(search.contains("isFocused"))

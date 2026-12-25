@@ -673,9 +673,15 @@ struct ProjectWorkspaceContentView: View {
         }
     }
 
+    private var showsMacWorkspaceToolbar: Bool {
+        if model.viewMode == .workList { return false }
+        if model.viewMode == .peopleSchedule && model.isReadOnlyAggregate { return false }
+        return true
+    }
+
     private var macWorkspaceDetail: some View {
         VStack(spacing: 0) {
-            if model.viewMode != .workList {
+            if showsMacWorkspaceToolbar {
                 macWorkspaceToolbar
             }
 
@@ -1116,7 +1122,7 @@ private struct WorkspaceSearchModifier: ViewModifier {
     }
 }
 
-private struct WorkspaceSearchField: View {
+struct WorkspaceSearchField: View {
     @Binding var text: String
     @FocusState private var isFocused: Bool
     @Environment(\.colorScheme) private var colorScheme
