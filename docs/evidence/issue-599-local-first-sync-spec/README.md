@@ -45,7 +45,7 @@ PASS（Spec-first 设计、合同与静态门禁通过；本 Issue 只交付规�
 | 检查 | 命令 | 实际结果 |
 | --- | --- | --- |
 | Spec governance | `python3 scripts/check_spec_governance.py` | PASS — 8 Active Spec / 801 unique rules |
-| Markdown / links / slugs | `python3 scripts/check_docs.py` | PASS — 300 Markdown / 18 JSON / 297 unique slugs |
+| Markdown / links / slugs | `python3 scripts/check_docs.py` | PASS — 302 Markdown / 18 JSON / 299 unique slugs |
 | R0 全套 | `./scripts/check-r0.sh` | PASS — `R0 checks passed` |
 | Capability catalog | `python3 scripts/check_capability_catalog.py` | PASS — 78 capabilities / 54 RPCs（本 Task 只定义后续登记计划，不提前篡改 catalog） |
 | Platform / UI boundaries | `./scripts/check-platform-boundaries.sh` | PASS — `Platform boundary check passed` |
