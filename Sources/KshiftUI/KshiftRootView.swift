@@ -662,8 +662,7 @@ struct ProjectWorkspaceContentView: View {
             NavigationSplitView {
                 SidebarView(
                     model: model,
-                    workspace: workspace,
-                    project: model.selectedProject
+                    workspace: workspace
                 )
                     .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 310)
             } detail: {

@@ -90,8 +90,6 @@ struct MacWorkspaceShell<Detail: View>: View {
                 .frame(height: MacWorkspaceShellMetrics.titlebarHeight)
             }
 
-            MacWorkspaceProjectSwitcher(workspace: workspace)
-
             ProjectTabBar(workspace: workspace, presentation: .windowTitle)
                 .frame(maxWidth: .infinity)
 
@@ -203,8 +201,6 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
                 .frame(height: MacWorkspaceShellMetrics.titlebarHeight)
             }
 
-            MacWorkspaceProjectSwitcher(workspace: workspace)
-
             ProjectTabBar(workspace: workspace, presentation: .windowTitle)
                 .frame(maxWidth: .infinity)
 
@@ -238,28 +234,6 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
         default:
             return tab.state.title
         }
-    }
-}
-
-private struct MacWorkspaceProjectSwitcher: View {
-    @ObservedObject var workspace: WorkspaceModel
-
-    var body: some View {
-        HStack(spacing: 4) {
-            ProjectSwitcherButton(
-                workspace: workspace,
-                project: workspace.project(withID: workspace.activeTab?.projectID),
-                style: .titlebar
-            )
-            .fixedSize()
-
-            Rectangle()
-                .fill(.separator.opacity(0.7))
-                .frame(width: 1, height: 18)
-                .accessibilityHidden(true)
-        }
-        .padding(.leading, 8)
-        .padding(.trailing, 4)
     }
 }
 
@@ -356,7 +330,7 @@ private struct MacWorkspaceLauncherSidebarView: View {
         case .idle, .loading, .ready, .none: return "项目内容即将显示。"
         case .restricted: return "在右侧查看访问状态。"
         case .unavailable, .failed: return "在右侧重试或返回启动器。"
-        case .launcher: return "从顶部「项目」切换器选择或新建项目。"
+        case .launcher: return "从项目启动器选择或新建项目。"
         }
     }
 

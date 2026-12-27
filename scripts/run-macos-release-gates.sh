@@ -167,7 +167,7 @@ done
 [[ -n "$accessibility_pid" ]]
 sleep 2
 "$accessibility_audit_tool" "$accessibility_pid" "$accessibility_audit" \
-  "mac-full-height-sidebar,mac-sidebar-column,mac-sidebar-toggle,workspace-switcher,project-switcher,project-launcher,launcher-open-project,mac-workspace-titlebar,settings-button,sidebar-view-mode-board" >/dev/null
+  "mac-full-height-sidebar,mac-sidebar-column,mac-sidebar-toggle,workspace-switcher,new-project-tab,project-launcher,launcher-open-project,mac-workspace-titlebar,settings-button,sidebar-view-mode-board" >/dev/null
 jq -e '.audit_passed == true and .issue_count == 0' "$accessibility_audit" >/dev/null
 kill "$accessibility_pid" >/dev/null 2>&1 || true
 cp "$accessibility_audit" "$assets/macos-accessibility-audit.json"
