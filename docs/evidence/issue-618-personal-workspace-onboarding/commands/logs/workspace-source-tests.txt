@@ -1,0 +1,53 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 5]
+Build complete! (0.68 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:22:38.139.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-27 12:22:38.143.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-27 12:22:38.143.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 12:22:38.143.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.004) seconds
+Test Suite 'Selected tests' started at 2026-12-27 12:22:38.306.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-27 12:22:38.308.
+Test Suite 'WorkspaceSwiftUISourceTests' started at 2026-12-27 12:22:38.308.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testCompactAndCompactRegularContextDisplayCurrentWorkspace]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testCompactAndCompactRegularContextDisplayCurrentWorkspace]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testLeftWorkspaceSwitcherIsSoleProjectSwitcherAndTitlebarKeepsProjectTabs]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testLeftWorkspaceSwitcherIsSoleProjectSwitcherAndTitlebarKeepsProjectTabs]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testMacFullHeightSidebarOmitsFavoritesWhileAdvancedToolsRemainReachable]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testMacFullHeightSidebarOmitsFavoritesWhileAdvancedToolsRemainReachable]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testMacLauncherKeepsFullHeightShellAcrossNonReadyTabs]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testMacLauncherKeepsFullHeightShellAcrossNonReadyTabs]' passed (0.008 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testMacProjectLauncherUsesFocusedContentAndProjectSwitcherList]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testMacProjectLauncherUsesFocusedContentAndProjectSwitcherList]' passed (0.012 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testManagementUsesNativeGroupedSectionsAndRoleAwareCopy]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testManagementUsesNativeGroupedSectionsAndRoleAwareCopy]' passed (0.024 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPeopleScheduleCountsOnlyRealMembersAndAggregateHonorsProjectMembership]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPeopleScheduleCountsOnlyRealMembersAndAggregateHonorsProjectMembership]' passed (0.013 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalOnboardingUsesNativeGroupedSetupAndStableIdentifiers]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalOnboardingUsesNativeGroupedSetupAndStableIdentifiers]' passed (0.009 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkspaceSidebarProvidesDefaultViewsAndSettings]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkspaceSidebarProvidesDefaultViewsAndSettings]' passed (0.029 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkViewReusesProjectWorkViewTemplateAsReadOnlyAggregate]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testPersonalWorkViewReusesProjectWorkViewTemplateAsReadOnlyAggregate]' passed (0.019 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testProjectTabBarSuppressesDuplicateLauncherSubtitle]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testProjectTabBarSuppressesDuplicateLauncherSubtitle]' passed (0.001 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testRestrictedProjectAndNoAccessRecoveryAreRendered]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testRestrictedProjectAndNoAccessRecoveryAreRendered]' passed (0.002 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testSwitcherExposesWorkspaceHIGAndStableIdentifiers]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testSwitcherExposesWorkspaceHIGAndStableIdentifiers]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testWorkspaceModelOwnsScopedSelectionDraftConfirmationAndPermissionFallback]' started.
+Test Case '-[KshiftCoreTests.WorkspaceSwiftUISourceTests testWorkspaceModelOwnsScopedSelectionDraftConfirmationAndPermissionFallback]' passed (0.008 seconds).
+Test Suite 'WorkspaceSwiftUISourceTests' passed at 2026-12-27 12:22:38.459.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.148 (0.151) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-27 12:22:38.459.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.148 (0.151) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 12:22:38.459.
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.148 (0.152) seconds
+Test Suite 'Selected tests' started at 2026-12-27 12:22:38.626.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-27 12:22:38.627.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-27 12:22:38.627.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 12:22:38.627.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

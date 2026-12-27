@@ -78,6 +78,8 @@ final class BoardHIGVisualTests: XCTestCase {
         let platform = KshiftNoopPlatformCapabilities(platform: .macOS)
         let dateString = fixtureDate
         let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
+        let onboardingStore = WorkspaceOnboardingStore(defaults: defaults)
+        onboardingStore.markCompleted(actorID: client.actorID)
         let workspace = WorkspaceModel(
             client: client,
             platform: platform,
@@ -97,6 +99,7 @@ final class BoardHIGVisualTests: XCTestCase {
                 )
             },
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
+            onboardingStore: onboardingStore,
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults)
         )
         await workspace.bootstrap()

@@ -444,6 +444,7 @@ private struct WorkspaceTestContext {
             },
             preferencesStore: workspaceStore,
             selectionStore: selectionStore,
+            onboardingStore: WorkspaceOnboardingStore(defaults: defaults),
             workListPreferencesStore: workListStore,
             gitHubImportBoundary: gitHubImportBoundary
         )

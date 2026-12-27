@@ -44,6 +44,7 @@ public final class WorkspaceModel: ObservableObject {
     @Published private(set) var personalWorkListSession: WorkListSession?
     @Published public private(set) var isLoadingPersonalWork = false
     @Published public private(set) var personalWorkLoadMessage: String?
+    @Published public private(set) var shouldPresentPersonalOnboarding = false
 
     public let client: any KshiftClientProtocol
     public let platform: any KshiftPlatformCapabilities
@@ -65,6 +66,7 @@ public final class WorkspaceModel: ObservableObject {
     private let tabModelFactory: ScopedTabModelFactory
     private let preferencesStore: WorkspacePreferencesStore
     private let selectionStore: WorkspaceSelectionStore
+    private let onboardingStore: WorkspaceOnboardingStore
     private let workListPreferencesStore: WorkListPreferencesStore
     private let gitHubImportBoundary: any GitHubImportBoundary
     private var hasBootstrapped = false
@@ -82,6 +84,7 @@ public final class WorkspaceModel: ObservableObject {
         tabModelFactory: @escaping TabModelFactory,
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
         selectionStore: WorkspaceSelectionStore = WorkspaceSelectionStore(),
+        onboardingStore: WorkspaceOnboardingStore = WorkspaceOnboardingStore(),
         workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         updateController: KshiftUpdateController? = nil,
         gitHubImportBoundary: (any GitHubImportBoundary)? = nil
@@ -92,6 +95,7 @@ public final class WorkspaceModel: ObservableObject {
             scopedTabModelFactory: { _, _, projectID in tabModelFactory(projectID) },
             preferencesStore: preferencesStore,
             selectionStore: selectionStore,
+            onboardingStore: onboardingStore,
             workListPreferencesStore: workListPreferencesStore,
             updateController: updateController,
             gitHubImportBoundary: gitHubImportBoundary
@@ -104,6 +108,7 @@ public final class WorkspaceModel: ObservableObject {
         scopedTabModelFactory: @escaping ScopedTabModelFactory,
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
         selectionStore: WorkspaceSelectionStore = WorkspaceSelectionStore(),
+        onboardingStore: WorkspaceOnboardingStore = WorkspaceOnboardingStore(),
         workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         updateController: KshiftUpdateController? = nil,
         gitHubImportBoundary: (any GitHubImportBoundary)? = nil
@@ -114,6 +119,7 @@ public final class WorkspaceModel: ObservableObject {
         self.tabModelFactory = scopedTabModelFactory
         self.preferencesStore = preferencesStore
         self.selectionStore = selectionStore
+        self.onboardingStore = onboardingStore
         self.workListPreferencesStore = workListPreferencesStore
         self.gitHubImportBoundary = boundary
         self.updateController = updateController ?? KshiftUpdateController(
@@ -853,11 +859,66 @@ public final class WorkspaceModel: ObservableObject {
                 )
             )
         )
-        return try await applyWorkspaceCommandResult(
+        let updated = try await applyWorkspaceCommandResult(
             result,
             workspaceID: workspaceID,
             preserveExistingRole: true
         )
+        if workspaceID == currentWorkspaceID {
+            synchronizePersonalWorkModel()
+        }
+        return updated
+    }
+
+    @discardableResult
+    public func completePersonalWorkspaceOnboarding(
+        name: String,
+        colorHex: String
+    ) async throws -> Workspace {
+        guard let current = currentWorkspace,
+              current.kind == .personal,
+              canEditCurrentWorkspace
+        else {
+            throw KshiftClientError.invalidResponse("当前工作区无法设置个人空间。")
+        }
+        guard let normalizedName = WorkspaceInputValidation.normalizedName(name) else {
+            throw KshiftClientError.remote(
+                KshiftRemoteError(
+                    code: "invalid_argument",
+                    message: "个人空间名称去除首尾空格后必须为 1–120 个字符。"
+                )
+            )
+        }
+        guard let normalizedColor = WorkspaceInputValidation.normalizedColorHex(colorHex) else {
+            throw KshiftClientError.remote(
+                KshiftRemoteError(
+                    code: "invalid_argument",
+                    message: "个人空间颜色必须是 #RRGGBB。"
+                )
+            )
+        }
+        let updated: Workspace
+        let nameChanged = normalizedName != current.name
+        let colorChanged = normalizedColor != current.colorHex
+        if nameChanged || colorChanged {
+            updated = try await updateWorkspace(
+                workspaceID: current.id,
+                expectedVersion: current.version,
+                name: nameChanged ? normalizedName : nil,
+                colorHex: colorChanged ? normalizedColor : nil
+            )
+        } else {
+            updated = current
+        }
+        onboardingStore.markCompleted(actorID: client.actorID)
+        shouldPresentPersonalOnboarding = false
+        return updated
+    }
+
+    public func skipPersonalWorkspaceOnboarding() {
+        guard currentWorkspace?.kind == .personal else { return }
+        onboardingStore.markCompleted(actorID: client.actorID)
+        shouldPresentPersonalOnboarding = false
     }
 
     public func searchWorkspaceMemberCandidates(
@@ -996,7 +1057,19 @@ public final class WorkspaceModel: ObservableObject {
         }
         if generation == workspaceGeneration {
             isSwitchingWorkspace = false
+            updatePersonalOnboardingPresentation()
         }
+    }
+
+    private func updatePersonalOnboardingPresentation() {
+        guard currentWorkspace?.kind == .personal,
+              canEditCurrentWorkspace,
+              !onboardingStore.hasCompleted(actorID: client.actorID)
+        else {
+            shouldPresentPersonalOnboarding = false
+            return
+        }
+        shouldPresentPersonalOnboarding = true
     }
 
     private func switchToAccessibleWorkspace(

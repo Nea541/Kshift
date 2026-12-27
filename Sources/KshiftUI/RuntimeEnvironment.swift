@@ -144,6 +144,14 @@ public enum KshiftRuntimeEnvironment {
         let preferencesStore = PlannerViewPreferencesStore(defaults: defaults)
         let workspacePreferencesStore = WorkspacePreferencesStore(defaults: defaults)
         let workspaceSelectionStore = WorkspaceSelectionStore(defaults: defaults)
+        let workspaceOnboardingStore = WorkspaceOnboardingStore(defaults: defaults)
+        let explicitOnboarding = environment["KSHIFT_PERSONAL_ONBOARDING"]
+        let isAutomatedStateReset = environment["KSHIFT_DEMO_MODE"] == "1"
+            || environment["KSHIFT_UI_TEST_DEFAULTS_SUITE"] != nil
+            || environment["KSHIFT_RESET_PLANNER_VIEW_STATE"] == "1"
+        if explicitOnboarding == "0" || (explicitOnboarding == nil && isAutomatedStateReset) {
+            workspaceOnboardingStore.markCompleted(actorID: client.actorID)
+        }
         let workListPreferencesStore = WorkListPreferencesStore(defaults: defaults)
         let updateService = KshiftUpdateService(
             configuration: KshiftUpdateConfiguration.from(platform: platform.platform, environment: environment),
@@ -198,6 +206,7 @@ public enum KshiftRuntimeEnvironment {
             },
             preferencesStore: workspacePreferencesStore,
             selectionStore: workspaceSelectionStore,
+            onboardingStore: workspaceOnboardingStore,
             workListPreferencesStore: workListPreferencesStore,
             updateController: updateController,
             gitHubImportBoundary: gitHubImportBoundary

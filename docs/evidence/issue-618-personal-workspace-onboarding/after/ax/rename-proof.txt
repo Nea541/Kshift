@@ -1,0 +1,6 @@
+focus=0
+value=0
+confirm=0
+field=Mia Studio
+press=0
+switcher=切换工作区，当前 Mia Studio，个人，个人 · 所有者

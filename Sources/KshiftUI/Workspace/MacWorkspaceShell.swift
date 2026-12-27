@@ -230,7 +230,10 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
         guard let tab = workspace.activeTab else { return "未选择项目" }
         switch tab.state {
         case .launcher:
-            return workspace.currentWorkspace?.kind == .personal ? "个人空间" : "未选择项目"
+            guard workspace.currentWorkspace?.kind == .personal else { return "未选择项目" }
+            let trimmed = workspace.currentWorkspace?.name
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return trimmed.isEmpty ? "个人空间" : trimmed
         default:
             return tab.state.title
         }
