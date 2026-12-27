@@ -1,0 +1,2 @@
+    Finished `release` profile [optimized] target(s) in 0.16s
+/Users/wyz/repo/Kshift/build/release-v060-inputs/server/kshift-0.6.0-server-macos-arm64.tar.gz
