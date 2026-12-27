@@ -23,6 +23,201 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertFalse(workspace.projects.contains(where: { $0.id.hasPrefix("team-") }))
     }
 
+    func testRuntimeEnvironmentShowsOnboardingOnlyWhenExplicitlyRequestedForAutomatedResets() async throws {
+        let explicitSuite = "WorkspaceIsolationTests.runtime-onboarding.\(UUID().uuidString)"
+        let automationSuite = "WorkspaceIsolationTests.runtime-automation.\(UUID().uuidString)"
+        let explicitDefaults = try XCTUnwrap(UserDefaults(suiteName: explicitSuite))
+        let automationDefaults = try XCTUnwrap(UserDefaults(suiteName: automationSuite))
+        defer {
+            explicitDefaults.removePersistentDomain(forName: explicitSuite)
+            automationDefaults.removePersistentDomain(forName: automationSuite)
+        }
+        explicitDefaults.removePersistentDomain(forName: explicitSuite)
+        automationDefaults.removePersistentDomain(forName: automationSuite)
+        let client = DemoKshiftClient()
+        let platform = KshiftNoopPlatformCapabilities(platform: .macOS)
+
+        let explicitModel = KshiftRuntimeEnvironment.makeModel(
+            client: client,
+            platform: platform,
+            environment: [
+                "KSHIFT_DEMO_MODE": "1",
+                "KSHIFT_USE_FFI": "0",
+                "KSHIFT_UI_TEST_DEFAULTS_SUITE": explicitSuite,
+                "KSHIFT_RESET_PLANNER_VIEW_STATE": "1",
+                "KSHIFT_PERSONAL_ONBOARDING": "1",
+            ]
+        )
+        await explicitModel.bootstrap()
+        XCTAssertTrue(explicitModel.shouldPresentPersonalOnboarding)
+        XCTAssertFalse(
+            WorkspaceOnboardingStore(defaults: explicitDefaults)
+                .hasCompleted(actorID: client.actorID)
+        )
+
+        let automatedModel = KshiftRuntimeEnvironment.makeModel(
+            client: client,
+            platform: platform,
+            environment: [
+                "KSHIFT_DEMO_MODE": "1",
+                "KSHIFT_USE_FFI": "0",
+                "KSHIFT_UI_TEST_DEFAULTS_SUITE": automationSuite,
+                "KSHIFT_RESET_PLANNER_VIEW_STATE": "1",
+            ]
+        )
+        await automatedModel.bootstrap()
+        XCTAssertFalse(automatedModel.shouldPresentPersonalOnboarding)
+        XCTAssertTrue(
+            WorkspaceOnboardingStore(defaults: automationDefaults)
+                .hasCompleted(actorID: client.actorID)
+        )
+    }
+
+    func testPersonalOnboardingPromptsThenSavesAuthoritativeProfileAndCompletes() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+
+        await workspace.bootstrap()
+
+        XCTAssertTrue(workspace.shouldPresentPersonalOnboarding)
+        XCTAssertEqual(workspace.currentWorkspace?.kind, .personal)
+        XCTAssertEqual(workspace.currentWorkspace?.name, "个人空间")
+        XCTAssertEqual(workspace.currentWorkspace?.colorHex, "#0A84FF")
+        XCTAssertFalse(context.onboardingStore.hasCompleted(actorID: context.client.actorID))
+
+        await workspace.openPersonalWorkView(.workList)
+        let updated = try await workspace.completePersonalWorkspaceOnboarding(
+            name: "  Mia Studio  ",
+            colorHex: "#ff9f0a"
+        )
+
+        XCTAssertEqual(updated.name, "Mia Studio")
+        XCTAssertEqual(updated.colorHex, "#FF9F0A")
+        XCTAssertEqual(workspace.currentWorkspace?.name, "Mia Studio")
+        XCTAssertEqual(workspace.currentWorkspace?.colorHex, "#FF9F0A")
+        XCTAssertEqual(workspace.personalWorkModel?.selectedProject?.name, "Mia Studio")
+        XCTAssertFalse(workspace.shouldPresentPersonalOnboarding)
+        XCTAssertTrue(context.onboardingStore.hasCompleted(actorID: context.client.actorID))
+
+        let recorded = await context.client.lastWorkspaceCommand()
+        let command = try XCTUnwrap(recorded)
+        XCTAssertEqual(command.workspaceID, context.client.personalWorkspaceID)
+        XCTAssertEqual(
+            command.command,
+            .updateWorkspace(name: "Mia Studio", colorHex: "#FF9F0A")
+        )
+
+        let reopened = context.workspace()
+        await reopened.bootstrap()
+        XCTAssertFalse(reopened.shouldPresentPersonalOnboarding)
+        XCTAssertEqual(reopened.currentWorkspace?.name, "Mia Studio")
+    }
+
+    func testPersonalOnboardingSkipIsLocalActorScopedAndDoesNotWriteWorkspace() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+
+        await workspace.bootstrap()
+        XCTAssertTrue(workspace.shouldPresentPersonalOnboarding)
+
+        workspace.skipPersonalWorkspaceOnboarding()
+
+        XCTAssertFalse(workspace.shouldPresentPersonalOnboarding)
+        XCTAssertTrue(context.onboardingStore.hasCompleted(actorID: context.client.actorID))
+        XCTAssertFalse(context.onboardingStore.hasCompleted(actorID: "another-actor"))
+        let recorded = await context.client.lastWorkspaceCommand()
+        XCTAssertNil(recorded)
+
+        let reopened = context.workspace()
+        await reopened.bootstrap()
+        XCTAssertFalse(reopened.shouldPresentPersonalOnboarding)
+
+        context.onboardingStore.remove(actorID: context.client.actorID)
+        let reset = context.workspace()
+        await reset.bootstrap()
+        XCTAssertTrue(reset.shouldPresentPersonalOnboarding)
+    }
+
+    func testPersonalOnboardingFailureAndInvalidInputDoNotPersistCompletion() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        XCTAssertTrue(workspace.shouldPresentPersonalOnboarding)
+
+        do {
+            _ = try await workspace.completePersonalWorkspaceOnboarding(
+                name: "   ",
+                colorHex: "#0A84FF"
+            )
+            XCTFail("Whitespace-only personal workspace names must be rejected")
+        } catch {
+            XCTAssertTrue(workspace.shouldPresentPersonalOnboarding)
+            XCTAssertFalse(context.onboardingStore.hasCompleted(actorID: context.client.actorID))
+        }
+
+        await context.client.failNextWorkspaceCommand()
+        do {
+            _ = try await workspace.completePersonalWorkspaceOnboarding(
+                name: "Mia Studio",
+                colorHex: "#FF9F0A"
+            )
+            XCTFail("A failed workspace command must not complete onboarding")
+        } catch {
+            XCTAssertTrue(workspace.shouldPresentPersonalOnboarding)
+            XCTAssertFalse(context.onboardingStore.hasCompleted(actorID: context.client.actorID))
+            XCTAssertEqual(workspace.currentWorkspace?.name, "个人空间")
+            XCTAssertEqual(workspace.currentWorkspace?.colorHex, "#0A84FF")
+        }
+
+        await context.client.forceConflictOnNextUpdate()
+        do {
+            _ = try await workspace.completePersonalWorkspaceOnboarding(
+                name: "Mia Studio",
+                colorHex: "#FF9F0A"
+            )
+            XCTFail("A version conflict must not complete onboarding")
+        } catch {
+            XCTAssertTrue(workspace.shouldPresentPersonalOnboarding)
+            XCTAssertFalse(context.onboardingStore.hasCompleted(actorID: context.client.actorID))
+        }
+    }
+
+    func testPersonalOnboardingUnchangedDefaultsCompleteWithoutRedundantCommand() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        _ = try await workspace.completePersonalWorkspaceOnboarding(
+            name: "个人空间",
+            colorHex: "#0A84FF"
+        )
+
+        let recorded = await context.client.lastWorkspaceCommand()
+        XCTAssertNil(recorded)
+        XCTAssertFalse(workspace.shouldPresentPersonalOnboarding)
+        XCTAssertTrue(context.onboardingStore.hasCompleted(actorID: context.client.actorID))
+    }
+
+    func testPersonalOnboardingDoesNotShowForSavedTeamWorkspaceSelection() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        context.selectionStore.save(
+            workspaceID: context.client.teamWorkspaceID,
+            actorID: context.client.actorID
+        )
+        let workspace = context.workspace()
+
+        await workspace.bootstrap()
+
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.teamWorkspaceID)
+        XCTAssertFalse(workspace.shouldPresentPersonalOnboarding)
+        XCTAssertFalse(context.onboardingStore.hasCompleted(actorID: context.client.actorID))
+    }
+
     func testReleaseEvidenceReadinessCoversPersonalHomeAndLoadedProjectTab() async throws {
         let workspaceID = "11111111-1111-4111-8111-111111111111"
         XCTAssertFalse(
@@ -772,6 +967,7 @@ final class WorkspaceIsolationTests: XCTestCase {
             },
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
             selectionStore: WorkspaceSelectionStore(defaults: defaults),
+            onboardingStore: WorkspaceOnboardingStore(defaults: defaults),
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults),
             gitHubImportBoundary: DemoGitHubImportBoundary(mode: .unauthorized)
         )
@@ -784,12 +980,14 @@ private struct WorkspaceIsolationContext {
     let defaults: UserDefaults
     let client: MultiWorkspaceFakeClient
     let selectionStore: WorkspaceSelectionStore
+    let onboardingStore: WorkspaceOnboardingStore
 
     init(suiteName: String, defaults: UserDefaults) {
         self.suiteName = suiteName
         self.defaults = defaults
         self.client = MultiWorkspaceFakeClient()
         self.selectionStore = WorkspaceSelectionStore(defaults: defaults)
+        self.onboardingStore = WorkspaceOnboardingStore(defaults: defaults)
     }
 
     func workspace() -> WorkspaceModel {
@@ -808,6 +1006,7 @@ private struct WorkspaceIsolationContext {
             },
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
             selectionStore: selectionStore,
+            onboardingStore: onboardingStore,
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults),
             gitHubImportBoundary: DemoGitHubImportBoundary(mode: .unauthorized)
         )

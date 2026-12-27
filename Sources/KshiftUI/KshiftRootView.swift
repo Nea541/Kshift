@@ -15,6 +15,55 @@ public struct KshiftRootView: View {
     }
 
     public var body: some View {
+        Group {
+            if workspace.shouldPresentPersonalOnboarding {
+                PersonalWorkspaceOnboardingView(workspace: workspace)
+            } else {
+                workspaceShell
+            }
+        }
+        .preferredColorScheme(KshiftThemeMode(rawValue: themeModeRaw)?.colorScheme)
+        .tint(KshiftAccentColor(rawValue: accentColorRaw)?.color ?? .accentColor)
+        .environment(\.locale, KshiftAppLanguage(rawValue: languageRaw)?.locale ?? .current)
+        .task {
+            workspace.updateController.activateAutomaticChecks()
+            await workspace.bootstrap()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Swift.Task {
+                await workspace.refreshForReconnect()
+                await workspace.updateController.checkIfDue()
+            }
+        }
+        .alert("操作失败", isPresented: Binding(
+            get: { workspace.errorMessage != nil },
+            set: { if !$0 { workspace.clearError() } }
+        )) {
+            Button("关闭", role: .cancel) { workspace.clearError() }
+        } message: {
+            Text(workspace.errorMessage ?? "")
+        }
+        .confirmationDialog(
+            "切换工作区？",
+            isPresented: Binding(
+                get: { workspace.pendingWorkspaceSwitchID != nil },
+                set: { if !$0 { workspace.cancelPendingWorkspaceSwitch() } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("留在当前工作区", role: .cancel) {
+                workspace.cancelPendingWorkspaceSwitch()
+            }
+            Button("保留草稿并切换") {
+                Swift.Task { await workspace.confirmPendingWorkspaceSwitch() }
+            }
+        } message: {
+            Text(workspace.pendingWorkspaceSwitchMessage ?? "当前工作区有未保存草稿。")
+        }
+    }
+
+    private var workspaceShell: some View {
         VStack(spacing: 0) {
             if !usesFullHeightMacShell,
                workspace.platform.platform == .macOS,
@@ -65,45 +114,6 @@ public struct KshiftRootView: View {
             }
         }
         .padding(.top, usesMacFallbackTitlebarPadding ? MacWorkspaceShellMetrics.titlebarHeight : 0)
-        .preferredColorScheme(KshiftThemeMode(rawValue: themeModeRaw)?.colorScheme)
-        .tint(KshiftAccentColor(rawValue: accentColorRaw)?.color ?? .accentColor)
-        .environment(\.locale, KshiftAppLanguage(rawValue: languageRaw)?.locale ?? .current)
-        .task {
-            workspace.updateController.activateAutomaticChecks()
-            await workspace.bootstrap()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Swift.Task {
-                await workspace.refreshForReconnect()
-                await workspace.updateController.checkIfDue()
-            }
-        }
-        .alert("操作失败", isPresented: Binding(
-            get: { workspace.errorMessage != nil },
-            set: { if !$0 { workspace.clearError() } }
-        )) {
-            Button("关闭", role: .cancel) { workspace.clearError() }
-        } message: {
-            Text(workspace.errorMessage ?? "")
-        }
-        .confirmationDialog(
-            "切换工作区？",
-            isPresented: Binding(
-                get: { workspace.pendingWorkspaceSwitchID != nil },
-                set: { if !$0 { workspace.cancelPendingWorkspaceSwitch() } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("留在当前工作区", role: .cancel) {
-                workspace.cancelPendingWorkspaceSwitch()
-            }
-            Button("保留草稿并切换") {
-                Swift.Task { await workspace.confirmPendingWorkspaceSwitch() }
-            }
-        } message: {
-            Text(workspace.pendingWorkspaceSwitchMessage ?? "当前工作区有未保存草稿。")
-        }
     }
 
     private var usesFullHeightMacShell: Bool {

@@ -239,6 +239,43 @@ public final class WorkspacePreferencesStore {
     }
 }
 
+/// Persists one-time local personal-workspace onboarding completion per actor.
+/// The completion flag is client preference only; Workspace name and color
+/// remain server authoritative through the existing Workspace command contract.
+public final class WorkspaceOnboardingStore {
+    public static let currentVersion = 1
+    private let defaults: UserDefaults
+    private let key: String
+
+    public init(
+        defaults: UserDefaults = .standard,
+        key: String = "kshift.workspace-onboarding.v1"
+    ) {
+        self.defaults = defaults
+        self.key = key
+    }
+
+    public func completionVersion(actorID: String) -> Int {
+        defaults.integer(forKey: completionKey(actorID: actorID))
+    }
+
+    public func hasCompleted(actorID: String) -> Bool {
+        completionVersion(actorID: actorID) >= Self.currentVersion
+    }
+
+    public func markCompleted(actorID: String, version: Int = WorkspaceOnboardingStore.currentVersion) {
+        defaults.set(max(version, Self.currentVersion), forKey: completionKey(actorID: actorID))
+    }
+
+    public func remove(actorID: String) {
+        defaults.removeObject(forKey: completionKey(actorID: actorID))
+    }
+
+    private func completionKey(actorID: String) -> String {
+        "\(key).\(actorID)"
+    }
+}
+
 /// Persists the user's explicit Workspace choice per authenticated actor.
 public final class WorkspaceSelectionStore {
     private let defaults: UserDefaults

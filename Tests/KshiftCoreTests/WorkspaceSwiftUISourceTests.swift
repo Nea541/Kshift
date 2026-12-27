@@ -81,6 +81,76 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         )
     }
 
+    func testPersonalOnboardingUsesNativeGroupedSetupAndStableIdentifiers() throws {
+        let onboarding = try read("Sources/KshiftUI/Workspace/PersonalWorkspaceOnboardingView.swift")
+        for marker in [
+            "struct PersonalWorkspaceOnboardingView",
+            "Form {",
+            ".formStyle(.grouped)",
+            "Section(\"个人空间\")",
+            "LabeledContent(\"名称\")",
+            "TextField(",
+            "Picker(",
+            "KshiftThemeMode.allCases",
+            "WorkspaceInputValidation.normalizedName",
+            "WorkspaceInputValidation.normalizedColorHex",
+            "completePersonalWorkspaceOnboarding",
+            "skipPersonalWorkspaceOnboarding",
+            "personal-onboarding-name",
+            "personal-onboarding-color",
+            "personal-onboarding-theme",
+            "personal-onboarding-submit",
+            "personal-onboarding-skip",
+            "personal-onboarding-error",
+            "开始使用",
+            "稍后设置",
+        ] {
+            XCTAssertTrue(onboarding.contains(marker), "Missing onboarding marker: \(marker)")
+        }
+        for forbidden in [
+            "LinearGradient",
+            "GlassEffectContainer",
+            "ultraThinMaterial",
+            "RoundedRectangle",
+            "background(Color",
+            "shadow(",
+        ] {
+            XCTAssertFalse(
+                onboarding.contains(forbidden),
+                "Onboarding must stay a native grouped form: \(forbidden)"
+            )
+        }
+
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "if workspace.shouldPresentPersonalOnboarding",
+            "PersonalWorkspaceOnboardingView(workspace: workspace)",
+            "await workspace.bootstrap()",
+        ] {
+            XCTAssertTrue(root.contains(marker), "Missing onboarding root marker: \(marker)")
+        }
+
+        let models = try read("Sources/KshiftUI/Workspace/WorkspaceModels.swift")
+        for marker in [
+            "public final class WorkspaceOnboardingStore",
+            "public func hasCompleted(actorID:",
+            "public func markCompleted(actorID:",
+        ] {
+            XCTAssertTrue(models.contains(marker), "Missing onboarding store marker: \(marker)")
+        }
+
+        let runtime = try read("Sources/KshiftUI/RuntimeEnvironment.swift")
+        XCTAssertTrue(runtime.contains("WorkspaceOnboardingStore(defaults: defaults)"))
+        XCTAssertTrue(runtime.contains("onboardingStore: workspaceOnboardingStore"))
+        XCTAssertTrue(runtime.contains("KSHIFT_PERSONAL_ONBOARDING"))
+
+        let shell = try read("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+        XCTAssertTrue(shell.contains("trimmed.isEmpty ? \"个人空间\" : trimmed"))
+        let tabs = try read("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+        XCTAssertTrue(tabs.contains("private var personalWorkspaceTitle: String"))
+        XCTAssertTrue(tabs.contains("personalWorkspaceTitle)，个人空间主页"))
+    }
+
     func testLeftWorkspaceSwitcherIsSoleProjectSwitcherAndTitlebarKeepsProjectTabs() throws {
         let source = try read("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
         XCTAssertEqual(source.components(separatedBy: "WorkspaceSwitcherButton").count - 1, 1)
@@ -221,7 +291,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "selectedMode: workspace.personalWorkViewSelection",
             "workspace.openPersonalWorkView(mode)",
             "PersonalProfileSettingsButton(",
-            "return workspace.currentWorkspace?.kind == .personal ? \"个人空间\" : \"未选择项目\"",
+            "guard workspace.currentWorkspace?.kind == .personal else { return \"未选择项目\" }",
+            "trimmed.isEmpty ? \"个人空间\" : trimmed",
             "teamSidebarContent",
             "从项目启动器选择或新建项目。",
         ] {
@@ -249,9 +320,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
 
         let tabBar = try read("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
         for marker in [
+            "private var personalWorkspaceTitle: String",
             "private var displayTitle: String",
-            "return \"个人空间\"",
-            "个人空间，个人空间主页",
+            "return trimmed.isEmpty ? \"个人空间\" : trimmed",
+            "personalWorkspaceTitle)，个人空间主页",
         ] {
             XCTAssertTrue(tabBar.contains(marker), "Missing personal home tab marker: \(marker)")
         }
@@ -416,6 +488,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "clearVisibleWorkspaceState",
             "WorkspaceInputValidation.normalizedColorHex",
             "scopedTabModelFactory",
+            "shouldPresentPersonalOnboarding",
+            "completePersonalWorkspaceOnboarding",
+            "skipPersonalWorkspaceOnboarding",
+            "WorkspaceOnboardingStore",
         ] {
             XCTAssertTrue(source.contains(marker), "Missing WorkspaceModel marker: \(marker)")
         }

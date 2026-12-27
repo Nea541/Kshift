@@ -275,6 +275,8 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
         let client = Fixture.client()
         let platform = KshiftNoopPlatformCapabilities(platform: .macOS)
         let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
+        let onboardingStore = WorkspaceOnboardingStore(defaults: defaults)
+        onboardingStore.markCompleted(actorID: client.actorID)
         let workspace = WorkspaceModel(
             client: client,
             platform: platform,
@@ -289,6 +291,7 @@ final class TaskEditorPriorityLayoutVisualTests: XCTestCase {
                 )
             },
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
+            onboardingStore: onboardingStore,
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults)
         )
         await workspace.bootstrap()

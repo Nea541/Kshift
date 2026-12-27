@@ -254,9 +254,15 @@ private struct ProjectTabChip: View {
         }
     }
 
+    private var personalWorkspaceTitle: String {
+        let trimmed = workspace.currentWorkspace?.name
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? "个人空间" : trimmed
+    }
+
     private var displayTitle: String {
         if case .launcher = tab.state, workspace.currentWorkspace?.kind == .personal {
-            return "个人空间"
+            return personalWorkspaceTitle
         }
         return tab.projectName
     }
@@ -264,7 +270,7 @@ private struct ProjectTabChip: View {
     private var tabAccessibilityLabel: String {
         if case .launcher = tab.state {
             if workspace.currentWorkspace?.kind == .personal {
-                return "个人空间，个人空间主页"
+                return "\(personalWorkspaceTitle)，个人空间主页"
             }
             return "\(tab.projectName)，项目启动器"
         }

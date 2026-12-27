@@ -106,6 +106,60 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         XCTAssertNotEqual(light, dark)
     }
 
+    func testPersonalWorkspaceOnboardingRendersAcrossThemesAndAccessibility() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for onboarding visual evidence.")
+        }
+
+        let workspace = try await makeWorkspace(completedOnboarding: false)
+        XCTAssertTrue(workspace.shouldPresentPersonalOnboarding)
+
+        let light = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "personal-onboarding-1142-light",
+            appearance: .aqua,
+            output: output
+        )
+        let narrow = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 940, height: 760),
+            name: "personal-onboarding-940-light",
+            appearance: .aqua,
+            output: output
+        )
+        let dark = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 1_142, height: 845),
+            name: "personal-onboarding-1142-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let accessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "personal-onboarding-1142-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+
+        XCTAssertGreaterThan(light.count, 20_000)
+        XCTAssertGreaterThan(narrow.count, 20_000)
+        XCTAssertGreaterThan(dark.count, 20_000)
+        XCTAssertGreaterThan(accessibility.count, 20_000)
+        XCTAssertNotEqual(light, narrow)
+        XCTAssertNotEqual(light, dark)
+    }
+
     func testPersonalWorkspaceWorkViewsRenderAggregateDetails() async throws {
         guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
             throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal work-view visual evidence.")
@@ -205,13 +259,17 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         try await makeWorkspace()
     }
 
-    private func makeWorkspace() async throws -> WorkspaceModel {
+    private func makeWorkspace(completedOnboarding: Bool = true) async throws -> WorkspaceModel {
         let suiteName = "WorkspaceLauncherVisualTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         let client = DemoKshiftClient()
         let platform = KshiftNoopPlatformCapabilities(platform: .macOS)
         let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
+        let onboardingStore = WorkspaceOnboardingStore(defaults: defaults)
+        if completedOnboarding {
+            onboardingStore.markCompleted(actorID: client.actorID)
+        }
         let workspace = WorkspaceModel(
             client: client,
             platform: platform,
@@ -226,6 +284,7 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
                 )
             },
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
+            onboardingStore: onboardingStore,
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults)
         )
         await workspace.bootstrap()
