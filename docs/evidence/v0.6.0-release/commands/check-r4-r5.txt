@@ -1,0 +1,383 @@
+docs: 308 Markdown files checked
+json: 18 JSON files parsed
+slugs: 305 unique slugs
+test_server_check_uses_the_server_binary (test_health.HealthTests) ... ok
+test_accepts_an_executable_server_binary (test_migrations.ServerBinaryTests) ... ok
+test_rejects_a_missing_server_binary (test_migrations.ServerBinaryTests) ... ok
+test_backup_metadata_and_digest (test_postgres_and_backup.BackupTests) ... ok
+test_unencrypted_backup_requires_explicit_override (test_postgres_and_backup.BackupTests) ... ok
+test_non_postgres_url_is_rejected (test_postgres_and_backup.PostgresUrlTests) ... ok
+test_password_is_not_repeated_in_redacted_url (test_postgres_and_backup.PostgresUrlTests) ... ok
+test_admin_role_can_read_restricted_views (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_encrypted_backup_and_restore_drill (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_maintenance_plan_uses_r1_tables (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_rbac_grant_revoke_and_admin_pagination (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_schema_status_uses_server_metadata (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_server_migration_wrapper_uses_authoritative_binary (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_unencrypted_backup_and_restore_drill (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_newest_backups_are_kept (test_retention.RetentionTests) ... ok
+test_retains_exact_policy_counts (test_retention.RetentionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.054s
+
+OK (skipped=7)
+✔ repository policy permits ad-hoc macOS without notarization (1.434208ms)
+✔ Stable policy and contract exclude Windows even when an asset is marked signed (722.198083ms)
+✔ builds a contract-v1 fragment with byte count and SHA-256 (119.88525ms)
+✔ merges and validates a fully gated stable release with approved policy (850.078ms)
+▶ Promote binds the complete attached Draft to the approval-time inventory
+  ✔ approval inventory itself changed (17.280917ms)
+  ✔ unchanged (576.144083ms)
+  ✔ manifest-listed asset (285.478875ms)
+  ✔ release-evidence (407.941334ms)
+  ✔ fragment (416.369917ms)
+  ✔ extra attachment (411.530333ms)
+  ✔ missing attachment (405.25425ms)
+  ✔ incomplete download (288.332542ms)
+✔ Promote binds the complete attached Draft to the approval-time inventory (4209.766833ms)
+✔ stable merge rejects iOS assets when policy marks iOS internal-test only (591.917958ms)
+✔ stable merge accepts an ad-hoc macOS release with policy approval (591.939583ms)
+✔ stable merge does not apply application signing policy to evidence assets (600.839667ms)
+✔ stable merge rejects an unsigned macOS release (480.004959ms)
+✔ stable merge rejects a pending signing policy (234.154125ms)
+✔ stable merge rejects mismatched source commits (238.492167ms)
+✔ fragment rejects path traversal in an asset name (117.711333ms)
+✔ draft merge records missing platforms without calling the release stable (239.857959ms)
+✔ collects fragments and their referenced assets from downloaded artifacts (234.474625ms)
+✔ generates a deterministic SPDX document from lockfiles (112.299167ms)
+✔ example candidate satisfies the candidate contract (115.081083ms)
+✔ computes a stable database migration context (114.959208ms)
+✔ checksums are deterministic (115.109417ms)
+✔ runtime evidence binds source inputs and server artifact digests (451.310334ms)
+✔ runtime evidence fails closed when source inputs changed (417.553917ms)
+✔ portable runtime evidence accepts a rebuild with matching source and build identity (444.635292ms)
+✔ runtime evidence rejects incomplete gate detail (443.61725ms)
+ℹ tests 30
+ℹ suites 0
+ℹ pass 30
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11586.181041
+test_listener_check_passes_and_fails_closed (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_listener_requires_the_expected_pid (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_log_preparation_rejects_symlink_and_sets_mode (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_rejects_duplicate_non_kshift_and_multi_token_assignments (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_rejects_group_or_other_writable_parent_directory (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_rejects_symlink_and_unsafe_mode (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_stage_freezes_the_validated_bytes (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_stage_rejects_acl_on_macos (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_values_are_literal_and_exec_does_not_run_shell (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_install_uninstall_and_rollback_are_fail_closed (test_deploy_readiness.RenderConfigTests) ... ok
+test_newsyslog_glob_flags_and_owner (test_deploy_readiness.RenderConfigTests) ... ok
+test_newsyslog_render_rejects_missing_glob_flag (test_deploy_readiness.RenderConfigTests) ... ok
+test_plists_are_xml_safe_and_use_service_group (test_deploy_readiness.RenderConfigTests) ... ok
+test_unencrypted_backup_mode_matches_plist_arguments (test_deploy_readiness.RenderConfigTests) ... ok
+test_install_and_rollback_stage_acl_helper (test_deploy_readiness.StagedToolTests) ... ok
+test_staged_helpers_execute_from_isolated_root (test_deploy_readiness.StagedToolTests) ... ok
+test_restores_installation_transaction_and_reports_recovery_failure (test_deploy_readiness.TransactionRecoveryTests) ... ok
+test_child_exec_receives_only_token_fd_and_sanitized_environment (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_closed_stdio_still_yields_nonstdio_token_descriptor (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_environment_file_is_validated_and_used (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_isolated_python_is_required (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_non_root_drop_failure_fails_closed (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_non_root_startup_refusal_does_not_echo_environment_secrets (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_parse_environment_file_and_forward_executor_arguments (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_detected_linux_file_capabilities (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... skipped 'Linux file capabilities'
+test_rejects_endpoint_ca_and_domain_boundary_changes (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_extended_acl_on_credential_environment_and_trusted_assets (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_linux_file_capabilities (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... skipped 'Linux file capabilities'
+test_rejects_missing_environment_and_invalid_operation (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_relative_paths_and_non_direct_credential (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_setid_and_unsafe_executor_modes (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_setid_launcher_and_acl_helper (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_symlink_wrong_owner_mode_hardlink_and_parent_mode (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_root_only_execute_plan_exec_identity_fd_and_reopen_denial (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... skipped 'root unavailable; full execute_plan identity/FD test is not run'
+test_sets_no_new_privileges (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... skipped 'Linux prctl'
+test_validates_and_opens_credential_without_reading_it (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_validates_trusted_launcher_acl_helper_and_directory (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_archive_smoke_script_and_release_bundle_assets_are_declared (test_workflow_automation_launcher.WorkflowAutomationServiceTemplateTests) ... ok
+test_linux_systemd_template_uses_isolated_python_environment_file_and_no_token (test_workflow_automation_launcher.WorkflowAutomationServiceTemplateTests) ... ok
+test_macos_launchd_template_uses_isolated_python_and_no_token (test_workflow_automation_launcher.WorkflowAutomationServiceTemplateTests) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 2.433s
+
+OK (skipped=4)
+environment file mode must be 0400 or 0600: /var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-deploy-lib.MiKCT6/kshift.env
+environment file must be a regular non-symlink file: /var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-deploy-lib.MiKCT6/kshift-link.env
+age-recipient file must be a regular non-symlink file: /var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-deploy-lib.MiKCT6/kshift-link.env
+launchd process 4321 is owned by other-user, expected wyz
+launchd service did not publish a PID: com.example.test
+log_files.py: cannot safely open log file: server.log
+deploy lib checks passed
+PASS: release trust anchor path and digest are code-pinned without caller override
+PASS: interrupted capture writes images and free text only to private staging before confirmation
+PASS: macOS version comparison enforces the manifest minimum
+PASS: malformed version 14.hello fails closed
+PASS: malformed version 14..2 fails closed
+PASS: malformed version 14.0.0.0.1 fails closed
+PASS: malformed version 14 fails closed
+PASS: malformed version 14.0. fails closed
+PASS: natural quarantine requires hex timestamp, browser/Archive Utility agent, valid flags/UUID, and rejects runner provenance
+PASS: machine-bound physical external attestation passes
+PASS: attestation with CI environment fails closed
+PASS: attestation with hosted VM indicator fails closed
+PASS: attestation bound to another host serial fails closed
+PASS: attestation admitting manual quarantine modification fails closed
+PASS: attestation without @wyz541 approval fails closed
+PASS: external receipt by non-owner fails closed
+PASS: edited external receipt fails closed
+PASS: external receipt with wrong attestation hash fails closed
+PASS: explicit denial that quotes approval tokens fails closed
+PASS: approval-shaped body with extra denial field fails closed
+PASS: duplicate action deny-first/approve-last JSON fails closed
+PASS: duplicate action approve-last JSON fails closed
+PASS: stale external receipt fails closed
+PASS: external-owner structured receipt binds immutable comment, approval action, hashes, nonce, issue, author, and freshness
+PASS: successful security inventory with zero identities passes
+PASS: security inventory command failure fails closed
+PASS: security inventory with a development identity fails closed
+PASS: successful empty process inventory passes
+PASS: lsappinfo/process inventory command failure fails closed
+PASS: nonempty process inventory fails closed
+PASS: DMG app outside the artifact mount point fails closed
+PASS: DMG mount correlation binds the app to the exact artifact mount point
+PASS: process correlation accepts only exact or strict AppTranslocation paths with matching app/executable
+PASS: window info bound to another PID fails closed
+PASS: window info bound to another bundle fails closed
+PASS: window evidence is bound to exact PID and bundle
+PASS: first-open classification matches explicit signing-status expectations
+PASS: spctl expectations distinguish policy reject from tool failure
+PASS: syspolicy record with bundle only on a non-event identity fails closed
+PASS: syspolicy unrelated event with bundle on a non-message field fails closed
+PASS: syspolicy requires timestamped syspolicyd logEvent with bundle/artifact/executable identity in the event message
+PASS: x86_64 Mach-O header fails closed
+PASS: strict Mach-O parser requires thin 64-bit arm64 execute header
+PASS: interrupted capture cleanup preserves only a safe report and removes partial logs/screenshots/free text
+PASS: SIGTERM handler scrubs private staging and preserves only safe interrupted diagnostics
+PASS: screenshots require both a nonempty file and explicit operator confirmation
+PASS: only clean AppleEvent exit is accepted; forced termination fails
+PASS: codesign tool failure as tamper proof fails closed
+PASS: tamper proof requires expected hash/signature failure reason
+PASS: valid fixture passes manifest, policy, size, and SHA-256 validation
+PASS: release trust anchor with wrong asset digest fails closed
+PASS: release trust anchor pins tag, manifest, policy, artifact digest, and size
+PASS: copied tamper baselines must pass before mutation; pre-corrupted copies are gate errors
+PASS: copied app tree/codesign baseline must pass before mutation; pre-corrupted app is a gate error
+PASS: tampered temporary artifact fails closed
+PASS: missing SHA256SUMS fails closed
+PASS: wrong expected release tag fails closed
+PASS: preflight evidence excludes raw host UUID, serial, home path, hostname, and username
+PASS: preflight-only writes auditable fail-closed evidence with status=blocked_by_preflight
+59 Gatekeeper readiness tests passed
+   Compiling serde v1.0.229
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.10
+   Compiling getrandom v0.2.17
+   Compiling futures-io v0.3.34
+   Compiling log v0.4.35
+   Compiling stable_deref_trait v1.2.1
+   Compiling tracing-core v0.1.36
+   Compiling serde_json v1.0.154
+   Compiling rand_core v0.6.4
+   Compiling ring v0.17.14
+   Compiling bitflags v2.13.2
+   Compiling writeable v0.6.4
+   Compiling crypto-common v0.1.7
+   Compiling tracing v0.1.44
+   Compiling const-oid v0.9.6
+   Compiling utf_types v1.0.0
+   Compiling litemap v0.8.3
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling utf8_iter v1.1.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling anyhow v1.0.104
+   Compiling futures-channel v0.3.34
+   Compiling digest v0.10.7
+   Compiling form_urlencoded v1.2.2
+   Compiling rustls-webpki v0.103.17
+   Compiling parking_lot_core v0.9.12
+   Compiling zerocopy v0.8.63
+   Compiling ipnet v2.12.2
+   Compiling scopeguard v1.2.0
+   Compiling base64 v0.23.1
+   Compiling rustls v0.23.46
+   Compiling lock_api v0.4.14
+   Compiling sync_wrapper v1.0.2
+   Compiling sha2 v0.10.9
+   Compiling uuid v1.29.2
+   Compiling errno v0.3.15
+   Compiling fastrand v2.5.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling synstructure v0.14.0
+   Compiling zeroize v1.9.1
+   Compiling rustix v1.1.6
+   Compiling rustls-pki-types v1.16.0
+   Compiling foldhash v0.1.5
+   Compiling allocator-api2 v0.2.21
+   Compiling parking v2.2.1
+   Compiling hashbrown v0.15.5
+   Compiling ryu v1.0.23
+   Compiling crc-catalog v2.5.0
+   Compiling crc v3.4.0
+   Compiling axum-core v0.5.6
+   Compiling tempfile v3.27.0
+   Compiling event-listener v5.4.2
+   Compiling crossbeam-queue v0.3.14
+   Compiling hashlink v0.10.0
+   Compiling serde_path_to_error v0.1.20
+   Compiling futures-sink v0.3.34
+   Compiling tinyvec v1.13.3
+   Compiling serde_derive v1.0.229
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling tokio-macros v2.7.2
+   Compiling zerovec-derive v0.11.7
+   Compiling futures-macro v0.3.34
+   Compiling displaydoc v0.2.7
+   Compiling tokio v1.54.1
+   Compiling thiserror-impl v2.0.21
+   Compiling futures-util v0.3.34
+   Compiling unicode-normalization v0.1.26
+   Compiling zerofrom v0.1.8
+   Compiling async-trait v0.1.92
+   Compiling webpki-roots v1.0.12
+   Compiling ppv-lite86 v0.2.21
+   Compiling yoke v0.8.4
+   Compiling rand_chacha v0.3.1
+   Compiling thiserror v2.0.21
+   Compiling unicode-properties v0.1.5
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling slab v0.4.12
+   Compiling unicode-bidi v0.3.18
+   Compiling stringprep v0.1.5
+   Compiling smallvec v1.16.5
+   Compiling either v1.19.0
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling chrono v0.4.45
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling itertools v0.14.0
+   Compiling parking_lot v0.12.5
+   Compiling webpki-roots v0.26.11
+   Compiling hmac v0.12.1
+   Compiling icu_provider v2.4.0
+   Compiling futures-intrusive v0.5.0
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling tokio-util v0.7.20
+   Compiling prost-derive v0.13.5
+   Compiling tokio-rustls v0.26.6
+   Compiling chrono-tz v0.10.4
+   Compiling tokio-stream v0.1.19
+   Compiling dotenvy v0.15.7
+   Compiling h2 v0.4.20
+   Compiling tower v0.5.3
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling base64ct v1.8.3
+   Compiling prost v0.13.5
+   Compiling url v2.5.8
+   Compiling whoami v1.6.1
+   Compiling prost-types v0.13.5
+   Compiling home v0.5.12
+   Compiling base64 v0.22.1
+   Compiling byteorder v1.5.0
+   Compiling sqlx-core v0.8.6
+   Compiling pem-rfc7468 v0.7.0
+   Compiling hkdf v0.12.4
+   Compiling rand v0.8.8
+   Compiling atoi v2.0.0
+   Compiling md-5 v0.10.6
+   Compiling prost-build v0.13.5
+   Compiling spin v0.9.9
+   Compiling lazy_static v1.5.1
+   Compiling der v0.7.10
+   Compiling inout v0.1.4
+   Compiling rustversion v1.0.23
+   Compiling num-integer v0.1.47
+   Compiling tonic-build v0.13.1
+   Compiling cipher v0.4.4
+   Compiling hyper v1.12.0
+   Compiling spki v0.7.3
+   Compiling universal-hash v0.5.1
+   Compiling core-foundation v0.10.1
+   Compiling security-framework-sys v2.17.0
+   Compiling fs-err v3.3.2
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-contract)
+   Compiling opaque-debug v0.3.1
+   Compiling sqlx-postgres v0.8.6
+   Compiling regex-syntax v0.8.11
+   Compiling num-bigint-dig v0.8.6
+   Compiling hyper-util v0.1.21
+   Compiling kshift-domain v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-domain)
+   Compiling polyval v0.6.2
+   Compiling security-framework v3.7.0
+   Compiling regex-automata v0.4.18
+   Compiling pkcs8 v0.10.2
+   Compiling num-iter v0.1.46
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling hyper-timeout v0.5.2
+   Compiling axum v0.8.9
+   Compiling hyper-rustls v0.27.10
+   Compiling kshift-core v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-core)
+   Compiling pkcs1 v0.7.5
+   Compiling arc-swap v1.9.5
+   Compiling matchers v0.2.0
+   Compiling ghash v0.5.1
+   Compiling aes v0.8.4
+   Compiling ctr v0.9.2
+   Compiling sqlx-macros-core v0.8.6
+   Compiling sharded-slab v0.1.7
+   Compiling tower-http v0.6.11
+   Compiling tracing-serde v0.2.0
+   Compiling kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-server)
+   Compiling signature v2.2.0
+   Compiling aead v0.5.2
+   Compiling tracing-log v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling nu-ansi-term v0.50.3
+   Compiling reqwest v0.13.5
+   Compiling aes-gcm v0.10.3
+   Compiling tracing-subscriber v0.3.23
+   Compiling rsa v0.9.10
+   Compiling axum-server v0.9.2
+   Compiling urlencoding v2.1.3
+   Compiling tonic v0.13.1
+   Compiling sqlx-macros v0.8.6
+   Compiling sqlx v0.8.6
+   Compiling kshift-plan-store v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-plan-store)
+   Compiling tonic-health v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-client)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-mcp)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-cli)
+   Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-622-v060-stable-release/crates/kshift-ffi)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.47s
+     Running tests/load_integration.rs (target/debug/deps/load_integration-f3dcc7c762e07de3)
+
+running 1 test
+test two_times_target_concurrency_holds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.94s
+
+     Running tests/restart_integration.rs (target/debug/deps/restart_integration-f5e934a2a0f7c6a1)
+
+running 1 test
+test api_restart_replays_outbox_and_continues_revision ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.JUvvR5/launchd/com.wyz541.kshift.backup-4h.plist: OK
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.JUvvR5/launchd/com.wyz541.kshift.backup-monthly.plist: OK
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.JUvvR5/launchd/com.wyz541.kshift.backup-weekly.plist: OK
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.JUvvR5/launchd/com.wyz541.kshift.health.plist: OK
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.JUvvR5/launchd/com.wyz541.kshift.server.plist: OK
+R4/R5 checks passed

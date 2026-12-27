@@ -1,0 +1,4 @@
+PASS #622 [Release] 发布 Kshift v0.6.0 Stable（个人空间引导与 Notion 式操作指引）
+  INFO  type=Release
+  URL   https://github.com/Nea541/Kshift/issues/622
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)
