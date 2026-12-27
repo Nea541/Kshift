@@ -2,12 +2,12 @@
   "schema_version": "1",
   "kind": "runtime-release-evidence",
   "product": "Kshift",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "channel": "stable",
   "platform": "server",
-  "generated_at": "2026-12-25T10:49:19Z",
+  "generated_at": "2026-12-27T05:56:10Z",
   "source": {
-    "commit": "947cf0c205d5384730f2e76b35736a23ea1b21e8",
+    "commit": "76f7b86feac55edb58ef15b36c020552613f63e2",
     "tree_state": "clean",
     "input_algorithm": "kshift-runtime-inputs-v1",
     "input_scope": "server",
@@ -22,9 +22,9 @@
     "postgresql_version": "18.6 (Homebrew)"
   },
   "artifact": {
-    "server_sha256": "3870c8adffcb83ef1b98c296fafd33a37d519af294c451068296e3b1e8b63350",
+    "server_sha256": "002977c389656a437ec05d9c399603d88fa2e7ca3ec162a70ac3de7c757562c7",
     "ops_sha256": "e38f83da996c5eb9e1e1db36613592105c7ad96ad19d57916bcf12bbaf6730b8",
-    "bundle_payload_sha256": "f72e6b2d300ca98a965403d7b8d1981748d6572ddd146b39106f7a85c7599bd6"
+    "bundle_payload_sha256": "66c410608b701640b62bd7cd595cb932f95a388a546ce21e8396dd4932c54a00"
   },
   "gates": [
     {
@@ -41,8 +41,8 @@
       "status": "passed",
       "detail": {
         "status": "passed",
-        "previous_version": "0.5.0",
-        "previous_source_commit": "93f0df1505937bd25f5154cbf271e3c0ddeef931",
+        "previous_version": "0.5.1",
+        "previous_source_commit": "135b5e089302b7ca653cabe4912fbd69b9580d2f",
         "schema_version": "3",
         "migration_digest": "e8045f9da0da03f8ff3d1039ce9d68c11e944222abd9ad5cee61e99f6f3aaf29",
         "migration_count": 24,
