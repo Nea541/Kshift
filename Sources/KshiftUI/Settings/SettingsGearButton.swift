@@ -2,18 +2,17 @@ import KshiftCore
 import SwiftUI
 
 struct SettingsGearButton: View {
-    @ObservedObject var model: AppModel
+    @ObservedObject var workspace: WorkspaceModel
     @ObservedObject private var updateController: KshiftUpdateController
-    @State private var isShowingSettings = false
 
-    init(model: AppModel) {
-        self.model = model
-        _updateController = ObservedObject(wrappedValue: model.updateController)
+    init(workspace: WorkspaceModel) {
+        self.workspace = workspace
+        _updateController = ObservedObject(wrappedValue: workspace.updateController)
     }
 
     var body: some View {
         Button {
-            isShowingSettings = true
+            workspace.openUtilityTab(.settings)
         } label: {
             Image(systemName: "gearshape.fill")
                 .frame(width: 30, height: 30)
@@ -31,9 +30,6 @@ struct SettingsGearButton: View {
         .help(accessibilityLabel)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier("settings-button")
-        .sheet(isPresented: $isShowingSettings) {
-            KshiftAppSettingsView(model: model)
-        }
     }
 
     private var accessibilityLabel: String {
@@ -58,7 +54,6 @@ struct PersonalProfileSettingsButton: View {
     let actor: Person?
     @Environment(\.colorScheme) private var colorScheme
     @State private var isHovering = false
-    @State private var isShowingSettings = false
 
     private var profileName: String {
         actor?.name ?? "当前用户"
@@ -66,7 +61,7 @@ struct PersonalProfileSettingsButton: View {
 
     var body: some View {
         Button {
-            isShowingSettings = true
+            workspace.openUtilityTab(.settings)
         } label: {
             HStack(spacing: 10) {
                 if let actor {
@@ -111,8 +106,5 @@ struct PersonalProfileSettingsButton: View {
         .accessibilityLabel("个人设置")
         .accessibilityValue(profileName)
         .accessibilityIdentifier("settings-button")
-        .sheet(isPresented: $isShowingSettings) {
-            KshiftAppSettingsView(workspace: workspace, title: "个人设置")
-        }
     }
 }

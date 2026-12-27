@@ -251,10 +251,12 @@ private struct WorkspaceTabContentView: View {
     }
 
     var body: some View {
-        if workspace.currentWorkspace?.kind == .personal,
-           workspace.pendingPersonalViewMode != nil,
-           let personalModel = workspace.personalWorkModel,
-           let personalSession = workspace.personalWorkListSession {
+        if tab.utilityKind != nil {
+            utilityTabBody
+        } else if workspace.currentWorkspace?.kind == .personal,
+                  workspace.pendingPersonalViewMode != nil,
+                  let personalModel = workspace.personalWorkModel,
+                  let personalSession = workspace.personalWorkListSession {
             ProjectWorkspaceContentView(
                 model: personalModel,
                 workspace: workspace,
@@ -266,6 +268,50 @@ private struct WorkspaceTabContentView: View {
             }
         } else {
             tabContent
+        }
+    }
+
+    @ViewBuilder
+    private var utilityTabBody: some View {
+        if let utilityKind = tab.utilityKind {
+            if usesMacFullHeightShell {
+                MacWorkspaceLauncherShell(workspace: workspace) {
+                    utilityTabContent(utilityKind)
+                }
+            } else if horizontalSizeClass == .regular {
+                NavigationSplitView {
+                    MacWorkspaceLauncherSidebarView(workspace: workspace)
+                        .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 310)
+                } detail: {
+                    utilityTabContent(utilityKind)
+                }
+                .navigationSplitViewStyle(.balanced)
+            } else {
+                utilityTabContent(utilityKind)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func utilityTabContent(_ utilityKind: WorkspaceUtilityTabKind) -> some View {
+        switch utilityKind {
+        case .settings:
+            KshiftAppSettingsView(
+                workspace: workspace,
+                title: utilityKind.title(for: workspace.currentWorkspace?.kind),
+                embeddedInTab: true,
+                onOpenWorkspaceManagement: {
+                    workspace.openUtilityTab(.workspaceManagement)
+                }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .workspaceManagement:
+            WorkspaceManagementView(
+                workspace: workspace,
+                workspaceID: workspace.currentWorkspaceID,
+                embeddedInTab: true
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

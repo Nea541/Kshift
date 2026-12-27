@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 749,
+    "width" : 1142
+  },
+  "ocr_text" : "• 个人空间 ✕\n※ 个人设置 ×\n管理工作区✕\n+\n• 个人空间\n工作视图\n2人员排期\n工作列表\n品00 看板\n日历\n通用\n名称\n颜色\n类型\n当前角色\n成员\n• 个人工作区不支持添加成员\n权限\n当前角色：所有者\n？ 所有者\n管理工作区设置与全部成员角色；创建和管理项目；可读取成员目录。\n？ 管理员\n修改工作区名称和颜色；管理成员与访客；创建和管理项目；不可修改所有者或其他管理员。\n-成员\n只读查看工作区元数据；仅访问已加入项目并按项目角色操作。\n• 访客\n只读查看工作区元数据；仅访问已加入项目，项目角色只能为查看者或编辑者。\n项目角色摘要\nLaunch Room\nCustomer Follow-up\n当前用户\n个人设置\n※\n②\n个人空间\n#0A84FF\n个人\n所有者\n管理员\n管理员",
+  "output" : "build\/issue-625-evidence\/real-management-tab-1142-light.png",
+  "pid" : 49762,
+  "png_height" : 1722,
+  "png_width" : 2508,
+  "requested" : {
+    "height" : 845,
+    "width" : 1142
+  },
+  "sha256" : "9abc5e87bbc19343b0df57f07e2ef9f2d29fe8cda498007380800bc70dcd5c74",
+  "window_number" : 62983
+}

@@ -337,6 +337,66 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         XCTAssertNotEqual(more, schedule)
     }
 
+    func testUtilityTabsRenderInPageAcrossThemesAndAccessibility() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for utility tab visual evidence.")
+        }
+
+        for utilityKind in WorkspaceUtilityTabKind.allCases {
+            let workspace = try await makeWorkspace()
+            workspace.openUtilityTab(utilityKind)
+            XCTAssertEqual(workspace.activeTab?.utilityKind, utilityKind)
+
+            let prefix = utilityKind == .settings
+                ? "workspace-settings-tab"
+                : "workspace-management-tab"
+            let light = try await capture(
+                KshiftRootView(model: workspace)
+                    .environment(\.horizontalSizeClass, .regular)
+                    .preferredColorScheme(.light),
+                size: CGSize(width: 1_142, height: 845),
+                name: "\(prefix)-1142-light",
+                appearance: .aqua,
+                output: output
+            )
+            let narrow = try await capture(
+                KshiftRootView(model: workspace)
+                    .environment(\.horizontalSizeClass, .regular)
+                    .preferredColorScheme(.light),
+                size: CGSize(width: 940, height: 760),
+                name: "\(prefix)-940-light",
+                appearance: .aqua,
+                output: output
+            )
+            let dark = try await capture(
+                KshiftRootView(model: workspace)
+                    .environment(\.horizontalSizeClass, .regular)
+                    .preferredColorScheme(.dark),
+                size: CGSize(width: 1_142, height: 845),
+                name: "\(prefix)-1142-dark",
+                appearance: .darkAqua,
+                output: output
+            )
+            let accessibility = try await capture(
+                KshiftRootView(model: workspace)
+                    .environment(\.horizontalSizeClass, .regular)
+                    .dynamicTypeSize(.accessibility3)
+                    .preferredColorScheme(.light),
+                size: CGSize(width: 1_142, height: 845),
+                name: "\(prefix)-1142-accessibility3",
+                appearance: .aqua,
+                output: output
+            )
+
+            XCTAssertGreaterThan(light.count, 20_000)
+            XCTAssertGreaterThan(narrow.count, 20_000)
+            XCTAssertGreaterThan(dark.count, 20_000)
+            XCTAssertGreaterThan(accessibility.count, 20_000)
+            XCTAssertNotEqual(light, narrow)
+            XCTAssertNotEqual(light, dark)
+        }
+    }
+
     private func makeLauncherWorkspace() async throws -> WorkspaceModel {
         try await makeWorkspace()
     }

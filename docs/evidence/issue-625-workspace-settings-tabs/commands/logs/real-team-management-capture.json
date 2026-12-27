@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 749,
+    "width" : 1142
+  },
+  "ocr_text" : "• Roadmap ×\n涼设置✕\n三。 管理工作区\nx\n+\n②\nLaunch Team\n通用\n名称\n颜色\n类型\n当前角色\nLaunch Team\n#5E5CE6\n团队\n所有者\n管理工作区\n在右侧标签页中管理名称、成员与权限。\n成员\n2 Ada Lin\n成员\n9 Mia Chen\n所有者\nB Noah Li\n理员\n成员一\n所有者\n管理员←\n面\n邀请成员\n搜索已有账号\n• Lin Zhou\n邀请角色\n成员\n2o。 邀请加入",
+  "output" : "build\/issue-625-evidence\/real-team-management-tab-1142-light.png",
+  "pid" : 42993,
+  "png_height" : 1722,
+  "png_width" : 2508,
+  "requested" : {
+    "height" : 845,
+    "width" : 1142
+  },
+  "sha256" : "87100a8480523c1c223696134a5bc4e122b1f138420345b26e9fa873afb4fad5",
+  "window_number" : 62922
+}

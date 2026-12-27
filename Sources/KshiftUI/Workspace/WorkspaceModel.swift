@@ -162,6 +162,25 @@ public final class WorkspaceModel: ObservableObject {
         activeTab?.model
     }
 
+    /// The project model used by workspace-scoped settings when the active tab
+    /// is a non-project utility tab. `activeModel` remains strictly tied to the
+    /// active tab so project lifecycle and evidence semantics do not change.
+    public var settingsContextModel: AppModel? {
+        if let activeModel, activeTab?.utilityKind == nil {
+            return activeModel
+        }
+        guard let activeIndex = tabs.firstIndex(where: { $0.id == activeTabID }) else {
+            return tabs.first(where: { $0.utilityKind == nil && $0.model != nil })?.model
+        }
+        for tab in tabs[..<activeIndex].reversed() where tab.utilityKind == nil {
+            if let model = tab.model { return model }
+        }
+        for tab in tabs.dropFirst(activeIndex + 1) where tab.utilityKind == nil {
+            if let model = tab.model { return model }
+        }
+        return nil
+    }
+
     public var canCreateProject: Bool {
         guard let workspace = currentWorkspace else { return false }
         if workspace.isLegacyCompatibility { return true }
@@ -419,7 +438,7 @@ public final class WorkspaceModel: ObservableObject {
             )
             tabs.append(target)
         case .currentTab:
-            if let activeTab {
+            if let activeTab, activeTab.utilityKind == nil {
                 if activeTab.model?.editorDraft != nil {
                     errorMessage = "当前 Tab 有未保存的草稿。请先保存或取消草稿，再切换项目。"
                     return
@@ -455,8 +474,25 @@ public final class WorkspaceModel: ObservableObject {
         await openProject(project, behavior: behavior)
     }
 
+    private func activateLastContentTabOrLauncher() async {
+        guard let activeTabID,
+              let activeIndex = tabs.firstIndex(where: { $0.id == activeTabID }),
+              tabs[activeIndex].utilityKind != nil
+        else { return }
+        let previous = tabs[..<activeIndex].reversed().first(where: { $0.utilityKind == nil })
+        let next = tabs.dropFirst(activeIndex + 1).first(where: { $0.utilityKind == nil })
+        if let target = previous ?? next {
+            await activateTab(target.id)
+        } else {
+            openLauncherInNewTab()
+        }
+    }
+
     public func openPersonalWorkView(_ mode: PlannerViewMode) async {
         guard currentWorkspace?.kind == .personal else { return }
+        if activeTab?.utilityKind != nil {
+            await activateLastContentTabOrLauncher()
+        }
         if let activeTab, activeTab.state == .ready, let model = activeTab.model {
             pendingPersonalViewMode = nil
             model.viewMode = mode
@@ -613,7 +649,7 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public func openLauncherInCurrentTab() {
-        guard let activeTab else {
+        guard let activeTab, activeTab.utilityKind == nil else {
             openLauncherInNewTab()
             return
         }
@@ -622,6 +658,22 @@ public final class WorkspaceModel: ObservableObject {
             return
         }
         activeTab.markLauncher()
+        persistWorkspace()
+    }
+
+    public func openUtilityTab(_ kind: WorkspaceUtilityTabKind) {
+        guard currentWorkspaceID != nil else { return }
+        if let existing = tabs.first(where: { $0.utilityKind == kind }) {
+            activeTabID = existing.id
+            persistWorkspace()
+            return
+        }
+        let tab = ProjectTabSession(
+            workspaceID: currentWorkspaceID,
+            utilityKind: kind
+        )
+        tabs.append(tab)
+        activeTabID = tab.id
         persistWorkspace()
     }
 
@@ -1217,7 +1269,8 @@ public final class WorkspaceModel: ObservableObject {
             WorkspaceTabRecord(
                 id: $0.id,
                 projectID: $0.projectID,
-                projectName: $0.projectName
+                projectName: $0.utilityKind?.title(for: currentWorkspace?.kind) ?? $0.projectName,
+                utilityKind: $0.utilityKind
             )
         }
         let personalHomeVersion = currentWorkspace?.kind == .personal ? 1 : nil
@@ -1289,10 +1342,21 @@ public final class WorkspaceModel: ObservableObject {
         }
 
         var seenProjectIDs = Set<String>()
+        var seenUtilityKinds = Set<WorkspaceUtilityTabKind>()
         var restored: [ProjectTabSession] = []
 
         for record in stored?.tabs ?? [] {
-            if let projectID = record.projectID {
+            if let utilityKind = record.utilityKind {
+                guard !seenUtilityKinds.contains(utilityKind) else { continue }
+                seenUtilityKinds.insert(utilityKind)
+                restored.append(
+                    ProjectTabSession(
+                        id: record.id,
+                        workspaceID: workspace.id,
+                        utilityKind: utilityKind
+                    )
+                )
+            } else if let projectID = record.projectID {
                 guard !seenProjectIDs.contains(projectID) else { continue }
                 seenProjectIDs.insert(projectID)
                 if let project = loadedByID[projectID] {
@@ -1563,7 +1627,8 @@ public final class WorkspaceModel: ObservableObject {
                 WorkspaceTabRecord(
                     id: $0.id,
                     projectID: $0.projectID,
-                    projectName: $0.projectName
+                    projectName: $0.utilityKind?.title(for: currentWorkspace?.kind) ?? $0.projectName,
+                    utilityKind: $0.utilityKind
                 )
             },
             activeTabID: activeTabID,

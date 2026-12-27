@@ -12,7 +12,6 @@ struct WorkspaceSwitcherButton: View {
     var style: WorkspaceSwitcherStyle = .sidebar
     @State private var isPresentingMenu = false
     @State private var isPresentingCreate = false
-    @State private var isPresentingManagement = false
 
     var body: some View {
         Button {
@@ -44,7 +43,7 @@ struct WorkspaceSwitcherButton: View {
                     isPresentingMenu = false
                     Swift.Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(120))
-                        isPresentingManagement = true
+                        workspace.openUtilityTab(.workspaceManagement)
                     }
                 }
             )
@@ -54,9 +53,6 @@ struct WorkspaceSwitcherButton: View {
         }
         .sheet(isPresented: $isPresentingCreate) {
             NewWorkspaceSheet(workspace: workspace)
-        }
-        .sheet(isPresented: $isPresentingManagement) {
-            WorkspaceManagementView(workspace: workspace)
         }
     }
 

@@ -106,6 +106,124 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertEqual(workspace.activeTabID, originalTabID)
     }
 
+    func testUtilityTabsDeduplicatePersistAndRestoreInWorkspaceOrder() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        let projectTab = try XCTUnwrap(workspace.activeTab)
+        let projectTabID = projectTab.id
+        workspace.openUtilityTab(.settings)
+        let settingsTabID = try XCTUnwrap(workspace.activeTabID)
+        workspace.openUtilityTab(.workspaceManagement)
+        let managementTabID = try XCTUnwrap(workspace.activeTabID)
+        workspace.openUtilityTab(.settings)
+
+        XCTAssertEqual(workspace.activeTabID, settingsTabID)
+        XCTAssertEqual(workspace.tabs.map(\.utilityKind), [nil, .settings, .workspaceManagement])
+        XCTAssertEqual(workspace.tabs.count, 3)
+        XCTAssertEqual(workspace.activeTab?.projectID, nil)
+        XCTAssertNil(workspace.activeTab?.model)
+        XCTAssertEqual(workspace.settingsContextModel?.snapshot?.project.id, projectTab.model?.snapshot?.project.id)
+
+        await workspace.activateTab(managementTabID)
+        XCTAssertEqual(workspace.activeTab?.utilityKind, .workspaceManagement)
+        XCTAssertEqual(workspace.activeTab?.isLauncher, false)
+
+        let restored = context.workspace()
+        await restored.bootstrap()
+        XCTAssertEqual(restored.tabs.map(\.utilityKind), [nil, .settings, .workspaceManagement])
+        XCTAssertEqual(restored.tabs.map(\.id), [projectTabID, settingsTabID, managementTabID])
+        XCTAssertEqual(restored.activeTabID, managementTabID)
+        XCTAssertEqual(restored.activeTab?.utilityKind, .workspaceManagement)
+
+        await restored.activateTab(projectTabID)
+        XCTAssertNotNil(restored.activeModel)
+        await restored.activateTab(settingsTabID)
+        XCTAssertNotNil(restored.settingsContextModel)
+        XCTAssertNil(restored.activeModel)
+
+        await restored.closeTab(managementTabID)
+        XCTAssertEqual(restored.activeTabID, settingsTabID)
+        await restored.closeTab(settingsTabID)
+        XCTAssertEqual(restored.activeTabID, projectTabID)
+        XCTAssertEqual(restored.activeTab?.state, .ready)
+    }
+
+    func testUtilityTabDoesNotBindProjectOrDiscardDraft() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        let focusTab = try XCTUnwrap(workspace.activeTab)
+        let focusModel = try XCTUnwrap(workspace.activeModel)
+        focusModel.editorDraft = TaskDraft(
+            projectID: Fixture.focus.id,
+            title: "Unsaved draft",
+            assigneeIDs: [],
+            dueDate: Date()
+        )
+        workspace.openUtilityTab(.settings)
+        let settingsTab = try XCTUnwrap(workspace.activeTab)
+        let settingsTabID = settingsTab.id
+        XCTAssertEqual(settingsTab.utilityKind, .settings)
+
+        await workspace.openProject(Fixture.customer, behavior: .currentTab)
+        let customerTab = try XCTUnwrap(workspace.activeTab)
+        XCTAssertEqual(customerTab.projectID, Fixture.customer.id)
+        XCTAssertNotEqual(customerTab.id, settingsTabID)
+        XCTAssertEqual(settingsTab.utilityKind, .settings)
+        XCTAssertNil(settingsTab.projectID)
+        XCTAssertNil(settingsTab.model)
+        XCTAssertEqual(focusModel.editorDraft?.title, "Unsaved draft")
+        XCTAssertTrue(workspace.tabs.contains(where: { $0.id == focusTab.id }))
+
+        await workspace.activateTab(settingsTabID)
+        workspace.openLauncherInCurrentTab()
+        let launcherTab = try XCTUnwrap(workspace.activeTab)
+        XCTAssertEqual(launcherTab.state, .launcher)
+        XCTAssertNotEqual(launcherTab.id, settingsTabID)
+        XCTAssertEqual(workspace.tabs.filter { $0.utilityKind == .settings }.count, 1)
+        XCTAssertEqual(settingsTab.utilityKind, .settings)
+    }
+
+    func testLegacyWorkspaceTabRecordDecodesWithoutUtilityKind() throws {
+        let id = UUID()
+        let json = """
+        {
+          "tabs": [
+            {
+              "id": "\(id.uuidString)",
+              "projectID": "project-focus",
+              "projectName": "Focus"
+            }
+          ],
+          "activeTabID": "\(id.uuidString)"
+        }
+        """
+        let decoded = try JSONDecoder().decode(
+            WorkspacePreferences.self,
+            from: Data(json.utf8)
+        )
+        XCTAssertEqual(decoded.tabs.count, 1)
+        XCTAssertEqual(decoded.tabs.first?.projectID, "project-focus")
+        XCTAssertNil(decoded.tabs.first?.utilityKind)
+        XCTAssertEqual(
+            WorkspaceUtilityTabKind.settings.title(for: .personal),
+            "个人设置"
+        )
+        XCTAssertEqual(
+            WorkspaceUtilityTabKind.settings.title(for: .team),
+            "设置"
+        )
+        XCTAssertEqual(
+            WorkspaceUtilityTabKind.workspaceManagement.systemImage,
+            "slider.horizontal.3"
+        )
+    }
+
     func testClosingTabDoesNotDeleteProject() async {
         let context = makeContext()
         defer { context.cleanup() }

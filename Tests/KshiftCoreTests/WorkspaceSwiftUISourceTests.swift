@@ -14,6 +14,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "workspace-switcher\"",
             "workspace-create-entry",
             "workspace-manage-entry",
+            "workspace.openUtilityTab(.workspaceManagement)",
             "新建工作区…",
             "管理工作区…",
             "workspace-create-name",
@@ -34,6 +35,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertFalse(source.contains("semanticText"))
         XCTAssertFalse(source.contains("Text(workspaceRoleSemantic("))
         XCTAssertFalse(source.contains("VStack(alignment: .leading, spacing: 1)"))
+        XCTAssertFalse(source.contains("isPresentingManagement"))
+        XCTAssertFalse(source.contains("WorkspaceManagementView(workspace: workspace)"))
     }
 
     func testManagementUsesNativeGroupedSectionsAndRoleAwareCopy() throws {
@@ -53,6 +56,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "workspace-member-remove-",
             "workspace-permissions-matrix",
             "workspace-readonly-banner",
+            "workspace-management-tab-content",
+            "embeddedInTab",
+            "managementForm",
+            "if embeddedInTab",
             "仅所有者/管理员可查看成员",
             "个人工作区不支持添加成员",
             "移除成员？",
@@ -259,6 +266,71 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertTrue(runtime.contains("workspaceGuideStore.suppress(actorID: client.actorID)"))
     }
 
+    func testWorkspaceSettingsAndManagementUseInPageUtilityTabs() throws {
+        let models = try read("Sources/KshiftUI/Workspace/WorkspaceModels.swift")
+        for marker in [
+            "enum WorkspaceUtilityTabKind",
+            "case settings",
+            "case workspaceManagement",
+            "workspace-tab-settings",
+            "workspace-tab-management",
+            "public let utilityKind: WorkspaceUtilityTabKind?",
+            "public var isUtility: Bool",
+        ] {
+            XCTAssertTrue(models.contains(marker), "Missing utility tab model marker: \(marker)")
+        }
+
+        let model = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
+        for marker in [
+            "public var settingsContextModel",
+            "public func openUtilityTab",
+            "seenUtilityKinds",
+            "utilityKind: $0.utilityKind",
+            "activeTab.utilityKind == nil",
+            "activeTab?.utilityKind != nil",
+        ] {
+            XCTAssertTrue(model.contains(marker), "Missing utility tab model behavior: \(marker)")
+        }
+
+        let tabBar = try read("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+        for marker in [
+            "utilityKind.systemImage",
+            "utilityKind.accessibilityIdentifier",
+            "utilityKind.title(for: workspace.currentWorkspace?.kind)",
+            "tab.utilityKind == nil",
+        ] {
+            XCTAssertTrue(tabBar.contains(marker), "Missing utility tab bar marker: \(marker)")
+        }
+
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "if tab.utilityKind != nil",
+            "MacWorkspaceLauncherShell(workspace: workspace)",
+            "KshiftAppSettingsView(",
+            "embeddedInTab: true",
+            "onOpenWorkspaceManagement",
+            "workspace.openUtilityTab(.workspaceManagement)",
+            "WorkspaceManagementView(",
+        ] {
+            XCTAssertTrue(root.contains(marker), "Missing utility tab content marker: \(marker)")
+        }
+
+        let settingsGear = try read("Sources/KshiftUI/Settings/SettingsGearButton.swift")
+        XCTAssertTrue(settingsGear.contains("workspace.openUtilityTab(.settings)"))
+        XCTAssertFalse(settingsGear.contains(".sheet"))
+
+        let settings = try read("Sources/KshiftUI/Settings/KshiftAppSettingsView.swift")
+        XCTAssertTrue(settings.contains("workspace.settingsContextModel"))
+        XCTAssertTrue(settings.contains("settingsSidebarList"))
+        XCTAssertTrue(settings.contains("if embeddedInTab"))
+        XCTAssertTrue(settings.contains("if !embeddedInTab"))
+        XCTAssertTrue(settings.contains("onOpenWorkspaceManagement"))
+
+        let management = try read("Sources/KshiftUI/Workspace/WorkspaceManagementView.swift")
+        XCTAssertTrue(management.contains("embeddedInTab"))
+        XCTAssertTrue(management.contains("workspace-management-tab-content"))
+    }
+
     func testLeftWorkspaceSwitcherIsSoleProjectSwitcherAndTitlebarKeepsProjectTabs() throws {
         let source = try read("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
         XCTAssertEqual(source.components(separatedBy: "WorkspaceSwitcherButton").count - 1, 1)
@@ -439,24 +511,31 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let profile = try read("Sources/KshiftUI/Settings/SettingsGearButton.swift")
         for marker in [
             "struct PersonalProfileSettingsButton",
-            "KshiftAppSettingsView(workspace: workspace, title: \"个人设置\")",
+            "workspace.openUtilityTab(.settings)",
             ".accessibilityLabel(\"个人设置\")",
             ".accessibilityIdentifier(\"settings-button\")",
         ] {
             XCTAssertTrue(profile.contains(marker), "Missing personal settings entry marker: \(marker)")
         }
+        XCTAssertFalse(profile.contains("isShowingSettings"))
+        XCTAssertFalse(profile.contains("KshiftAppSettingsView"))
 
         let settings = try read("Sources/KshiftUI/Settings/KshiftAppSettingsView.swift")
         for marker in [
             "init(\n        workspace: WorkspaceModel",
-            "WorkspaceManagementView(workspace: workspace)",
-            "管理个人空间…",
+            "embeddedInTab",
+            "onOpenWorkspaceManagement",
+            "workspace.settingsContextModel",
+            "settingsSidebarList",
+            "if embeddedInTab",
+            "管理工作区…",
             "settings-manage-workspace",
             "settings-schedule-requires-project",
             "Section(\"当前空间\")",
         ] {
             XCTAssertTrue(settings.contains(marker), "Missing workspace settings marker: \(marker)")
         }
+        XCTAssertTrue(settings.contains("if !embeddedInTab"))
     }
 
     func testMacProjectLauncherUsesFocusedContentAndProjectSwitcherList() throws {

@@ -370,9 +370,15 @@ struct WorkspaceManagementView: View {
     @State private var isPresentingAddRolePicker = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    private let embeddedInTab: Bool
 
-    init(workspace: WorkspaceModel, workspaceID: String? = nil) {
+    init(
+        workspace: WorkspaceModel,
+        workspaceID: String? = nil,
+        embeddedInTab: Bool = false
+    ) {
         self.workspace = workspace
+        self.embeddedInTab = embeddedInTab
         _model = StateObject(
             wrappedValue: WorkspaceManagementModel(
                 workspace: workspace,
@@ -386,79 +392,7 @@ struct WorkspaceManagementView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                if let snapshot = model.snapshot {
-                    if !model.canEditGeneral {
-                        Section {
-                            Label("只读", systemImage: "lock.fill")
-                                .font(.callout.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("workspace-readonly-banner")
-                        }
-                    }
-                    generalSection(snapshot)
-                    membersSection(snapshot)
-                    permissionsSection(snapshot)
-                } else if model.isLoading {
-                    Section {
-                        ProgressView("正在加载工作区…")
-                            .frame(maxWidth: .infinity, alignment: .center)
-                    }
-                } else {
-                    Section {
-                        ContentUnavailableView {
-                            Label("无法加载工作区", systemImage: "exclamationmark.triangle")
-                        } description: {
-                            Text(model.errorMessage ?? "工作区信息暂不可用。")
-                        } actions: {
-                            Button("重新加载") {
-                                Swift.Task { await model.retryLoading() }
-                            }
-                            .frame(minHeight: minimumHitTarget)
-                            .accessibilityIdentifier("workspace-management-retry")
-                        }
-                    }
-                }
-
-                if let error = model.errorMessage, model.snapshot != nil {
-                    Section {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
-                            .accessibilityIdentifier("workspace-management-error")
-                        if error.remoteConflict {
-                            Button("刷新最新状态") {
-                                Swift.Task { await model.retryLoading() }
-                            }
-                            .frame(minHeight: minimumHitTarget)
-                            .accessibilityIdentifier("workspace-management-refresh")
-                        }
-                    }
-                }
-
-                if let success = model.successMessage {
-                    Section {
-                        Label(success, systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                            .accessibilityIdentifier("workspace-management-success")
-                    }
-                }
-            }
-            .formStyle(.grouped)
-            .navigationTitle("管理工作区")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("完成")
-                            .padding(.vertical, 2)
-                            .frame(minWidth: minimumHitTarget, minHeight: minimumHitTarget)
-                    }
-                    .controlSize(.large)
-                    .accessibilityIdentifier("workspace-management-close")
-                }
-            }
+        presentedContent
             .task { await model.load() }
             .task(id: model.candidateQuery) {
                 guard model.canManageMembers else { return }
@@ -500,13 +434,103 @@ struct WorkspaceManagementView: View {
             } message: { change in
                 Text("将 \(change.member.displayName) 的角色从\(change.member.role.title)改为\(change.role.title)？")
             }
+    }
+
+    @ViewBuilder
+    private var presentedContent: some View {
+        if embeddedInTab {
+            managementForm
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("workspace-management-tab-content")
+        } else {
+            NavigationStack {
+                managementForm
+                    .navigationTitle("管理工作区")
+                    .toolbar { closeToolbar }
+            }
+            .frame(
+                minWidth: horizontalSizeClass == .regular ? 560 : nil,
+                minHeight: horizontalSizeClass == .regular ? 580 : nil
+            )
+            .presentationSizing(.fitted)
+            .presentationDetents([.large])
         }
-        .frame(
-            minWidth: horizontalSizeClass == .regular ? 560 : nil,
-            minHeight: horizontalSizeClass == .regular ? 580 : nil
-        )
-        .presentationSizing(.fitted)
-        .presentationDetents([.large])
+    }
+
+    private var managementForm: some View {
+        Form {
+            if let snapshot = model.snapshot {
+                if !model.canEditGeneral {
+                    Section {
+                        Label("只读", systemImage: "lock.fill")
+                            .font(.callout.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("workspace-readonly-banner")
+                    }
+                }
+                generalSection(snapshot)
+                membersSection(snapshot)
+                permissionsSection(snapshot)
+            } else if model.isLoading {
+                Section {
+                    ProgressView("正在加载工作区…")
+                        .frame(maxWidth: .infinity, alignment: .center)
+                }
+            } else {
+                Section {
+                    ContentUnavailableView {
+                        Label("无法加载工作区", systemImage: "exclamationmark.triangle")
+                    } description: {
+                        Text(model.errorMessage ?? "工作区信息暂不可用。")
+                    } actions: {
+                        Button("重新加载") {
+                            Swift.Task { await model.retryLoading() }
+                        }
+                        .frame(minHeight: minimumHitTarget)
+                        .accessibilityIdentifier("workspace-management-retry")
+                    }
+                }
+            }
+
+            if let error = model.errorMessage, model.snapshot != nil {
+                Section {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                        .accessibilityIdentifier("workspace-management-error")
+                    if error.remoteConflict {
+                        Button("刷新最新状态") {
+                            Swift.Task { await model.retryLoading() }
+                        }
+                        .frame(minHeight: minimumHitTarget)
+                        .accessibilityIdentifier("workspace-management-refresh")
+                    }
+                }
+            }
+
+            if let success = model.successMessage {
+                Section {
+                    Label(success, systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                        .accessibilityIdentifier("workspace-management-success")
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    @ToolbarContentBuilder
+    private var closeToolbar: some ToolbarContent {
+        ToolbarItem(placement: .confirmationAction) {
+            Button {
+                dismiss()
+            } label: {
+                Text("完成")
+                    .padding(.vertical, 2)
+                    .frame(minWidth: minimumHitTarget, minHeight: minimumHitTarget)
+            }
+            .controlSize(.large)
+            .accessibilityIdentifier("workspace-management-close")
+        }
     }
 
     @ViewBuilder

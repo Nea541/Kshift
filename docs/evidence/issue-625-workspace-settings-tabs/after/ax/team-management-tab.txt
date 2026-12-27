@@ -1,0 +1,7 @@
+          role=AXButton sub= id=workspace-tab-settings title= desc=设置，工作区标签页 val=未激活 pos=(542,39) size=45x26
+          role=AXButton sub= id=workspace-tab-management title= desc=管理工作区，工作区标签页 val=已激活 pos=(632,39) size=81x26
+      role=AXScrollArea sub= id=workspace-management-tab-content title= desc= val= pos=(414,74) size=915x705
+          role=AXTextField sub= id=workspace-name-field title= desc=工作区名称 val=Launch Team pos=(563,130) size=650x16
+        role=AXGroup sub= id=workspace-members-list title= desc= val= pos=(519,334) size=704x160
+          role=AXButton sub= id=workspace-member-add-role title= desc=邀请成员角色 val=成员 pos=(529,650) size=684x32
+          role=AXButton sub= id=workspace-member-add title= desc=邀请加入 val= pos=(529,703) size=684x40

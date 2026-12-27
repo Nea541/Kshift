@@ -23,6 +23,31 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertFalse(workspace.projects.contains(where: { $0.id.hasPrefix("team-") }))
     }
 
+    func testPersonalWorkViewLeavesUtilityTabAndRestoresContentContext() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        let launcherTabID = try XCTUnwrap(workspace.activeTabID)
+        workspace.openUtilityTab(.settings)
+        let settingsTabID = try XCTUnwrap(workspace.activeTabID)
+        XCTAssertEqual(workspace.activeTab?.utilityKind, .settings)
+
+        await workspace.openPersonalWorkView(.board)
+
+        XCTAssertEqual(workspace.activeTabID, launcherTabID)
+        XCTAssertNil(workspace.activeTab?.utilityKind)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+        XCTAssertEqual(workspace.pendingPersonalViewMode, .board)
+        XCTAssertNotNil(workspace.personalWorkModel)
+        XCTAssertTrue(
+            workspace.tabs.contains(where: {
+                $0.id == settingsTabID && $0.utilityKind == .settings
+            })
+        )
+    }
+
     func testRuntimeEnvironmentShowsOnboardingOnlyWhenExplicitlyRequestedForAutomatedResets() async throws {
         let explicitSuite = "WorkspaceIsolationTests.runtime-onboarding.\(UUID().uuidString)"
         let automationSuite = "WorkspaceIsolationTests.runtime-automation.\(UUID().uuidString)"
