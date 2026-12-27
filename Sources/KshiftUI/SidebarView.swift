@@ -63,7 +63,7 @@ struct SidebarView: View {
                         .font(.callout.weight(.medium))
                 }
                 Spacer()
-                SettingsGearButton(model: model)
+                SettingsGearButton(workspace: workspace)
             }
             .padding(12)
         }

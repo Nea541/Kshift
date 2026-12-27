@@ -72,6 +72,8 @@ struct KshiftAppSettingsView: View {
     private let model: AppModel?
     private let workspace: WorkspaceModel?
     private let title: String
+    private let embeddedInTab: Bool
+    private let onOpenWorkspaceManagement: (() -> Void)?
     @ObservedObject private var updateController: KshiftUpdateController
     @Environment(\.dismiss) private var dismiss
     @State private var selection: KshiftSettingsCategory
@@ -82,11 +84,15 @@ struct KshiftAppSettingsView: View {
     init(
         model: AppModel,
         initialCategory: KshiftSettingsCategory? = nil,
-        title: String = "设置"
+        title: String = "设置",
+        embeddedInTab: Bool = false,
+        onOpenWorkspaceManagement: (() -> Void)? = nil
     ) {
         self.model = model
         self.workspace = nil
         self.title = title
+        self.embeddedInTab = embeddedInTab
+        self.onOpenWorkspaceManagement = onOpenWorkspaceManagement
         _updateController = ObservedObject(wrappedValue: model.updateController)
         let resolved = initialCategory ?? .more
         _selection = State(initialValue: resolved)
@@ -96,11 +102,15 @@ struct KshiftAppSettingsView: View {
     init(
         workspace: WorkspaceModel,
         initialCategory: KshiftSettingsCategory? = nil,
-        title: String = "个人设置"
+        title: String = "个人设置",
+        embeddedInTab: Bool = false,
+        onOpenWorkspaceManagement: (() -> Void)? = nil
     ) {
-        self.model = workspace.activeModel
+        self.model = workspace.settingsContextModel
         self.workspace = workspace
         self.title = title
+        self.embeddedInTab = embeddedInTab
+        self.onOpenWorkspaceManagement = onOpenWorkspaceManagement
         _updateController = ObservedObject(wrappedValue: workspace.updateController)
         let resolved = initialCategory ?? .more
         _selection = State(initialValue: resolved)
@@ -116,10 +126,10 @@ struct KshiftAppSettingsView: View {
             }
         }
         .frame(
-            minWidth: usesSplitLayout ? 760 : nil,
-            idealWidth: usesSplitLayout ? 920 : nil,
-            minHeight: usesSplitLayout ? 560 : nil,
-            idealHeight: usesSplitLayout ? 680 : nil
+            minWidth: embeddedInTab ? nil : (usesSplitLayout ? 760 : nil),
+            idealWidth: embeddedInTab ? nil : (usesSplitLayout ? 920 : nil),
+            minHeight: embeddedInTab ? nil : (usesSplitLayout ? 560 : nil),
+            idealHeight: embeddedInTab ? nil : (usesSplitLayout ? 680 : nil)
         )
         .confirmationDialog(
             updateConfirmationTitle,
@@ -146,31 +156,47 @@ struct KshiftAppSettingsView: View {
     }
 
     private var splitSettings: some View {
-        NavigationSplitView {
-            List(selection: splitSelection) {
-                Section("工作") {
-                    ForEach(KshiftSettingsCategory.workCategories) { category in
-                        sidebarRow(category)
-                    }
+        Group {
+            if embeddedInTab {
+                HStack(spacing: 0) {
+                    settingsSidebarList
+                        .frame(width: 204)
+                    Divider()
+                    settingsPage(for: selection)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                Section("配置") {
-                    ForEach(KshiftSettingsCategory.configurationCategories) { category in
-                        sidebarRow(category)
-                    }
+            } else {
+                NavigationSplitView {
+                    settingsSidebarList
+                        .navigationTitle(title)
+                        .navigationSplitViewColumnWidth(min: 180, ideal: 204, max: 228)
+                } detail: {
+                    settingsPage(for: selection)
                 }
-                Section("其他") {
-                    ForEach(KshiftSettingsCategory.otherCategories) { category in
-                        sidebarRow(category)
-                    }
+                .navigationSplitViewStyle(.balanced)
+            }
+        }
+    }
+
+    private var settingsSidebarList: some View {
+        List(selection: splitSelection) {
+            Section("工作") {
+                ForEach(KshiftSettingsCategory.workCategories) { category in
+                    sidebarRow(category)
                 }
             }
-            .listStyle(.sidebar)
-            .navigationTitle(title)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 204, max: 228)
-        } detail: {
-            settingsPage(for: selection)
+            Section("配置") {
+                ForEach(KshiftSettingsCategory.configurationCategories) { category in
+                    sidebarRow(category)
+                }
+            }
+            Section("其他") {
+                ForEach(KshiftSettingsCategory.otherCategories) { category in
+                    sidebarRow(category)
+                }
+            }
         }
-        .navigationSplitViewStyle(.balanced)
+        .listStyle(.sidebar)
     }
 
     private func sidebarRow(_ category: KshiftSettingsCategory) -> some View {
@@ -226,17 +252,19 @@ struct KshiftAppSettingsView: View {
 
     @ToolbarContentBuilder
     private var closeToolbar: some ToolbarContent {
-        ToolbarItem(placement: .confirmationAction) {
-            Button("完成") {
-                dismiss()
+        if !embeddedInTab {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("完成") {
+                    dismiss()
+                }
+                .accessibilityIdentifier("close-settings")
             }
-            .accessibilityIdentifier("close-settings")
         }
     }
 
     @ToolbarContentBuilder
     private func detailToolbar(for category: KshiftSettingsCategory) -> some ToolbarContent {
-        if usesSplitLayout && category != .more {
+        if usesSplitLayout && !embeddedInTab && category != .more {
             ToolbarItem(placement: .navigation) {
                 Button {
                     selection = .more
@@ -250,11 +278,13 @@ struct KshiftAppSettingsView: View {
                 .accessibilityIdentifier("settings-back-to-more")
             }
         }
-        ToolbarItem(placement: .confirmationAction) {
-            Button("完成") {
-                dismiss()
+        if !embeddedInTab {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("完成") {
+                    dismiss()
+                }
+                .accessibilityIdentifier("close-settings")
             }
-            .accessibilityIdentifier("close-settings")
         }
     }
 
@@ -274,7 +304,11 @@ struct KshiftAppSettingsView: View {
                             value: current.role?.title ?? "角色未知"
                         )
                         Button(current.kind == .personal ? "管理个人空间…" : "管理工作区…") {
-                            isShowingWorkspaceManagement = true
+                            if let onOpenWorkspaceManagement {
+                                onOpenWorkspaceManagement()
+                            } else {
+                                isShowingWorkspaceManagement = true
+                            }
                         }
                         .accessibilityIdentifier("settings-manage-workspace")
                     }

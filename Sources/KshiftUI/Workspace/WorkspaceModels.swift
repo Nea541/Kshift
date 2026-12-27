@@ -36,10 +36,39 @@ public enum ProjectTabState: Equatable, Sendable {
     }
 }
 
+public enum WorkspaceUtilityTabKind: String, Codable, CaseIterable, Hashable, Sendable {
+    case settings
+    case workspaceManagement
+
+    public func title(for workspaceKind: WorkspaceKind?) -> String {
+        switch self {
+        case .settings:
+            return workspaceKind == .personal ? "个人设置" : "设置"
+        case .workspaceManagement:
+            return "管理工作区"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .settings: "gearshape"
+        case .workspaceManagement: "slider.horizontal.3"
+        }
+    }
+
+    public var accessibilityIdentifier: String {
+        switch self {
+        case .settings: "workspace-tab-settings"
+        case .workspaceManagement: "workspace-tab-management"
+        }
+    }
+}
+
 @MainActor
 public final class ProjectTabSession: ObservableObject, Identifiable {
     public let id: UUID
     public let workspaceID: String?
+    public let utilityKind: WorkspaceUtilityTabKind?
     @Published public private(set) var projectID: String?
     @Published public private(set) var projectName: String
     @Published public private(set) var state: ProjectTabState
@@ -52,17 +81,31 @@ public final class ProjectTabSession: ObservableObject, Identifiable {
         id: UUID = UUID(),
         workspaceID: String? = nil,
         project: ProjectSummary? = nil,
+        utilityKind: WorkspaceUtilityTabKind? = nil,
         state: ProjectTabState? = nil
     ) {
         self.id = id
         self.workspaceID = workspaceID ?? project?.workspaceID
-        projectID = project?.id
-        projectName = project?.name ?? "新项目"
-        self.state = state ?? (project == nil ? .launcher : .idle)
-        githubBinding = project?.githubBinding
+        self.utilityKind = utilityKind
+        projectID = utilityKind == nil ? project?.id : nil
+        if let utilityKind {
+            projectName = utilityKind.title(for: nil)
+        } else {
+            projectName = project?.name ?? "新项目"
+        }
+        if let state {
+            self.state = state
+        } else if utilityKind != nil {
+            self.state = .idle
+        } else {
+            self.state = project == nil ? .launcher : .idle
+        }
+        githubBinding = utilityKind == nil ? project?.githubBinding : nil
     }
 
-    public var isLauncher: Bool { projectID == nil }
+    public var isUtility: Bool { utilityKind != nil }
+
+    public var isLauncher: Bool { utilityKind == nil && projectID == nil }
 
     public var repositoryFullName: String? {
         githubBinding?.repository?.fullName
@@ -168,11 +211,18 @@ public struct WorkspaceTabRecord: Codable, Hashable, Identifiable, Sendable {
     public var id: UUID
     public var projectID: String?
     public var projectName: String
+    public var utilityKind: WorkspaceUtilityTabKind?
 
-    public init(id: UUID, projectID: String?, projectName: String) {
+    public init(
+        id: UUID,
+        projectID: String?,
+        projectName: String,
+        utilityKind: WorkspaceUtilityTabKind? = nil
+    ) {
         self.id = id
         self.projectID = projectID
         self.projectName = projectName
+        self.utilityKind = utilityKind
     }
 }
 

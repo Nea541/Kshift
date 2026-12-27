@@ -99,7 +99,7 @@ struct MacFullHeightSidebarView: View {
 
             Spacer(minLength: 0)
 
-            SettingsGearButton(model: model)
+            SettingsGearButton(workspace: workspace)
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 54)

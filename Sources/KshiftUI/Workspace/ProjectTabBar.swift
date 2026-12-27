@@ -142,21 +142,23 @@ private struct ProjectTabChip: View {
             }
             .buttonStyle(.plain)
             .contextMenu {
-                if tab.githubBinding != nil {
-                    Button("立即刷新同步状态") {
-                        Swift.Task { await workspace.refreshGitHubBindings() }
+                if tab.utilityKind == nil {
+                    if tab.githubBinding != nil {
+                        Button("立即刷新同步状态") {
+                            Swift.Task { await workspace.refreshGitHubBindings() }
+                        }
+                        Button("手动对账") {
+                            Swift.Task { await workspace.reconcileGitHub(tab) }
+                        }
                     }
-                    Button("手动对账") {
-                        Swift.Task { await workspace.reconcileGitHub(tab) }
+                    Button("打开项目启动器") {
+                        workspace.openLauncherInNewTab()
                     }
-                }
-                Button("打开项目启动器") {
-                    workspace.openLauncherInNewTab()
                 }
             }
             .accessibilityLabel(tabAccessibilityLabel)
             .accessibilityValue(isActive ? "已激活" : "未激活")
-            .accessibilityIdentifier("project-tab-\(tab.projectID ?? tab.id.uuidString)")
+            .accessibilityIdentifier(tabAccessibilityIdentifier)
 
             if tab.canClose {
                 Button {
@@ -194,8 +196,14 @@ private struct ProjectTabChip: View {
 
     @ViewBuilder
     private var statusIndicator: some View {
-        if tab.githubBinding?.freshness == .backfilling,
-           tab.githubBinding?.permissionAllowed != false {
+        if let utilityKind = tab.utilityKind {
+            Image(systemName: utilityKind.systemImage)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
+                .frame(width: 14, height: 14)
+                .accessibilityHidden(true)
+        } else if tab.githubBinding?.freshness == .backfilling,
+                  tab.githubBinding?.permissionAllowed != false {
             ProgressView().controlSize(.mini)
         } else if let freshness = effectiveGitHubFreshness {
             Circle()
@@ -230,6 +238,9 @@ private struct ProjectTabChip: View {
     }
 
     private var secondaryLine: String? {
+        if tab.utilityKind != nil {
+            return nil
+        }
         if let githubLine {
             return githubLine
         }
@@ -263,13 +274,26 @@ private struct ProjectTabChip: View {
     }
 
     private var displayTitle: String {
+        if let utilityKind = tab.utilityKind {
+            return utilityKind.title(for: workspace.currentWorkspace?.kind)
+        }
         if case .launcher = tab.state, workspace.currentWorkspace?.kind == .personal {
             return personalWorkspaceTitle
         }
         return tab.projectName
     }
 
+    private var tabAccessibilityIdentifier: String {
+        if let utilityKind = tab.utilityKind {
+            return utilityKind.accessibilityIdentifier
+        }
+        return "project-tab-\(tab.projectID ?? tab.id.uuidString)"
+    }
+
     private var tabAccessibilityLabel: String {
+        if tab.utilityKind != nil {
+            return "\(displayTitle)，工作区标签页"
+        }
         if case .launcher = tab.state {
             if workspace.currentWorkspace?.kind == .personal {
                 return "\(personalWorkspaceTitle)，个人空间主页"

@@ -204,13 +204,15 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
             ProjectTabBar(workspace: workspace, presentation: .windowTitle)
                 .frame(maxWidth: .infinity)
 
-            Text(titlebarStatus)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.trailing, 12)
-                .accessibilityIdentifier("mac-workspace-launcher-status")
+            if workspace.activeTab?.utilityKind == nil {
+                Text(titlebarStatus)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.trailing, 12)
+                    .accessibilityIdentifier("mac-workspace-launcher-status")
+            }
         }
         .frame(height: MacWorkspaceShellMetrics.titlebarHeight)
         .background(.bar)
@@ -240,7 +242,7 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
     }
 }
 
-private struct MacWorkspaceLauncherSidebarView: View {
+struct MacWorkspaceLauncherSidebarView: View {
     @ObservedObject var workspace: WorkspaceModel
 
     var body: some View {
@@ -285,7 +287,7 @@ private struct MacWorkspaceLauncherSidebarView: View {
 
             PersonalProfileSettingsButton(
                 workspace: workspace,
-                actor: workspace.activeModel?.currentActor
+                actor: workspace.settingsContextModel?.currentActor
             )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -319,6 +321,9 @@ private struct MacWorkspaceLauncherSidebarView: View {
     }
 
     private var stateTitle: String {
+        if let utilityKind = workspace.activeTab?.utilityKind {
+            return utilityKind.title(for: workspace.currentWorkspace?.kind)
+        }
         switch workspace.activeTab?.state {
         case .idle, .loading, .ready, .none: return "正在打开项目"
         case .restricted: return "未加入项目"
@@ -329,6 +334,14 @@ private struct MacWorkspaceLauncherSidebarView: View {
     }
 
     private var stateDescription: String {
+        if let utilityKind = workspace.activeTab?.utilityKind {
+            switch utilityKind {
+            case .settings:
+                return "当前工作区设置已在右侧标签页中打开。"
+            case .workspaceManagement:
+                return "在右侧标签页中管理名称、成员与权限。"
+            }
+        }
         switch workspace.activeTab?.state {
         case .idle, .loading, .ready, .none: return "项目内容即将显示。"
         case .restricted: return "在右侧查看访问状态。"
@@ -338,6 +351,9 @@ private struct MacWorkspaceLauncherSidebarView: View {
     }
 
     private var stateSymbol: String {
+        if let utilityKind = workspace.activeTab?.utilityKind {
+            return utilityKind.systemImage
+        }
         switch workspace.activeTab?.state {
         case .idle, .loading, .ready, .none: return "hourglass"
         case .restricted: return "lock"

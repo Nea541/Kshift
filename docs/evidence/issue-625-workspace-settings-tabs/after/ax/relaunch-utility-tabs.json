@@ -1,0 +1,46 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 292,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "project-tab-project-team-roadmap",
+    "settings-category-more",
+    "settings-manage-workspace",
+    "settings-pane-more",
+    "workspace-switcher",
+    "workspace-tab-management",
+    "workspace-tab-settings"
+  ],
+  "interactive_element_count" : 19,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 19,
+    "AXCell" : 9,
+    "AXColumn" : 1,
+    "AXGroup" : 13,
+    "AXHeading" : 7,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 191,
+    "AXOutline" : 1,
+    "AXRow" : 9,
+    "AXScrollArea" : 3,
+    "AXStaticText" : 13,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

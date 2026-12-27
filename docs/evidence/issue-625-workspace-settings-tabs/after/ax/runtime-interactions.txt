@@ -1,0 +1,41 @@
+Kshift Debug App runtime verification (Demo client, isolated defaults suite kshift.acceptance.625.tabs)
+
+1. Initial personal workspace launcher
+   - AX audit: 258 elements / 15 interactive / 0 issue / 0 duplicate / 0 missing.
+   - Expected core identifiers include workspace-switcher, settings-button, project-launcher, workspace-guide-button, mac-sidebar-toggle, new-project-tab.
+
+2. Sidebar profile/settings entry -> in-page settings utility tab
+   - press settings-button: success.
+   - AX audit: 295 elements / 22 interactive / 0 issue / 0 duplicate / 0 missing.
+   - workspace-tab-settings is active; settings-category-more and settings-manage-workspace are reachable.
+   - No AXSheet, AXToolbar or AXSplitGroup role in audit; no modal close-settings control in embedded tab.
+
+3. Settings -> management utility tab
+   - press settings-manage-workspace: success.
+   - AX audit: 270 elements / 20 interactive / 0 issue / 0 duplicate / 0 missing.
+   - workspace-tab-management is active; workspace-management-tab-content, workspace-name-field, workspace-members-list and workspace-permissions-matrix are reachable.
+   - workspace-tab-settings remains present (inactive); no duplicate identifier.
+
+4. Tab dedupe and close behavior
+   - press settings-button again while settings tab exists: workspace-tab-settings becomes active; no duplicate tab.
+   - close 管理工作区 Tab: active tab returns to 设置 (workspace-tab-settings).
+   - close 个人设置 Tab: active tab returns to the personal space launcher project tab.
+
+5. Workspace Switcher entry
+   - press workspace-switcher: workspace-switcher-menu is reachable with workspace-manage-entry and workspace-create-entry.
+   - press workspace-manage-entry: workspace-tab-management becomes active.
+   - AX audit: 268 elements / 18 interactive / 0 issue / 0 duplicate / 0 missing.
+   - No sheet/modal appears.
+
+6. Team workspace (Launch Team)
+   - select workspace-switcher-item-22222222-2222-4222-8222-222222222222: Launch Team active; project-tab-project-team-roadmap ready.
+   - press settings-button: settings utility tab opens in-page; title is 设置 (not 个人设置).
+   - AX audit without team-settings-button expectation (team launcher shell intentionally has no settings button): 288 elements / 17 interactive / 0 issue / 0 duplicate / 0 missing.
+   - press settings-manage-workspace: management utility tab becomes active; workspace-name-field=Launch Team; member list/add controls reachable; settings tab remains present.
+   - select settings-category-appearance by pointer click: settings-pane-appearance active; AX audit 283 elements / 16 interactive / 0 issue / 0 duplicate / 0 missing.
+   - press new-project-tab while management utility tab is active: a new project launcher tab is added and active; settings and management tabs remain present and are not converted.
+
+7. Relaunch persistence
+   - Quit and relaunch with same defaults suite without reset.
+   - Launch Team restored with tabs in order Roadmap, 设置, 管理工作区; active utility tab is 设置.
+   - AX audit: 292 elements / 19 interactive / 0 issue / 0 duplicate / 0 missing.

@@ -1,0 +1,185 @@
+  role=AXWindow sub=AXStandardWindow id=SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI._ConditionalContent<KshiftUI.DeliveryPipelineHostView, KshiftUI.KshiftSourceReaderDesktopHost<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftRootView, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.WorkflowCockpitProviding>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.WorkflowRepositoryBindingProviding>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.DeliveryPipelineProviding>>>>>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayout>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<SwiftUI.Color>>>, SwiftUI._BackgroundModifier<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftAppKitAdapter.AppKitWindowAccessor, SwiftUI._FrameLayout>, SwiftUI.AccessibilityAttachmentModifier>>>, SwiftUI._BackgroundModifier<Swift.Optional<Kshift_macOS.MacReleaseEvidenceCoordinator>>>>-1-AppWindow-1 title=更多 desc= val= pos=(187,30) size=1142x749
+      role=AXGroup sub= id=mac-sidebar-column title= desc= val= pos=(187,30) size=226x749
+        role=AXButton sub= id=mac-sidebar-toggle title= desc=收起侧边栏 val=已展开 pos=(361,30) size=44x44
+        role=AXGroup sub= id=mac-full-height-sidebar title= desc= val= pos=(187,78) size=226x701
+          role=AXButton sub= id=workspace-switcher title= desc=切换工作区，当前 个人空间，个人，个人 · 所有者 val=已激活 pos=(195,78) size=210x44
+            role=AXButton sub= id=sidebar-view-mode-people_schedule title= desc=人员排期 val= pos=(195,157) size=210x36
+            role=AXButton sub= id=sidebar-view-mode-work_list title= desc=工作列表 val= pos=(195,196) size=210x36
+            role=AXButton sub= id=sidebar-view-mode-board title= desc=看板 val= pos=(195,235) size=210x36
+            role=AXButton sub= id=sidebar-view-mode-calendar title= desc=日历 val= pos=(195,274) size=210x36
+          role=AXButton sub= id=settings-button title= desc=个人设置 val=当前用户 pos=(187,725) size=226x54
+      role=AXGroup sub= id=mac-workspace-titlebar title= desc= val= pos=(414,30) size=915x44
+          role=AXButton sub= id=project-tab-79FF1EC8-2190-42B1-9880-6C79B09D2842 title= desc=个人空间，个人空间主页 val=未激活 pos=(430,39) size=62x26
+          role=AXButton sub= id=xmark title= desc=关闭 个人空间 Tab val= pos=(496,41) size=22x22
+          role=AXButton sub= id=workspace-tab-settings title= desc=个人设置，工作区标签页 val=已激活 pos=(537,39) size=69x26
+          role=AXButton sub= id=xmark title= desc=关闭 个人设置 Tab val= pos=(610,41) size=22x22
+          role=AXButton sub= id=new-project-tab title= desc=新建项目 Tab val= pos=(643,38) size=28x28
+        role=AXButton sub= id=workspace-guide-button title= desc=操作指南 val= pos=(1287,36) size=32x32
+      role=AXSplitGroup sub= id=SwiftUI.WindowGroup<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI._ConditionalContent<KshiftUI.DeliveryPipelineHostView, KshiftUI.KshiftSourceReaderDesktopHost<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftUI.KshiftRootView, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.WorkflowCockpitProviding>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.WorkflowRepositoryBindingProviding>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<KshiftPresentation.DeliveryPipelineProviding>>>>>, Kshift_macOS.KshiftEvidenceEnvironmentModifier>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<@Swift.MainActor @Sendable (Swift.Bool, SwiftUI.AnyView) -> SwiftUI.AnyView>>>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Bool>>, SwiftUI._FlexFrameLayout>, SwiftUI._EnvironmentKeyWritingModifier<Swift.Optional<SwiftUI.Color>>>, SwiftUI._BackgroundModifier<SwiftUI.ModifiedContent<SwiftUI.ModifiedContent<KshiftAppKitAdapter.AppKitWindowAccessor, SwiftUI._FrameLayout>, SwiftUI.AccessibilityAttachmentModifier>>>, SwiftUI._BackgroundModifier<Swift.Optional<Kshift_macOS.MacReleaseEvidenceCoordinator>>>>-1-AppWindow-1, SidebarNavigationSplitView title= desc= val= pos=(414,74) size=915x705
+                  role=AXStaticText sub= id=settings-category-schedule title= desc= val=排期 pos=(434,103) size=57x19
+                  role=AXStaticText sub= id=settings-category-updates title= desc= val=更新 pos=(434,143) size=57x19
+                  role=AXStaticText sub= id=settings-category-appearance title= desc= val=外观 pos=(433,213) size=58x23
+                  role=AXStaticText sub= id=settings-category-accessibility title= desc= val=辅助功能 pos=(434,255) size=87x19
+                  role=AXStaticText sub= id=settings-category-more title= desc= val=更多 pos=(434,327) size=57x19
+                  role=AXStaticText sub= id=settings-category-about title= desc= val=关于 pos=(434,367) size=57x19
+              role=AXColumn sub= id=ListColumn title= desc= val= pos=(424,74) size=188x705
+          role=AXScrollArea sub= id=settings-pane-more title= desc= val= pos=(622,74) size=707x705
+              role=AXButton sub= id=settings-manage-workspace title= desc=管理个人空间… val= pos=(652,204) size=112x24
+              role=AXButton sub= id=settings-destination-schedule title= desc=排期 val= pos=(652,304) size=647x39
+              role=AXButton sub= id=settings-destination-updates title= desc=更新 val= pos=(652,364) size=647x39
+              role=AXButton sub= id=settings-destination-appearance title= desc=外观 val= pos=(652,479) size=647x39
+              role=AXButton sub= id=settings-destination-accessibility title= desc=辅助功能 val= pos=(652,539) size=647x39
+              role=AXButton sub= id=settings-destination-about title= desc=关于 val= pos=(652,654) size=647x39
+    role=AXToolbar sub= id= title= desc= val= pos=(187,30) size=1142x40
+      role=AXButton sub= id= title= desc=Hide Sidebar val= pos=(574,30) size=44x40
+    role=AXButton sub=AXCloseButton id= title= desc= val= pos=(198,42) size=16x16
+    role=AXButton sub=AXFullScreenButton id= title= desc= val= pos=(244,42) size=16x16
+    role=AXButton sub=AXMinimizeButton id= title= desc= val= pos=(221,42) size=16x16
+        role=AXMenuItem sub= id=_aboutThisMacRequested: title=About This Mac desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_systemInformationRequested: title=System Information desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_systemSettingsRequested: title=System Settings…, 1 update desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_appStoreRequested: title=App Store desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_recentsRequested: title=Recent Items desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kite GPUI Palette QA.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kite GPUI Palette QA.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kocus 1574 Preview.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kocus 1574 Preview.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kocus GPUI.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kocus GPUI.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift-macOS.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kshift.app desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kshift.app” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=CODEOWNERS desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “CODEOWNERS” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=EditorNavigatorModel.swift desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “EditorNavigatorModel.swift” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=kite_coreFFI.modulemap desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “kite_coreFFI.modulemap” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=kite-icon-master.png desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “kite-icon-master.png” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Kocus desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Kocus” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=ObsidianVault desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “ObsidianVault” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=PARA方法.md desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “PARA方法.md” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=runtime-matrix-100x-report.md desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “runtime-matrix-100x-report.md” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Stats-3.0.21-逆向工程报告.xmind desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Stats-3.0.21-逆向工程报告.xmind” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=TextEditorWindow.swift desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “TextEditorWindow.swift” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=ToolbarPreview desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “ToolbarPreview” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Untitled.workflow desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Untitled.workflow” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Usage.swift desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “Usage.swift” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=世界与纪元结构.md desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “世界与纪元结构.md” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=概览与金句.md desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=Show “概览与金句.md” in Finder desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_recentItemRequested: title=OrbStack desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_clearRecentItemsRequested: title=Clear Menu desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_forceQuitPanelRequested: title=Force Quit… desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_forceQuitRequested: title=Force Quit Kshift-macOS desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_sleepRequested: title=Sleep desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_restartRequested: title=Restart… desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_restartNowRequested: title=Restart desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_shutDownRequested: title=Shut Down… desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_shutDownNowRequested: title=Shut Down desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_lockScreenRequested: title=Lock Screen desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_logOutRequested: title=Log Out wyz… desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_logOutNowRequested: title=Log Out wyz desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=orderFrontStandardAboutPanel: title=About Kshift Dev desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_processRequest: title=Activity Monitor desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_processRequest: title=Allocations & Leaks desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_processRequest: title=File Activity desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_processRequest: title=System Trace desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_processRequest: title=Time Profile Active Application desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_processRequest: title=Time Profile App Under Mouse desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_processRequest: title=Time Profile Entire System desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_processRequest: title=Toggle Instruments Recording desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_configureServicesMenu: title=Services Settings… desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=hide: title=Hide Kshift Dev desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=hideOtherApplications: title=Hide Others desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=unhideAllApplications: title=Show All desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=terminate: title=Quit Kshift Dev desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=menuAction: title=新建项目 Tab desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=performClose: title=Close desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=closeAll: title=Close All desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=undo: title=Undo desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=redo: title=Redo desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=cut: title=Cut desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=copy: title=Copy desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=paste: title=Paste desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=delete: title=Delete desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=selectAll: title=Select All desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_NSMenuItemAutoFillIdentifier title=AutoFill desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_handleInsertFromContactsCommand: title=Contact… desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_handleInsertFromPasswordsCommand: title=Passwords… desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_handleInsertFromCreditCardsCommand: title=Credit Card… desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=startDictation: title=Start Dictation… desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=orderFrontCharacterPalette: title=Emoji & Symbols desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=toggleTabBar: title=Show Tab Bar desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=toggleTabOverview: title=Show All Tabs desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=toggleFullScreen: title=Enter Full Screen desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=menuAction: title=打开/聚焦原文窗口 desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=menuAction: title=复制原文窗口 desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=performMiniaturize: title=Minimize desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=miniaturizeAll: title=Minimize All desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=performZoom: title=Zoom desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=zoomAll: title=Zoom All desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_zoomFill: title=Fill desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_zoomCenter: title=Center desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomLeft: title=Left desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomRight: title=Right desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomTop: title=Top desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomBottom: title=Bottom desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomTopLeft: title=Top Left desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomTopRight: title=Top Right desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomBottomLeft: title=Bottom Left desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomBottomRight: title=Bottom Right desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomLeftAndRight: title=Left & Right desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomLeftThreeUp: title=Left & Quarters desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomRightAndLeft: title=Right & Left desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomRightThreeUp: title=Right & Quarters desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomTopAndBottom: title=Top & Bottom desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomTopThreeUp: title=Top & Quarters desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomBottomAndTop: title=Bottom & Top desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomBottomThreeUp: title=Bottom & Quarters desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomQuarters: title=Quarters desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_zoomUntile: title=Return to Previous Size desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_tileLeft: title=Left of Screen desc= val= pos=(0,854) size=0x0
+            role=AXMenuItem sub= id=_tileRight: title=Right of Screen desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=menuAction: title=工作流命令确认 desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=selectPreviousTab: title=Show Previous Tab desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=selectNextTab: title=Show Next Tab desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=moveTabToNewWindow: title=Move Tab to New Window desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=mergeAllWindows: title=Merge All Windows desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=arrangeInFront: title=Bring All to Front desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=alternateArrangeInFront: title=Arrange in Front desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=_removeWindowFromStageManagerSet: title=Remove Window from Set desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=makeKeyAndOrderFront: title=更多 desc= val= pos=(0,854) size=0x0
+        role=AXMenuItem sub= id=showHelp: title=Kshift Dev Help desc= val= pos=(0,854) size=0x0

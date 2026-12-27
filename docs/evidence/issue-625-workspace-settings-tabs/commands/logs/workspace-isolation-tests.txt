@@ -1,0 +1,94 @@
+Building for debugging...
+[Computing dependencies]
+Build complete! (0.45 sec)
+Test Suite 'Selected tests' started at 2026-12-27 15:06:03.193.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-27 15:06:03.194.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-27 15:06:03.194.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 15:06:03.194.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-27 15:06:03.299.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-27 15:06:03.300.
+Test Suite 'WorkspaceIsolationTests' started at 2026-12-27 15:06:03.300.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testAggregateProjectionDropsPeopleOutsideProjectMembership]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testAggregateProjectionDropsPeopleOutsideProjectMembership]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testCreateTeamWorkspaceUsesTypedCommandAndSelectsAuthoritativeWorkspace]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testCreateTeamWorkspaceUsesTypedCommandAndSelectsAuthoritativeWorkspace]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyClientFallbackDoesNotClearProjects]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyClientFallbackDoesNotClearProjects]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyPersonalProjectTabMigratesToInactiveHomeOnce]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testLegacyPersonalProjectTabMigratesToInactiveHomeOnce]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelConflictRefreshesAndKeepsExplicitVersionError]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelConflictRefreshesAndKeepsExplicitVersionError]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelReadOnlyAndErrorCopy]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testManagementModelReadOnlyAndErrorCopy]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testMemberConfirmationActionsUsePresentedTargetAfterDialogDismissal]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingDoesNotShowForSavedTeamWorkspaceSelection]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingDoesNotShowForSavedTeamWorkspaceSelection]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingFailureAndInvalidInputDoNotPersistCompletion]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingFailureAndInvalidInputDoNotPersistCompletion]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingPromptsThenSavesAuthoritativeProfileAndCompletes]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingPromptsThenSavesAuthoritativeProfileAndCompletes]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingSkipIsLocalActorScopedAndDoesNotWriteWorkspace]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingSkipIsLocalActorScopedAndDoesNotWriteWorkspace]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingUnchangedDefaultsCompleteWithoutRedundantCommand]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalOnboardingUnchangedDefaultsCompleteWithoutRedundantCommand]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateBlocksWritesAndPreservesTaskProjectOwnership]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateBlocksWritesAndPreservesTaskProjectOwnership]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateKeepsOnlyWorkspaceProjectMembersAsPeople]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkAggregateKeepsOnlyWorkspaceProjectMembersAsPeople]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkspaceWithoutAccessibleProjectsShowsLauncher]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkspaceWithoutAccessibleProjectsShowsLauncher]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewAllFailuresAndWorkspaceSwitchClearSnapshots]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewAllFailuresAndWorkspaceSwitchClearSnapshots]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewChangesOnlyCurrentProjectModeWithoutSwitchingProjects]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewFromHomeDoesNotOpenProjectUntilExplicitSelection]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewFromHomeDoesNotOpenProjectUntilExplicitSelection]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLeavesUtilityTabAndRestoresContentContext]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLeavesUtilityTabAndRestoresContentContext]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLoadsAggregateSnapshotsWithoutOpeningProject]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewLoadsAggregateSnapshotsWithoutOpeningProject]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPartialFailureKeepsLoadedProjectsAndRetries]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPermissionRevocationClearsStaleSnapshots]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testPersonalWorkViewPermissionRevocationClearsStaleSnapshots]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testReleaseEvidenceReadinessCoversPersonalHomeAndLoadedProjectTab]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testReleaseEvidenceReadinessCoversPersonalHomeAndLoadedProjectTab]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedOrMissingPersonalTabFallsBackToPersonalHome]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedOrMissingPersonalTabFallsBackToPersonalHome]' passed (0.003 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedProjectShowsServerDenialWithoutTaskContent]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRestrictedProjectShowsServerDenialWithoutTaskContent]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRuntimeEnvironmentShowsOnboardingOnlyWhenExplicitlyRequestedForAutomatedResets]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testRuntimeEnvironmentShowsOnboardingOnlyWhenExplicitlyRequestedForAutomatedResets]' passed (0.009 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSelectionPersistsPerActorAndMissingSavedSelectionFallsBackToPersonal]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSelectionPersistsPerActorAndMissingSavedSelectionFallsBackToPersonal]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSwitchingWorkspacesIsolatesProjectsTabsTasksSearchAndFilters]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testSwitchingWorkspacesIsolatesProjectsTabsTasksSearchAndFilters]' passed (0.007 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testUnsavedDraftRequiresConfirmationAndSurvivesWorkspaceRoundTrip]' passed (0.005 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspaceGuideActionsOpenLauncherOpenTaskEditorAndSelectBoard]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspaceGuideActionsOpenLauncherOpenTaskEditorAndSelectBoard]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspaceGuideAutoPresentsOnceAfterOnboardingAndCanReopen]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspaceGuideAutoPresentsOnceAfterOnboardingAndCanReopen]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspaceGuideProgressPersistsTracksSuccessAndIsActorScoped]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspaceGuideProgressPersistsTracksSuccessAndIsActorScoped]' passed (0.006 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspaceGuideTipsArePerSurfacePersistedAndExplainTodoCompletion]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspaceGuideTipsArePerSurfacePersistedAndExplainTodoCompletion]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspacePermissionRevocationClearsStateAndFallsBackToPersonal]' started.
+Test Case '-[KshiftCoreTests.WorkspaceIsolationTests testWorkspacePermissionRevocationClearsStateAndFallsBackToPersonal]' passed (0.004 seconds).
+Test Suite 'WorkspaceIsolationTests' passed at 2026-12-27 15:06:03.466.
+	 Executed 35 tests, with 0 failures (0 unexpected) in 0.162 (0.165) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-27 15:06:03.466.
+	 Executed 35 tests, with 0 failures (0 unexpected) in 0.162 (0.165) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 15:06:03.466.
+	 Executed 35 tests, with 0 failures (0 unexpected) in 0.162 (0.166) seconds
+Test Suite 'Selected tests' started at 2026-12-27 15:06:03.581.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-27 15:06:03.582.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-27 15:06:03.582.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 15:06:03.582.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

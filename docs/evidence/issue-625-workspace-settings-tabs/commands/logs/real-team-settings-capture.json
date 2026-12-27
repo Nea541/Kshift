@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 749,
+    "width" : 1142
+  },
+  "ocr_text" : "Launch Team\n设置\n当前工作区设置已在右侧标签页中打开。\n● Roadmap\n工作\nx\n涼设置 ✕\n+\n排期\n更新\n配置\n当前工作区\n名称\n当前角色\n管理工作区⋯\n外观\n辅助功能\n其他\n更多\n关于\n工作与规划\n排期\n人员列、日期列与显示密度\n更新\n自动更新、下载与安装\n应用设置\n外观\n语言、主题与强调色\n辅助功能\n系统辅助功能与显示适配\n数据与资源\n关于\n版本、当前项目与时区\n②\nLaunch Team\n所有者",
+  "output" : "build\/issue-625-evidence\/real-team-settings-tab-1142-light.png",
+  "pid" : 42993,
+  "png_height" : 1722,
+  "png_width" : 2508,
+  "requested" : {
+    "height" : 845,
+    "width" : 1142
+  },
+  "sha256" : "2fd9fbfecbfc292beae6e0c5cd842a8e4b429ff3af96bf5888674f79fe3f1132",
+  "window_number" : 62922
+}
