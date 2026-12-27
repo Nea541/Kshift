@@ -1,0 +1,44 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 240,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "personal-onboarding",
+    "personal-onboarding-color",
+    "personal-onboarding-name",
+    "personal-onboarding-skip",
+    "personal-onboarding-submit",
+    "personal-onboarding-theme",
+    "personal-onboarding-title"
+  ],
+  "interactive_element_count" : 8,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 5,
+    "AXGroup" : 6,
+    "AXHeading" : 2,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 191,
+    "AXPopUpButton" : 2,
+    "AXScrollArea" : 1,
+    "AXStaticText" : 6,
+    "AXTextField" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

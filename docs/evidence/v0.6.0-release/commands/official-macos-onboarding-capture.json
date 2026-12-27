@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 749,
+    "width" : 1180
+  },
+  "ocr_text" : "设置你的个人空间\n集中管理你的待办、日历和笔记。先确认名称与外观，之后可以随时在个人设置中修改。\n个人空间\n名称\n标识颜色\n个人空间\n蓝色\n外观\n主题\n跟随系统\n主题会立即应用；之后也可以在个人设置中修改名称、颜色与外观。\n稍后设置\n开始使用",
+  "output" : "build\/v060-official-verify\/official-macos-onboarding.png",
+  "pid" : 13663,
+  "png_height" : 1722,
+  "png_width" : 2584,
+  "requested" : {
+    "height" : 749,
+    "width" : 1180
+  },
+  "sha256" : "cabd8f39468150d86b78eabb35a71d35e3ea8a158f2ede6a482ab9c815060c02",
+  "window_number" : 62816
+}
