@@ -1,0 +1,13 @@
+kshift-0.6.0-macos-arm64.dmg: OK
+kshift-0.6.0-macos-arm64.zip: OK
+kshift-0.6.0-macos-runtime-evidence.json: OK
+kshift-0.6.0-server-macos-arm64.tar.gz: OK
+kshift-0.6.0-server-runtime-evidence.json: OK
+kshift-0.6.0-source.tar.gz: OK
+macos.fragment.json: OK
+release-evidence.json: OK
+release-manifest.json: OK
+release-notes.md: OK
+sbom.spdx.json: OK
+server.fragment.json: OK
+source.fragment.json: OK

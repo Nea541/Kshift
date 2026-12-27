@@ -1,0 +1,17 @@
+{
+  "actual_ax_size" : {
+    "height" : 749,
+    "width" : 1180
+  },
+  "ocr_text" : "个人空间\n工作视图\n20人员排期\n工作列表\n品0口 看板\n田\n日历\n• 个人空间 ✕\n+\n从项目开始\n在下方选择已有项目，或点击顶部+新建项目。打开具体项目后，左侧工作视图可新建、编辑和完成 Todo。\n打开项目\n个人空间\n②\n个人空间\nLaunch Room\nFOCUS，本地项目\n打开项目\n项目信息\n项目 Key FOcUS\n权限\n管理员\n时区 Asia\/Shanghai\n当前用户\n※",
+  "output" : "build\/v060-official-verify\/official-macos-personal-launcher-tip.png",
+  "pid" : 14357,
+  "png_height" : 1722,
+  "png_width" : 2584,
+  "requested" : {
+    "height" : 749,
+    "width" : 1180
+  },
+  "sha256" : "264b69fff54a92aed3cc80f39d459aee926e264b6a6aec286fd59a6ce0b00ad0",
+  "window_number" : 62825
+}

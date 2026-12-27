@@ -1,0 +1,21 @@
+FILE build/release-v060-published/kshift-0.6.0-macos-arm64.zip
+  verified=true
+  repository=Nea541/Kshift
+  workflow=Release candidates
+  source_commit=9ca2c1b156a515eb08aab5fb62e385f8caf7ffc4
+  attestations=1
+
+FILE build/release-v060-published/kshift-0.6.0-server-macos-arm64.tar.gz
+  verified=true
+  repository=Nea541/Kshift
+  workflow=Release candidates
+  source_commit=9ca2c1b156a515eb08aab5fb62e385f8caf7ffc4
+  attestations=1
+
+FILE build/release-v060-published/kshift-0.6.0-source.tar.gz
+  verified=true
+  repository=Nea541/Kshift
+  workflow=Release candidates
+  source_commit=9ca2c1b156a515eb08aab5fb62e385f8caf7ffc4
+  attestations=1
+

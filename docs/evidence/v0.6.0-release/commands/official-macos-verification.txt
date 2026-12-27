@@ -1,0 +1,22 @@
+codesign verification:
+/Users/wyz/Applications/Kshift.app: valid on disk
+/Users/wyz/Applications/Kshift.app: satisfies its Designated Requirement
+bundle_id=com.wyz541.kshift.mac
+CFBundleShortVersionString=0.6.0
+CFBundleVersion=0.6.0
+CFBundleDisplayName=Kshift
+official_dmg_app_codesign=passed
+official_zip_app_codesign=passed
+installed_app=/Users/wyz/Applications/Kshift.app
+backup=build/local-app-backups/Kshift-0.5.1-20261227-142416.app
+backup_version=0.5.1
+backup_codesign=valid
+official_app_onboarding_ax=passed elements=240 interactive=8 issues=0 duplicate=0 missing=0
+official_app_post_onboarding_home_ax=passed elements=253 interactive=15 issues=0 duplicate=0 missing=0
+official_app_workspace_guide_ax=passed elements=288 interactive=25 issues=0 duplicate=0 missing=0
+official_app_guide_tip_ax=passed elements=257 interactive=16 issues=0 duplicate=0 missing=0
+personal_onboarding_reachable=true
+workspace_guide_reachable=true
+published_assets_verified=14/14 (source asset verified by GitHub immutable digest)
+published_SHA256SUMS_verified=13/13
+attestations_verified=3/3 (macOS app, server bundle, source)

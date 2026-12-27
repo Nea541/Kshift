@@ -1,0 +1,17 @@
+release=v0.6.0
+release_status=promoted
+github_release=non-draft,prerelease=false,immutable=true,latest=true
+source_commit=9ca2c1b156a515eb08aab5fb62e385f8caf7ffc4
+server_runtime_gates=5/5 passed
+macos_runtime_gates=7/7 passed
+published_manifest_assets=8
+published_attachments=14
+published_SHA256SUMS_verified=13/13
+attestations_verified=3/3
+local_app_version=0.6.0
+local_app_backup=build/local-app-backups/Kshift-0.5.1-20261227-142416.app
+official_app_onboarding_ax=240 elements,8 interactive,0 issues
+official_app_workspace_guide_ax=288 elements,25 interactive,0 issues
+official_app_guide_tip_ax=257 elements,16 interactive,0 issues
+personal_onboarding_reachable=true
+workspace_guide_reachable=true
