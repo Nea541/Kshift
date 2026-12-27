@@ -9,6 +9,7 @@ struct WorkListRowView: View {
     var compact = false
 
     @Environment(\.kshiftOpenSourceAction) private var openSource
+    @Environment(\.workspaceGuideRecorder) private var guideRecorder
     @State private var isHovering = false
 
     var body: some View {
@@ -37,6 +38,9 @@ struct WorkListRowView: View {
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
         .onTapGesture {
+            if model.localTaskID(for: row.id) != nil {
+                guideRecorder?(.quickEdit)
+            }
             session.select(row.id)
         }
         .overlay(alignment: .bottom) {

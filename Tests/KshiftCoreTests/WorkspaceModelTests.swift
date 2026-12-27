@@ -432,6 +432,8 @@ private struct WorkspaceTestContext {
 
     func workspace() -> WorkspaceModel {
         let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
+        let guideStore = WorkspaceGuideStore(defaults: defaults)
+        guideStore.suppress(actorID: client.actorID)
         return WorkspaceModel(
             client: client,
             platform: KshiftNoopPlatformCapabilities(platform: .macOS),
@@ -445,6 +447,7 @@ private struct WorkspaceTestContext {
             preferencesStore: workspaceStore,
             selectionStore: selectionStore,
             onboardingStore: WorkspaceOnboardingStore(defaults: defaults),
+            guideStore: guideStore,
             workListPreferencesStore: workListStore,
             gitHubImportBoundary: gitHubImportBoundary
         )

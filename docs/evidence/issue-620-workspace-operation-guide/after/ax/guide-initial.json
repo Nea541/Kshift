@@ -1,0 +1,57 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 291,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-guide-action-completeTodo",
+    "workspace-guide-action-createTodo",
+    "workspace-guide-action-openProject",
+    "workspace-guide-action-switchViews",
+    "workspace-guide-button",
+    "workspace-guide-checkbox-completeTodo",
+    "workspace-guide-checkbox-createTodo",
+    "workspace-guide-checkbox-openProject",
+    "workspace-guide-checkbox-quickEdit",
+    "workspace-guide-checkbox-switchViews",
+    "workspace-guide-dismiss",
+    "workspace-guide-popover",
+    "workspace-guide-progress",
+    "workspace-guide-progress-value",
+    "workspace-guide-title",
+    "workspace-guide-topic-completeTodo",
+    "workspace-guide-topic-createTodo",
+    "workspace-guide-topic-openProject",
+    "workspace-guide-topic-quickEdit",
+    "workspace-guide-topic-switchViews"
+  ],
+  "interactive_element_count" : 25,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 25,
+    "AXGroup" : 14,
+    "AXHeading" : 1,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 191,
+    "AXPopover" : 1,
+    "AXProgressIndicator" : 1,
+    "AXScrollArea" : 4,
+    "AXStaticText" : 28,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

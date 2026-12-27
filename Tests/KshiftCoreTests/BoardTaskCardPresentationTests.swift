@@ -178,7 +178,7 @@ final class BoardTaskCardPresentationTests: XCTestCase {
 
         XCTAssertTrue(
             taskCardSource.contains(
-                "    private func openQuickEditor() {\n        editDraft = model.editDraft(for: task)\n    }"
+                "    private func openQuickEditor() {\n        guideRecorder?(.quickEdit)\n        editDraft = model.editDraft(for: task)\n    }"
             )
         )
         XCTAssertTrue(

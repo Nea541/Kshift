@@ -46,6 +46,8 @@ struct ProjectTabBar: View {
                 }
             }
 
+            WorkspaceGuideButton(workspace: workspace)
+                .padding(.trailing, presentation == .windowTitle ? 2 : 4)
         }
         .padding(.horizontal, presentation == .windowTitle ? 8 : 10)
         .frame(height: presentation == .windowTitle ? 44 : nil)

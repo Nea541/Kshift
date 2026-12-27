@@ -151,6 +151,114 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertTrue(tabs.contains("personalWorkspaceTitle)，个人空间主页"))
     }
 
+    func testWorkspaceOperationGuideUsesNativePopoverChecklistAndContextTips() throws {
+        let views = try read("Sources/KshiftUI/Workspace/WorkspaceGuideViews.swift")
+        for marker in [
+            "struct WorkspaceGuideButton",
+            "struct WorkspaceGuidePopover",
+            "struct WorkspaceGuideTipBar",
+            "ProgressView(value: Double(completedCount)",
+            #"Text("已完成 \(completedCount)/\(topics.count)")"#,
+            "快速上手 Kshift",
+            "workspace-guide-button",
+            "workspace-guide-popover",
+            "workspace-guide-progress",
+            "workspace-guide-topic-",
+            "workspace-guide-checkbox-",
+            "workspace-guide-action-",
+            "workspace-guide-dismiss",
+            "workspace-guide-tip-",
+            "workspace-guide-tip-dismiss",
+            "workspace-guide-tip-action",
+            "WorkspaceGuideTipBar",
+        ] {
+            XCTAssertTrue(views.contains(marker), "Missing operation guide view marker: \(marker)")
+        }
+        for forbidden in [
+            "LinearGradient",
+            "GlassEffectContainer",
+            "ultraThinMaterial",
+            "RoundedRectangle",
+            "shadow(",
+        ] {
+            XCTAssertFalse(views.contains(forbidden), "Guide must stay native and restrained: \(forbidden)")
+        }
+
+        let models = try read("Sources/KshiftUI/Workspace/WorkspaceGuideModels.swift")
+        for marker in [
+            "public enum WorkspaceGuideTopic",
+            "public enum WorkspaceGuideSurface",
+            "public final class WorkspaceGuideStore",
+            "case switchViews",
+            "case openProject",
+            "case createTodo",
+            "case completeTodo",
+            "case quickEdit",
+            "personalAggregateBoard",
+            "projectBoard",
+            "这里是个人项目的只读汇总",
+            "再点一次会恢复为待处理",
+            "markChecklistSeen",
+            "setTopic",
+            "dismiss(surface:",
+            "workspaceGuideRecorder",
+        ] {
+            XCTAssertTrue(models.contains(marker), "Missing operation guide model marker: \(marker)")
+        }
+
+        let workspaceModel = try read("Sources/KshiftUI/Workspace/WorkspaceModel.swift")
+        for marker in [
+            "isWorkspaceGuidePresented",
+            "guideCompletedTopics",
+            "dismissedWorkspaceGuideTips",
+            "openWorkspaceGuide",
+            "dismissWorkspaceGuide",
+            "toggleWorkspaceGuideTopic",
+            "recordWorkspaceGuideTopic",
+            "performWorkspaceGuideAction",
+            "performWorkspaceGuideTipAction",
+            "isWorkspaceGuideTipVisible",
+            "dismissWorkspaceGuideTip",
+            "updateWorkspaceGuidePresentation",
+        ] {
+            XCTAssertTrue(workspaceModel.contains(marker), "Missing WorkspaceModel guide marker: \(marker)")
+        }
+
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "WorkspaceGuideTipBar(",
+            "surface: .personalLauncher",
+            "workspaceGuideSurface",
+            "workspaceGuideRecorder",
+            "recordWorkspaceGuideTopic(.switchViews)",
+        ] {
+            XCTAssertTrue(root.contains(marker), "Missing root guide marker: \(marker)")
+        }
+
+        let tabBar = try read("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+        XCTAssertTrue(tabBar.contains("WorkspaceGuideButton(workspace: workspace)"))
+
+        let taskCard = try read("Sources/KshiftUI/TaskCard.swift")
+        for marker in [
+            "guideRecorder?(.completeTodo)",
+            "guideRecorder?(.quickEdit)",
+            "model.task(withID: task.id)?.status == .done",
+        ] {
+            XCTAssertTrue(taskCard.contains(marker), "Missing task-card guide recording marker: \(marker)")
+        }
+
+        let editor = try read("Sources/KshiftUI/TaskEditorView.swift")
+        XCTAssertTrue(editor.contains("guideRecorder?(.createTodo)"))
+        XCTAssertTrue(editor.contains("if createsTask"))
+
+        let row = try read("Sources/KshiftUI/WorkList/WorkListRow.swift")
+        XCTAssertTrue(row.contains("guideRecorder?(.quickEdit)"))
+
+        let runtime = try read("Sources/KshiftUI/RuntimeEnvironment.swift")
+        XCTAssertTrue(runtime.contains("KSHIFT_WORKSPACE_GUIDE"))
+        XCTAssertTrue(runtime.contains("workspaceGuideStore.suppress(actorID: client.actorID)"))
+    }
+
     func testLeftWorkspaceSwitcherIsSoleProjectSwitcherAndTitlebarKeepsProjectTabs() throws {
         let source = try read("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
         XCTAssertEqual(source.components(separatedBy: "WorkspaceSwitcherButton").count - 1, 1)

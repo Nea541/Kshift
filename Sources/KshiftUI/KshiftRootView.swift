@@ -273,11 +273,20 @@ private struct WorkspaceTabContentView: View {
     private var tabContent: some View {
         switch tab.state {
         case .launcher:
-            ProjectLauncherView(
-                workspace: workspace,
-                launcherState: launcherState,
-                context: .tab
-            )
+            VStack(spacing: 0) {
+                if workspace.currentWorkspace?.kind == .personal {
+                    WorkspaceGuideTipBar(
+                        workspace: workspace,
+                        surface: .personalLauncher
+                    )
+                }
+
+                ProjectLauncherView(
+                    workspace: workspace,
+                    launcherState: launcherState,
+                    context: .tab
+                )
+            }
         case .idle, .loading:
             ProgressView("正在加载 \(tab.projectName)…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -447,6 +456,10 @@ struct ProjectWorkspaceContentView: View {
 
     var body: some View {
         identifiedRootContent
+        .environment(
+            \.workspaceGuideRecorder,
+            { topic in workspace.recordWorkspaceGuideTopic(topic) }
+        )
         .modifier(KshiftPlannerDynamicTypeSizeModifier(forcedSize: forcedDynamicTypeSize))
         .modifier(
             WorkspaceSearchModifier(
@@ -603,6 +616,11 @@ struct ProjectWorkspaceContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
+        .onChange(of: model.viewMode) { oldMode, newMode in
+            if oldMode != newMode {
+                workspace.recordWorkspaceGuideTopic(.switchViews)
+            }
+        }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active, model.hasLoaded {
                 Swift.Task { await model.refresh() }
@@ -701,6 +719,10 @@ struct ProjectWorkspaceContentView: View {
             }
 
             personalAggregateStatusBar
+            WorkspaceGuideTipBar(
+                workspace: workspace,
+                surface: workspaceGuideSurface
+            )
             planner
         }
     }
@@ -708,7 +730,29 @@ struct ProjectWorkspaceContentView: View {
     private var plannerSurface: some View {
         VStack(spacing: 0) {
             personalAggregateStatusBar
+            WorkspaceGuideTipBar(
+                workspace: workspace,
+                surface: workspaceGuideSurface
+            )
             planner
+        }
+    }
+
+    private var workspaceGuideSurface: WorkspaceGuideSurface {
+        if isPersonalAggregate {
+            switch model.viewMode {
+            case .board: .personalAggregateBoard
+            case .workList: .personalAggregateWorkList
+            case .calendar: .personalAggregateCalendar
+            case .peopleSchedule: .personalAggregatePeopleSchedule
+            }
+        } else {
+            switch model.viewMode {
+            case .board: .projectBoard
+            case .workList: .projectWorkList
+            case .calendar: .projectCalendar
+            case .peopleSchedule: .projectPeopleSchedule
+            }
         }
     }
 

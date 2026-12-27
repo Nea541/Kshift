@@ -65,6 +65,7 @@ struct TaskCard: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.workspaceGuideRecorder) private var guideRecorder
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .headline) private var scaledMacOSHeadlineLineHeight: CGFloat = BoardTaskCardLayout.macOSHeadlineLineHeight
     @ScaledMetric(relativeTo: .headline) private var scaledIOSHeadlineLineHeight: CGFloat = BoardTaskCardLayout.iOSHeadlineLineHeight
@@ -207,6 +208,7 @@ struct TaskCard: View {
     }
 
     private func openQuickEditor() {
+        guideRecorder?(.quickEdit)
         editDraft = model.editDraft(for: task)
     }
 
@@ -249,7 +251,13 @@ struct TaskCard: View {
                 .accessibilityHidden(true)
         } else {
             Button {
-                Swift.Task { await model.toggleDone(task) }
+                Swift.Task {
+                    let completing = task.status != .done
+                    await model.toggleDone(task)
+                    if completing, model.task(withID: task.id)?.status == .done {
+                        guideRecorder?(.completeTodo)
+                    }
+                }
             } label: {
                 completionIcon
             }
@@ -385,6 +393,7 @@ struct TaskCard: View {
         Menu {
             if model.isReadOnlyAggregate {
                 Button {
+                    guideRecorder?(.quickEdit)
                     model.presentDetails(task)
                 } label: {
                     Label("查看详情", systemImage: "eye")
@@ -396,6 +405,7 @@ struct TaskCard: View {
                     Label("编辑", systemImage: "pencil")
                 }
                 Button {
+                    guideRecorder?(.quickEdit)
                     model.presentDetails(task)
                 } label: {
                     Label("查看历史和详情", systemImage: "clock")
