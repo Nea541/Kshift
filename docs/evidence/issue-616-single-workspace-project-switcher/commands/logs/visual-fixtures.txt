@@ -1,0 +1,28 @@
+Building for debugging...
+[Computing dependencies]
+Build complete! (0.47 sec)
+Test Suite 'Selected tests' started at 2026-12-27 10:25:16.918.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-27 10:25:16.919.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-27 10:25:16.919.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 10:25:16.919.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-27 10:25:17.027.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-27 10:25:17.028.
+Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-27 10:25:17.028.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceDefaultHomeRendersAcrossThemesAndAccessibility]' started.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceDefaultHomeRendersAcrossThemesAndAccessibility]' passed (2.111 seconds).
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceWorkViewsRenderAggregateDetails]' started.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testPersonalWorkspaceWorkViewsRenderAggregateDetails]' passed (4.900 seconds).
+Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-27 10:25:24.039.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 7.011 (7.011) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-27 10:25:24.039.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 7.011 (7.012) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 10:25:24.039.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 7.011 (7.013) seconds
+Test Suite 'Selected tests' started at 2026-12-27 10:25:24.165.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-27 10:25:24.167.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-27 10:25:24.167.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 10:25:24.167.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

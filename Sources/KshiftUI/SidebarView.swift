@@ -8,14 +8,10 @@ private enum SidebarSelection: Hashable {
 struct SidebarView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var workspace: WorkspaceModel
-    let project: ProjectSummary?
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 2) {
-                WorkspaceSwitcherButton(workspace: workspace, style: .sidebar)
-                ProjectSwitcherButton(workspace: workspace, project: project)
-            }
+            WorkspaceSwitcherButton(workspace: workspace, style: .sidebar)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
 

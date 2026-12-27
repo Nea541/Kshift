@@ -1,0 +1,4 @@
+PASS #616 [Task] 收敛左侧 Workspace Switcher 为唯一项目/工作区切换入口
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/616
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

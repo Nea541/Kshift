@@ -81,28 +81,21 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         )
     }
 
-    func testMacSidebarShowsOnlyWorkspaceSwitcherWhileTitlebarOwnsProjectSwitcherAndTabs() throws {
+    func testLeftWorkspaceSwitcherIsSoleProjectSwitcherAndTitlebarKeepsProjectTabs() throws {
         let source = try read("Sources/KshiftUI/Workspace/MacFullHeightSidebarView.swift")
         XCTAssertEqual(source.components(separatedBy: "WorkspaceSwitcherButton").count - 1, 1)
         XCTAssertFalse(source.contains("ProjectSwitcherButton"))
         XCTAssertFalse(source.contains("ProjectSwitcherStyle"))
 
         let shell = try read("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
-        for marker in [
-            "MacWorkspaceProjectSwitcher(workspace: workspace)",
-            "ProjectSwitcherButton(",
-            "style: .titlebar",
-            "ProjectTabBar(workspace: workspace, presentation: .windowTitle)",
-        ] {
-            XCTAssertTrue(
-                shell.contains(marker),
-                "The titlebar must own project switching when the sidebar shows only the Workspace Switcher: \(marker)"
-            )
-        }
+        XCTAssertFalse(shell.contains("MacWorkspaceProjectSwitcher"))
+        XCTAssertFalse(shell.contains("ProjectSwitcherButton("))
+        XCTAssertFalse(shell.contains("style: .titlebar"))
+        XCTAssertTrue(shell.contains("ProjectTabBar(workspace: workspace, presentation: .windowTitle)"))
 
         let sidebar = try read("Sources/KshiftUI/SidebarView.swift")
         XCTAssertNotNil(sidebar.range(of: "WorkspaceSwitcherButton"))
-        XCTAssertNotNil(sidebar.range(of: "ProjectSwitcherButton"))
+        XCTAssertFalse(sidebar.contains("ProjectSwitcherButton"))
     }
 
     func testMacFullHeightSidebarOmitsFavoritesWhileAdvancedToolsRemainReachable() throws {
@@ -167,9 +160,6 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         for marker in [
             "struct MacWorkspaceLauncherShell",
             "WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)",
-            "MacWorkspaceProjectSwitcher(workspace: workspace)",
-            "ProjectSwitcherButton(",
-            "style: .titlebar",
             "ProjectTabBar(workspace: workspace, presentation: .windowTitle)",
             "MacWorkspaceLauncherSidebarView(workspace: workspace)",
             "mac-launcher-sidebar-empty",
@@ -233,10 +223,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "PersonalProfileSettingsButton(",
             "return workspace.currentWorkspace?.kind == .personal ? \"个人空间\" : \"未选择项目\"",
             "teamSidebarContent",
-            "MacWorkspaceProjectSwitcher(",
-            "ProjectSwitcherButton(",
-            "style: .titlebar",
-            "从顶部「项目」切换器选择或新建项目。",
+            "从项目启动器选择或新建项目。",
         ] {
             XCTAssertTrue(shell.contains(marker), "Missing personal launcher shell marker: \(marker)")
         }
