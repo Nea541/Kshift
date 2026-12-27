@@ -1,0 +1,20 @@
+role=AXButton id=workspace-guide-button title= desc=操作指南 value=
+role=AXGroup id=workspace-guide-popover title= desc= value=
+role=AXStaticText id=workspace-guide-title title= desc= value=快速上手 Kshift
+role=AXStaticText id=workspace-guide-progress-value title= desc= value=已完成 2/5
+role=AXProgressIndicator id=workspace-guide-progress title= desc=快速上手进度 value=
+role=AXGroup id=workspace-guide-topic-switchViews title= desc= value=
+role=AXButton id=workspace-guide-checkbox-switchViews title= desc=标记 切换工作视图 为已完成 value=未完成
+role=AXButton id=workspace-guide-action-switchViews title= desc=看工作列表：切换工作视图 value=
+role=AXGroup id=workspace-guide-topic-openProject title= desc= value=
+role=AXButton id=workspace-guide-checkbox-openProject title= desc=标记 打开或新建项目 为未完成 value=已完成
+role=AXButton id=workspace-guide-action-openProject title= desc=打开启动器：打开或新建项目 value=
+role=AXGroup id=workspace-guide-topic-createTodo title= desc= value=
+role=AXButton id=workspace-guide-checkbox-createTodo title= desc=标记 创建一个 Todo 为已完成 value=未完成
+role=AXButton id=workspace-guide-action-createTodo title= desc=新建任务：创建一个 Todo value=
+role=AXGroup id=workspace-guide-topic-completeTodo title= desc= value=
+role=AXButton id=workspace-guide-checkbox-completeTodo title= desc=标记 完成 Todo 为未完成 value=已完成
+role=AXButton id=workspace-guide-action-completeTodo title= desc=去看板：完成 Todo value=
+role=AXGroup id=workspace-guide-topic-quickEdit title= desc= value=
+role=AXButton id=workspace-guide-checkbox-quickEdit title= desc=标记 快速编辑与详情 为已完成 value=未完成
+role=AXButton id=workspace-guide-dismiss title= desc=完成 value=

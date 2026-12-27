@@ -61,6 +61,7 @@ struct TaskEditorView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.workspaceGuideRecorder) private var guideRecorder
     @ScaledMetric(relativeTo: .callout) private var macOSFormLabelWidth: CGFloat = 52
     @ScaledMetric(relativeTo: .callout) private var iOSFormLabelWidth: CGFloat = 76
     @State private var draft: TaskDraft
@@ -1450,12 +1451,16 @@ struct TaskEditorView: View {
         }
         validationMessage = nil
         isSaving = true
+        let createsTask = draft.isNew
         var submitted = draft
         submitted.title = trimmedTitle
         Swift.Task {
             let saved = await model.saveTask(submitted)
             isSaving = false
             if saved {
+                if createsTask {
+                    guideRecorder?(.createTodo)
+                }
                 draft = submitted
                 dismiss()
             }

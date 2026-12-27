@@ -80,6 +80,8 @@ final class BoardHIGVisualTests: XCTestCase {
         let plannerStore = PlannerViewPreferencesStore(defaults: defaults)
         let onboardingStore = WorkspaceOnboardingStore(defaults: defaults)
         onboardingStore.markCompleted(actorID: client.actorID)
+        let guideStore = WorkspaceGuideStore(defaults: defaults)
+        guideStore.suppress(actorID: client.actorID)
         let workspace = WorkspaceModel(
             client: client,
             platform: platform,
@@ -100,6 +102,7 @@ final class BoardHIGVisualTests: XCTestCase {
             },
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
             onboardingStore: onboardingStore,
+            guideStore: guideStore,
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults)
         )
         await workspace.bootstrap()

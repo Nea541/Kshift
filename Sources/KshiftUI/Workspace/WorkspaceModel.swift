@@ -45,6 +45,9 @@ public final class WorkspaceModel: ObservableObject {
     @Published public private(set) var isLoadingPersonalWork = false
     @Published public private(set) var personalWorkLoadMessage: String?
     @Published public private(set) var shouldPresentPersonalOnboarding = false
+    @Published public private(set) var isWorkspaceGuidePresented = false
+    @Published public private(set) var guideCompletedTopics: Set<WorkspaceGuideTopic> = []
+    @Published public private(set) var dismissedWorkspaceGuideTips: Set<WorkspaceGuideSurface> = []
 
     public let client: any KshiftClientProtocol
     public let platform: any KshiftPlatformCapabilities
@@ -67,6 +70,7 @@ public final class WorkspaceModel: ObservableObject {
     private let preferencesStore: WorkspacePreferencesStore
     private let selectionStore: WorkspaceSelectionStore
     private let onboardingStore: WorkspaceOnboardingStore
+    private let guideStore: WorkspaceGuideStore
     private let workListPreferencesStore: WorkListPreferencesStore
     private let gitHubImportBoundary: any GitHubImportBoundary
     private var hasBootstrapped = false
@@ -85,6 +89,7 @@ public final class WorkspaceModel: ObservableObject {
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
         selectionStore: WorkspaceSelectionStore = WorkspaceSelectionStore(),
         onboardingStore: WorkspaceOnboardingStore = WorkspaceOnboardingStore(),
+        guideStore: WorkspaceGuideStore = WorkspaceGuideStore(),
         workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         updateController: KshiftUpdateController? = nil,
         gitHubImportBoundary: (any GitHubImportBoundary)? = nil
@@ -96,6 +101,7 @@ public final class WorkspaceModel: ObservableObject {
             preferencesStore: preferencesStore,
             selectionStore: selectionStore,
             onboardingStore: onboardingStore,
+            guideStore: guideStore,
             workListPreferencesStore: workListPreferencesStore,
             updateController: updateController,
             gitHubImportBoundary: gitHubImportBoundary
@@ -109,6 +115,7 @@ public final class WorkspaceModel: ObservableObject {
         preferencesStore: WorkspacePreferencesStore = WorkspacePreferencesStore(),
         selectionStore: WorkspaceSelectionStore = WorkspaceSelectionStore(),
         onboardingStore: WorkspaceOnboardingStore = WorkspaceOnboardingStore(),
+        guideStore: WorkspaceGuideStore = WorkspaceGuideStore(),
         workListPreferencesStore: WorkListPreferencesStore = WorkListPreferencesStore(),
         updateController: KshiftUpdateController? = nil,
         gitHubImportBoundary: (any GitHubImportBoundary)? = nil
@@ -120,6 +127,7 @@ public final class WorkspaceModel: ObservableObject {
         self.preferencesStore = preferencesStore
         self.selectionStore = selectionStore
         self.onboardingStore = onboardingStore
+        self.guideStore = guideStore
         self.workListPreferencesStore = workListPreferencesStore
         self.gitHubImportBoundary = boundary
         self.updateController = updateController ?? KshiftUpdateController(
@@ -431,6 +439,9 @@ public final class WorkspaceModel: ObservableObject {
         persistWorkspace()
         await ensureModel(for: target)
         applyPendingPersonalViewModeIfNeeded(to: target)
+        if target.state == .ready {
+            recordWorkspaceGuideTopic(.openProject)
+        }
     }
 
     public func openProject(
@@ -449,11 +460,13 @@ public final class WorkspaceModel: ObservableObject {
         if let activeTab, activeTab.state == .ready, let model = activeTab.model {
             pendingPersonalViewMode = nil
             model.viewMode = mode
+            recordWorkspaceGuideTopic(.switchViews)
             return
         }
         pendingPersonalViewMode = mode
         synchronizePersonalWorkModel(viewModeOverride: mode)
         await loadPersonalWorkSnapshots()
+        recordWorkspaceGuideTopic(.switchViews)
     }
 
     public func loadPersonalWorkSnapshots(force: Bool = false) async {
@@ -912,6 +925,7 @@ public final class WorkspaceModel: ObservableObject {
         }
         onboardingStore.markCompleted(actorID: client.actorID)
         shouldPresentPersonalOnboarding = false
+        updateWorkspaceGuidePresentation()
         return updated
     }
 
@@ -919,6 +933,98 @@ public final class WorkspaceModel: ObservableObject {
         guard currentWorkspace?.kind == .personal else { return }
         onboardingStore.markCompleted(actorID: client.actorID)
         shouldPresentPersonalOnboarding = false
+        updateWorkspaceGuidePresentation()
+    }
+
+    // MARK: - Workspace operation guide
+
+    public func openWorkspaceGuide() {
+        refreshWorkspaceGuideProgress()
+        isWorkspaceGuidePresented = true
+    }
+
+    public func dismissWorkspaceGuide() {
+        guideStore.markChecklistSeen(actorID: client.actorID)
+        refreshWorkspaceGuideProgress()
+        isWorkspaceGuidePresented = false
+    }
+
+    public func toggleWorkspaceGuideTopic(_ topic: WorkspaceGuideTopic) {
+        let completed = !guideStore.completedTopics(actorID: client.actorID).contains(topic)
+        guideStore.setTopic(topic, completed: completed, actorID: client.actorID)
+        refreshWorkspaceGuideProgress()
+    }
+
+    public func recordWorkspaceGuideTopic(_ topic: WorkspaceGuideTopic) {
+        if guideStore.completedTopics(actorID: client.actorID).contains(topic) {
+            return
+        }
+        guideStore.setTopic(topic, completed: true, actorID: client.actorID)
+        switch topic {
+        case .openProject:
+            guideStore.dismiss(surface: .personalLauncher, actorID: client.actorID)
+        case .completeTodo:
+            guideStore.dismiss(surface: .projectBoard, actorID: client.actorID)
+        case .switchViews, .createTodo, .quickEdit:
+            break
+        }
+        refreshWorkspaceGuideProgress()
+    }
+
+    public func isWorkspaceGuideTipVisible(_ surface: WorkspaceGuideSurface) -> Bool {
+        !isWorkspaceGuidePresented && !dismissedWorkspaceGuideTips.contains(surface)
+    }
+
+    public func dismissWorkspaceGuideTip(_ surface: WorkspaceGuideSurface) {
+        guideStore.dismiss(surface: surface, actorID: client.actorID)
+        refreshWorkspaceGuideProgress()
+    }
+
+    public func performWorkspaceGuideAction(_ topic: WorkspaceGuideTopic) async {
+        switch topic {
+        case .switchViews:
+            if let model = activeModel {
+                model.viewMode = .workList
+                recordWorkspaceGuideTopic(.switchViews)
+            } else if currentWorkspace?.kind == .personal {
+                await openPersonalWorkView(.workList)
+            }
+        case .openProject:
+            openProjectLauncherFromGuide()
+        case .createTodo:
+            if let model = activeModel, !model.isReadOnlyAggregate {
+                model.presentNewTaskForCurrentView(assigneeIDs: [])
+            } else {
+                openProjectLauncherFromGuide()
+            }
+        case .completeTodo:
+            if let model = activeModel, !model.isReadOnlyAggregate {
+                model.viewMode = .board
+            } else {
+                openProjectLauncherFromGuide()
+            }
+        case .quickEdit:
+            break
+        }
+        dismissWorkspaceGuide()
+    }
+
+    public func performWorkspaceGuideTipAction(
+        _ action: WorkspaceGuideTipAction,
+        surface: WorkspaceGuideSurface
+    ) async {
+        switch action {
+        case .openProjectLauncher:
+            openProjectLauncherFromGuide()
+        }
+        dismissWorkspaceGuideTip(surface)
+    }
+
+    private func openProjectLauncherFromGuide() {
+        if currentWorkspace?.kind == .personal {
+            pendingPersonalViewMode = nil
+        }
+        openLauncherInNewTab()
     }
 
     public func searchWorkspaceMemberCandidates(
@@ -1030,6 +1136,7 @@ public final class WorkspaceModel: ObservableObject {
         }
         currentWorkspaceID = workspaceID
         selectionStore.save(workspaceID: workspaceID, actorID: client.actorID)
+        isWorkspaceGuidePresented = false
 
         do {
             let loaded = try await loadProjects(for: workspace)
@@ -1058,7 +1165,28 @@ public final class WorkspaceModel: ObservableObject {
         if generation == workspaceGeneration {
             isSwitchingWorkspace = false
             updatePersonalOnboardingPresentation()
+            updateWorkspaceGuidePresentation()
         }
+    }
+
+    private func updateWorkspaceGuidePresentation() {
+        refreshWorkspaceGuideProgress()
+        guard currentWorkspace?.kind == .personal,
+              !shouldPresentPersonalOnboarding,
+              !guideStore.hasSeenChecklist(actorID: client.actorID)
+        else {
+            if shouldPresentPersonalOnboarding || currentWorkspace?.kind != .personal {
+                isWorkspaceGuidePresented = false
+            }
+            return
+        }
+        isWorkspaceGuidePresented = true
+    }
+
+    private func refreshWorkspaceGuideProgress() {
+        let progress = guideStore.progress(actorID: client.actorID)
+        guideCompletedTopics = progress.completedTopics
+        dismissedWorkspaceGuideTips = progress.dismissedSurfaces
     }
 
     private func updatePersonalOnboardingPresentation() {

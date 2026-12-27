@@ -1,0 +1,65 @@
+Building for debugging...
+[Computing dependencies]
+[2 / 4] KshiftCoreTests-product
+[4 / 6] KshiftCoreTests-product
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[706](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[707](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[708](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[709](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[710](abdfa25550f18ac7-ecp_nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[712](abdfa25550f18ac7-gfp_p384.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[714](9fa4cd275cb9daeb-limbs.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[715](8948ea8e62ee340e-mem.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[716](e288d65bf9bc9ef0-poly1305.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[717](abdfa25550f18ac7-p256-nistz.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[718](4f701d2e06800872-chacha-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[719](4f701d2e06800872-chacha20_poly1305_armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[720](4f701d2e06800872-aesv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[721](4f701d2e06800872-aesv8-gcm-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[722](4f701d2e06800872-ghash-neon-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[723](4f701d2e06800872-ghashv8-armx-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[724](4f701d2e06800872-vpaes-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[725](4f701d2e06800872-armv8-mont-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[726](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[727](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-620-workspace-operation-guide/target/debug/libkshift_ffi.a[728](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+[9 / 10] KshiftCoreTests-product
+[11 / 11] KshiftCoreTests-product
+Build complete! (2.49 sec)
+Test Suite 'Selected tests' started at 2026-12-27 12:59:44.500.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-27 12:59:44.501.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-27 12:59:44.501.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 12:59:44.501.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-27 12:59:44.602.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-27 12:59:44.603.
+Test Suite 'BoardTaskCardPresentationTests' started at 2026-12-27 12:59:44.603.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testActionControlsUsePlatformTargetsAndCenterWithFirstTitleLine]' started.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testActionControlsUsePlatformTargetsAndCenterWithFirstTitleLine]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testDefaultPriorityAndEmptyNotesCollapseMetadataRow]' started.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testDefaultPriorityAndEmptyNotesCollapseMetadataRow]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testMeaningfulPriorityNotesAndSharedOwnerRevealMetadataRow]' started.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testMeaningfulPriorityNotesAndSharedOwnerRevealMetadataRow]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testPersonColumnSuppressesMatchingAssigneeAndKeepsOnlySharedOwners]' started.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testPersonColumnSuppressesMatchingAssigneeAndKeepsOnlySharedOwners]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testStatusColumnCanDisplayAssigneeWithoutRepeatingCardStatusBadge]' started.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testStatusColumnCanDisplayAssigneeWithoutRepeatingCardStatusBadge]' passed (0.000 seconds).
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testTaskCardPrimaryInteractionOpensAnchoredQuickEditorAndKeepsDetailsExplicit]' started.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testTaskCardPrimaryInteractionOpensAnchoredQuickEditorAndKeepsDetailsExplicit]' passed (0.004 seconds).
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testTaskCardSourceUsesHIGStructureAndPreservesStableControls]' started.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testTaskCardSourceUsesHIGStructureAndPreservesStableControls]' passed (0.010 seconds).
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testUnassignedColumnDoesNotProjectPlaceholderAssigneeMetadata]' started.
+Test Case '-[KshiftCoreTests.BoardTaskCardPresentationTests testUnassignedColumnDoesNotProjectPlaceholderAssigneeMetadata]' passed (0.000 seconds).
+Test Suite 'BoardTaskCardPresentationTests' passed at 2026-12-27 12:59:44.619.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.015 (0.016) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-27 12:59:44.619.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.015 (0.016) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 12:59:44.619.
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.015 (0.017) seconds
+Test Suite 'Selected tests' started at 2026-12-27 12:59:44.721.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-27 12:59:44.722.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-27 12:59:44.722.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-27 12:59:44.722.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

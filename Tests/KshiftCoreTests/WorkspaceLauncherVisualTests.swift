@@ -160,6 +160,88 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         XCTAssertNotEqual(light, dark)
     }
 
+    func testWorkspaceGuidePopoverAndContextualTipsRenderAcrossThemes() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for operation guide visual evidence.")
+        }
+
+        let workspace = try await makeWorkspace(showGuide: true)
+        XCTAssertTrue(workspace.isWorkspaceGuidePresented)
+
+        let popoverLight = try await capture(
+            WorkspaceGuidePopover(workspace: workspace)
+                .frame(width: 420, height: 620)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 420, height: 620),
+            name: "workspace-guide-popover-420-light",
+            appearance: .aqua,
+            output: output
+        )
+        let popoverDark = try await capture(
+            WorkspaceGuidePopover(workspace: workspace)
+                .frame(width: 420, height: 620)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 420, height: 620),
+            name: "workspace-guide-popover-420-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let popoverAccessibility = try await capture(
+            WorkspaceGuidePopover(workspace: workspace)
+                .frame(width: 420, height: 620)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 420, height: 620),
+            name: "workspace-guide-popover-420-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+
+        workspace.dismissWorkspaceGuide()
+        XCTAssertFalse(workspace.isWorkspaceGuidePresented)
+        XCTAssertTrue(workspace.isWorkspaceGuideTipVisible(.personalLauncher))
+
+        let launcherTip = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "workspace-guide-tip-personal-launcher-1142-light",
+            appearance: .aqua,
+            output: output
+        )
+        let launcherTipNarrow = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 940, height: 760),
+            name: "workspace-guide-tip-personal-launcher-940-light",
+            appearance: .aqua,
+            output: output
+        )
+
+        await workspace.openPersonalWorkView(.board)
+        XCTAssertTrue(workspace.isWorkspaceGuideTipVisible(.personalAggregateBoard))
+        let aggregateBoardTip = try await capture(
+            KshiftRootView(model: workspace)
+                .environment(\.horizontalSizeClass, .regular)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 845),
+            name: "workspace-guide-tip-personal-board-1142-light",
+            appearance: .aqua,
+            output: output
+        )
+
+        XCTAssertGreaterThan(popoverLight.count, 20_000)
+        XCTAssertGreaterThan(popoverDark.count, 20_000)
+        XCTAssertGreaterThan(popoverAccessibility.count, 20_000)
+        XCTAssertGreaterThan(launcherTip.count, 20_000)
+        XCTAssertGreaterThan(launcherTipNarrow.count, 20_000)
+        XCTAssertGreaterThan(aggregateBoardTip.count, 20_000)
+        XCTAssertNotEqual(popoverLight, popoverDark)
+        XCTAssertNotEqual(launcherTip, launcherTipNarrow)
+    }
+
     func testPersonalWorkspaceWorkViewsRenderAggregateDetails() async throws {
         guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
             throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal work-view visual evidence.")
@@ -259,7 +341,10 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         try await makeWorkspace()
     }
 
-    private func makeWorkspace(completedOnboarding: Bool = true) async throws -> WorkspaceModel {
+    private func makeWorkspace(
+        completedOnboarding: Bool = true,
+        showGuide: Bool = false
+    ) async throws -> WorkspaceModel {
         let suiteName = "WorkspaceLauncherVisualTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
@@ -269,6 +354,10 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         let onboardingStore = WorkspaceOnboardingStore(defaults: defaults)
         if completedOnboarding {
             onboardingStore.markCompleted(actorID: client.actorID)
+        }
+        let guideStore = WorkspaceGuideStore(defaults: defaults)
+        if !showGuide {
+            guideStore.suppress(actorID: client.actorID)
         }
         let workspace = WorkspaceModel(
             client: client,
@@ -285,6 +374,7 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             },
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
             onboardingStore: onboardingStore,
+            guideStore: guideStore,
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults)
         )
         await workspace.bootstrap()

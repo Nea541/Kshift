@@ -1,0 +1,4 @@
+PASS #620 [Task] 增加 Notion 式页面操作引导与 Todo 完成提示
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/620
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

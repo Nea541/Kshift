@@ -26,14 +26,18 @@ final class WorkspaceIsolationTests: XCTestCase {
     func testRuntimeEnvironmentShowsOnboardingOnlyWhenExplicitlyRequestedForAutomatedResets() async throws {
         let explicitSuite = "WorkspaceIsolationTests.runtime-onboarding.\(UUID().uuidString)"
         let automationSuite = "WorkspaceIsolationTests.runtime-automation.\(UUID().uuidString)"
+        let guideSuite = "WorkspaceIsolationTests.runtime-guide.\(UUID().uuidString)"
         let explicitDefaults = try XCTUnwrap(UserDefaults(suiteName: explicitSuite))
         let automationDefaults = try XCTUnwrap(UserDefaults(suiteName: automationSuite))
+        let guideDefaults = try XCTUnwrap(UserDefaults(suiteName: guideSuite))
         defer {
             explicitDefaults.removePersistentDomain(forName: explicitSuite)
             automationDefaults.removePersistentDomain(forName: automationSuite)
+            guideDefaults.removePersistentDomain(forName: guideSuite)
         }
         explicitDefaults.removePersistentDomain(forName: explicitSuite)
         automationDefaults.removePersistentDomain(forName: automationSuite)
+        guideDefaults.removePersistentDomain(forName: guideSuite)
         let client = DemoKshiftClient()
         let platform = KshiftNoopPlatformCapabilities(platform: .macOS)
 
@@ -71,6 +75,148 @@ final class WorkspaceIsolationTests: XCTestCase {
             WorkspaceOnboardingStore(defaults: automationDefaults)
                 .hasCompleted(actorID: client.actorID)
         )
+        XCTAssertFalse(automatedModel.isWorkspaceGuidePresented)
+
+        let guideModel = KshiftRuntimeEnvironment.makeModel(
+            client: client,
+            platform: platform,
+            environment: [
+                "KSHIFT_DEMO_MODE": "1",
+                "KSHIFT_USE_FFI": "0",
+                "KSHIFT_UI_TEST_DEFAULTS_SUITE": guideSuite,
+                "KSHIFT_RESET_PLANNER_VIEW_STATE": "1",
+                "KSHIFT_PERSONAL_ONBOARDING": "0",
+                "KSHIFT_WORKSPACE_GUIDE": "1",
+            ]
+        )
+        await guideModel.bootstrap()
+        XCTAssertFalse(guideModel.shouldPresentPersonalOnboarding)
+        XCTAssertTrue(guideModel.isWorkspaceGuidePresented)
+    }
+
+    func testWorkspaceGuideAutoPresentsOnceAfterOnboardingAndCanReopen() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+
+        await workspace.bootstrap()
+        XCTAssertTrue(workspace.shouldPresentPersonalOnboarding)
+        XCTAssertFalse(workspace.isWorkspaceGuidePresented)
+
+        workspace.skipPersonalWorkspaceOnboarding()
+
+        XCTAssertFalse(workspace.shouldPresentPersonalOnboarding)
+        XCTAssertTrue(workspace.isWorkspaceGuidePresented)
+        XCTAssertFalse(workspace.isWorkspaceGuideTipVisible(.personalLauncher))
+
+        workspace.dismissWorkspaceGuide()
+
+        XCTAssertFalse(workspace.isWorkspaceGuidePresented)
+        XCTAssertTrue(context.guideStore.hasSeenChecklist(actorID: context.client.actorID))
+
+        let reopened = context.workspace()
+        await reopened.bootstrap()
+        XCTAssertFalse(reopened.isWorkspaceGuidePresented)
+
+        reopened.openWorkspaceGuide()
+        XCTAssertTrue(reopened.isWorkspaceGuidePresented)
+    }
+
+    func testWorkspaceGuideProgressPersistsTracksSuccessAndIsActorScoped() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        workspace.skipPersonalWorkspaceOnboarding()
+        workspace.dismissWorkspaceGuide()
+
+        let project = try XCTUnwrap(workspace.project(withID: "personal-1"))
+        await workspace.openProject(project, behavior: .newTab)
+        XCTAssertTrue(workspace.guideCompletedTopics.contains(.openProject))
+        XCTAssertTrue(context.guideStore.dismissedSurfaces(actorID: context.client.actorID).contains(.personalLauncher))
+
+        let model = try XCTUnwrap(workspace.activeModel)
+        model.viewMode = .calendar
+        await workspace.performWorkspaceGuideAction(.switchViews)
+        XCTAssertEqual(model.viewMode, .workList)
+        XCTAssertTrue(workspace.guideCompletedTopics.contains(.switchViews))
+
+        workspace.recordWorkspaceGuideTopic(.completeTodo)
+        XCTAssertTrue(workspace.guideCompletedTopics.contains(.completeTodo))
+        XCTAssertTrue(context.guideStore.dismissedSurfaces(actorID: context.client.actorID).contains(.projectBoard))
+        XCTAssertFalse(context.guideStore.completedTopics(actorID: "another-actor").contains(.completeTodo))
+
+        workspace.toggleWorkspaceGuideTopic(.completeTodo)
+        XCTAssertFalse(workspace.guideCompletedTopics.contains(.completeTodo))
+        workspace.toggleWorkspaceGuideTopic(.completeTodo)
+        XCTAssertTrue(workspace.guideCompletedTopics.contains(.completeTodo))
+
+        let restored = context.workspace()
+        await restored.bootstrap()
+        XCTAssertTrue(restored.guideCompletedTopics.contains(.openProject))
+        XCTAssertTrue(restored.guideCompletedTopics.contains(.switchViews))
+        XCTAssertTrue(restored.guideCompletedTopics.contains(.completeTodo))
+    }
+
+    func testWorkspaceGuideTipsArePerSurfacePersistedAndExplainTodoCompletion() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        workspace.skipPersonalWorkspaceOnboarding()
+        workspace.dismissWorkspaceGuide()
+
+        XCTAssertTrue(workspace.isWorkspaceGuideTipVisible(.personalLauncher))
+        XCTAssertTrue(workspace.isWorkspaceGuideTipVisible(.personalAggregateBoard))
+        XCTAssertTrue(workspace.isWorkspaceGuideTipVisible(.projectBoard))
+
+        workspace.dismissWorkspaceGuideTip(.personalLauncher)
+
+        XCTAssertFalse(workspace.isWorkspaceGuideTipVisible(.personalLauncher))
+        XCTAssertTrue(workspace.isWorkspaceGuideTipVisible(.personalAggregateBoard))
+        XCTAssertFalse(
+            context.guideStore.dismissedSurfaces(actorID: context.client.actorID)
+                .contains(.personalAggregateBoard)
+        )
+
+        let restored = context.workspace()
+        await restored.bootstrap()
+        XCTAssertFalse(restored.isWorkspaceGuideTipVisible(.personalLauncher))
+        XCTAssertTrue(restored.isWorkspaceGuideTipVisible(.projectBoard))
+
+        let aggregateCopy = WorkspaceGuideSurface.personalAggregateBoard.tip.message
+        XCTAssertTrue(aggregateCopy.contains("只读汇总"))
+        XCTAssertTrue(aggregateCopy.contains("具体项目"))
+        XCTAssertTrue(aggregateCopy.contains("圆圈"))
+        let boardCopy = WorkspaceGuideSurface.projectBoard.tip.message
+        XCTAssertTrue(boardCopy.contains("卡片左侧"))
+        XCTAssertTrue(boardCopy.contains("恢复为待处理"))
+    }
+
+    func testWorkspaceGuideActionsOpenLauncherOpenTaskEditorAndSelectBoard() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        workspace.skipPersonalWorkspaceOnboarding()
+        workspace.dismissWorkspaceGuide()
+
+        await workspace.openPersonalWorkView(.board)
+        XCTAssertNotNil(workspace.pendingPersonalViewMode)
+        await workspace.performWorkspaceGuideAction(.openProject)
+        XCTAssertNil(workspace.pendingPersonalViewMode)
+        XCTAssertEqual(workspace.activeTab?.state, .launcher)
+
+        let project = try XCTUnwrap(workspace.project(withID: "personal-1"))
+        await workspace.openProject(project, behavior: .newTab)
+        let model = try XCTUnwrap(workspace.activeModel)
+        model.viewMode = .calendar
+
+        await workspace.performWorkspaceGuideAction(.completeTodo)
+        XCTAssertEqual(model.viewMode, .board)
+
+        await workspace.performWorkspaceGuideAction(.createTodo)
+        XCTAssertEqual(model.editorDraft?.isNew, true)
     }
 
     func testPersonalOnboardingPromptsThenSavesAuthoritativeProfileAndCompletes() async throws {
@@ -968,6 +1114,7 @@ final class WorkspaceIsolationTests: XCTestCase {
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
             selectionStore: WorkspaceSelectionStore(defaults: defaults),
             onboardingStore: WorkspaceOnboardingStore(defaults: defaults),
+            guideStore: WorkspaceGuideStore(defaults: defaults),
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults),
             gitHubImportBoundary: DemoGitHubImportBoundary(mode: .unauthorized)
         )
@@ -981,6 +1128,7 @@ private struct WorkspaceIsolationContext {
     let client: MultiWorkspaceFakeClient
     let selectionStore: WorkspaceSelectionStore
     let onboardingStore: WorkspaceOnboardingStore
+    let guideStore: WorkspaceGuideStore
 
     init(suiteName: String, defaults: UserDefaults) {
         self.suiteName = suiteName
@@ -988,6 +1136,7 @@ private struct WorkspaceIsolationContext {
         self.client = MultiWorkspaceFakeClient()
         self.selectionStore = WorkspaceSelectionStore(defaults: defaults)
         self.onboardingStore = WorkspaceOnboardingStore(defaults: defaults)
+        self.guideStore = WorkspaceGuideStore(defaults: defaults)
     }
 
     func workspace() -> WorkspaceModel {
@@ -1007,6 +1156,7 @@ private struct WorkspaceIsolationContext {
             preferencesStore: WorkspacePreferencesStore(defaults: defaults),
             selectionStore: selectionStore,
             onboardingStore: onboardingStore,
+            guideStore: guideStore,
             workListPreferencesStore: WorkListPreferencesStore(defaults: defaults),
             gitHubImportBoundary: DemoGitHubImportBoundary(mode: .unauthorized)
         )
