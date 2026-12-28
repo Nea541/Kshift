@@ -1,0 +1,1 @@
+Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions.

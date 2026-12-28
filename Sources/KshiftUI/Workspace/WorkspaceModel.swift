@@ -81,6 +81,7 @@ public final class WorkspaceModel: ObservableObject {
     private var personalAggregateTabIDs: [String: UUID] = [:]
     private var contexts: [String: StoredWorkspaceContext] = [:]
     private var preservedDrafts: [String: [UUID: TaskDraft]] = [:]
+    private var pendingManagementWorkspaceID: String?
 
     public convenience init(
         client: any KshiftClientProtocol,
@@ -337,16 +338,24 @@ public final class WorkspaceModel: ObservableObject {
 
     public func confirmPendingWorkspaceSwitch() async {
         guard let id = pendingWorkspaceSwitchID else { return }
+        let shouldOpenManagement = pendingManagementWorkspaceID == id
         pendingWorkspaceSwitchID = nil
         pendingWorkspaceSwitchMessage = nil
+        pendingManagementWorkspaceID = nil
         guard workspaces.contains(where: { $0.id == id }) else { return }
         let generation = nextGeneration()
         await transition(to: id, generation: generation, isInitial: false)
+        if shouldOpenManagement,
+           currentWorkspaceID == id,
+           !isSwitchingWorkspace {
+            openUtilityTab(.workspaceManagement)
+        }
     }
 
     public func cancelPendingWorkspaceSwitch() {
         pendingWorkspaceSwitchID = nil
         pendingWorkspaceSwitchMessage = nil
+        pendingManagementWorkspaceID = nil
     }
 
     public func refreshProjects(refreshGitHub: Bool = true) async {
@@ -675,6 +684,32 @@ public final class WorkspaceModel: ObservableObject {
         tabs.append(tab)
         activeTabID = tab.id
         persistWorkspace()
+    }
+
+    /// Switches to a manageable team workspace and immediately opens its
+    /// Workspace Management utility tab. This is the controlled path used by
+    /// the personal-workspace collaboration CTA.
+    public func switchWorkspaceForManagement(_ workspaceID: String) async {
+        if workspaceID == currentWorkspaceID {
+            pendingManagementWorkspaceID = nil
+            openUtilityTab(.workspaceManagement)
+            return
+        }
+        guard let target = workspaces.first(where: { $0.id == workspaceID }),
+              target.kind == .team,
+              target.role == .owner || target.role == .admin
+        else {
+            pendingManagementWorkspaceID = nil
+            return
+        }
+        guard await selectWorkspace(workspaceID) else {
+            if pendingWorkspaceSwitchID == workspaceID {
+                pendingManagementWorkspaceID = workspaceID
+            }
+            return
+        }
+        pendingManagementWorkspaceID = nil
+        openUtilityTab(.workspaceManagement)
     }
 
     public func closeTab(_ id: UUID) async {

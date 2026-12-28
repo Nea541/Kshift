@@ -1,0 +1,38 @@
+Kshift Debug App runtime verification (Demo client, isolated defaults suites under kshift.acceptance.627.*)
+
+Environment:
+- App: build/DerivedData/Build/Products/Debug/Kshift-macOS.app (Kshift Dev)
+- KSHIFT_DEMO_MODE=1, KSHIFT_USE_FFI=0, KSHIFT_ACTOR_ID=person-mia
+- KSHIFT_PERSONAL_ONBOARDING=0, KSHIFT_WORKSPACE_GUIDE=0, KSHIFT_AUTO_UPDATE_CHECK=0
+- KSHIFT_UI_TEST_DEFAULTS_SUITE=kshift.acceptance.627.verify
+- KSHIFT_RESET_PLANNER_VIEW_STATE=1 on launch
+
+1. Personal workspace management
+- Sidebar settings-button -> settings-manage-workspace opened workspace-tab-management in-page.
+- AX exposed workspace-name-field as a settable text field and workspace-color-picker as a native popup button (named color menu: 蓝色/紫色/粉色/橙色/绿色/石墨).
+- Clean state: workspace-save-general and workspace-cancel-general were disabled and visually muted.
+- Editing the name to “Mia Workspace” and selecting 紫色 enabled both buttons.
+- workspace-cancel-general restored the authoritative name and color and disabled both buttons.
+- Re-applying the edits and pressing workspace-save-general produced workspace-management-success = “工作区设置已更新。”; sidebar switcher and workspace tab immediately showed “Mia Workspace”.
+
+2. Personal-to-team collaboration CTA
+- workspace-personal-members-message explained that personal spaces are owner-only and are not shared automatically.
+- workspace-personal-open-team switched to Launch Team and opened workspace-tab-management directly; no extra navigation was required.
+- After creating another team workspace, the same area exposed workspace-personal-open-team-menu for additional manageable teams.
+
+3. Team workspace General and invite composer
+- workspace-name-field and workspace-color-picker remained editable; team General edits used the same authoritative save/undo flow.
+- workspace-members-list showed Ada Lin (成员), Mia Chen (所有者), and Noah Li (管理员) with role controls and remove actions.
+- workspace-member-search filtered candidates; query “zzz” showed “没有匹配“zzz”的用户。请确认对方已有 Kshift 账号。” and clearing restored candidates.
+- Selecting Lin Zhou changed the primary button from disabled “邀请成员” to enabled “邀请 Lin Zhou 加入”; the native workspace-member-add-role menu exposed 所有者/管理员/成员/访客.
+- Pressing workspace-member-add produced workspace-management-success = “已邀请 Lin Zhou 以访客身份加入工作区。” on Launch Team; the member list refreshed and the remove/role controls for Lin Zhou appeared.
+
+4. Personal CTA -> create team workspace
+- workspace-personal-create-team opened the NewWorkspaceSheet with workspace-create-name, named workspace-create-color popup, workspace-create-cancel and workspace-create-submit.
+- Creating “Mia Lab” switched to the new team workspace and automatically opened workspace-tab-management, with candidates Ada Lin / Lin Zhou / Noah Li ready to invite.
+- After returning to personal space, the existing management tab and multiple-team CTA menu were restored without losing workspace isolation.
+
+5. Accessibility audit
+- Personal management: 275 elements / 29 interactive / 0 issues / 0 duplicate identifiers / 0 missing expected identifiers.
+- Team management (after invite): 283 elements / 28 interactive / 0 issues / 0 duplicate identifiers / 0 missing expected identifiers.
+- No AXSheet / modal close-toolbar was introduced for embedded management.

@@ -1667,7 +1667,7 @@
       "id": "swiftui.workspace.create",
       "platform": "shared-swiftui",
       "capability": "workspace.create",
-      "surface": "New team Workspace compact sheet from the Workspace Switcher",
+      "surface": "New team Workspace sheet from the Workspace Switcher or personal Management collaboration CTA",
       "source": "Sources/KshiftUI/Workspace/WorkspaceSwitcherView.swift",
       "markers": [
         "workspace.createTeamWorkspace(",
@@ -1701,7 +1701,7 @@
       "id": "swiftui.workspace.update",
       "platform": "shared-swiftui",
       "capability": "workspace.update",
-      "surface": "Workspace Management General name and #RRGGBB color editing",
+      "surface": "Workspace Management General name and named color editing with save/undo",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.updateWorkspace(",
@@ -1735,7 +1735,7 @@
       "id": "swiftui.workspace.member.upsert",
       "platform": "shared-swiftui",
       "capability": "workspace.member.upsert",
-      "surface": "Workspace Management add member and change role with confirmation",
+      "surface": "Workspace Management searchable add-member composer, role picker, and member role change",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.upsertWorkspaceMember(",

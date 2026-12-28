@@ -19,6 +19,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "管理工作区…",
             "workspace-create-name",
             "workspace-create-color",
+            "Picker(\"团队工作区标识颜色\"",
+            "WorkspaceColorOption.options(including: colorHex)",
+            "onCreated: ((Workspace) -> Void)?",
+            "onCreated?(created)",
             "已激活",
             "minHeight: 44",
             "workspaceRoleSemantic(",
@@ -48,10 +52,21 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "Section(\"权限\")",
             "workspace-name-field",
             "workspace-color-picker",
+            "workspace-save-general",
+            "workspace-cancel-general",
             "workspace-members-list",
+            "workspace-member-search",
+            "workspace-member-candidate-",
             "workspace-member-add",
+            "workspace-member-add-role",
+            "workspace-member-selected-summary",
+            "workspace-member-candidates-empty",
+            "candidateEmptyMessage",
+            "Color.secondary",
             "邀请成员",
-            "邀请加入",
+            "Picker(\"工作区标识颜色\"",
+            "Picker(\"邀请角色\"",
+            "textFieldStyle(.roundedBorder)",
             "workspace-member-role-",
             "workspace-member-remove-",
             "workspace-permissions-matrix",
@@ -61,7 +76,9 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "managementForm",
             "if embeddedInTab",
             "仅所有者/管理员可查看成员",
-            "个人工作区不支持添加成员",
+            "个人空间仅你本人使用",
+            "workspace-personal-create-team",
+            "workspace-personal-open-team",
             "移除成员？",
             "工作区版本冲突",
             "活跃任务",
@@ -74,6 +91,9 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertFalse(source.contains("ultraThinMaterial"))
         XCTAssertFalse(source.contains("RoundedRectangle"))
         XCTAssertFalse(source.contains("background(Color"))
+        XCTAssertFalse(source.contains("isPresentingAddRolePicker"))
+        XCTAssertFalse(source.contains("addRoleOptionButton"))
+        XCTAssertFalse(source.contains("TextField(\"\", text: $model.colorDraft)"))
         XCTAssertEqual(
             source.components(separatedBy: "Section(\"通用\")").count - 1,
             1
