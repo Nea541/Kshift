@@ -1,0 +1,9 @@
+exit_code=0
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.009 (0.009) seconds
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.174 (0.175) seconds
+	 Executed 420 tests, with 25 tests skipped and 0 failures (0 unexpected) in 10.619 (10.653) seconds
+	 Executed 420 tests, with 25 tests skipped and 0 failures (0 unexpected) in 10.619 (10.653) seconds
+	 Executed 18 tests, with 0 failures (0 unexpected) in 4.988 (4.990) seconds
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.595 (0.595) seconds
+	 Executed 21 tests, with 0 failures (0 unexpected) in 5.583 (5.586) seconds
+	 Executed 21 tests, with 0 failures (0 unexpected) in 5.583 (5.586) seconds

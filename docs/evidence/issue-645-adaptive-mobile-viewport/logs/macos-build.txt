@@ -1,0 +1,5 @@
+$ xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug -destination "platform=macOS" -derivedDataPath build/DerivedData build -quiet
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:macOS, arch:arm64, id:00006001-0008291C2645801E, name:My Mac }
+{ platform:macOS, arch:x86_64, id:00006001-0008291C2645801E, name:My Mac }
+exit_code=0

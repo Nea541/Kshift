@@ -1,0 +1,1 @@
+Capability catalog check passed: 83 capabilities, 59 RPCs.
