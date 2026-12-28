@@ -1,0 +1,3 @@
+$ KSHIFT_VERSION=0.7.0 KSHIFT_CHANNEL=stable KSHIFT_SOURCE_COMMIT=c0039825d15192081176346c662fff8c4dbd6278 KSHIFT_OUTPUT_DIR=/tmp/kshift-v070-candidate/server release/platform/build-server.sh
+    Finished `release` profile [optimized] target(s) in 0.29s
+/tmp/kshift-v070-candidate/server/kshift-0.7.0-server-macos-arm64.tar.gz
