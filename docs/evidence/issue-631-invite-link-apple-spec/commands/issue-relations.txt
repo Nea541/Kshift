@@ -1,0 +1,5 @@
+PASS #631 [Task] 更新 Workspace 链接邀请与 Apple 身份 Active Spec 和合同
+  INFO  type=Task
+  INFO  blocking=#632, #633, #634, #635, #636
+  URL   https://github.com/Nea541/Kshift/issues/631
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

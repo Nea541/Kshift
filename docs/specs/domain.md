@@ -44,7 +44,7 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、本地
 - `FR-WS-004`：团队 Workspace 的权限矩阵为：Owner 可命名/改色、创建/管理项目、添加/变更/移除任意成员与 Owner；Admin 可命名/改色、创建/管理项目、添加/变更/移除 `member` 与 `guest`，不得变更 Owner 或 Admin；Member 只能访问自己被显式加入的项目并按 ProjectRole 操作；Guest 只能访问被显式加入的项目，ProjectRole 只能为 Viewer/Editor，不得为 Project Admin。个人 Workspace 只有唯一 Owner，不允许添加其他成员；个人 Workspace 内所有项目的 ProjectMember 与任务负责人只能引用该 Owner，其他用户不得通过项目成员、任务指派、人员排期或聚合投影出现。
 - `FR-WS-005`：项目必须归属一个 Workspace；创建项目时目标 Workspace 必须存在且目标角色为 Owner/Admin；创建者自动成为该项目 Admin。缺少 `workspace_id` 的旧客户端创建项目时，服务端在调用者个人 Workspace 创建。项目创建、添加项目成员与任务命令继续由服务端裁决。
 - `FR-WS-006`：Workspace 项目可见性：携带 `workspace_id` 的项目列表对 Owner/Admin 返回 Workspace 内全部项目元数据（但不授予任务/GitHub 内容读取），对 Member/Guest 只返回其显式 ProjectMember 项目；未携带 `workspace_id` 的旧客户端项目列表返回调用者以 active ProjectMember 身份可访问的全部项目，不得因为 Owner/Admin 身份扩大到未加入项目的任务数据。读取任务、审计、附件和 GitHub 派生数据始终要求 active Workspace 成员身份与 ProjectMember（Workspace Owner/Admin 不自动绕过项目角色）。
-- `FR-WS-007`：首期 Workspace 成员管理只针对已有 active `app_user`：Owner/Admin 可搜索候选用户、邀请/添加为 Workspace 成员、调整角色或移除成员；候选资格、角色矩阵、active 账号状态与乐观版本必须由服务端校验，成功结果必须持久化到 `workspace_member` 与审计记录，客户端和演示适配器不得只做本地伪成功。被添加用户必须仍是 active 账号，且 Guest 不得被授予 Project Admin。邮箱邀请、公开注册、SSO/SAML、外部门户与身份提供方不在首期范围。
+- `FR-WS-007`：团队 Workspace 成员邀请主路径必须是服务端签发的 7 天分享链接：Owner/Admin 选择角色生成单次、可撤销链接；不提供联网用户、系统通讯录或 Apple ID 搜索，不发送邮件。被邀请者打开链接并仅通过 Sign in with Apple 登录后显式接受，服务端事务校验 token 摘要、未过期/未撤销/未使用、active `app_user`、角色矩阵和 team Workspace 后写入 `workspace_member`、递增 Workspace 版本并记录脱敏审计；个人 Workspace 不提供邀请。既有 `workspace.member.upsert` 仅保留为内部/旧客户端兼容路径，不再是 UI 邀请主路径；公开的邮箱/密码或匿名注册、SSO/SAML 与外部目录仍不在范围（Sign in with Apple 可按身份合同创建账号）。
 - `FR-WS-008`：每个 Workspace 必须始终至少有一个 Owner。最后一个 Owner 不得被移除或降级；个人 Workspace 的 Owner 不可移除、Workspace 不可被删除或转移。
 - `FR-WS-009`：移除 Workspace 成员时必须先检查该用户在 Workspace 内所有项目的活跃任务指派（活跃任务指状态不为 `done` 的任务）；存在活跃任务指派时服务端必须 fail closed 返回前置条件错误，不得静默丢失或改写任务负责人。检查通过后，移除 Workspace 成员与删除其在该 Workspace 下全部 ProjectMember 关系必须在同一事务提交；已完成任务可保留历史负责人显示，但不得再把该用户作为新指派目标；禁止遗留非 Workspace 成员的 ProjectMember。
 - `FR-WS-010`：Workspace 配置至少包含 `name`、`color_hex` 与不可变 `kind`。`name` 去除首尾空白后长度必须为 1–120；`color_hex` 必须是规范化 `#RRGGBB`；Owner/Admin 可修改团队 Workspace 配置，个人 Workspace 仅其 Owner 可修改。团队 Workspace 可创建；Workspace 删除、所有权转移、项目跨 Workspace 移动在首期不提供。
@@ -52,6 +52,7 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、本地
 - `FR-WS-012`：现有安装迁移必须为全部 active `app_user` 创建唯一默认个人 Workspace（初始名“个人空间”）；若存在现有项目，再创建一个迁移团队 Workspace（初始名“默认工作区”）。全部现有项目、ProjectMember、Task、审计与 GitHub binding 保持原 ID/内容和项目 revision 语义，只新增 Workspace 归属。迁移角色映射：active `app_user.is_admin` 为 owner；有任意项目 `admin`/`editor` 角色的用户为 member；仅有 `viewer` 角色的用户为 guest；若没有 owner，按 `created_at ASC, id ASC` 选择最早 active 用户提升为 owner，存在项目但没有任何 active 用户时迁移必须 fail closed。迁移后不得存在无 Workspace 的 Project 或非 Workspace 成员的 ProjectMember。
 - `FR-WS-013`：GitHub-backed 项目访问的有效权限等于 active Workspace 成员身份、active ProjectMember 角色、用户 GitHub repository permission 与 App installation operation permission 四者交集。Workspace 移出成员、角色降级或 ProjectMember 失效必须立即使 GitHub 权限缓存/订阅失效，并隐藏对应 GitHub 派生数据。
 - `FR-WS-014`：Workspace 列表按个人 Workspace 优先、团队 Workspace 名称/ID 稳定排序；服务端返回调用者 Workspace 角色。项目、任务和审计在 Workspace 切换或权限撤销后不得继续出现在旧 Workspace 视图；旧客户端的项目列表与 project-scoped RPC 必须保持可用，但不得获得跨 Workspace 越权读取。
+- `FR-WS-015`：邀请链接 token 必须由密码学安全随机源生成至少 256-bit，原始 token 仅在创建响应返回一次，PostgreSQL 只保存 SHA-256 摘要；链接从服务端创建时刻起精确 7 天过期、单次接受、可撤销。Owner 可按既有矩阵生成 Owner/Admin/Member/Guest 链接受邀请，Admin 只能生成 Member/Guest 链接并只能查看/撤销同类链接；解析出的受邀者必须是 active `app_user`。接受在 Workspace 事务内原子消费链接并写入成员/审计，同一 token 并发最多一个成功，重复接受幂等且不得降级既有更高角色；不得自动写 ProjectMember，不得把原始 token 写入审计、日志、URL 分析或错误文案。
 
 ### 2.2 文件化文档与笔记
 
@@ -79,6 +80,11 @@ description: 定义 Kshift 的 Workspace 与项目隔离、成员角色、本地
 - `FR-LFS-010`：登出必须清除当前设备云端凭据与内存密钥，但默认保留本地游客 Workspace；存在未同步账号内容时必须要求用户先同步、另存为游客副本或明确确认保留本机加密副本，不得静默删除。
 - `FR-LFS-011`：个人本地文档不会因登录自动变成团队共享文档；显式导出、导入或显式升级为团队项目必须走独立确认流程，保留源文档、目标和审计，失败时不得删除源文档。
 - `FR-LFS-012`：本地和云端存储的敏感内容、密钥、token、日志、崩溃报告和导出备份遵循 [Local-First Sync Contract](../contracts/local-first-sync-v1.md) 的加密、nonce、密钥生命周期与隐私规则；本 Spec 不定义具体 wire 消息或加密实现细节。
+
+### 2.4 账号身份与 Apple 关联
+
+- `FR-ID-001`：Kshift 的生产级交互式账号登录只使用 Sign in with Apple。服务端必须校验 Apple issuer、audience、签名、expiry、nonce 与授权码，使用稳定的 `(provider=apple, subject)` 作为外部身份键；新 subject 可创建 active `app_user`，已认证用户必须显式关联 Apple，跨用户 subject 冲突必须 fail closed。禁止仅按邮箱自动合并账号或把 Apple ID 当作可搜索目录。
+- `FR-ID-002`：Apple 返回的 email、Private Relay 地址与首次授权姓名均为可选资料，不作为唯一身份主键；允许 Private Relay 并记录其语义。Apple identity token、authorization code、nonce、session token 不得写入日志、URL、遥测或崩溃报告，也不得作为文档加密密钥；账号关联/会话撤销必须由服务端权威状态决定。
 
 ## 3. 任务与负责人
 

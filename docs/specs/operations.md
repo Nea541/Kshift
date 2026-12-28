@@ -66,7 +66,7 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 - `SEC-013`：Server 必须拒绝客户端提供的 role 或 permission。
 - `SEC-014`：日志必须使用 request、project、client 和 command 标识。
 - `SEC-015`：日志禁止记录 token、数据库密码、完整敏感请求体和附件内容。
-- `SEC-016`：团队与 GitHub 集成的首版受控内网使用本地 bearer token（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-017）。每个用户独立签发由密码学安全随机源生成的高熵 token，不得共享。服务器认证文件只保存 SHA-256 hash 到用户 ID 的映射，不保存原始 token。gRPC 使用 TLS，服务端按用户和项目角色授权。个人空间登录与设备会话按 [Local-First Sync Contract](../contracts/local-first-sync-v1.md) 和 `INT-LFS-001` 至 `INT-LFS-009` 实现，不得复用团队 bearer 文件或扩大团队权限。
+- `SEC-016`：团队与 GitHub 集成的首版受控内网使用本地 bearer token（[#173](https://github.com/wyz541/Kshift/issues/173)，DEC-017）。每个用户独立签发由密码学安全随机源生成的高熵 token，不得共享。服务器认证文件只保存 SHA-256 hash 到用户 ID 的映射，不保存原始 token。gRPC 使用 TLS，服务端按用户和项目角色授权。个人空间登录与设备会话按 [Local-First Sync Contract](../contracts/local-first-sync-v1.md) 和 `INT-LFS-001` 至 `INT-LFS-011` 实现，不得复用团队 bearer 文件或扩大团队权限；生产交互式登录仅使用 Sign in with Apple。
 - `SEC-017`：通过受控渠道交付原始 token；启动环境仅作当前启动传递，不是长期凭据库。Unix 认证文件必须为运行服务的账户持有、精确 `0600` 的普通文件；以绝对物理路径配置。服务启动时核验文件属主和 mode，以及父目录由 root 或服务账户持有、不得由 group/other 写入；部署时还须检查额外 ACL，防止未授权账户读取或替换文件。
 - `SEC-018`：轮换时为同一用户签发新 token 并删除其原摘要，不保留重叠凭据；撤销时删除对应摘要，账号离职时同时停用该用户及其项目访问。泄漏时优先撤销，不等正常轮换。认证文件只在启动时读取；先停服并确认旧进程退出、旧订阅终止，再原子替换文件并启动。验证旧 token 的新请求和重连均被拒绝；不得在回滚中重新启用已泄漏或撤销的 token。参见[本地凭据运行手册](../runbooks/local-bearer-tokens.md)。
 - `SEC-019`：GitHub API 出站只能由服务端 adapter 向显式 allowlist 的 HTTPS origin 发起，并校验证书、API version 和 repository scope。出站能力不得要求、暗示或授权任何公网入站监听。
@@ -78,6 +78,8 @@ Migration 默认只向前。Migration 前必须创建备份。PostgreSQL minor �
 - `SEC-024`：`kshift.sync.v1` 必须使用 TLS 1.2+ AEAD（优先 1.3）、严格主机名校验、deadline、请求/响应大小上限和短时 access token + rotating refresh token；撤销设备后必须立即拒绝 token 刷新、同步读取和新 epoch 解密。产品不得宣称可以远程抹除旧设备已下载数据。
 - `SEC-025`：本地与云端日志、遥测、错误、崩溃报告和诊断附件禁止包含标题、Markdown、标签、成员信息、token、密钥、nonce、AAD、密文或完整同步载荷。日志脱敏必须有自动化负向测试；数据库备份与对象存储不得保存可读明文同步内容。
 - `SEC-026`：本版个人同步威胁模型以 [Local-First Sync Contract](../contracts/local-first-sync-v1.md) 第 13 节为准：保护本地磁盘、平台备份、传输、云端数据库/对象存储和备份的机密性与完整性，防止未授权账号、跨 Workspace 与被撤销设备读取；不宣称对恶意服务端/KMS 管理员提供端到端零知识，也不防御已控制当前用户会话、内核或调试器的攻击者。
+- `SEC-027`：Workspace 邀请链接 token 必须使用 CSPRNG 高熵生成，数据库、审计、日志、telemetry 与错误只允许保存 SHA-256 摘要或随机 invite ID；原始 token 只在创建响应的可复制链接中返回一次。链接固定 7 天过期、单次接受、可撤销，服务端必须拒绝过期/撤销/重用/并发接受；邀请 URL 不接入分析或外部日志，禁止发邮件和按用户目录/通讯录/Apple ID 搜索。
+- `SEC-028`：Sign in with Apple 的 Apple Developer/Team/Key/Service ID 配置和凭据只存放在服务端 OS secret store 或以运行账户精确 `0600` 文件挂载；服务端验证 Apple JWKS issuer、audience、签名、expiry、nonce 与授权码，JWKS 拉取失败时 fail closed。Apple token、authorization code、nonce、refresh/access token 不得写入日志、审计正文、崩溃报告、telemetry 或 Git；Private Relay 按合法身份处理，邮箱不可作为自动合并键。
 
 ## 5. 并发与容量
 
