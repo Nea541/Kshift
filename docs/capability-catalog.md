@@ -3,7 +3,7 @@ slug: /capability-catalog
 title: Kshift capability catalog
 type: reference
 status: active
-updated: "2026-12-07"
+updated: "2026-12-28"
 keywords:
   - capability
   - CLI
@@ -18,6 +18,8 @@ description: 说明 Kshift capability catalog 的 canonical source、binding、�
 > 结论：`capabilities/catalog.v1.json` 是跨适配器能力语义的 canonical manifest，也是版本化机器可读 snapshot。`kshift.v1` protobuf 继续是 wire schema authority。
 
 [#294 S3 合同](contracts/workflow-v1.md#6-s3-transition-handoff-contract-294) 登记独立的 `workflow.transition.draft` 只读 MCP binding。`workflow.transition.execute`、`workflow.transition.s3.challenge`、`workflow.transition.s3.commit` 的 MCP exposure 为 `forbidden`；新 macOS UI binding 不会为未启用项目授权。
+
+[#632](https://github.com/Nea541/Kshift/issues/632) 登记链接邀请与 Apple 身份协议能力：`workspace.invite_link.create`、`.list`、`.revoke`、`.accept` 与 `identity.apple.sign_in`。邀请写能力使用 Workspace 版本或 `(client_id, command_id)` 幂等键，MCP 全部 `forbidden`、CLI 均为 `not_applicable`；`identity.apple.sign_in` 使用 `auth=apple_authentication`，普通登录不需要 bearer，显式关联已有账号时才要求有效 bearer，并且不自动重试一次性 Apple authorization code。服务端 Core 交易由 #633/#634 接入，UI mapping 保持 `planned` 并由 #635 激活。
 
 [#311 Automation Authorization](contracts/workflow-v1.md#8-workflow-automation-authorization-311) 预登记 `workflow.transition.automation.prepare`、`.execute` 和 `.recover`。三者使用 `auth=automation_workload`、`confirmation.automation=policy_required`，MCP 全部 `forbidden`；`.recover` 是 write，首次无 intent Recover 持久化带 server first-seen/TTL 的 observation，之后才可能持久化唯一 terminal tombstone，并使用同一 command 幂等键。gRPC/Core/client exposure 已由 #312 激活；项目仍默认未启用，policy 必须显式创建，MCP 仍为 `forbidden`。
 

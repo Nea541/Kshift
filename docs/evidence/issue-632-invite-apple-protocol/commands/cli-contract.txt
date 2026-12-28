@@ -1,0 +1,19 @@
+$ env -u KSHIFT_* ./scripts/test-cli-contract.sh
+   Compiling ring v0.17.14
+   Compiling rustls v0.23.46
+   Compiling rustls-webpki v0.103.17
+   Compiling tokio-rustls v0.26.6
+   Compiling tonic v0.13.1
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-contract)
+   Compiling tonic-health v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-client)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.65s
+   Compiling tokio-rustls v0.26.6
+   Compiling tonic v0.13.1
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-contract)
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-client)
+   Compiling kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-mcp)
+   Compiling kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.44s
+CLI contract checks passed
+test-cli-contract.sh: PASS

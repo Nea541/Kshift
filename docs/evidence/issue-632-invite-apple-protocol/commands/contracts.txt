@@ -1,0 +1,12 @@
+$ ./scripts/check-platform-boundaries.sh
+UI capability boundary check passed: 2 platforms, 81 mappings, 15 exceptions.
+Platform capability check passed: 19 classified surfaces, 4 adapter utilities, 15 UI exceptions.
+Platform boundary check passed.
+check-platform-boundaries.sh: PASS
+$ python3 scripts/check_capability_catalog.py
+Capability catalog check passed: 83 capabilities, 59 RPCs.
+$ python3 scripts/check_reverse_coverage.py
+Reverse coverage check passed: 83 capabilities, 59 RPCs, 15 command variants, 60 client methods, 67 FFI symbols, 21 utilities.
+$ buf lint
+$ buf breaking --against .git#branch=main
+protocol and platform checks: PASS

@@ -216,6 +216,60 @@
       "surface": "ffi",
       "direction": "output",
       "file": "workspace.projects.list.metadata.ffi.output.json"
+    },
+    {
+      "capability": "workspace.invite_link.create",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "workspace.invite_link.create.ffi.input.json"
+    },
+    {
+      "capability": "workspace.invite_link.create",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.invite_link.create.ffi.output.json"
+    },
+    {
+      "capability": "workspace.invite_link.list",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.invite_link.list.ffi.output.json"
+    },
+    {
+      "capability": "workspace.invite_link.revoke",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "workspace.invite_link.revoke.ffi.input.json"
+    },
+    {
+      "capability": "workspace.invite_link.revoke",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.invite_link.revoke.ffi.output.json"
+    },
+    {
+      "capability": "workspace.invite_link.accept",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "workspace.invite_link.accept.ffi.input.json"
+    },
+    {
+      "capability": "workspace.invite_link.accept",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "workspace.invite_link.accept.ffi.output.json"
+    },
+    {
+      "capability": "identity.apple.sign_in",
+      "surface": "ffi",
+      "direction": "input",
+      "file": "identity.apple.sign_in.ffi.input.json"
+    },
+    {
+      "capability": "identity.apple.sign_in",
+      "surface": "ffi",
+      "direction": "output",
+      "file": "identity.apple.sign_in.ffi.output.json"
     }
   ]
 }

@@ -1,0 +1,14 @@
+07836946ace9e62338c3b52a9f02c498e1c3ab873b63bad1d112bd92e37549b8  docs/evidence/issue-632-invite-apple-protocol/README.md
+7afb9fdbaf49aaeaf71c28a5409bb836a49833078bcec95d3538ee8fd0ecafde  docs/evidence/issue-632-invite-apple-protocol/commands/cargo-clippy.txt
+49ff70a38fd52e3a7e4e9ed44e5ff534761fb0fc42d55bf41504f0b70ae40752  docs/evidence/issue-632-invite-apple-protocol/commands/cargo-fmt.txt
+503b3efd912693a6cf3479601771a7138fc7153363bbd2399f5e50ca5b5ac9ec  docs/evidence/issue-632-invite-apple-protocol/commands/cargo-test.txt
+23ce103513bbf4b9dd3586dcb27bb245ea75ca328deca4ce211cea9fa0740431  docs/evidence/issue-632-invite-apple-protocol/commands/changed-files.txt
+7ba12911bb18844c8bcef36e1f81953b3f6a103e8561fb4616d532c50f2b9b8b  docs/evidence/issue-632-invite-apple-protocol/commands/check-r0.txt
+6849d1a2a21c08f771ef8631ee10062ec6d094d3ede0b929ae55eb6678303940  docs/evidence/issue-632-invite-apple-protocol/commands/cli-contract.txt
+58a2e8ab743bd47a64ac599e5251ef69ed9eb1ba0365b89a376ad2d4bf534ed4  docs/evidence/issue-632-invite-apple-protocol/commands/contracts.txt
+85c740a4bdd01f2448132540f99a0beb284bcfaa0d44d30cc6022b17f26c59ff  docs/evidence/issue-632-invite-apple-protocol/commands/git-diff-check.txt
+53f8262faaf95a3934419a14697f5950effa0c76ebf782a276772b8ed8b8b47f  docs/evidence/issue-632-invite-apple-protocol/commands/governance-audit.txt
+42d9b1b9b2af3867bedec16eaf67e395607847f6d6f3360bf6ded4dc9c42a0b0  docs/evidence/issue-632-invite-apple-protocol/commands/pr-evidence.txt
+cf88af993944fd0c19a0ee5380850815eb15b2e2ca13236702895b549ecf7800  docs/evidence/issue-632-invite-apple-protocol/commands/swift-ffi-smoke.txt
+7aadc74adca03cba9d3e3de42f793a65ac0506355567088c9789f1d7080bc5e6  docs/evidence/issue-632-invite-apple-protocol/commands/swift-test.txt
+a2b094b67c2882f0f8a4f40a0bfa036d00d2f42a5cc003de629f1e1adb95e459  docs/evidence/issue-632-invite-apple-protocol/commands/xcframework-build.txt

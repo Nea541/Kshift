@@ -95,6 +95,21 @@ KshiftStatus kshift_client_search_workspace_member_candidates(
 KshiftStatus kshift_client_execute_workspace_command(
     KshiftClientHandle client, KshiftSlice command_json, uint64_t deadline_ms,
     KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_create_workspace_invite_link(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_list_workspace_invite_links(
+    KshiftClientHandle client, KshiftSlice workspace_id_utf8, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_revoke_workspace_invite_link(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_accept_workspace_invite_link(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
+KshiftStatus kshift_client_sign_in_with_apple(
+    KshiftClientHandle client, KshiftSlice request_json, uint64_t deadline_ms,
+    KshiftCancelHandle cancel, KshiftBuffer *out_json);
 KshiftStatus kshift_client_get_snapshot(KshiftClientHandle client,
                                          KshiftSlice project_id_utf8,
                                          uint64_t deadline_ms,

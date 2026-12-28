@@ -4,6 +4,7 @@ use chrono::NaiveDate;
 use domain::{
     Change, ChangeEvent, Command, CommandEnvelope, Maybe, ProjectRole, TaskMutation, TaskPatch,
     TaskPriority, TaskRepeatRule, TaskStatus, WorkspaceCommand, WorkspaceCommandEnvelope,
+    WorkspaceInviteAcceptRequest, WorkspaceInviteCreateRequest, WorkspaceInviteRevokeRequest,
     WorkspaceRole,
 };
 use serde::Deserialize;
@@ -416,6 +417,36 @@ pub fn parse_workspace_command_json(bytes: &[u8]) -> Result<WorkspaceCommandEnve
     }
     .normalized()
     .map_err(ApiError::from)
+}
+
+/// Parse strict snake_case JSON for one invite-link creation request.
+pub fn parse_workspace_invite_create_json(
+    bytes: &[u8],
+) -> Result<WorkspaceInviteCreateRequest, ApiError> {
+    let request: WorkspaceInviteCreateRequest =
+        serde_json::from_slice(bytes).map_err(invalid_json)?;
+    request.validate().map_err(ApiError::from)?;
+    Ok(request)
+}
+
+/// Parse strict snake_case JSON for one invite-link revocation request.
+pub fn parse_workspace_invite_revoke_json(
+    bytes: &[u8],
+) -> Result<WorkspaceInviteRevokeRequest, ApiError> {
+    let request: WorkspaceInviteRevokeRequest =
+        serde_json::from_slice(bytes).map_err(invalid_json)?;
+    request.validate().map_err(ApiError::from)?;
+    Ok(request)
+}
+
+/// Parse strict snake_case JSON for one invite-link acceptance request.
+pub fn parse_workspace_invite_accept_json(
+    bytes: &[u8],
+) -> Result<WorkspaceInviteAcceptRequest, ApiError> {
+    let request: WorkspaceInviteAcceptRequest =
+        serde_json::from_slice(bytes).map_err(invalid_json)?;
+    request.validate().map_err(ApiError::from)?;
+    Ok(request)
 }
 
 /// Parse one flat CLI command for a write capability.

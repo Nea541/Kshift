@@ -199,6 +199,106 @@ impl HostClient {
         bounded_json(&result)
     }
 
+    /// Create one Workspace invite link and return its raw URL exactly once.
+    pub fn create_workspace_invite_link_json(&self, request_json: &str) -> Result<String, String> {
+        if request_json.len() > MAX_HOST_COMMAND_BYTES {
+            return Err(host_error_json(FfiError::MessageTooLarge {
+                field: "request_json",
+                actual: request_json.len(),
+                limit: MAX_HOST_COMMAND_BYTES,
+            }));
+        }
+        let request = command::workspace_invite_create_from_json(request_json.as_bytes())
+            .map_err(host_error_json)?;
+        let cancel = CancellationToken::new();
+        let result = self
+            .runtime
+            .block_on(
+                self.core
+                    .create_workspace_invite_link(&request, None, &cancel),
+            )
+            .map_err(|error| host_error_json(FfiError::Client(error)))?;
+        bounded_json(&result)
+    }
+
+    /// List invite metadata without raw tokens or URLs.
+    pub fn list_workspace_invite_links_json(&self, workspace_id: &str) -> Result<String, String> {
+        let workspace_id = Uuid::parse_str(workspace_id)
+            .map_err(|error| format!("invalid workspace_id: {error}"))?;
+        let cancel = CancellationToken::new();
+        let invites = self
+            .runtime
+            .block_on(
+                self.core
+                    .list_workspace_invite_links(workspace_id, None, &cancel),
+            )
+            .map_err(|error| host_error_json(FfiError::Client(error)))?;
+        bounded_json(&invites)
+    }
+
+    /// Revoke one unaccepted Workspace invite link.
+    pub fn revoke_workspace_invite_link_json(&self, request_json: &str) -> Result<String, String> {
+        if request_json.len() > MAX_HOST_COMMAND_BYTES {
+            return Err(host_error_json(FfiError::MessageTooLarge {
+                field: "request_json",
+                actual: request_json.len(),
+                limit: MAX_HOST_COMMAND_BYTES,
+            }));
+        }
+        let request = command::workspace_invite_revoke_from_json(request_json.as_bytes())
+            .map_err(host_error_json)?;
+        let cancel = CancellationToken::new();
+        let result = self
+            .runtime
+            .block_on(
+                self.core
+                    .revoke_workspace_invite_link(&request, None, &cancel),
+            )
+            .map_err(|error| host_error_json(FfiError::Client(error)))?;
+        bounded_json(&result)
+    }
+
+    /// Accept one Workspace invite for the authenticated app_user.
+    pub fn accept_workspace_invite_link_json(&self, request_json: &str) -> Result<String, String> {
+        if request_json.len() > MAX_HOST_COMMAND_BYTES {
+            return Err(host_error_json(FfiError::MessageTooLarge {
+                field: "request_json",
+                actual: request_json.len(),
+                limit: MAX_HOST_COMMAND_BYTES,
+            }));
+        }
+        let request = command::workspace_invite_accept_from_json(request_json.as_bytes())
+            .map_err(host_error_json)?;
+        let cancel = CancellationToken::new();
+        let result = self
+            .runtime
+            .block_on(
+                self.core
+                    .accept_workspace_invite_link(&request, None, &cancel),
+            )
+            .map_err(|error| host_error_json(FfiError::Client(error)))?;
+        bounded_json(&result)
+    }
+
+    /// Sign in with an Apple assertion and return session JSON.
+    pub fn sign_in_with_apple_json(&self, request_json: &str) -> Result<String, String> {
+        if request_json.len() > MAX_HOST_COMMAND_BYTES {
+            return Err(host_error_json(FfiError::MessageTooLarge {
+                field: "request_json",
+                actual: request_json.len(),
+                limit: MAX_HOST_COMMAND_BYTES,
+            }));
+        }
+        let request = command::sign_in_with_apple_from_json(request_json.as_bytes())
+            .map_err(host_error_json)?;
+        let cancel = CancellationToken::new();
+        let result = self
+            .runtime
+            .block_on(self.core.sign_in_with_apple(&request, None, &cancel))
+            .map_err(|error| host_error_json(FfiError::Client(error)))?;
+        bounded_json(&result)
+    }
+
     /// Execute one typed command and return the bounded command outcome JSON.
     ///
     /// The command envelope is validated by `kshift-ffi` and then by the Rust

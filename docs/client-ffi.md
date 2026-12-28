@@ -3,7 +3,7 @@ slug: /docs/client-ffi
 title: Kshift Rust Client 与 C ABI
 type: reference
 status: review
-updated: "2026-12-13"
+updated: "2026-12-28"
 keywords:
   - Rust client
   - C ABI
@@ -94,6 +94,20 @@ R3 command 使用 `request_id`、`project_id`、`expected_revision` 和 tagged c
 ```
 
 R3 snapshot JSON 不包含 protobuf 或数据库类型。Swift 将 JSON 投影映射为 `KshiftPlanDepthSnapshot`。
+
+## Workspace invite 与 Apple identity C ABI
+
+Issue #632 新增五个 bounded JSON 边界，均返回统一 `KshiftStatus` 与 last-error JSON：
+
+| 函数 | 用途 |
+| --- | --- |
+| `kshift_client_create_workspace_invite_link` | 创建 7 天单次邀请；原始 `invite_url` 仅在本次响应返回 |
+| `kshift_client_list_workspace_invite_links` | 只返回邀请元数据，不包含 token 或 URL |
+| `kshift_client_revoke_workspace_invite_link` | 以 Workspace 版本条件撤销未接受邀请 |
+| `kshift_client_accept_workspace_invite_link` | 以已认证会话接受邀请；不自动写 `ProjectMember` |
+| `kshift_client_sign_in_with_apple` | 把原生 Apple assertion 发送到 `KshiftSyncService` 并返回会话 |
+
+邀请 input JSON 使用严格 snake_case 字段并拒绝未知字段。邀请错误通过 `ErrorDetail.workspace_invite_error` / FFI `workspace_invite_error` 保留 `expired`、`revoked`、`already_accepted` 等稳定值；错误文案不得包含原始 token。Apple 请求、会话凭证与邀请 token 的 Rust/Swift `Debug` 和 `description` 均为脱敏输出；Apple authorization code 不进入自动重试，显式账号关联才附带现有 bearer，新账号登录不附带 bearer。fixtures 使用 synthetic 值，不能作为真实凭据。
 
 ## Header
 

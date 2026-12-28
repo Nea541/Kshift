@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-18",
+  "updated": "2026-12-28",
   "owner": "@wyz541",
   "items": [
     {
@@ -387,6 +387,18 @@
         "client:watch_github_changes",
         "core:watch",
         "grpc:WatchGitHubChanges"
+      ]
+    },
+    {
+      "capability": "identity.apple.sign_in",
+      "state": "active",
+      "next_step": "Bind the verified Apple assertion contract in #633; keep secrets out of logs and wait for UI delivery in #635.",
+      "owner": "@wyz541",
+      "review_by": "2027-06-26",
+      "sources": [
+        "client:sign_in_with_apple",
+        "ffi:kshift_client_sign_in_with_apple",
+        "grpc:SignInWithApple"
       ]
     },
     {
@@ -985,6 +997,54 @@
         "core:execute_workspace_command",
         "ffi:kshift_client_execute_workspace_command",
         "grpc:ExecuteWorkspaceCommand"
+      ]
+    },
+    {
+      "capability": "workspace.invite_link.accept",
+      "state": "active",
+      "next_step": "Bind server membership transaction in #634; wire deep-link acceptance in #635.",
+      "owner": "@wyz541",
+      "review_by": "2027-06-26",
+      "sources": [
+        "client:accept_workspace_invite_link",
+        "ffi:kshift_client_accept_workspace_invite_link",
+        "grpc:AcceptWorkspaceInviteLink"
+      ]
+    },
+    {
+      "capability": "workspace.invite_link.create",
+      "state": "active",
+      "next_step": "Bind server persistence and transaction semantics in #634; wire the management UI in #635.",
+      "owner": "@wyz541",
+      "review_by": "2027-06-26",
+      "sources": [
+        "client:create_workspace_invite_link",
+        "ffi:kshift_client_create_workspace_invite_link",
+        "grpc:CreateWorkspaceInviteLink"
+      ]
+    },
+    {
+      "capability": "workspace.invite_link.list",
+      "state": "active",
+      "next_step": "Bind server authorization and metadata projection in #634; wire the management UI in #635.",
+      "owner": "@wyz541",
+      "review_by": "2027-06-26",
+      "sources": [
+        "client:list_workspace_invite_links",
+        "ffi:kshift_client_list_workspace_invite_links",
+        "grpc:ListWorkspaceInviteLinks"
+      ]
+    },
+    {
+      "capability": "workspace.invite_link.revoke",
+      "state": "active",
+      "next_step": "Bind server transaction and audit semantics in #634; wire the management UI in #635.",
+      "owner": "@wyz541",
+      "review_by": "2027-06-26",
+      "sources": [
+        "client:revoke_workspace_invite_link",
+        "ffi:kshift_client_revoke_workspace_invite_link",
+        "grpc:RevokeWorkspaceInviteLink"
       ]
     },
     {

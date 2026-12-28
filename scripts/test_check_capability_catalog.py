@@ -104,6 +104,36 @@ class CapabilityCatalogCheckTests(unittest.TestCase):
             "authenticated",
         )
 
+    def test_invite_link_and_apple_identity_capabilities_keep_security_boundaries(self) -> None:
+        for cap_id in [
+            "workspace.invite_link.accept",
+            "workspace.invite_link.create",
+            "workspace.invite_link.list",
+            "workspace.invite_link.revoke",
+            "identity.apple.sign_in",
+        ]:
+            capability = self.capability(self.base, cap_id)
+            self.assertEqual(capability["exposure"]["mcp"], "forbidden", cap_id)
+            self.assertEqual(capability["exposure"]["cli"], "not_applicable", cap_id)
+            self.assertEqual(capability["exposure"]["ui"], "planned", cap_id)
+            self.assertEqual(capability["exposure"]["client"], "active", cap_id)
+            self.assertEqual(capability["exposure"]["ffi"], "active", cap_id)
+
+        self.assertEqual(
+            self.capability(self.base, "identity.apple.sign_in")["auth"],
+            "apple_authentication",
+        )
+        self.assertEqual(
+            self.capability(self.base, "workspace.invite_link.accept")["auth"],
+            "authenticated",
+        )
+        for cap_id in ["workspace.invite_link.create", "workspace.invite_link.revoke"]:
+            self.assertEqual(
+                self.capability(self.base, cap_id)["auth"],
+                "workspace_owner_or_admin",
+                cap_id,
+            )
+
     def test_github_source_output_accepts_legacy_and_additive_comment_fields(self) -> None:
         schema = self.capability(self.base, "github.source.get")["output_schema"]
         legacy = {

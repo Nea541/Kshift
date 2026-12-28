@@ -1,0 +1,18 @@
+{
+  "workspace_id": "33333333-3333-4333-8333-333333333333",
+  "workspace": {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "name": "Launch Team",
+    "kind": "team",
+    "color_hex": "#5E5CE6",
+    "version": 5,
+    "created_at": "2026-12-20T08:00:00Z",
+    "updated_at": "2026-12-28T09:00:00Z"
+  },
+  "member": {
+    "user_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "role": "member"
+  },
+  "invite_link_id": "invite-01",
+  "workspace_version": 5
+}

@@ -38,6 +38,27 @@ enum WorkspaceRole {
   WORKSPACE_ROLE_GUEST = 4;
 }
 
+// WorkspaceInviteStatus is the server-authoritative invite lifecycle state.
+enum WorkspaceInviteStatus {
+  WORKSPACE_INVITE_STATUS_UNSPECIFIED = 0;
+  WORKSPACE_INVITE_STATUS_PENDING = 1;
+  WORKSPACE_INVITE_STATUS_ACCEPTED = 2;
+  WORKSPACE_INVITE_STATUS_REVOKED = 3;
+  WORKSPACE_INVITE_STATUS_EXPIRED = 4;
+}
+
+// WorkspaceInviteErrorCode gives a stable invitation-specific failure reason.
+// buf:lint:ignore ENUM_VALUE_PREFIX
+enum WorkspaceInviteErrorCode {
+  WORKSPACE_INVITE_ERROR_UNSPECIFIED = 0;
+  WORKSPACE_INVITE_ERROR_NOT_FOUND = 1;
+  WORKSPACE_INVITE_ERROR_EXPIRED = 2;
+  WORKSPACE_INVITE_ERROR_REVOKED = 3;
+  WORKSPACE_INVITE_ERROR_ALREADY_ACCEPTED = 4;
+  WORKSPACE_INVITE_ERROR_ROLE_FORBIDDEN = 5;
+  WORKSPACE_INVITE_ERROR_WORKSPACE_NOT_FOUND = 6;
+}
+
 // TaskStatus is the workflow state of a task.
 enum TaskStatus {
   TASK_STATUS_UNSPECIFIED = 0;
@@ -90,6 +111,7 @@ message ErrorDetail {
   optional uint64 minimum_retained_revision = 8;
   optional string workspace_id = 9;
   optional uint64 current_workspace_version = 10;
+  optional WorkspaceInviteErrorCode workspace_invite_error = 11;
 }
 
 // Project is a project isolation boundary inside one workspace.
@@ -127,6 +149,20 @@ message Workspace {
 message WorkspaceMember {
   string user_id = 1;
   WorkspaceRole role = 2;
+}
+
+// WorkspaceInviteLink is metadata for one single-use, time-bound invite.
+message WorkspaceInviteLink {
+  string id = 1;
+  string workspace_id = 2;
+  WorkspaceRole role = 3;
+  WorkspaceInviteStatus status = 4;
+  string created_by = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  optional google.protobuf.Timestamp revoked_at = 8;
+  optional google.protobuf.Timestamp accepted_at = 9;
+  optional string accepted_by = 10;
 }
 
 // WorkspaceAccess pairs a workspace with the caller's authoritative role.
@@ -545,6 +581,57 @@ message ExecuteWorkspaceCommandResponse {
   WorkspaceCommandResult result = 1;
 }
 
+message CreateWorkspaceInviteLinkRequest {
+  string client_id = 1;
+  string command_id = 2;
+  string workspace_id = 3;
+  uint64 expected_workspace_version = 4;
+  WorkspaceRole role = 5;
+}
+
+message CreateWorkspaceInviteLinkResponse {
+  WorkspaceInviteLink invite = 1;
+  // Raw invite URL. Returned exactly once and never logged or cached.
+  string invite_url = 2;
+  uint64 workspace_version = 3;
+}
+
+message ListWorkspaceInviteLinksRequest {
+  string workspace_id = 1;
+}
+
+message ListWorkspaceInviteLinksResponse {
+  repeated WorkspaceInviteLink invites = 1;
+}
+
+message RevokeWorkspaceInviteLinkRequest {
+  string client_id = 1;
+  string command_id = 2;
+  string workspace_id = 3;
+  string invite_link_id = 4;
+  uint64 expected_workspace_version = 5;
+}
+
+message RevokeWorkspaceInviteLinkResponse {
+  WorkspaceInviteLink invite = 1;
+  uint64 workspace_version = 2;
+}
+
+message AcceptWorkspaceInviteLinkRequest {
+  string client_id = 1;
+  string command_id = 2;
+  // Capability secret. Never logged or persisted by the client.
+  string invite_token = 3;
+}
+
+message AcceptWorkspaceInviteLinkResponse {
+  string workspace_id = 1;
+  Workspace workspace = 2;
+  WorkspaceMember member = 3;
+  string invite_link_id = 4;
+  uint64 workspace_version = 5;
+}
+
 // GetProjectSnapshotRequest starts or refreshes a project view.
 message GetProjectSnapshotRequest {
   string project_id = 1;
@@ -945,4 +1032,12 @@ service KshiftService {
       returns (SearchWorkspaceMemberCandidatesResponse);
   rpc ExecuteWorkspaceCommand(ExecuteWorkspaceCommandRequest)
       returns (ExecuteWorkspaceCommandResponse);
+  rpc CreateWorkspaceInviteLink(CreateWorkspaceInviteLinkRequest)
+      returns (CreateWorkspaceInviteLinkResponse);
+  rpc ListWorkspaceInviteLinks(ListWorkspaceInviteLinksRequest)
+      returns (ListWorkspaceInviteLinksResponse);
+  rpc RevokeWorkspaceInviteLink(RevokeWorkspaceInviteLinkRequest)
+      returns (RevokeWorkspaceInviteLinkResponse);
+  rpc AcceptWorkspaceInviteLink(AcceptWorkspaceInviteLinkRequest)
+      returns (AcceptWorkspaceInviteLinkResponse);
 }

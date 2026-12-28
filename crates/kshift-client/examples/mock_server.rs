@@ -326,6 +326,208 @@ impl contract::KshiftService for MockService {
         ))
     }
 
+    async fn create_workspace_invite_link(
+        &self,
+        request: Request<v1::CreateWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::CreateWorkspaceInviteLinkResponse>, Status> {
+        authorize(&request)?;
+        let request = request.into_inner();
+        let parsed = contract::workspace_invite_create_request_from_proto(request)
+            .map_err(|error| error.to_status())?;
+        if parsed.workspace_id == personal_workspace_id() {
+            return Err(Status::failed_precondition(
+                "personal workspace does not support invitations",
+            ));
+        }
+        if parsed.workspace_id != workspace_id() {
+            return Err(Status::permission_denied("workspace access denied"));
+        }
+        self.apply_delay().await;
+        let created_at = now();
+        let invite_id = format!("invite-{}", parsed.command_id);
+        let token = format!("fixture-invite-{}", parsed.command_id);
+        let invite = v1::WorkspaceInviteLink {
+            id: invite_id,
+            workspace_id: parsed.workspace_id.to_string(),
+            role: contract::workspace_role_to_proto(parsed.role) as i32,
+            status: v1::WorkspaceInviteStatus::Pending as i32,
+            created_by: user_id().to_string(),
+            created_at: Some(prost_types::Timestamp {
+                seconds: created_at.timestamp(),
+                nanos: 0,
+            }),
+            expires_at: Some(prost_types::Timestamp {
+                seconds: (created_at + chrono::Duration::days(7)).timestamp(),
+                nanos: 0,
+            }),
+            revoked_at: None,
+            accepted_at: None,
+            accepted_by: None,
+        };
+        Ok(Response::new(v1::CreateWorkspaceInviteLinkResponse {
+            invite: Some(invite),
+            invite_url: format!("https://kshift.invalid/workspace-invite/{token}"),
+            workspace_version: parsed.expected_workspace_version + 1,
+        }))
+    }
+
+    async fn list_workspace_invite_links(
+        &self,
+        request: Request<v1::ListWorkspaceInviteLinksRequest>,
+    ) -> Result<Response<v1::ListWorkspaceInviteLinksResponse>, Status> {
+        authorize(&request)?;
+        let requested = Uuid::parse_str(&request.into_inner().workspace_id)
+            .map_err(|_| Status::invalid_argument("workspace_id must be a UUID"))?;
+        if requested == personal_workspace_id() {
+            return Err(Status::failed_precondition(
+                "personal workspace does not support invitations",
+            ));
+        }
+        if requested != workspace_id() {
+            return Err(Status::permission_denied("workspace access denied"));
+        }
+        self.apply_delay().await;
+        let created_at = now();
+        let pending = v1::WorkspaceInviteLink {
+            id: "invite-mock-pending".to_owned(),
+            workspace_id: requested.to_string(),
+            role: v1::WorkspaceRole::Member as i32,
+            status: v1::WorkspaceInviteStatus::Pending as i32,
+            created_by: user_id().to_string(),
+            created_at: Some(prost_types::Timestamp {
+                seconds: created_at.timestamp(),
+                nanos: 0,
+            }),
+            expires_at: Some(prost_types::Timestamp {
+                seconds: (created_at + chrono::Duration::days(7)).timestamp(),
+                nanos: 0,
+            }),
+            revoked_at: None,
+            accepted_at: None,
+            accepted_by: None,
+        };
+        let expired = v1::WorkspaceInviteLink {
+            id: "invite-mock-expired".to_owned(),
+            status: v1::WorkspaceInviteStatus::Expired as i32,
+            created_at: Some(prost_types::Timestamp {
+                seconds: (created_at - chrono::Duration::days(10)).timestamp(),
+                nanos: 0,
+            }),
+            expires_at: Some(prost_types::Timestamp {
+                seconds: (created_at - chrono::Duration::days(3)).timestamp(),
+                nanos: 0,
+            }),
+            ..pending.clone()
+        };
+        Ok(Response::new(v1::ListWorkspaceInviteLinksResponse {
+            invites: vec![pending, expired],
+        }))
+    }
+
+    async fn revoke_workspace_invite_link(
+        &self,
+        request: Request<v1::RevokeWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::RevokeWorkspaceInviteLinkResponse>, Status> {
+        authorize(&request)?;
+        let parsed = contract::workspace_invite_revoke_request_from_proto(request.into_inner())
+            .map_err(|error| error.to_status())?;
+        if parsed.workspace_id == personal_workspace_id() {
+            return Err(Status::failed_precondition(
+                "personal workspace does not support invitations",
+            ));
+        }
+        if parsed.workspace_id != workspace_id() {
+            return Err(Status::permission_denied("workspace access denied"));
+        }
+        self.apply_delay().await;
+        let created_at = now();
+        Ok(Response::new(v1::RevokeWorkspaceInviteLinkResponse {
+            invite: Some(v1::WorkspaceInviteLink {
+                id: parsed.invite_link_id,
+                workspace_id: parsed.workspace_id.to_string(),
+                role: v1::WorkspaceRole::Member as i32,
+                status: v1::WorkspaceInviteStatus::Revoked as i32,
+                created_by: user_id().to_string(),
+                created_at: Some(prost_types::Timestamp {
+                    seconds: created_at.timestamp(),
+                    nanos: 0,
+                }),
+                expires_at: Some(prost_types::Timestamp {
+                    seconds: (created_at + chrono::Duration::days(7)).timestamp(),
+                    nanos: 0,
+                }),
+                revoked_at: Some(prost_types::Timestamp {
+                    seconds: created_at.timestamp(),
+                    nanos: 0,
+                }),
+                accepted_at: None,
+                accepted_by: None,
+            }),
+            workspace_version: parsed.expected_workspace_version + 1,
+        }))
+    }
+
+    async fn accept_workspace_invite_link(
+        &self,
+        request: Request<v1::AcceptWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::AcceptWorkspaceInviteLinkResponse>, Status> {
+        authorize(&request)?;
+        let parsed = contract::workspace_invite_accept_request_from_proto(request.into_inner())
+            .map_err(|error| error.to_status())?;
+        self.apply_delay().await;
+        if parsed.invite_token.contains("expired") {
+            return Err(contract::ApiError::WorkspaceInvite {
+                code: domain::WorkspaceInviteErrorCode::Expired,
+                message: "workspace invite has expired".to_owned(),
+                workspace_id: None,
+            }
+            .to_status());
+        }
+        if parsed.invite_token.contains("revoked") {
+            return Err(contract::ApiError::WorkspaceInvite {
+                code: domain::WorkspaceInviteErrorCode::Revoked,
+                message: "workspace invite was revoked".to_owned(),
+                workspace_id: None,
+            }
+            .to_status());
+        }
+        if parsed.invite_token.contains("accepted") {
+            return Err(contract::ApiError::WorkspaceInvite {
+                code: domain::WorkspaceInviteErrorCode::AlreadyAccepted,
+                message: "workspace invite was already accepted".to_owned(),
+                workspace_id: None,
+            }
+            .to_status());
+        }
+        if !parsed.invite_token.starts_with("fixture-invite-") {
+            return Err(contract::ApiError::WorkspaceInvite {
+                code: domain::WorkspaceInviteErrorCode::NotFound,
+                message: "workspace invite not found".to_owned(),
+                workspace_id: None,
+            }
+            .to_status());
+        }
+        let workspace = Workspace {
+            id: workspace_id(),
+            name: "Fixture Workspace".to_owned(),
+            kind: WorkspaceKind::Team,
+            color_hex: "#5E5CE6".to_owned(),
+            version: 3,
+            created_at: now(),
+            updated_at: now(),
+        };
+        Ok(Response::new(v1::AcceptWorkspaceInviteLinkResponse {
+            workspace_id: workspace.id.to_string(),
+            workspace: Some(contract::workspace_to_proto(&workspace)),
+            member: Some(v1::WorkspaceMember {
+                user_id: user_id().to_string(),
+                role: v1::WorkspaceRole::Member as i32,
+            }),
+            invite_link_id: "invite-mock-pending".to_owned(),
+            workspace_version: workspace.version,
+        }))
+    }
+
     async fn get_project_snapshot(
         &self,
         request: Request<v1::GetProjectSnapshotRequest>,
@@ -698,6 +900,49 @@ impl contract::KshiftService for MockService {
     }
 }
 
+#[tonic::async_trait]
+impl contract::KshiftSyncService for MockService {
+    async fn sign_in_with_apple(
+        &self,
+        request: Request<contract::sync::v1::SignInWithAppleRequest>,
+    ) -> Result<Response<contract::sync::v1::SignInWithAppleResponse>, Status> {
+        let link = request.get_ref().link_to_authenticated_user;
+        if link {
+            authorize(&request)?;
+        }
+        let value = request.into_inner();
+        self.apply_delay().await;
+        if value.identity_token.is_empty()
+            || value.authorization_code.is_empty()
+            || value.nonce.is_empty()
+        {
+            return Err(Status::invalid_argument(
+                "apple identity token, authorization code, and nonce are required",
+            ));
+        }
+        if value.identity_token.contains("invalid") {
+            return Err(Status::unauthenticated("apple assertion is invalid"));
+        }
+        let issued_at_ms = now().timestamp_millis();
+        Ok(Response::new(contract::sync::v1::SignInWithAppleResponse {
+            session: Some(contract::sync::v1::SessionCredentials {
+                access_token: "mock-access-token".to_owned(),
+                refresh_token: "mock-refresh-token".to_owned(),
+                access_expires_at_unix_ms: issued_at_ms + 15 * 60 * 1000,
+                refresh_expires_at_unix_ms: issued_at_ms + 30 * 24 * 60 * 60 * 1000,
+                session_id: "mock-session-001".to_owned(),
+                device_id: "mock-device-001".to_owned(),
+            }),
+            identity: Some(contract::sync::v1::Identity {
+                user_id: user_id().to_string(),
+                display_name: "Smoke User".to_owned(),
+            }),
+            account_created: !link,
+            apple_identity_linked: link,
+        }))
+    }
+}
+
 #[allow(clippy::result_large_err)]
 fn authorize<T>(request: &Request<T>) -> Result<bool, Status> {
     let token = request
@@ -761,7 +1006,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             std::fs::read(cert)?,
             std::fs::read(key)?,
         )))?
-        .add_service(contract::KshiftServiceServer::new(service))
+        .add_service(contract::KshiftServiceServer::new(service.clone()))
+        .add_service(contract::KshiftSyncServiceServer::new(service))
         .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
             let _ = tokio::signal::ctrl_c().await;
         })

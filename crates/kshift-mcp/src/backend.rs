@@ -103,7 +103,8 @@ impl From<ClientError> for McpError {
             | ClientError::CacheMiss(_)
             | ClientError::Domain(_)
             | ClientError::Protocol(_)
-            | ClientError::Internal(_) => Self::Internal,
+            | ClientError::Internal(_)
+            | ClientError::WorkspaceInvite { .. } => Self::Internal,
         }
     }
 }

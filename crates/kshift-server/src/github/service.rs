@@ -2702,6 +2702,18 @@ fn github_api_error_to_core(error: ApiError) -> CoreError {
             workspace_id,
             current_workspace_version,
         },
+        ApiError::WorkspaceInvite {
+            code,
+            message,
+            workspace_id: _,
+        } => match code {
+            domain::WorkspaceInviteErrorCode::NotFound
+            | domain::WorkspaceInviteErrorCode::WorkspaceNotFound => CoreError::NotFound(message),
+            domain::WorkspaceInviteErrorCode::RoleForbidden => CoreError::PermissionDenied,
+            domain::WorkspaceInviteErrorCode::AlreadyAccepted => CoreError::AlreadyExists(message),
+            domain::WorkspaceInviteErrorCode::Expired
+            | domain::WorkspaceInviteErrorCode::Revoked => CoreError::FailedPrecondition(message),
+        },
         ApiError::ResetRequired {
             current_revision,
             minimum_retained_revision,

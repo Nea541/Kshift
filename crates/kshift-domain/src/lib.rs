@@ -19,6 +19,10 @@ pub const MAX_WORKSPACE_NAME_CHARS: usize = 120;
 pub const DEFAULT_WORKSPACE_MEMBER_SEARCH_LIMIT: u32 = 20;
 pub const MAX_WORKSPACE_MEMBER_SEARCH_LIMIT: u32 = 50;
 pub const MAX_WORKSPACE_MEMBER_SEARCH_QUERY_CHARS: usize = 200;
+pub const WORKSPACE_INVITE_LIFETIME_DAYS: i64 = 7;
+pub const MAX_WORKSPACE_INVITE_LINK_ID_BYTES: usize = 128;
+pub const MAX_WORKSPACE_INVITE_TOKEN_BYTES: usize = 4_096;
+pub const MAX_WORKSPACE_INVITE_URL_BYTES: usize = 4_096;
 pub const MAX_TIME_ZONE_CHARS: usize = 64;
 pub const MAX_TASK_TITLE_CHARS: usize = 200;
 pub const MAX_TASK_DESCRIPTION_CHARS: usize = 20_000;
@@ -155,6 +159,261 @@ pub struct WorkspaceSnapshot {
     pub users: Vec<WorkspaceUser>,
     pub members: Vec<WorkspaceMember>,
     pub generated_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceInviteStatus {
+    Pending,
+    Accepted,
+    Revoked,
+    Expired,
+}
+
+impl WorkspaceInviteStatus {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Pending => "pending",
+            Self::Accepted => "accepted",
+            Self::Revoked => "revoked",
+            Self::Expired => "expired",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceInviteErrorCode {
+    NotFound,
+    Expired,
+    Revoked,
+    AlreadyAccepted,
+    RoleForbidden,
+    WorkspaceNotFound,
+}
+
+impl WorkspaceInviteErrorCode {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::NotFound => "not_found",
+            Self::Expired => "expired",
+            Self::Revoked => "revoked",
+            Self::AlreadyAccepted => "already_accepted",
+            Self::RoleForbidden => "role_forbidden",
+            Self::WorkspaceNotFound => "workspace_not_found",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceInviteLink {
+    pub id: String,
+    pub workspace_id: Uuid,
+    pub role: WorkspaceRole,
+    pub status: WorkspaceInviteStatus,
+    pub created_by: Uuid,
+    pub created_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revoked_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accepted_at: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accepted_by: Option<Uuid>,
+}
+
+impl WorkspaceInviteLink {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        validate_invite_link_id(&self.id)?;
+        if self.workspace_id.is_nil() {
+            return Err(validation("workspace invite workspace_id must not be nil"));
+        }
+        if self.created_by.is_nil() {
+            return Err(validation("workspace invite created_by must not be nil"));
+        }
+        if self.expires_at <= self.created_at {
+            return Err(validation(
+                "workspace invite expires_at must be after created_at",
+            ));
+        }
+        if self.accepted_by.is_some_and(|value| value.is_nil()) {
+            return Err(validation(
+                "workspace invite accepted_by must not be nil when present",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkspaceInviteCreateRequest {
+    pub client_id: Uuid,
+    pub command_id: Uuid,
+    pub workspace_id: Uuid,
+    pub expected_workspace_version: u64,
+    pub role: WorkspaceRole,
+}
+
+impl WorkspaceInviteCreateRequest {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        validate_invite_idempotency(self.client_id, self.command_id)?;
+        if self.workspace_id.is_nil() {
+            return Err(validation(
+                "create_workspace_invite_link workspace_id must not be nil",
+            ));
+        }
+        if self.expected_workspace_version == 0 {
+            return Err(validation(
+                "create_workspace_invite_link requires a nonzero expected_workspace_version",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkspaceInviteRevokeRequest {
+    pub client_id: Uuid,
+    pub command_id: Uuid,
+    pub workspace_id: Uuid,
+    pub invite_link_id: String,
+    pub expected_workspace_version: u64,
+}
+
+impl WorkspaceInviteRevokeRequest {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        validate_invite_idempotency(self.client_id, self.command_id)?;
+        if self.workspace_id.is_nil() {
+            return Err(validation(
+                "revoke_workspace_invite_link workspace_id must not be nil",
+            ));
+        }
+        validate_invite_link_id(&self.invite_link_id)?;
+        if self.expected_workspace_version == 0 {
+            return Err(validation(
+                "revoke_workspace_invite_link requires a nonzero expected_workspace_version",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WorkspaceInviteAcceptRequest {
+    pub client_id: Uuid,
+    pub command_id: Uuid,
+    pub invite_token: String,
+}
+
+impl std::fmt::Debug for WorkspaceInviteAcceptRequest {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("WorkspaceInviteAcceptRequest")
+            .field("client_id", &self.client_id)
+            .field("command_id", &self.command_id)
+            .field("invite_token", &"<redacted>")
+            .finish()
+    }
+}
+
+impl WorkspaceInviteAcceptRequest {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        validate_invite_idempotency(self.client_id, self.command_id)?;
+        validate_invite_token(&self.invite_token)
+    }
+}
+
+#[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceInviteCreateResult {
+    pub invite: WorkspaceInviteLink,
+    pub invite_url: String,
+    pub workspace_version: u64,
+}
+
+impl std::fmt::Debug for WorkspaceInviteCreateResult {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("WorkspaceInviteCreateResult")
+            .field("invite", &self.invite)
+            .field("invite_url", &"<redacted>")
+            .field("workspace_version", &self.workspace_version)
+            .finish()
+    }
+}
+
+impl WorkspaceInviteCreateResult {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        self.invite.validate()?;
+        if self.workspace_version == 0 {
+            return Err(validation(
+                "workspace invite create result requires a nonzero workspace_version",
+            ));
+        }
+        if self.invite.status != WorkspaceInviteStatus::Pending {
+            return Err(validation(
+                "newly created workspace invite must have pending status",
+            ));
+        }
+        if self.invite.expires_at - self.invite.created_at
+            != chrono::Duration::days(WORKSPACE_INVITE_LIFETIME_DAYS)
+        {
+            return Err(validation(
+                "workspace invite must expire exactly 7 days after creation",
+            ));
+        }
+        validate_invite_url(&self.invite_url)
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceInviteRevokeResult {
+    pub invite: WorkspaceInviteLink,
+    pub workspace_version: u64,
+}
+
+impl WorkspaceInviteRevokeResult {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        self.invite.validate()?;
+        if self.workspace_version == 0 {
+            return Err(validation(
+                "workspace invite revoke result requires a nonzero workspace_version",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct WorkspaceInviteAcceptResult {
+    pub workspace_id: Uuid,
+    pub workspace: Workspace,
+    pub member: WorkspaceMember,
+    pub invite_link_id: String,
+    pub workspace_version: u64,
+}
+
+impl WorkspaceInviteAcceptResult {
+    pub fn validate(&self) -> Result<(), DomainError> {
+        if self.workspace_id.is_nil() || self.workspace.id != self.workspace_id {
+            return Err(validation(
+                "workspace invite accept result workspace does not match workspace_id",
+            ));
+        }
+        if self.workspace_version == 0 || self.workspace_version != self.workspace.version {
+            return Err(validation(
+                "workspace invite accept result version does not match workspace",
+            ));
+        }
+        if self.member.user_id.is_nil() {
+            return Err(validation(
+                "workspace invite accept result member user_id must not be nil",
+            ));
+        }
+        validate_invite_link_id(&self.invite_link_id)
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -745,6 +1004,50 @@ pub fn normalize_workspace_name(value: &str) -> Result<String, DomainError> {
         )));
     }
     Ok(trimmed.to_owned())
+}
+
+fn validate_invite_idempotency(client_id: Uuid, command_id: Uuid) -> Result<(), DomainError> {
+    if client_id.is_nil() {
+        return Err(validation("client_id must not be nil"));
+    }
+    if command_id.is_nil() {
+        return Err(validation("command_id must not be nil"));
+    }
+    Ok(())
+}
+
+fn validate_invite_link_id(value: &str) -> Result<(), DomainError> {
+    if value.is_empty() {
+        return Err(validation("invite_link_id must not be empty"));
+    }
+    if value.len() > MAX_WORKSPACE_INVITE_LINK_ID_BYTES || value.chars().any(char::is_control) {
+        return Err(validation("invite_link_id is invalid"));
+    }
+    Ok(())
+}
+
+fn validate_invite_token(value: &str) -> Result<(), DomainError> {
+    if value.is_empty() {
+        return Err(validation("invite_token must not be empty"));
+    }
+    if value.len() > MAX_WORKSPACE_INVITE_TOKEN_BYTES
+        || value
+            .chars()
+            .any(|character| character.is_control() || character.is_whitespace())
+    {
+        return Err(validation("invite_token is invalid"));
+    }
+    Ok(())
+}
+
+fn validate_invite_url(value: &str) -> Result<(), DomainError> {
+    if value.is_empty() {
+        return Err(validation("invite_url must not be empty"));
+    }
+    if value.len() > MAX_WORKSPACE_INVITE_URL_BYTES || value.chars().any(char::is_control) {
+        return Err(validation("invite_url is invalid"));
+    }
+    Ok(())
 }
 
 pub fn normalize_workspace_color_hex(value: &str) -> Result<String, DomainError> {
@@ -1942,5 +2245,73 @@ mod repeat_travel_tests {
         assert!(next_recurring_task(&source, Uuid::new_v4(), Utc::now()).is_none());
         source.status = TaskStatus::Done;
         assert!(next_recurring_task(&source, Uuid::new_v4(), Utc::now()).is_none());
+    }
+}
+
+#[cfg(test)]
+mod workspace_invite_tests {
+    use super::*;
+
+    #[test]
+    fn create_result_requires_seven_days_and_redacts_invite_url() {
+        let client_id = Uuid::new_v4();
+        let command_id = Uuid::new_v4();
+        let workspace_id = Uuid::new_v4();
+        let created_at = Utc::now();
+        let invite = WorkspaceInviteLink {
+            id: "invite-01".to_owned(),
+            workspace_id,
+            role: WorkspaceRole::Member,
+            status: WorkspaceInviteStatus::Pending,
+            created_by: Uuid::new_v4(),
+            created_at,
+            expires_at: created_at + chrono::Duration::days(WORKSPACE_INVITE_LIFETIME_DAYS),
+            revoked_at: None,
+            accepted_at: None,
+            accepted_by: None,
+        };
+        let result = WorkspaceInviteCreateResult {
+            invite,
+            invite_url: "https://kshift.invalid/invite/fixture-secret".to_owned(),
+            workspace_version: 2,
+        };
+        result.validate().expect("valid invite result");
+        let debug = format!("{result:?}");
+        assert!(!debug.contains("fixture-secret"));
+        assert!(debug.contains("<redacted>"));
+
+        let mut invalid = result.clone();
+        invalid.invite.expires_at = created_at + chrono::Duration::days(6);
+        assert!(matches!(
+            invalid.validate(),
+            Err(DomainError::Validation(message)) if message.contains("exactly 7 days")
+        ));
+
+        let accept = WorkspaceInviteAcceptRequest {
+            client_id,
+            command_id,
+            invite_token: "fixture-invite-secret".to_owned(),
+        };
+        accept.validate().expect("valid accept request");
+        assert!(!format!("{accept:?}").contains("fixture-invite-secret"));
+    }
+
+    #[test]
+    fn invite_tokens_and_ids_are_bounded_and_control_free() {
+        let accept = WorkspaceInviteAcceptRequest {
+            client_id: Uuid::new_v4(),
+            command_id: Uuid::new_v4(),
+            invite_token: "token with space".to_owned(),
+        };
+        assert!(accept.validate().is_err());
+
+        let revoke = WorkspaceInviteRevokeRequest {
+            client_id: Uuid::new_v4(),
+            command_id: Uuid::new_v4(),
+            workspace_id: Uuid::new_v4(),
+            invite_link_id: "bad\nid".to_owned(),
+            expected_workspace_version: 1,
+        };
+        assert!(revoke.validate().is_err());
     }
 }

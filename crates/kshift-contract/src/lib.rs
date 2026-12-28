@@ -16,8 +16,9 @@ pub use attachment::{
 };
 pub use command_json::{
     change_event_value, command_outcome_value, parse_capability_command_json, parse_command_json,
-    parse_task_update_json, parse_workspace_command_json, ParsedCapabilityCommand,
-    ParsedTaskUpdate,
+    parse_task_update_json, parse_workspace_command_json, parse_workspace_invite_accept_json,
+    parse_workspace_invite_create_json, parse_workspace_invite_revoke_json,
+    ParsedCapabilityCommand, ParsedTaskUpdate,
 };
 
 pub use capability::{
@@ -48,7 +49,10 @@ use domain::{
     Change, ChangeEvent, Command, CommandEnvelope, DomainError, Maybe, ProjectAuditEntry,
     ProjectMember, ProjectRole, ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch,
     TaskPriority, TaskRepeatRule, TaskStatus, TaskTimeBlock, Workspace, WorkspaceCommand,
-    WorkspaceCommandEnvelope, WorkspaceCommandResult, WorkspaceKind, WorkspaceMember,
+    WorkspaceCommandEnvelope, WorkspaceCommandResult, WorkspaceInviteAcceptRequest,
+    WorkspaceInviteAcceptResult, WorkspaceInviteCreateRequest, WorkspaceInviteCreateResult,
+    WorkspaceInviteErrorCode, WorkspaceInviteLink, WorkspaceInviteRevokeRequest,
+    WorkspaceInviteRevokeResult, WorkspaceInviteStatus, WorkspaceKind, WorkspaceMember,
     WorkspaceRole, WorkspaceSnapshot,
 };
 use kshift_core::{TaskHistoryProjection, TaskSummaryProjection};
@@ -72,6 +76,15 @@ pub mod v1 {
     tonic::include_proto!("kshift.v1");
 }
 
+pub mod sync {
+    #[allow(clippy::all)]
+    pub mod v1 {
+        tonic::include_proto!("kshift.sync.v1");
+    }
+}
+
+pub use sync::v1::kshift_sync_service_client::KshiftSyncServiceClient;
+pub use sync::v1::kshift_sync_service_server::{KshiftSyncService, KshiftSyncServiceServer};
 pub use v1::git_hub_service_client::GitHubServiceClient;
 pub use v1::git_hub_service_server::{GitHubService, GitHubServiceServer};
 pub use v1::kshift_service_client::KshiftServiceClient;
@@ -105,6 +118,12 @@ pub enum ApiError {
     WorkspaceConflict {
         workspace_id: Uuid,
         current_workspace_version: u64,
+    },
+    #[error("{message}")]
+    WorkspaceInvite {
+        code: WorkspaceInviteErrorCode,
+        message: String,
+        workspace_id: Option<Uuid>,
     },
     #[error("{0}")]
     ResourceExhausted(String),
@@ -168,6 +187,15 @@ impl ApiError {
             Self::PermissionDenied => Code::PermissionDenied,
             Self::NotFound(_) => Code::NotFound,
             Self::Conflict { .. } | Self::WorkspaceConflict { .. } => Code::Aborted,
+            Self::WorkspaceInvite { code, .. } => match code {
+                WorkspaceInviteErrorCode::NotFound
+                | WorkspaceInviteErrorCode::WorkspaceNotFound => Code::NotFound,
+                WorkspaceInviteErrorCode::Expired | WorkspaceInviteErrorCode::Revoked => {
+                    Code::FailedPrecondition
+                }
+                WorkspaceInviteErrorCode::AlreadyAccepted => Code::AlreadyExists,
+                WorkspaceInviteErrorCode::RoleForbidden => Code::PermissionDenied,
+            },
             Self::ResetRequired { .. } => Code::FailedPrecondition,
             Self::AlreadyExists(_) => Code::AlreadyExists,
             Self::ResourceExhausted(_) => Code::ResourceExhausted,
@@ -255,6 +283,31 @@ impl ApiError {
                 Some(workspace_id.to_string()),
                 Some(*current_workspace_version),
             ),
+            Self::WorkspaceInvite {
+                code,
+                message,
+                workspace_id,
+            } => {
+                let error_code = match code {
+                    WorkspaceInviteErrorCode::NotFound
+                    | WorkspaceInviteErrorCode::WorkspaceNotFound => v1::ErrorCode::InvalidState,
+                    WorkspaceInviteErrorCode::Expired | WorkspaceInviteErrorCode::Revoked => {
+                        v1::ErrorCode::FailedPrecondition
+                    }
+                    WorkspaceInviteErrorCode::AlreadyAccepted => v1::ErrorCode::AlreadyExists,
+                    WorkspaceInviteErrorCode::RoleForbidden => v1::ErrorCode::Forbidden,
+                };
+                (
+                    error_code,
+                    message.clone(),
+                    None,
+                    None,
+                    None,
+                    None,
+                    workspace_id.map(|value| value.to_string()),
+                    None,
+                )
+            }
             Self::ResetRequired {
                 current_revision,
                 minimum_retained_revision,
@@ -341,6 +394,12 @@ impl ApiError {
             ),
         };
 
+        let workspace_invite_error = match self {
+            Self::WorkspaceInvite { code, .. } => {
+                Some(workspace_invite_error_code_to_proto(*code) as i32)
+            }
+            _ => None,
+        };
         let detail = v1::ErrorDetail {
             code: error_code as i32,
             message: message.clone(),
@@ -352,6 +411,7 @@ impl ApiError {
             minimum_retained_revision,
             workspace_id,
             current_workspace_version,
+            workspace_invite_error,
         };
 
         Status::with_details(code, message, detail.encode_to_vec().into())
@@ -756,6 +816,317 @@ pub fn workspace_command_result_from_proto(
         workspace,
         member,
         removed_user_id,
+    })
+}
+
+pub fn workspace_invite_status_to_proto(value: WorkspaceInviteStatus) -> v1::WorkspaceInviteStatus {
+    match value {
+        WorkspaceInviteStatus::Pending => v1::WorkspaceInviteStatus::Pending,
+        WorkspaceInviteStatus::Accepted => v1::WorkspaceInviteStatus::Accepted,
+        WorkspaceInviteStatus::Revoked => v1::WorkspaceInviteStatus::Revoked,
+        WorkspaceInviteStatus::Expired => v1::WorkspaceInviteStatus::Expired,
+    }
+}
+
+pub fn workspace_invite_status_from_proto(value: i32) -> Result<WorkspaceInviteStatus, ApiError> {
+    match v1::WorkspaceInviteStatus::try_from(value) {
+        Ok(v1::WorkspaceInviteStatus::Pending) => Ok(WorkspaceInviteStatus::Pending),
+        Ok(v1::WorkspaceInviteStatus::Accepted) => Ok(WorkspaceInviteStatus::Accepted),
+        Ok(v1::WorkspaceInviteStatus::Revoked) => Ok(WorkspaceInviteStatus::Revoked),
+        Ok(v1::WorkspaceInviteStatus::Expired) => Ok(WorkspaceInviteStatus::Expired),
+        Ok(v1::WorkspaceInviteStatus::Unspecified) | Err(_) => Err(ApiError::InvalidArgument(
+            "workspace invite status must be PENDING, ACCEPTED, REVOKED, or EXPIRED".to_owned(),
+        )),
+    }
+}
+
+pub fn workspace_invite_error_code_to_proto(
+    value: WorkspaceInviteErrorCode,
+) -> v1::WorkspaceInviteErrorCode {
+    match value {
+        WorkspaceInviteErrorCode::NotFound => {
+            v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorNotFound
+        }
+        WorkspaceInviteErrorCode::Expired => {
+            v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorExpired
+        }
+        WorkspaceInviteErrorCode::Revoked => {
+            v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorRevoked
+        }
+        WorkspaceInviteErrorCode::AlreadyAccepted => {
+            v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorAlreadyAccepted
+        }
+        WorkspaceInviteErrorCode::RoleForbidden => {
+            v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorRoleForbidden
+        }
+        WorkspaceInviteErrorCode::WorkspaceNotFound => {
+            v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorWorkspaceNotFound
+        }
+    }
+}
+
+pub fn workspace_invite_error_code_from_proto(
+    value: i32,
+) -> Result<Option<WorkspaceInviteErrorCode>, ApiError> {
+    match v1::WorkspaceInviteErrorCode::try_from(value) {
+        Ok(v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorUnspecified) => Ok(None),
+        Ok(v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorNotFound) => {
+            Ok(Some(WorkspaceInviteErrorCode::NotFound))
+        }
+        Ok(v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorExpired) => {
+            Ok(Some(WorkspaceInviteErrorCode::Expired))
+        }
+        Ok(v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorRevoked) => {
+            Ok(Some(WorkspaceInviteErrorCode::Revoked))
+        }
+        Ok(v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorAlreadyAccepted) => {
+            Ok(Some(WorkspaceInviteErrorCode::AlreadyAccepted))
+        }
+        Ok(v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorRoleForbidden) => {
+            Ok(Some(WorkspaceInviteErrorCode::RoleForbidden))
+        }
+        Ok(v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorWorkspaceNotFound) => {
+            Ok(Some(WorkspaceInviteErrorCode::WorkspaceNotFound))
+        }
+        Err(_) => Err(ApiError::InvalidArgument(
+            "workspace invite error code is invalid".to_owned(),
+        )),
+    }
+}
+
+pub fn workspace_invite_link_to_proto(value: &WorkspaceInviteLink) -> v1::WorkspaceInviteLink {
+    v1::WorkspaceInviteLink {
+        id: value.id.clone(),
+        workspace_id: value.workspace_id.to_string(),
+        role: workspace_role_to_proto(value.role) as i32,
+        status: workspace_invite_status_to_proto(value.status) as i32,
+        created_by: value.created_by.to_string(),
+        created_at: Some(datetime_to_timestamp(value.created_at)),
+        expires_at: Some(datetime_to_timestamp(value.expires_at)),
+        revoked_at: value.revoked_at.map(datetime_to_timestamp),
+        accepted_at: value.accepted_at.map(datetime_to_timestamp),
+        accepted_by: value.accepted_by.map(|value| value.to_string()),
+    }
+}
+
+pub fn workspace_invite_link_from_proto(
+    value: v1::WorkspaceInviteLink,
+) -> Result<WorkspaceInviteLink, ApiError> {
+    let link = WorkspaceInviteLink {
+        id: value.id,
+        workspace_id: parse_uuid(&value.workspace_id, "workspace_invite.workspace_id")?,
+        role: workspace_role_from_proto(value.role)?,
+        status: workspace_invite_status_from_proto(value.status)?,
+        created_by: parse_uuid(&value.created_by, "workspace_invite.created_by")?,
+        created_at: value
+            .created_at
+            .as_ref()
+            .and_then(timestamp_to_datetime)
+            .ok_or_else(|| {
+                ApiError::FailedPrecondition("workspace_invite.created_at is invalid".to_owned())
+            })?,
+        expires_at: value
+            .expires_at
+            .as_ref()
+            .and_then(timestamp_to_datetime)
+            .ok_or_else(|| {
+                ApiError::FailedPrecondition("workspace_invite.expires_at is invalid".to_owned())
+            })?,
+        revoked_at: value
+            .revoked_at
+            .as_ref()
+            .map(|value| {
+                timestamp_to_datetime(value).ok_or_else(|| {
+                    ApiError::FailedPrecondition(
+                        "workspace_invite.revoked_at is invalid".to_owned(),
+                    )
+                })
+            })
+            .transpose()?,
+        accepted_at: value
+            .accepted_at
+            .as_ref()
+            .map(|value| {
+                timestamp_to_datetime(value).ok_or_else(|| {
+                    ApiError::FailedPrecondition(
+                        "workspace_invite.accepted_at is invalid".to_owned(),
+                    )
+                })
+            })
+            .transpose()?,
+        accepted_by: value
+            .accepted_by
+            .as_deref()
+            .map(|value| parse_uuid(value, "workspace_invite.accepted_by"))
+            .transpose()?,
+    };
+    link.validate().map_err(ApiError::from)?;
+    Ok(link)
+}
+
+pub fn workspace_invite_create_request_to_proto(
+    value: &WorkspaceInviteCreateRequest,
+) -> Result<v1::CreateWorkspaceInviteLinkRequest, ApiError> {
+    value.validate().map_err(ApiError::from)?;
+    Ok(v1::CreateWorkspaceInviteLinkRequest {
+        client_id: value.client_id.to_string(),
+        command_id: value.command_id.to_string(),
+        workspace_id: value.workspace_id.to_string(),
+        expected_workspace_version: value.expected_workspace_version,
+        role: workspace_role_to_proto(value.role) as i32,
+    })
+}
+
+pub fn workspace_invite_create_request_from_proto(
+    value: v1::CreateWorkspaceInviteLinkRequest,
+) -> Result<WorkspaceInviteCreateRequest, ApiError> {
+    let request = WorkspaceInviteCreateRequest {
+        client_id: parse_uuid(&value.client_id, "client_id")?,
+        command_id: parse_uuid(&value.command_id, "command_id")?,
+        workspace_id: parse_uuid(&value.workspace_id, "workspace_id")?,
+        expected_workspace_version: value.expected_workspace_version,
+        role: workspace_role_from_proto(value.role)?,
+    };
+    request.validate().map_err(ApiError::from)?;
+    Ok(request)
+}
+
+pub fn workspace_invite_revoke_request_to_proto(
+    value: &WorkspaceInviteRevokeRequest,
+) -> Result<v1::RevokeWorkspaceInviteLinkRequest, ApiError> {
+    value.validate().map_err(ApiError::from)?;
+    Ok(v1::RevokeWorkspaceInviteLinkRequest {
+        client_id: value.client_id.to_string(),
+        command_id: value.command_id.to_string(),
+        workspace_id: value.workspace_id.to_string(),
+        invite_link_id: value.invite_link_id.clone(),
+        expected_workspace_version: value.expected_workspace_version,
+    })
+}
+
+pub fn workspace_invite_revoke_request_from_proto(
+    value: v1::RevokeWorkspaceInviteLinkRequest,
+) -> Result<WorkspaceInviteRevokeRequest, ApiError> {
+    let request = WorkspaceInviteRevokeRequest {
+        client_id: parse_uuid(&value.client_id, "client_id")?,
+        command_id: parse_uuid(&value.command_id, "command_id")?,
+        workspace_id: parse_uuid(&value.workspace_id, "workspace_id")?,
+        invite_link_id: value.invite_link_id,
+        expected_workspace_version: value.expected_workspace_version,
+    };
+    request.validate().map_err(ApiError::from)?;
+    Ok(request)
+}
+
+pub fn workspace_invite_accept_request_to_proto(
+    value: &WorkspaceInviteAcceptRequest,
+) -> Result<v1::AcceptWorkspaceInviteLinkRequest, ApiError> {
+    value.validate().map_err(ApiError::from)?;
+    Ok(v1::AcceptWorkspaceInviteLinkRequest {
+        client_id: value.client_id.to_string(),
+        command_id: value.command_id.to_string(),
+        invite_token: value.invite_token.clone(),
+    })
+}
+
+pub fn workspace_invite_accept_request_from_proto(
+    value: v1::AcceptWorkspaceInviteLinkRequest,
+) -> Result<WorkspaceInviteAcceptRequest, ApiError> {
+    let request = WorkspaceInviteAcceptRequest {
+        client_id: parse_uuid(&value.client_id, "client_id")?,
+        command_id: parse_uuid(&value.command_id, "command_id")?,
+        invite_token: value.invite_token,
+    };
+    request.validate().map_err(ApiError::from)?;
+    Ok(request)
+}
+
+pub fn workspace_invite_create_result_from_proto(
+    value: v1::CreateWorkspaceInviteLinkResponse,
+) -> Result<WorkspaceInviteCreateResult, ApiError> {
+    let invite = value
+        .invite
+        .ok_or_else(|| ApiError::FailedPrecondition("workspace invite is required".to_owned()))
+        .and_then(workspace_invite_link_from_proto)?;
+    let result = WorkspaceInviteCreateResult {
+        invite,
+        invite_url: value.invite_url,
+        workspace_version: value.workspace_version,
+    };
+    result.validate().map_err(ApiError::from)?;
+    Ok(result)
+}
+
+pub fn workspace_invite_create_result_to_proto(
+    value: &WorkspaceInviteCreateResult,
+) -> Result<v1::CreateWorkspaceInviteLinkResponse, ApiError> {
+    value.validate().map_err(ApiError::from)?;
+    Ok(v1::CreateWorkspaceInviteLinkResponse {
+        invite: Some(workspace_invite_link_to_proto(&value.invite)),
+        invite_url: value.invite_url.clone(),
+        workspace_version: value.workspace_version,
+    })
+}
+
+pub fn workspace_invite_revoke_result_from_proto(
+    value: v1::RevokeWorkspaceInviteLinkResponse,
+) -> Result<WorkspaceInviteRevokeResult, ApiError> {
+    let invite = value
+        .invite
+        .ok_or_else(|| ApiError::FailedPrecondition("workspace invite is required".to_owned()))
+        .and_then(workspace_invite_link_from_proto)?;
+    let result = WorkspaceInviteRevokeResult {
+        invite,
+        workspace_version: value.workspace_version,
+    };
+    result.validate().map_err(ApiError::from)?;
+    Ok(result)
+}
+
+pub fn workspace_invite_revoke_result_to_proto(
+    value: &WorkspaceInviteRevokeResult,
+) -> Result<v1::RevokeWorkspaceInviteLinkResponse, ApiError> {
+    value.validate().map_err(ApiError::from)?;
+    Ok(v1::RevokeWorkspaceInviteLinkResponse {
+        invite: Some(workspace_invite_link_to_proto(&value.invite)),
+        workspace_version: value.workspace_version,
+    })
+}
+
+pub fn workspace_invite_accept_result_from_proto(
+    value: v1::AcceptWorkspaceInviteLinkResponse,
+) -> Result<WorkspaceInviteAcceptResult, ApiError> {
+    let workspace = value
+        .workspace
+        .ok_or_else(|| ApiError::FailedPrecondition("workspace is required".to_owned()))
+        .and_then(workspace_from_proto)?;
+    let member = value
+        .member
+        .ok_or_else(|| ApiError::FailedPrecondition("workspace member is required".to_owned()))?;
+    let result = WorkspaceInviteAcceptResult {
+        workspace_id: parse_uuid(&value.workspace_id, "workspace_id")?,
+        workspace,
+        member: WorkspaceMember {
+            user_id: parse_uuid(&member.user_id, "workspace_member.user_id")?,
+            role: workspace_role_from_proto(member.role)?,
+        },
+        invite_link_id: value.invite_link_id,
+        workspace_version: value.workspace_version,
+    };
+    result.validate().map_err(ApiError::from)?;
+    Ok(result)
+}
+
+pub fn workspace_invite_accept_result_to_proto(
+    value: &WorkspaceInviteAcceptResult,
+) -> Result<v1::AcceptWorkspaceInviteLinkResponse, ApiError> {
+    value.validate().map_err(ApiError::from)?;
+    Ok(v1::AcceptWorkspaceInviteLinkResponse {
+        workspace_id: value.workspace_id.to_string(),
+        workspace: Some(workspace_to_proto(&value.workspace)),
+        member: Some(workspace_member_to_proto(&value.member)),
+        invite_link_id: value.invite_link_id.clone(),
+        workspace_version: value.workspace_version,
     })
 }
 
@@ -1504,5 +1875,69 @@ mod tests {
             parse_execute_command(&request),
             Err(ApiError::InvalidArgument(_))
         ));
+    }
+}
+
+#[cfg(test)]
+mod workspace_invite_contract_tests {
+    use super::*;
+
+    #[test]
+    fn invite_errors_preserve_structured_reason_in_error_detail() {
+        for (code, expected_grpc, expected_error, expected_invite) in [
+            (
+                WorkspaceInviteErrorCode::Expired,
+                Code::FailedPrecondition,
+                v1::ErrorCode::FailedPrecondition,
+                v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorExpired,
+            ),
+            (
+                WorkspaceInviteErrorCode::AlreadyAccepted,
+                Code::AlreadyExists,
+                v1::ErrorCode::AlreadyExists,
+                v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorAlreadyAccepted,
+            ),
+            (
+                WorkspaceInviteErrorCode::RoleForbidden,
+                Code::PermissionDenied,
+                v1::ErrorCode::Forbidden,
+                v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorRoleForbidden,
+            ),
+        ] {
+            let status = ApiError::WorkspaceInvite {
+                code,
+                message: "invite error".to_owned(),
+                workspace_id: None,
+            }
+            .to_status();
+            let detail = error_detail(&status).expect("invite detail");
+            assert_eq!(status.code(), expected_grpc);
+            assert_eq!(detail.code, expected_error as i32);
+            assert_eq!(detail.workspace_invite_error, Some(expected_invite as i32));
+        }
+    }
+
+    #[test]
+    fn invite_link_proto_round_trip_rejects_wrong_status_and_bad_expiry() {
+        let created_at = Utc::now();
+        let link = WorkspaceInviteLink {
+            id: "invite-01".to_owned(),
+            workspace_id: Uuid::new_v4(),
+            role: WorkspaceRole::Admin,
+            status: WorkspaceInviteStatus::Pending,
+            created_by: Uuid::new_v4(),
+            created_at,
+            expires_at: created_at + chrono::Duration::days(7),
+            revoked_at: None,
+            accepted_at: None,
+            accepted_by: None,
+        };
+        let proto = workspace_invite_link_to_proto(&link);
+        let decoded = workspace_invite_link_from_proto(proto.clone()).expect("round trip");
+        assert_eq!(decoded, link);
+
+        let mut unknown = proto;
+        unknown.role = v1::WorkspaceRole::Unspecified as i32;
+        assert!(workspace_invite_link_from_proto(unknown).is_err());
     }
 }

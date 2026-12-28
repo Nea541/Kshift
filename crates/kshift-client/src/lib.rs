@@ -8,6 +8,7 @@
 //! and cache reset behavior. Swift hosts consume this crate through
 //! `kshift-ffi`, not directly.
 
+mod apple;
 mod cache;
 mod client;
 mod config;
@@ -18,6 +19,9 @@ mod retry;
 mod secret;
 mod workflow;
 
+pub use apple::{
+    AppleIdentity, AppleSignInRequest, AppleSignInResult, DevicePlatform, SessionCredentials,
+};
 pub use cache::{AttachmentCache, CacheStats, EventApplyResult, SnapshotCache};
 pub use client::schedule::{PlanPredictions, TaskPrediction};
 pub use client::{

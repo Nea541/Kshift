@@ -9,7 +9,10 @@ use domain::{
     Change, ChangeEvent, Command, Project, ProjectMember, ProjectRole, ProjectSnapshot, Task,
     TaskPriority, TaskStatus,
 };
-use kshift_client::{AuthToken, ClientConfig, ClientError, ClientEvent, KshiftClient};
+use kshift_client::{
+    AppleSignInRequest, AuthToken, ClientConfig, ClientError, ClientEvent, DevicePlatform,
+    KshiftClient,
+};
 use kshift_core::{PlanActorRole, PlanCommand, PlanCommandEnvelope};
 use tokio::sync::{mpsc, oneshot};
 use tokio_stream::wrappers::{ReceiverStream, TcpListenerStream};
@@ -168,6 +171,9 @@ struct MockState {
     fail_first_execute: AtomicBool,
     execute_delay: Mutex<Duration>,
     watch_calls: AtomicUsize,
+    invite_create_calls: AtomicUsize,
+    invite_accept_calls: AtomicUsize,
+    apple_sign_in_calls: AtomicUsize,
 }
 
 impl Default for MockState {
@@ -178,6 +184,9 @@ impl Default for MockState {
             fail_first_execute: AtomicBool::new(false),
             execute_delay: Mutex::new(Duration::ZERO),
             watch_calls: AtomicUsize::new(0),
+            invite_create_calls: AtomicUsize::new(0),
+            invite_accept_calls: AtomicUsize::new(0),
+            apple_sign_in_calls: AtomicUsize::new(0),
         }
     }
 }
@@ -338,6 +347,150 @@ impl contract::KshiftService for MockService {
                 member: None,
                 removed_user_id: None,
             }),
+        }))
+    }
+
+    async fn create_workspace_invite_link(
+        &self,
+        request: Request<v1::CreateWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::CreateWorkspaceInviteLinkResponse>, Status> {
+        authorize(&request)?;
+        let parsed = contract::workspace_invite_create_request_from_proto(request.into_inner())
+            .map_err(|error| error.to_status())?;
+        self.state
+            .invite_create_calls
+            .fetch_add(1, Ordering::SeqCst);
+        let created_at = workspace_timestamp();
+        let expires_at = prost_types::Timestamp {
+            seconds: created_at.seconds + 7 * 24 * 60 * 60,
+            nanos: 0,
+        };
+        let invite = v1::WorkspaceInviteLink {
+            id: format!("invite-{}", parsed.command_id),
+            workspace_id: parsed.workspace_id.to_string(),
+            role: contract::workspace_role_to_proto(parsed.role) as i32,
+            status: v1::WorkspaceInviteStatus::Pending as i32,
+            created_by: user_id().to_string(),
+            created_at: Some(created_at),
+            expires_at: Some(expires_at),
+            revoked_at: None,
+            accepted_at: None,
+            accepted_by: None,
+        };
+        Ok(Response::new(v1::CreateWorkspaceInviteLinkResponse {
+            invite: Some(invite),
+            invite_url: format!(
+                "https://kshift.invalid/workspace-invite/valid-invite-token-{}",
+                parsed.command_id
+            ),
+            workspace_version: parsed.expected_workspace_version + 1,
+        }))
+    }
+
+    async fn list_workspace_invite_links(
+        &self,
+        request: Request<v1::ListWorkspaceInviteLinksRequest>,
+    ) -> Result<Response<v1::ListWorkspaceInviteLinksResponse>, Status> {
+        authorize(&request)?;
+        let requested_workspace_id = Uuid::parse_str(&request.into_inner().workspace_id)
+            .map_err(|_| Status::invalid_argument("workspace_id must be a UUID"))?;
+        if requested_workspace_id != workspace_id() {
+            return Err(Status::permission_denied("workspace access denied"));
+        }
+        let created_at = workspace_timestamp();
+        Ok(Response::new(v1::ListWorkspaceInviteLinksResponse {
+            invites: vec![v1::WorkspaceInviteLink {
+                id: "invite-list-001".to_owned(),
+                workspace_id: requested_workspace_id.to_string(),
+                role: v1::WorkspaceRole::Member as i32,
+                status: v1::WorkspaceInviteStatus::Pending as i32,
+                created_by: user_id().to_string(),
+                created_at: Some(created_at),
+                expires_at: Some(prost_types::Timestamp {
+                    seconds: created_at.seconds + 7 * 24 * 60 * 60,
+                    nanos: 0,
+                }),
+                revoked_at: None,
+                accepted_at: None,
+                accepted_by: None,
+            }],
+        }))
+    }
+
+    async fn revoke_workspace_invite_link(
+        &self,
+        request: Request<v1::RevokeWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::RevokeWorkspaceInviteLinkResponse>, Status> {
+        authorize(&request)?;
+        let parsed = contract::workspace_invite_revoke_request_from_proto(request.into_inner())
+            .map_err(|error| error.to_status())?;
+        let created_at = workspace_timestamp();
+        Ok(Response::new(v1::RevokeWorkspaceInviteLinkResponse {
+            invite: Some(v1::WorkspaceInviteLink {
+                id: parsed.invite_link_id,
+                workspace_id: parsed.workspace_id.to_string(),
+                role: v1::WorkspaceRole::Guest as i32,
+                status: v1::WorkspaceInviteStatus::Revoked as i32,
+                created_by: user_id().to_string(),
+                created_at: Some(created_at),
+                expires_at: Some(prost_types::Timestamp {
+                    seconds: created_at.seconds + 7 * 24 * 60 * 60,
+                    nanos: 0,
+                }),
+                revoked_at: Some(created_at),
+                accepted_at: None,
+                accepted_by: None,
+            }),
+            workspace_version: parsed.expected_workspace_version + 1,
+        }))
+    }
+
+    async fn accept_workspace_invite_link(
+        &self,
+        request: Request<v1::AcceptWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::AcceptWorkspaceInviteLinkResponse>, Status> {
+        authorize(&request)?;
+        let parsed = contract::workspace_invite_accept_request_from_proto(request.into_inner())
+            .map_err(|error| error.to_status())?;
+        self.state
+            .invite_accept_calls
+            .fetch_add(1, Ordering::SeqCst);
+        let error = if parsed.invite_token == "expired-invite-token" {
+            Some(domain::WorkspaceInviteErrorCode::Expired)
+        } else if parsed.invite_token == "revoked-invite-token" {
+            Some(domain::WorkspaceInviteErrorCode::Revoked)
+        } else if parsed.invite_token == "accepted-invite-token" {
+            Some(domain::WorkspaceInviteErrorCode::AlreadyAccepted)
+        } else if parsed.invite_token != "valid-invite-token" {
+            Some(domain::WorkspaceInviteErrorCode::NotFound)
+        } else {
+            None
+        };
+        if let Some(code) = error {
+            return Err(contract::ApiError::WorkspaceInvite {
+                code,
+                message: format!("invite error {}", code.as_str()),
+                workspace_id: None,
+            }
+            .to_status());
+        }
+        Ok(Response::new(v1::AcceptWorkspaceInviteLinkResponse {
+            workspace_id: workspace_id().to_string(),
+            workspace: Some(v1::Workspace {
+                id: workspace_id().to_string(),
+                name: "Team".to_owned(),
+                kind: v1::WorkspaceKind::Team as i32,
+                color_hex: "#5E5CE6".to_owned(),
+                version: 4,
+                created_at: Some(workspace_timestamp()),
+                updated_at: Some(workspace_timestamp()),
+            }),
+            member: Some(v1::WorkspaceMember {
+                user_id: user_id().to_string(),
+                role: v1::WorkspaceRole::Member as i32,
+            }),
+            invite_link_id: "invite-accepted-001".to_owned(),
+            workspace_version: 4,
         }))
     }
 
@@ -687,6 +840,43 @@ impl contract::KshiftService for MockService {
     }
 }
 
+#[tonic::async_trait]
+impl contract::KshiftSyncService for MockService {
+    async fn sign_in_with_apple(
+        &self,
+        request: Request<contract::sync::v1::SignInWithAppleRequest>,
+    ) -> Result<Response<contract::sync::v1::SignInWithAppleResponse>, Status> {
+        let link = request.get_ref().link_to_authenticated_user;
+        if link {
+            authorize(&request)?;
+        }
+        let value = request.into_inner();
+        self.state
+            .apple_sign_in_calls
+            .fetch_add(1, Ordering::SeqCst);
+        if value.identity_token.contains("invalid") {
+            return Err(Status::unauthenticated("apple assertion is invalid"));
+        }
+        let issued_at_ms = workspace_timestamp().seconds * 1_000;
+        Ok(Response::new(contract::sync::v1::SignInWithAppleResponse {
+            session: Some(contract::sync::v1::SessionCredentials {
+                access_token: "fixture-access-token".to_owned(),
+                refresh_token: "fixture-refresh-token".to_owned(),
+                access_expires_at_unix_ms: issued_at_ms + 15 * 60 * 1_000,
+                refresh_expires_at_unix_ms: issued_at_ms + 30 * 24 * 60 * 60 * 1_000,
+                session_id: "session-fixture-001".to_owned(),
+                device_id: "device-fixture-001".to_owned(),
+            }),
+            identity: Some(contract::sync::v1::Identity {
+                user_id: user_id().to_string(),
+                display_name: "Test User".to_owned(),
+            }),
+            account_created: !link,
+            apple_identity_linked: link,
+        }))
+    }
+}
+
 fn change_event(revision: u64, change: Change) -> ChangeEvent {
     ChangeEvent {
         project_id: project_id(),
@@ -743,7 +933,8 @@ async fn start_server(
         Server::builder()
             .tls_config(ServerTlsConfig::new().identity(identity))
             .expect("server TLS")
-            .add_service(contract::KshiftServiceServer::new(service))
+            .add_service(contract::KshiftServiceServer::new(service.clone()))
+            .add_service(contract::KshiftSyncServiceServer::new(service))
             .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
                 let _ = shutdown_rx.await;
             })
@@ -951,6 +1142,227 @@ async fn workspace_protocol_projections_and_cache_partitions_work() {
     assert!(client.cached_snapshot(project_id()).is_some());
     client.clear_workspace(workspace_id());
     assert!(client.cached_snapshot(project_id()).is_none());
+
+    let _ = shutdown.send(());
+    server.await.expect("server shutdown");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn workspace_invite_link_contract_is_single_attempt_metadata_safe_and_idempotent() {
+    let state = Arc::new(MockState::default());
+    let (endpoint, shutdown, server) = start_server(state.clone()).await;
+    let client = client(&endpoint);
+    client.set_token(AuthToken::new(TOKEN).unwrap()).await;
+    let cancel = tokio_util::sync::CancellationToken::new();
+
+    let create_request = domain::WorkspaceInviteCreateRequest {
+        client_id: Uuid::new_v4(),
+        command_id: Uuid::new_v4(),
+        workspace_id: workspace_id(),
+        expected_workspace_version: 3,
+        role: domain::WorkspaceRole::Member,
+    };
+    let cancelled = tokio_util::sync::CancellationToken::new();
+    cancelled.cancel();
+    assert!(matches!(
+        client
+            .create_workspace_invite_link(&create_request, None, &cancelled)
+            .await,
+        Err(ClientError::Cancelled)
+    ));
+    assert_eq!(state.invite_create_calls.load(Ordering::SeqCst), 0);
+
+    let created = client
+        .create_workspace_invite_link(&create_request, None, &cancel)
+        .await
+        .expect("create invite");
+    assert_eq!(
+        created.invite.status,
+        domain::WorkspaceInviteStatus::Pending
+    );
+    assert_eq!(created.workspace_version, 4);
+    assert_eq!(
+        created.invite.expires_at - created.invite.created_at,
+        chrono::Duration::days(7)
+    );
+    assert!(created.invite_url.contains("valid-invite-token-"));
+    let created_json = serde_json::to_string(&created).expect("serialize created invite");
+    assert_eq!(created_json.matches(&created.invite_url).count(), 1);
+
+    let replayed = client
+        .create_workspace_invite_link(&create_request, None, &cancel)
+        .await
+        .expect("idempotent invite replay");
+    assert_eq!(replayed, created);
+    assert_eq!(state.invite_create_calls.load(Ordering::SeqCst), 2);
+
+    let listed = client
+        .list_workspace_invite_links(workspace_id(), None, &cancel)
+        .await
+        .expect("list invite metadata");
+    assert_eq!(listed.len(), 1);
+    let listed_json = serde_json::to_string(&listed).expect("serialize invite list");
+    assert!(!listed_json.contains("invite_url"));
+    assert!(!listed_json.contains("kshift.invalid"));
+    assert!(!listed_json.contains("valid-invite-token"));
+
+    let revoke_request = domain::WorkspaceInviteRevokeRequest {
+        client_id: Uuid::new_v4(),
+        command_id: Uuid::new_v4(),
+        workspace_id: workspace_id(),
+        invite_link_id: created.invite.id.clone(),
+        expected_workspace_version: 3,
+    };
+    let revoked = client
+        .revoke_workspace_invite_link(&revoke_request, None, &cancel)
+        .await
+        .expect("revoke invite");
+    assert_eq!(
+        revoked.invite.status,
+        domain::WorkspaceInviteStatus::Revoked
+    );
+    let revoked_json = serde_json::to_string(&revoked).expect("serialize revoked invite");
+    assert!(!revoked_json.contains("invite_url"));
+    assert!(!revoked_json.contains("valid-invite-token"));
+
+    let accept_request = domain::WorkspaceInviteAcceptRequest {
+        client_id: Uuid::new_v4(),
+        command_id: Uuid::new_v4(),
+        invite_token: "valid-invite-token".to_owned(),
+    };
+    let first_accept = client
+        .accept_workspace_invite_link(&accept_request, None, &cancel)
+        .await
+        .expect("accept invite");
+    assert_eq!(first_accept.workspace_id, workspace_id());
+    assert_eq!(first_accept.member.role, domain::WorkspaceRole::Member);
+    let replay_accept = client
+        .accept_workspace_invite_link(&accept_request, None, &cancel)
+        .await
+        .expect("idempotent accept replay");
+    assert_eq!(replay_accept, first_accept);
+    assert_eq!(state.invite_accept_calls.load(Ordering::SeqCst), 2);
+
+    for (token, expected) in [
+        (
+            "expired-invite-token",
+            domain::WorkspaceInviteErrorCode::Expired,
+        ),
+        (
+            "revoked-invite-token",
+            domain::WorkspaceInviteErrorCode::Revoked,
+        ),
+        (
+            "accepted-invite-token",
+            domain::WorkspaceInviteErrorCode::AlreadyAccepted,
+        ),
+        (
+            "unknown-invite-token",
+            domain::WorkspaceInviteErrorCode::NotFound,
+        ),
+    ] {
+        let request = domain::WorkspaceInviteAcceptRequest {
+            client_id: Uuid::new_v4(),
+            command_id: Uuid::new_v4(),
+            invite_token: token.to_owned(),
+        };
+        match client
+            .accept_workspace_invite_link(&request, None, &cancel)
+            .await
+        {
+            Err(ClientError::WorkspaceInvite { code, message }) => {
+                assert_eq!(code, expected);
+                assert!(!message.contains(token));
+            }
+            other => panic!("expected structured invite error, got {other:?}"),
+        }
+    }
+
+    let _ = shutdown.send(());
+    server.await.expect("server shutdown");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sign_in_with_apple_is_single_attempt_and_linking_requires_bearer() {
+    let state = Arc::new(MockState::default());
+    let (endpoint, shutdown, server) = start_server(state.clone()).await;
+    let client = client(&endpoint);
+    let cancel = tokio_util::sync::CancellationToken::new();
+
+    let cancelled = tokio_util::sync::CancellationToken::new();
+    cancelled.cancel();
+    let cancelled_request = AppleSignInRequest {
+        identity_token: "fixture-identity-token".to_owned(),
+        authorization_code: "fixture-authorization-code".to_owned(),
+        nonce: "fixture-nonce".to_owned(),
+        device_name: "Test Mac".to_owned(),
+        platform: DevicePlatform::Macos,
+        link_to_authenticated_user: false,
+    };
+    assert!(matches!(
+        client
+            .sign_in_with_apple(&cancelled_request, None, &cancelled)
+            .await,
+        Err(ClientError::Cancelled)
+    ));
+    assert_eq!(state.apple_sign_in_calls.load(Ordering::SeqCst), 0);
+
+    let invalid = AppleSignInRequest {
+        identity_token: "invalid-fixture-identity-token".to_owned(),
+        authorization_code: "fixture-authorization-code".to_owned(),
+        nonce: "fixture-nonce".to_owned(),
+        device_name: "Test Mac".to_owned(),
+        platform: DevicePlatform::Macos,
+        link_to_authenticated_user: false,
+    };
+    assert!(matches!(
+        client.sign_in_with_apple(&invalid, None, &cancel).await,
+        Err(ClientError::Unauthenticated)
+    ));
+    assert_eq!(state.apple_sign_in_calls.load(Ordering::SeqCst), 1);
+
+    let request = AppleSignInRequest {
+        identity_token: "fixture-identity-token".to_owned(),
+        authorization_code: "fixture-authorization-code".to_owned(),
+        nonce: "fixture-nonce".to_owned(),
+        device_name: "Test Mac".to_owned(),
+        platform: DevicePlatform::Macos,
+        link_to_authenticated_user: false,
+    };
+    let signed_in = client
+        .sign_in_with_apple(&request, None, &cancel)
+        .await
+        .expect("apple sign in");
+    assert!(signed_in.account_created);
+    assert!(!signed_in.apple_identity_linked);
+    assert_eq!(signed_in.identity.user_id, user_id());
+    assert_eq!(signed_in.session.access_token, "fixture-access-token");
+    assert_eq!(state.apple_sign_in_calls.load(Ordering::SeqCst), 2);
+
+    let link_request = AppleSignInRequest {
+        identity_token: request.identity_token.clone(),
+        authorization_code: request.authorization_code.clone(),
+        nonce: request.nonce.clone(),
+        device_name: request.device_name.clone(),
+        platform: request.platform,
+        link_to_authenticated_user: true,
+    };
+    assert!(matches!(
+        client
+            .sign_in_with_apple(&link_request, None, &cancel)
+            .await,
+        Err(ClientError::AuthenticationRequired)
+    ));
+    assert_eq!(state.apple_sign_in_calls.load(Ordering::SeqCst), 2);
+
+    client.set_token(AuthToken::new(TOKEN).unwrap()).await;
+    let linked = client
+        .sign_in_with_apple(&link_request, None, &cancel)
+        .await
+        .expect("apple account link");
+    assert!(linked.apple_identity_linked);
+    assert!(!linked.account_created);
+    assert_eq!(state.apple_sign_in_calls.load(Ordering::SeqCst), 3);
 
     let _ = shutdown.send(());
     server.await.expect("server shutdown");

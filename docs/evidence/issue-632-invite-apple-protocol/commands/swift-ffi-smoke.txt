@@ -1,0 +1,18 @@
+$ ./scripts/test-swift-smoke.sh
+   Compiling ring v0.17.14
+   Compiling rustls v0.23.46
+   Compiling rustls-webpki v0.103.17
+   Compiling tokio-rustls v0.26.6
+   Compiling tonic v0.13.1
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-contract)
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-client)
+   Compiling kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-ffi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.73s
+   Compiling tokio-rustls v0.26.6
+   Compiling tonic v0.13.1
+   Compiling kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-contract)
+   Compiling tonic-health v0.13.1
+   Compiling kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-client)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.26s
+KSHIFT_SWIFT_FFI_SMOKE_OK projects=1 snapshot_bytes=1034 outcome_bytes=1446 invite_create_bytes=405 invite_list_bytes=485 apple_bytes=375 plan_depth_bytes=824 plan_update_bytes=1233 plan_report_bytes=1618
+test-swift-smoke.sh: PASS

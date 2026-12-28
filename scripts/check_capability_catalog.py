@@ -263,6 +263,7 @@ def validate_catalog(
                 "workspace_owner_or_admin",
                 "project_member_manager",
                 "automation_workload",
+                "apple_authentication",
             },
             f"{cap_id}: invalid auth",
         )

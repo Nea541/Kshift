@@ -67,6 +67,87 @@ func main() throws {
         throw SmokeError.failed("execute_command did not return a task event")
     }
 
+    let teamWorkspaceID = "44444444-4444-4444-8444-444444444444"
+    let inviteCommandID = "22222222-2222-4222-8222-222222222222"
+    let inviteCreateJSON = """
+    {
+      "client_id": "11111111-1111-4111-8111-111111111111",
+      "command_id": "\(inviteCommandID)",
+      "workspace_id": "\(teamWorkspaceID)",
+      "expected_workspace_version": 3,
+      "role": "member"
+    }
+    """
+    let createdInviteData = try client.createWorkspaceInviteLink(Data(inviteCreateJSON.utf8))
+    guard
+        let createdInvite = try JSONSerialization.jsonObject(with: createdInviteData) as? [String: Any],
+        let invite = createdInvite["invite"] as? [String: Any],
+        let inviteID = invite["id"] as? String,
+        let inviteURL = createdInvite["invite_url"] as? String,
+        inviteURL.contains("fixture-invite-\(inviteCommandID)")
+    else {
+        throw SmokeError.failed("create workspace invite did not return one-time URL metadata")
+    }
+    let listedInvitesData = try client.listWorkspaceInviteLinks(workspaceID: teamWorkspaceID)
+    guard
+        let listedInvites = try JSONSerialization.jsonObject(with: listedInvitesData) as? [[String: Any]],
+        !listedInvites.isEmpty,
+        !String(decoding: listedInvitesData, as: UTF8.self).contains("invite_url")
+    else {
+        throw SmokeError.failed("invite list exposed unexpected fields")
+    }
+    let revokeInviteJSON = """
+    {
+      "client_id": "11111111-1111-4111-8111-111111111111",
+      "command_id": "44444444-4444-4444-8444-444444444444",
+      "workspace_id": "\(teamWorkspaceID)",
+      "invite_link_id": "\(inviteID)",
+      "expected_workspace_version": 3
+    }
+    """
+    let revokedInviteData = try client.revokeWorkspaceInviteLink(Data(revokeInviteJSON.utf8))
+    guard
+        let revokedInvite = try JSONSerialization.jsonObject(with: revokedInviteData) as? [String: Any],
+        (revokedInvite["invite"] as? [String: Any])?["status"] as? String == "revoked"
+    else {
+        throw SmokeError.failed("revoke workspace invite did not return revoked metadata")
+    }
+    let acceptInviteJSON = """
+    {
+      "client_id": "11111111-1111-4111-8111-111111111111",
+      "command_id": "55555555-5555-4555-8555-555555555555",
+      "invite_token": "fixture-invite-\(inviteCommandID)"
+    }
+    """
+    let acceptedInviteData = try client.acceptWorkspaceInviteLink(Data(acceptInviteJSON.utf8))
+    guard
+        let acceptedInvite = try JSONSerialization.jsonObject(with: acceptedInviteData) as? [String: Any],
+        acceptedInvite["workspace_id"] as? String == teamWorkspaceID,
+        (acceptedInvite["member"] as? [String: Any])?["role"] as? String == "member"
+    else {
+        throw SmokeError.failed("accept workspace invite did not return authoritative membership")
+    }
+
+    let appleSignInJSON = """
+    {
+      "identity_token": "fixture.identity.token",
+      "authorization_code": "fixture-authorization-code",
+      "nonce": "fixture-nonce",
+      "device_name": "Swift smoke Mac",
+      "platform": "macos",
+      "link_to_authenticated_user": false
+    }
+    """
+    let appleData = try client.signInWithApple(Data(appleSignInJSON.utf8))
+    guard
+        let apple = try JSONSerialization.jsonObject(with: appleData) as? [String: Any],
+        let appleSession = apple["session"] as? [String: Any],
+        appleSession["access_token"] as? String == "mock-access-token",
+        apple["account_created"] as? Bool == true
+    else {
+        throw SmokeError.failed("Sign in with Apple FFI response is incomplete")
+    }
+
     let planDepth = try client.planDepthSnapshot(projectID: projectID)
     guard
         let planSession = try JSONSerialization.jsonObject(with: planDepth) as? [String: Any],
@@ -133,7 +214,7 @@ func main() throws {
         throw SmokeError.failed("subscription did not deliver a snapshot")
     }
     cancel.cancel()
-    print("KSHIFT_SWIFT_FFI_SMOKE_OK projects=1 snapshot_bytes=\(snapshot.count) outcome_bytes=\(outcome.count) plan_depth_bytes=\(planDepth.count) plan_update_bytes=\(planUpdate.count) plan_report_bytes=\(planReport.count)")
+    print("KSHIFT_SWIFT_FFI_SMOKE_OK projects=1 snapshot_bytes=\(snapshot.count) outcome_bytes=\(outcome.count) invite_create_bytes=\(createdInviteData.count) invite_list_bytes=\(listedInvitesData.count) apple_bytes=\(appleData.count) plan_depth_bytes=\(planDepth.count) plan_update_bytes=\(planUpdate.count) plan_report_bytes=\(planReport.count)")
 }
 
 do {

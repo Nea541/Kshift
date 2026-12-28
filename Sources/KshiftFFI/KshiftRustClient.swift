@@ -26,6 +26,7 @@ public struct KshiftCFFIError: Error, LocalizedError, Sendable {
     public let entityVersion: UInt64?
     public let workspaceID: String?
     public let currentWorkspaceVersion: UInt64?
+    public let workspaceInviteError: String?
 
     public var errorDescription: String? { message }
 }
@@ -39,6 +40,7 @@ private struct ErrorEnvelope: Decodable {
     let entity_version: UInt64?
     let workspace_id: String?
     let current_workspace_version: UInt64?
+    let workspace_invite_error: String?
 }
 
 func decodeCFFIError(_ data: Data, status: KshiftStatus) -> KshiftCFFIError {
@@ -52,7 +54,8 @@ func decodeCFFIError(_ data: Data, status: KshiftStatus) -> KshiftCFFIError {
         entityID: envelope?.entity_id,
         entityVersion: envelope?.entity_version,
         workspaceID: envelope?.workspace_id,
-        currentWorkspaceVersion: envelope?.current_workspace_version
+        currentWorkspaceVersion: envelope?.current_workspace_version,
+        workspaceInviteError: envelope?.workspace_invite_error
     )
 }
 
@@ -316,6 +319,101 @@ public final class KshiftClient: @unchecked Sendable {
         var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
         let status = withSlice(commandJSON) { slice in
             kshift_client_execute_workspace_command(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func createWorkspaceInviteLink(
+        _ requestJSON: Data,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(requestJSON) { slice in
+            kshift_client_create_workspace_invite_link(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func listWorkspaceInviteLinks(
+        workspaceID: String,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(Data(workspaceID.utf8)) { slice in
+            kshift_client_list_workspace_invite_links(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func revokeWorkspaceInviteLink(
+        _ requestJSON: Data,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(requestJSON) { slice in
+            kshift_client_revoke_workspace_invite_link(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func acceptWorkspaceInviteLink(
+        _ requestJSON: Data,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(requestJSON) { slice in
+            kshift_client_accept_workspace_invite_link(
+                handle,
+                slice,
+                deadlineMilliseconds,
+                cancel?.rawHandle,
+                &buffer
+            )
+        }
+        return try readBuffer(status, &buffer)
+    }
+
+    public func signInWithApple(
+        _ requestJSON: Data,
+        deadlineMilliseconds: UInt64 = 10_000,
+        cancel: KshiftCancelToken? = nil
+    ) throws -> Data {
+        guard let handle else { throw lastError(status: KSHIFT_STATUS_INVALID_HANDLE) }
+        var buffer = KshiftBuffer(data: nil, len: 0, capacity: 0)
+        let status = withSlice(requestJSON) { slice in
+            kshift_client_sign_in_with_apple(
                 handle,
                 slice,
                 deadlineMilliseconds,

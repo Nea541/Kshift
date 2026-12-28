@@ -1,0 +1,31 @@
+$ ./scripts/build-xcframework.sh
+    Finished `release` profile [optimized] target(s) in 0.16s
+    Finished `release` profile [optimized] target(s) in 0.13s
+    Finished `release` profile [optimized] target(s) in 0.13s
+xcframework successfully written out to: /Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/build/kshift-ffi.xcframework
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-28T06:08:29.483298+00:00",
+  "source_commit": "415f70c0d20ac7af829fc28948ccb7fb02e01ecc",
+  "source_dirty": true,
+  "xcframework": "build/kshift-ffi.xcframework",
+  "artifacts": {
+    "macos-arm64": {
+      "path": "target/aarch64-apple-darwin/release/libkshift_ffi.a",
+      "sha256": "273f47e6465a403c56b69725939399e23a37920799bd29352f0690d2554bb4a5",
+      "source_commit": "415f70c0d20ac7af829fc28948ccb7fb02e01ecc"
+    },
+    "ios-arm64": {
+      "path": "target/aarch64-apple-ios/release/libkshift_ffi.a",
+      "sha256": "971695a5f3b2e3e7d7c09926202f1573b3b63e5bedeacc02d70dde22b715851b",
+      "source_commit": "415f70c0d20ac7af829fc28948ccb7fb02e01ecc"
+    },
+    "ios-simulator-arm64": {
+      "path": "target/aarch64-apple-ios-sim/release/libkshift_ffi.a",
+      "sha256": "6fb0bb7dc156710f6f308f67a1634c8662dc0a0a7b73bcb3ef4566e69fa40011",
+      "source_commit": "415f70c0d20ac7af829fc28948ccb7fb02e01ecc"
+    }
+  }
+}
+XCFramework: /Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/build/kshift-ffi.xcframework
+build-xcframework.sh: PASS

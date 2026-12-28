@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "catalog_version": 1,
-  "updated": "2026-12-22",
+  "updated": "2026-12-28",
   "capabilities": [
     {
       "id": "attachment.add",
@@ -4321,6 +4321,193 @@
         "cli_dispatch": null
       }
     },
+    {
+      "id": "identity.apple.sign_in",
+      "since": 1,
+      "summary": "Verify a native Sign in with Apple assertion and issue an opaque device session",
+      "status": "active",
+      "effect": "write",
+      "auth": "apple_authentication",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "identity_token",
+          "authorization_code",
+          "nonce",
+          "device_name",
+          "platform",
+          "link_to_authenticated_user"
+        ],
+        "properties": {
+          "identity_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16384
+          },
+          "authorization_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "nonce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "device_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "macos",
+              "ios",
+              "windows"
+            ]
+          },
+          "link_to_authenticated_user": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "session",
+          "identity",
+          "account_created",
+          "apple_identity_linked"
+        ],
+        "properties": {
+          "session": {
+            "type": "object",
+            "required": [
+              "access_token",
+              "refresh_token",
+              "access_expires_at_unix_ms",
+              "refresh_expires_at_unix_ms",
+              "session_id",
+              "device_id"
+            ],
+            "properties": {
+              "access_token": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384
+              },
+              "refresh_token": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384
+              },
+              "access_expires_at_unix_ms": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "refresh_expires_at_unix_ms": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "session_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "device_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "additionalProperties": false
+          },
+          "identity": {
+            "type": "object",
+            "required": [
+              "user_id",
+              "display_name"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "display_name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "account_created": {
+            "type": "boolean"
+          },
+          "apple_identity_linked": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal",
+        "conflict",
+        "already_exists"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "unauthenticated": "authorize_again_or_explicitly_link_to_authenticated_account",
+        "conflict": "resolve_apple_subject_account_conflict",
+        "failed_precondition": "check_apple_provider_configuration",
+        "permission_denied": "reauthenticate_before_linking",
+        "unavailable": "start_a_new_sign_in_attempt"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "planned",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "SignInWithApple"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": {
+          "method": "sign_in_with_apple"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_sign_in_with_apple"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "no_safe_retry",
+        "replay_guard": "single_use_authorization_code_and_nonce"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    }
+,
     {
       "id": "mindmap.get",
       "since": 1,
@@ -13194,6 +13381,695 @@
         "ui": "required"
       }
     },
+    {
+      "id": "workspace.invite_link.accept",
+      "since": 1,
+      "summary": "Accept one valid Workspace invite for the authenticated app_user without automatic Project membership",
+      "status": "active",
+      "effect": "write",
+      "auth": "authenticated",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "invite_token"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invite_token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "workspace_id",
+          "workspace",
+          "member",
+          "invite_link_id",
+          "workspace_version"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "kind",
+              "color_hex",
+              "version",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "personal",
+                  "team"
+                ]
+              },
+              "color_hex": {
+                "type": "string",
+                "pattern": "^#[0-9A-F]{6}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": false
+          },
+          "member": {
+            "type": "object",
+            "required": [
+              "user_id",
+              "role"
+            ],
+            "properties": {
+              "user_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member",
+                  "guest"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "invite_link_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal",
+        "not_found",
+        "already_exists",
+        "conflict",
+        "workspace_invite"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "output"
+      },
+      "recovery": {
+        "workspace_invite": "show_expired_revoked_already_accepted_or_not_found_state",
+        "permission_denied": "sign_in_with_apple_and_reopen_invite",
+        "not_found": "request_new_invite",
+        "unavailable": "retry_with_same_command_id"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "planned",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "AcceptWorkspaceInviteLink"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": {
+          "method": "accept_workspace_invite_link"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_accept_workspace_invite_link"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "(client_id, command_id)",
+        "replay_guard": "same_user_idempotent_without_role_downgrade"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    }
+,
+    {
+      "id": "workspace.invite_link.create",
+      "since": 1,
+      "summary": "Create one single-use seven-day Workspace invite link and return its raw URL once",
+      "status": "active",
+      "effect": "write",
+      "auth": "workspace_owner_or_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "workspace_id",
+          "expected_workspace_version",
+          "role"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "member",
+              "guest"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "invite",
+          "invite_url",
+          "workspace_version"
+        ],
+        "properties": {
+          "invite": {
+            "type": "object",
+            "required": [
+              "id",
+              "workspace_id",
+              "role",
+              "status",
+              "created_by",
+              "created_at",
+              "expires_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "workspace_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member",
+                  "guest"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "accepted",
+                  "revoked",
+                  "expired"
+                ]
+              },
+              "created_by": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "revoked_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "accepted_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "accepted_by": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "invite_url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          },
+          "workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal",
+        "conflict",
+        "already_exists"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "conflict": "refresh_workspace",
+        "failed_precondition": "use_team_workspace_and_permitted_role",
+        "permission_denied": "request_workspace_admin",
+        "unavailable": "retry_with_same_command_id"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "planned",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "CreateWorkspaceInviteLink"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": {
+          "method": "create_workspace_invite_link"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_create_workspace_invite_link"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "(client_id, command_id)",
+        "replay_guard": "normalized_request_digest_and_expected_workspace_version"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    }
+,
+    {
+      "id": "workspace.invite_link.list",
+      "since": 1,
+      "summary": "List invite-link metadata for one team Workspace without raw tokens or URLs",
+      "status": "active",
+      "effect": "read",
+      "auth": "workspace_owner_or_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "workspace_id"
+        ],
+        "properties": {
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "workspace_id",
+            "role",
+            "status",
+            "created_by",
+            "created_at",
+            "expires_at"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "workspace_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "role": {
+              "type": "string",
+              "enum": [
+                "owner",
+                "admin",
+                "member",
+                "guest"
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "accepted",
+                "revoked",
+                "expired"
+              ]
+            },
+            "created_by": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "revoked_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "accepted_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "accepted_by": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "none"
+      },
+      "recovery": {
+        "failed_precondition": "use_team_workspace",
+        "permission_denied": "request_workspace_admin",
+        "unavailable": "retry"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "planned",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "ListWorkspaceInviteLinks"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": {
+          "method": "list_workspace_invite_links"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_list_workspace_invite_links"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      }
+    }
+,
+    {
+      "id": "workspace.invite_link.revoke",
+      "since": 1,
+      "summary": "Revoke one unaccepted Workspace invite link with optimistic Workspace versioning",
+      "status": "active",
+      "effect": "write",
+      "auth": "workspace_owner_or_admin",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "client_id",
+          "command_id",
+          "workspace_id",
+          "invite_link_id",
+          "expected_workspace_version"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invite_link_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "expected_workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "invite",
+          "workspace_version"
+        ],
+        "properties": {
+          "invite": {
+            "type": "object",
+            "required": [
+              "id",
+              "workspace_id",
+              "role",
+              "status",
+              "created_by",
+              "created_at",
+              "expires_at"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "workspace_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "owner",
+                  "admin",
+                  "member",
+                  "guest"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "accepted",
+                  "revoked",
+                  "expired"
+                ]
+              },
+              "created_by": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "revoked_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "accepted_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "accepted_by": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          "workspace_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "errors": [
+        "invalid_argument",
+        "unauthenticated",
+        "permission_denied",
+        "failed_precondition",
+        "unavailable",
+        "deadline_exceeded",
+        "cancelled",
+        "protocol_error",
+        "internal",
+        "conflict",
+        "not_found",
+        "already_exists"
+      ],
+      "revision": {
+        "project": "none",
+        "entity": "input_and_output"
+      },
+      "recovery": {
+        "conflict": "refresh_workspace",
+        "failed_precondition": "refresh_invite_metadata",
+        "permission_denied": "request_workspace_admin",
+        "not_found": "refresh_workspace_invites",
+        "unavailable": "retry_with_same_command_id"
+      },
+      "exposure": {
+        "grpc": "active",
+        "core": "planned",
+        "client": "active",
+        "ffi": "active",
+        "cli": "not_applicable",
+        "mcp": "forbidden",
+        "ui": "planned"
+      },
+      "bindings": {
+        "grpc": {
+          "rpc": "RevokeWorkspaceInviteLink"
+        },
+        "command_variant": null,
+        "core_api": null,
+        "client": {
+          "method": "revoke_workspace_invite_link"
+        },
+        "ffi_symbol": {
+          "symbol": "kshift_client_revoke_workspace_invite_link"
+        },
+        "mcp_tool": null,
+        "cli_dispatch": null
+      },
+      "idempotency": {
+        "key": "(client_id, command_id)",
+        "replay_guard": "normalized_request_digest_and_expected_workspace_version"
+      },
+      "confirmation": {
+        "cli": "not_applicable",
+        "ui": "required"
+      }
+    }
+,
     {
       "id": "workspace.list",
       "since": 1,
