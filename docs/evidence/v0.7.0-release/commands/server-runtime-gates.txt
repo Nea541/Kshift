@@ -1,0 +1,98 @@
+$ env -u KSHIFT_* TEST_DATABASE_URL=postgres://wyz@localhost:5432/postgres KSHIFT_PREVIOUS_SERVER_BUNDLE_ARCHIVE=/tmp/kshift-v070-inputs/kshift-0.6.0-server-macos-arm64.tar.gz KSHIFT_VERSION=0.7.0 KSHIFT_CHANNEL=stable KSHIFT_SERVER_RUNTIME_EVIDENCE_OUTPUT=$PWD/release/evidence/server-runtime.json ./scripts/run-server-release-gates.sh
+cargo 1.99.1 (5f94df478 2026-08-27)
+server_runtime_evidence=/Users/wyz/repo/_worktrees/Kshift/issue-639-v070-stable-release/release/evidence/server-runtime.json
+$ jq . release/evidence/server-runtime.json
+{
+  "schema_version": "1",
+  "kind": "runtime-release-evidence",
+  "product": "Kshift",
+  "version": "0.7.0",
+  "channel": "stable",
+  "platform": "server",
+  "generated_at": "2026-12-28T06:47:52Z",
+  "source": {
+    "commit": "6ba5055a1b8c31f7488d262f91e04f45bcbbfe29",
+    "tree_state": "clean",
+    "input_algorithm": "kshift-runtime-inputs-v1",
+    "input_scope": "server",
+    "input_sha256": "7915a8a8af90078deda4106f3ff2f2615fb9e541bd07dfca9999eb1faada849d"
+  },
+  "host": {
+    "os": "macOS",
+    "os_version": "27.0.1",
+    "architecture": "arm64",
+    "hardware_model": "MacBookPro18,2",
+    "postgresql_major": 18,
+    "postgresql_version": "18.6 (Homebrew)"
+  },
+  "artifact": {
+    "server_sha256": "853920720cb0a544897677430a14741665b06bd188b8ccf4e539cc9cdac3ead9",
+    "ops_sha256": "e38f83da996c5eb9e1e1db36613592105c7ad96ad19d57916bcf12bbaf6730b8",
+    "bundle_payload_sha256": "b5231e6786bd8d6a72a24e979230463ef02034cc34958d27cfe56009750ac1fe"
+  },
+  "gates": [
+    {
+      "name": "health",
+      "status": "passed",
+      "detail": {
+        "before": "SERVING",
+        "after": "SERVING",
+        "transport": "tls"
+      }
+    },
+    {
+      "name": "migration",
+      "status": "passed",
+      "detail": {
+        "status": "passed",
+        "previous_version": "0.6.0",
+        "previous_source_commit": "9ca2c1b156a515eb08aab5fb62e385f8caf7ffc4",
+        "schema_version": "3",
+        "migration_digest": "e8045f9da0da03f8ff3d1039ce9d68c11e944222abd9ad5cee61e99f6f3aaf29",
+        "migration_count": 24,
+        "postgres_major": 18,
+        "postgres_version": "18.6 (Homebrew)",
+        "project_rows_preserved": true
+      }
+    },
+    {
+      "name": "backup-restore",
+      "status": "passed",
+      "detail": {
+        "restore_verified": true,
+        "rollback_verified": true,
+        "project_count_match": true,
+        "migration_digest_match": true
+      }
+    },
+    {
+      "name": "startup-recovery",
+      "status": "passed",
+      "detail": {
+        "supervisor": "LaunchAgent",
+        "restart_signal": "SIGKILL",
+        "runs": 2,
+        "replayed_pre_restart_event": true,
+        "revision_advanced": true
+      }
+    },
+    {
+      "name": "logs",
+      "status": "passed",
+      "detail": {
+        "stdout_present": true,
+        "stderr_present": true,
+        "stdout_bytes": 11805,
+        "stderr_bytes": 0,
+        "sensitive_data_found": false,
+        "panic_found": false,
+        "newsyslog_config": "passed",
+        "newsyslog_runtime": "not_run"
+      }
+    }
+  ],
+  "limitations": [
+    "Runtime gates ran on the internal Apple-silicon macOS host with PostgreSQL 18.6 (Homebrew).",
+    "Server artifacts remain unsigned and are distributed as internal server bundles."
+  ]
+}
