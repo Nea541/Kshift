@@ -4,7 +4,7 @@ title: Kshift Local-First Sync Contract v1
 type: reference
 status: active
 version: "1.0"
-updated: "2026-12-25"
+updated: "2026-12-28"
 keywords:
   - 本地优先
   - 加密同步
@@ -17,7 +17,7 @@ description: 定义默认游客本地加密存储、可选登录、设备会话�
 
 # Kshift Local-First Sync Contract v1
 
-> 结论：游客模式默认离线可用并把 Task / Note 文档加密保存在本机；登录和云同步必须显式确认。个人 Workspace 通过独立 `kshift.sync.v1` 合同同步端到端加密 envelope，团队 Workspace 继续使用既有服务端权威 `kshift.v1` 模型。
+> 结论：游客模式默认离线可用并把 Task / Note 文档加密保存在本机；交互式登录仅使用 Sign in with Apple，登录和云同步必须显式确认。个人 Workspace 通过独立 `kshift.sync.v1` 合同同步端到端加密 envelope，团队 Workspace 继续使用既有服务端权威 `kshift.v1` 模型。
 
 ## 1. 状态与权威
 
@@ -172,7 +172,7 @@ CREATE TABLE conflict_record (
 
 ### 5.3 密钥派生、轮换与恢复计划
 
-- `LFS-083`：所有对称密钥必须由操作系统 CSPRNG 或 KMS 生成 256-bit 随机值；禁止直接用密码、密码哈希或固定字符串作为文档密钥。若实现需要从根密钥派生域隔离的子密钥，必须使用 HKDF-SHA-256（32-byte salt、明确 `info` 命名空间 `kshift.local-sync.v1/<purpose>/<key_id>`、输出 32 bytes）；Argon2id 只用于登录密码校验，不用于文档加密派生。
+- `LFS-083`：所有对称密钥必须由操作系统 CSPRNG 或 KMS 生成 256-bit 随机值；禁止直接用密码、密码哈希、Apple identity token、authorization code、session token 或固定字符串作为文档密钥。若实现需要从根密钥派生域隔离的子密钥，必须使用 HKDF-SHA-256（32-byte salt、明确 `info` 命名空间 `kshift.local-sync.v1/<purpose>/<key_id>`、输出 32 bytes）；本版不提供密码登录，Apple 登录材料不得用于文档加密派生。
 - `LFS-084`：本地 `local_device_key` 至少每 365 天或疑似泄露时轮换；云端 `vault_data_key` 至少每 180 天、单 epoch 达到 2^28 次写入、设备撤销或发生安全事件时轮换；KMS KEK 至少每年轮换。轮换必须推进 key ID/epoch、拒绝旧 epoch 新写入并保留可恢复检查点。
 - `LFS-085`：KMS KEK 轮换只需重新包装 active `vault_data_key`，但设备撤销或 vault epoch 轮换必须为后续写入生成新随机 data key，并对需要被撤销设备无法读取的历史/新数据执行可恢复的重加密任务。重加密幂等且可断点续跑，失败不得把旧密文标记为新 epoch。
 - `LFS-086`：云 vault 在用户重新认证且 KMS 可用时可由当前 wrapped key 恢复；本地游客 `local_device_key` 丢失时本地游客文档不可由云端密钥恢复，客户端必须 fail closed 并提供保留原文件/导出诊断/重置新 store 的选择，禁止尝试用默认密钥解密。
@@ -184,12 +184,15 @@ CREATE TABLE conflict_record (
 
 ## 6. 交互式登录与设备会话
 
-- `LFS-039`：交互式登录必须通过系统浏览器或 `ASWebAuthenticationSession` 完成 OAuth 2.0 Authorization Code + PKCE S256；第一方服务端登录页如使用密码，必须使用 Argon2id（至少 64 MiB memory、3 iterations、1 lane，参数版本化）和恒定时间校验。客户端不持有密码，禁止把密码、authorization code、PKCE verifier、refresh token 或 access token 写入日志、URL、崩溃报告或遥测。
+- `LFS-039`：Kshift 的生产级交互式登录只使用 Sign in with Apple。macOS/iOS 必须通过 AuthenticationServices 的 `ASAuthorizationAppleIDProvider` / `ASAuthorizationController` 获取 identity token、authorization code，并为每次登录生成随机 nonce；客户端把 Apple 原始 nonce、identity token 与 authorization code 经 TLS 发送给服务端，由服务端验证 Apple issuer、audience、签名、expiry、nonce（按 Apple native 请求规则校验 SHA-256）与授权码后才建立会话。禁止密码、邮箱 Magic Link 或第二 provider；Apple token、authorization code、nonce、refresh token 或 access token 不得写入日志、URL、崩溃报告或遥测。既有 `BeginLogin`/`CompleteLogin` 消息仅为未来显式决策保留，不得在当前 Kshift UI 中启用。
 - `LFS-040`：登录成功后服务端签发高熵 opaque access token（有效期不超过 15 分钟）和 rotating refresh token（有效期不超过 30 天）；refresh token 必须单次使用并在重放时撤销整个设备会话。服务端只保存 token 的 SHA-256 摘要、设备 ID、会话 ID、签发/过期时间和撤销状态。
 - `LFS-041`：access token、refresh token 与本地设备密钥分别存储。token 存入 Keychain / Windows Credential Manager；禁止存入 SQLite、UserDefaults、环境变量回显或日志。刷新必须按 `(device_id, session_id)` single-flight，旧 refresh token 不得并发重放。
 - `LFS-042`：设备注册必须记录 `device_id`、用户/账号、Workspace/vault、平台、用户可见设备名、创建时间、最后活动和 active/revoked 状态。用户可在设置中查看并撤销设备；撤销必须使 access/refresh token 立即失效、取消后续同步并触发第 5.2 节 key epoch 轮换。
 - `LFS-043`：登出只清除当前设备的云端凭据、内存 vault key 和账号缓存访问；默认保留使用 `local_device_key` 加密的游客 Workspace。账号云端缓存分区使用该 vault 的 `vault_data_key` 加密并在登出时删除访问/内存密钥，重新登录并取得当前 epoch key 后才可恢复；存在未同步账号内容时必须要求“先同步”“另存为游客副本”或明确确认保留本机加密副本。云端 Workspace 数据不会因登出删除。
 - `LFS-044`：`DisableSync` 只暂停同步并保留本地文档；`Logout` 撤销当前会话；`RevokeDevice` 撤销目标设备；三者必须使用不同确认文案与结果，不得共用模糊的“清除数据”按钮。
+- `LFS-087`：Sign in with Apple 的服务端验证配置（Apple Team ID、Key ID、Service ID/App ID、返回 URL、私钥引用与 JWKS 缓存）必须显式配置并 fail closed；JWKS 拉取失败、签名/issuer/audience/expiry/nonce 不匹配或授权码交换失败时不得建立会话。服务端只保存 Apple 外部身份的 `(provider=apple, subject)` 唯一关联、公开校验结果与可选 email/email_verified/is_private_email，不得保存或记录原始 identity token、authorization code 或 nonce。
+- `LFS-088`：`app_identity` 是 Kshift 账号与外部 provider 的权威关联表：同一 `(provider, subject)` 最多绑定一个 `app_user`，新 subject 可创建账号；已认证用户显式关联 Apple 时，若 subject 已绑定其他用户必须返回结构化冲突。Private Relay email 合法且不作为主键；禁止按 email、姓名或通讯录信息自动合并账号；解绑/删除身份必须另立合同并保证账号仍可恢复。
+- `LFS-089`：登录、账号关联与个人同步不得直接写团队 Workspace 成员关系；被邀请者只有通过 `kshift.v1` 的邀请链接接受命令，且在有效服务端会话中被验证为 active `app_user` 后，才能在团队 Workspace 事务中新增 `workspace_member`。邀请链接与 `kshift.sync.v1` 的 vault/同步载荷物理分离，邀请 token 不进入 sync store、日志或遥测。
 
 ## 7. `kshift.sync.v1` 协议
 
@@ -208,6 +211,7 @@ package kshift.sync.v1;
 service KshiftSyncService {
   rpc BeginLogin(BeginLoginRequest) returns (BeginLoginResponse);
   rpc CompleteLogin(CompleteLoginRequest) returns (CompleteLoginResponse);
+  rpc SignInWithApple(SignInWithAppleRequest) returns (SignInWithAppleResponse);
   rpc RefreshSession(RefreshSessionRequest) returns (RefreshSessionResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
 
@@ -261,7 +265,7 @@ message BeginLoginRequest {
 
 message BeginLoginResponse {
   string flow_id = 1;
-  string authorization_url = 2;     // opened only in system browser / ASWebAuthenticationSession
+  string authorization_url = 2;     // reserved compatibility path; not used by Kshift Apple-only UI
   string state = 3;
 }
 
@@ -276,6 +280,22 @@ message CompleteLoginRequest {
 message CompleteLoginResponse {
   SessionCredentials session = 1;
   Identity identity = 2;
+}
+
+message SignInWithAppleRequest {
+  string identity_token = 1;              // Apple-issued JWT; never logged
+  string authorization_code = 2;          // Apple authorization code; never logged
+  string nonce = 3;                       // client-generated raw nonce; never logged
+  string device_name = 4;
+  DevicePlatform platform = 5;
+  bool link_to_authenticated_user = 6;    // requires valid bearer; never merges by email
+}
+
+message SignInWithAppleResponse {
+  SessionCredentials session = 1;
+  Identity identity = 2;
+  bool account_created = 3;
+  bool apple_identity_linked = 4;
 }
 
 message SessionCredentials {

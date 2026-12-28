@@ -4,7 +4,7 @@ title: Kshift Workspace Contract v1
 type: reference
 status: active
 version: "1.0"
-updated: "2026-12-25"
+updated: "2026-12-28"
 keywords:
   - Workspace
   - Tenant
@@ -26,7 +26,7 @@ description: 定义 Kshift 在 kshift.v1 中新增的 Workspace 边界、默认�
 - 旧客户端省略 `workspace_id` 时仍可工作，且只能看到调用者通过 active `ProjectMember` 可访问的项目；新客户端必须显式携带当前 `workspace_id`。
 - Workspace 的 additive 扩展不提升既有 snapshot/event `SCHEMA_VERSION`（当前为 `3`）；旧客户端继续按 version 3 解析并忽略未知的 `Project.workspace_id`。任何无法被旧客户端解释的版本提升都必须通过独立 Decision 和新协议版本处理。
 - 所有 Workspace 角色、成员关系和项目归属由服务端认证和事务裁决；客户端、FFI、CLI、MCP 不得提交可信 actor/role 或复制权限逻辑。
-- 首期不提供 Workspace 删除、所有权转移、跨 Workspace 移动 Project、邮箱邀请、公开注册或 SSO。
+- 团队 Workspace 成员邀请主路径为 7 天、单次、可撤销的分享链接；不提供联网用户/系统通讯录/Apple ID 搜索，不发送邮件。交互式身份 provider 仅使用 Sign in with Apple（见 [Local-First Sync Contract](local-first-sync-v1.md)）。Workspace 删除、所有权转移、跨 Workspace 移动 Project、公开的邮箱/密码或匿名注册与 SSO 仍不在范围（Sign in with Apple 可按身份合同创建账号）。旧 `UpsertWorkspaceMember` 保留为内部/旧客户端兼容，不再作为新客户端 UI 邀请主路径。
 
 ## 2. 数据模型与 ID
 
@@ -46,6 +46,24 @@ enum WorkspaceRole {
   WORKSPACE_ROLE_MEMBER = 3;
   WORKSPACE_ROLE_GUEST = 4;
 }
+
+enum WorkspaceInviteStatus {
+  WORKSPACE_INVITE_STATUS_UNSPECIFIED = 0;
+  WORKSPACE_INVITE_STATUS_PENDING = 1;
+  WORKSPACE_INVITE_STATUS_ACCEPTED = 2;
+  WORKSPACE_INVITE_STATUS_REVOKED = 3;
+  WORKSPACE_INVITE_STATUS_EXPIRED = 4; // derived when expires_at <= server time
+}
+
+enum WorkspaceInviteErrorCode {
+  WORKSPACE_INVITE_ERROR_UNSPECIFIED = 0;
+  WORKSPACE_INVITE_ERROR_NOT_FOUND = 1;
+  WORKSPACE_INVITE_ERROR_EXPIRED = 2;
+  WORKSPACE_INVITE_ERROR_REVOKED = 3;
+  WORKSPACE_INVITE_ERROR_ALREADY_ACCEPTED = 4;
+  WORKSPACE_INVITE_ERROR_ROLE_FORBIDDEN = 5;
+  WORKSPACE_INVITE_ERROR_WORKSPACE_NOT_FOUND = 6;
+}
 ```
 
 ### 2.2 Messages
@@ -64,6 +82,19 @@ message Workspace {
 message WorkspaceMember {
   string user_id = 1;
   WorkspaceRole role = 2;
+}
+
+message WorkspaceInviteLink {
+  string id = 1;
+  string workspace_id = 2;
+  WorkspaceRole role = 3;
+  WorkspaceInviteStatus status = 4;
+  string created_by = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  optional google.protobuf.Timestamp revoked_at = 8;
+  optional google.protobuf.Timestamp accepted_at = 9;
+  optional string accepted_by = 10;
 }
 
 message WorkspaceAccess {
@@ -110,10 +141,11 @@ message ErrorDetail {
   // fields 1..8 unchanged
   optional string workspace_id = 9;
   optional uint64 current_workspace_version = 10;
+  optional WorkspaceInviteErrorCode workspace_invite_error = 11;
 }
 ```
 
-- 新服务端的 `Project.workspace_id` 始终非空；旧服务端返回空字符串，客户端必须把空值视为旧数据且不得因此丢弃项目。`ListProjectsResponse.access` 是新增字段：旧服务端返回空数组，客户端不得把缺失或 `PROJECT_ROLE_UNSPECIFIED` 当作额外授权，写操作仍由服务端裁决。`ErrorDetail` 新增 `workspace_id`（field 9）与 `current_workspace_version`（field 10）用于 Workspace 冲突和前置条件错误；既有字段编号与含义保持不变。项目列表继续按 `name ASC, id ASC` 稳定排序。
+- 新服务端的 `Project.workspace_id` 始终非空；旧服务端返回空字符串，客户端必须把空值视为旧数据且不得因此丢弃项目。`ListProjectsResponse.access` 是新增字段：旧服务端返回空数组，客户端不得把缺失或 `PROJECT_ROLE_UNSPECIFIED` 当作额外授权，写操作仍由服务端裁决。`ErrorDetail` 新增 `workspace_id`（field 9）、`current_workspace_version`（field 10）与 `workspace_invite_error`（field 11）用于 Workspace/邀请错误；既有字段编号与含义保持不变。项目列表继续按 `name ASC, id ASC` 稳定排序。
 - `ListProjectsRequest.workspace_id`：
   - 存在时：调用者必须为 active Workspace 成员。Workspace `owner`/`admin` 返回该 Workspace 内全部项目元数据；`member`/`guest` 只返回存在 active `ProjectMember` 的项目。`access` 与 `projects` 一一对应，`ProjectRole` 为 `PROJECT_ROLE_UNSPECIFIED` 表示仅元数据、无任务读取权限。
   - 缺省时：兼容旧客户端，返回调用者在全部 Workspace 中拥有 active `ProjectMember` 的项目；不得因 Workspace Owner/Admin 身份返回其未加入项目的任务/GitHub 数据。`access` 仍返回调用者的项目角色。
@@ -124,15 +156,23 @@ message ErrorDetail {
 
 ## 3. RPC 合同
 
-以下四个 RPC 为 `KshiftService` additive 扩展，均沿用 TLS/HTTP2、deadline、取消和结构化错误规则：
+以下八个 RPC 为 `KshiftService` additive 扩展，均沿用 TLS/HTTP2、deadline、取消和结构化错误规则：
 
 ```proto
 rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse);
 rpc GetWorkspaceSnapshot(GetWorkspaceSnapshotRequest) returns (GetWorkspaceSnapshotResponse);
 rpc SearchWorkspaceMemberCandidates(SearchWorkspaceMemberCandidatesRequest)
-    returns (SearchWorkspaceMemberCandidatesResponse);
+    returns (SearchWorkspaceMemberCandidatesResponse); // legacy compatibility only
 rpc ExecuteWorkspaceCommand(ExecuteWorkspaceCommandRequest)
     returns (ExecuteWorkspaceCommandResponse);
+rpc CreateWorkspaceInviteLink(CreateWorkspaceInviteLinkRequest)
+    returns (CreateWorkspaceInviteLinkResponse);
+rpc ListWorkspaceInviteLinks(ListWorkspaceInviteLinksRequest)
+    returns (ListWorkspaceInviteLinksResponse);
+rpc RevokeWorkspaceInviteLink(RevokeWorkspaceInviteLinkRequest)
+    returns (RevokeWorkspaceInviteLinkResponse);
+rpc AcceptWorkspaceInviteLink(AcceptWorkspaceInviteLinkRequest)
+    returns (AcceptWorkspaceInviteLinkResponse);
 ```
 
 ```proto
@@ -214,6 +254,55 @@ message WorkspaceCommandResult {
 message ExecuteWorkspaceCommandResponse {
   WorkspaceCommandResult result = 1;
 }
+
+message CreateWorkspaceInviteLinkRequest {
+  string client_id = 1;
+  string command_id = 2;
+  string workspace_id = 3;
+  uint64 expected_workspace_version = 4;
+  WorkspaceRole role = 5;
+}
+
+message CreateWorkspaceInviteLinkResponse {
+  WorkspaceInviteLink invite = 1;
+  string invite_url = 2;            // raw token returned exactly once; never logged
+  uint64 workspace_version = 3;
+}
+
+message ListWorkspaceInviteLinksRequest {
+  string workspace_id = 1;
+}
+
+message ListWorkspaceInviteLinksResponse {
+  repeated WorkspaceInviteLink invites = 1; // metadata only; never raw token/url
+}
+
+message RevokeWorkspaceInviteLinkRequest {
+  string client_id = 1;
+  string command_id = 2;
+  string workspace_id = 3;
+  string invite_link_id = 4;
+  uint64 expected_workspace_version = 5;
+}
+
+message RevokeWorkspaceInviteLinkResponse {
+  WorkspaceInviteLink invite = 1;
+  uint64 workspace_version = 2;
+}
+
+message AcceptWorkspaceInviteLinkRequest {
+  string client_id = 1;
+  string command_id = 2;
+  string invite_token = 3;          // capability secret; never logged
+}
+
+message AcceptWorkspaceInviteLinkResponse {
+  string workspace_id = 1;
+  Workspace workspace = 2;
+  WorkspaceMember member = 3;
+  string invite_link_id = 4;
+  uint64 workspace_version = 5;
+}
 ```
 
 ### 3.1 `ListWorkspaces`
@@ -234,7 +323,7 @@ message ExecuteWorkspaceCommandResponse {
 - 仅 Workspace `owner`/`admin` 可调用；个人 Workspace 一律返回 `FAILED_PRECONDITION`（不能添加成员）。
 - 仅返回 active `app_user` 中尚未属于该 Workspace 的候选，按 `display_name ASC, id ASC` 稳定排序；`query` 做 NFC + 大小写不敏感匹配 `display_name` 与 `id`，空查询返回前 `limit` 项。
 - `limit` 缺省为 20，范围 1–50；超出范围返回 `INVALID_ARGUMENT`。不得返回不活跃用户、其他 Workspace 的成员关系或敏感凭据。
-- 当前首期没有邮箱邀请/注册；候选只来自已有 `app_user`。
+- 该接口仅是旧客户端/内部兼容的联网用户搜索入口，新客户端 UI 不得调用；新邀请主路径为 3.6 的链接邀请，且不提供用户/通讯录/Apple ID 搜索。
 
 ### 3.4 `ExecuteWorkspaceCommand`
 
@@ -260,6 +349,15 @@ message ExecuteWorkspaceCommandResponse {
 - Workspace 版本过期返回结构化冲突；冲突不得写入成功结果表。
 - 输入校验优先于 Workspace 角色检查以外的数据库写入；授权失败优先于并发冲突；失败不产生部分成员关系、项目归属或审计。
 
+### 3.6 链接邀请 RPC 与生命周期
+
+- `CreateWorkspaceInviteLink`：仅团队 Workspace `owner`/`admin`；`owner` 可按既有角色矩阵创建 `owner/admin/member/guest` 链接，`admin` 只能创建 `member/guest` 链接；个人 Workspace `FAILED_PRECONDITION`。服务端生成至少 256-bit CSPRNG token，固定 `expires_at = created_at + 7 days`（服务端时钟，不接受客户端过期时间），DB 只保存 SHA-256 摘要；原始 token 只出现在本次 `invite_url` 中。成功递增 Workspace 版本并记录 `workspace_invite_created` 脱敏审计。
+- `ListWorkspaceInviteLinks`：仅团队 Workspace `owner`/`admin`；返回该 Workspace 的链接元数据（`pending/accepted/revoked/expired` 由服务端计算），从不返回原始 token 或 invite URL；Admin 只返回其可管理的 Member/Guest 链接，不能看到/操作 Owner/Admin 链接；个人 Workspace 拒绝。
+- `RevokeWorkspaceInviteLink`：仅团队 Workspace `owner`/`admin`，必须带 `expected_workspace_version`；已接受链接不可撤销，未接受/已过期链接可按幂等语义撤销；Admin 只能撤销 Member/Guest 链接；成功递增 Workspace 版本并写审计，未知 ID 返回 `NOT_FOUND` 且不泄露其他 Workspace。
+- `AcceptWorkspaceInviteLink`：调用者必须是有有效服务端会话的 active `app_user`（生产环境仅由 Sign in with Apple 建立）；token 必须是未过期、未撤销、未接受的团队链接。服务端事务锁邀请行与 Workspace，校验角色矩阵后写入 `workspace_member`、消费邀请、递增 Workspace 版本并写 `workspace_invite_accepted` 审计；同一用户重复接受幂等且不降级其既有角色，其他用户重放返回 `ALREADY_ACCEPTED`；不自动写 `project_member`。无效 token 返回 `NOT_FOUND` 且不泄露 Workspace；过期/撤销/已接受分别通过 `workspace_invite_error` 返回明确状态；并发接受最多一个成功。
+- 邀请链接不接受客户端提交的 `actor_id`、`user_id`、Workspace role 或 `workspace_id` 作为授权依据；服务端从会话解析接受者身份，从数据库解析邀请 Workspace/角色。链接 token 不进入日志、URL analytics、审计正文或 MCP。
+- 兼容：`workspace.member_candidates.search` 与 `UpsertWorkspaceMember` 继续服务旧客户端/内部管理，但新 UI 只展示链接邀请；不发送邮件、不做公开目录或 Apple ID 搜索。
+
 ## 4. 团队成员与项目权限矩阵
 
 | 操作 | Personal Owner | Team Owner | Team Admin | Team Member | Team Guest |
@@ -273,7 +371,9 @@ message ExecuteWorkspaceCommandResponse {
 | 查看 Workspace 全部项目元数据 | 仅自己的项目 | 允许 | 允许 | 禁止 | 禁止 |
 | 管理项目成员（`project.member.add`） | 仅自己的项目 | 允许（不绕过项目数据） | 允许（不绕过项目数据） | 仅自己有 Project Admin 的项目 | 禁止 |
 | 读取项目任务/审计/附件/GitHub | 仅 ProjectMember | 仅 ProjectMember | 仅 ProjectMember | 仅 ProjectMember | 仅 ProjectMember |
-| 添加/变更/移除成员 | 不允许（个人 Workspace 无成员） | 任意角色（保留至少一个 Owner） | Member/Guest | 禁止 | 禁止 |
+| 添加/变更/移除成员（旧 upsert 兼容） | 不允许（个人 Workspace 无成员） | 任意角色（保留至少一个 Owner） | Member/Guest | 禁止 | 禁止 |
+| 创建/查看/撤销邀请链接 | 禁止（个人空间不邀请） | 允许（可按矩阵创建角色链接） | 仅 Member/Guest | 禁止 | 禁止 |
+| 接受邀请链接 | 不适用（个人空间不邀请） | 有效链接 + 已认证账号 | 有效链接 + 已认证账号 | 有效链接 + 已认证账号 | 有效链接 + 已认证账号 |
 | 删除 Workspace / 转移所有权 | 禁止 | 首期禁止 | 禁止 | 禁止 | 禁止 |
 
 - `guest` 不得被授予 `ProjectRole.ADMIN`；Guest 的 ProjectRole 只能是 `VIEWER` 或 `EDITOR`。
@@ -319,6 +419,7 @@ Rust client 与 `kshift-ffi` 使用 snake_case JSON，枚举值使用小写名�
   {"client_id":"uuid","command_id":"uuid","workspace_id":"uuid","expected_workspace_version":1,"command":{"type":"update_workspace","value":{"name":"Acme"}}}
   ```
   `command.type` 支持 `create_workspace`、`update_workspace`、`upsert_workspace_member`、`remove_workspace_member`；成功返回 `WorkspaceCommandResult` 的 snake_case JSON 与 `workspace_version`。
+- 邀请链接 JSON / FFI 投影：`create_workspace_invite_link`、`list_workspace_invite_links`、`revoke_workspace_invite_link`、`accept_workspace_invite_link` 使用 snake_case JSON；创建响应才包含一次性 `invite_url`，列表只包含 `WorkspaceInviteLink` 元数据，接受响应包含权威 `workspace`、`member`、`workspace_id`、`invite_link_id` 与 `workspace_version`。token/URL 不得进入日志或分析。
 - `list_workspace_projects` → `kshift_client_list_workspace_projects`（新符号；保留旧 `kshift_client_list_projects` 无 `workspace_id` 兼容语义）返回：
   ```json
   {"workspace_id":"uuid","projects":[{"id":"uuid","workspace_id":"uuid","name":"Launch Room","time_zone":"Asia/Shanghai","current_revision":4,"role":"admin"}]}
@@ -332,6 +433,7 @@ Rust client 与 `kshift-ffi` 使用 snake_case JSON，枚举值使用小写名�
 - `CreateWorkspace` 使用已被占用的客户端 `workspace_id` 且不是同一成功命令的幂等重放：`ALREADY_EXISTS` / `ERROR_CODE_ALREADY_EXISTS`。
 - 名称/颜色/limit/query/角色枚举非法：`INVALID_ARGUMENT` / `ERROR_CODE_INVALID_INPUT`。
 - 最后 Owner 被降级/移除、活跃任务指派阻止成员移除、目标用户不在 Workspace、无效成员候选：`FAILED_PRECONDITION` / `ERROR_CODE_FAILED_PRECONDITION`。
+- 邀请链接无效/已过期/已撤销/已接受/角色不允许：统一使用结构化错误；`ErrorDetail.workspace_invite_error` 分别携带 `NOT_FOUND`、`EXPIRED`、`REVOKED`、`ALREADY_ACCEPTED`、`ROLE_FORBIDDEN` 等稳定枚举，`NOT_FOUND` 不得泄露 Workspace 是否存在；原始 token 永不进入错误文案或审计。
 - `expected_workspace_version` 或 Workspace 并发版本过期：`ABORTED` / `ERROR_CODE_CONFLICT`，`ErrorDetail.workspace_id` 返回当前 Workspace ID，`current_workspace_version` 返回当前版本；客户端必须刷新 Workspace 后重新操作。
 - 幂等键重复但请求不一致：`ALREADY_EXISTS` / `ERROR_CODE_ALREADY_EXISTS`；成功重放返回原结果。
 - 日志、审计、错误和 telemetry 不得包含凭据、接入 token、私有 GitHub 内容或跨 Workspace 对象摘要。
@@ -342,12 +444,13 @@ Rust client 与 `kshift-ffi` 使用 snake_case JSON，枚举值使用小写名�
 
 - `workspace.list`：`ListWorkspaces`，只读，可经 gRPC/Core/client/FFI/CLI/MCP 读取；MCP 只读。
 - `workspace.snapshot`：`GetWorkspaceSnapshot`，只读，gRPC/Core/client/FFI 与 UI 使用；CLI/MCP `not_applicable`（成员目录不暴露给自动化）。
-- `workspace.member_candidates.search`：搜索已有用户，gRPC/Core/client/FFI 与 UI 使用；CLI/MCP `not_applicable`。
+- `workspace.member_candidates.search`：旧客户端/内部兼容的已有用户搜索；保留 gRPC/Core/client/FFI 能力但新 UI 不得使用；CLI/MCP `not_applicable`。
 - `workspace.create`、`workspace.update`、`workspace.member.upsert`、`workspace.member.remove`：gRPC/Core/client/FFI/UI 写入；MCP exposure 必须 `forbidden`；首期 CLI `not_applicable`（管理面由 UI 提供）；写命令必须有显式确认、幂等键和 Workspace 版本。
+- `workspace.invite_link.create`、`workspace.invite_link.list`、`workspace.invite_link.revoke`、`workspace.invite_link.accept`：链接邀请的权威能力；create/revoke/list 仅 Owner/Admin，accept 仅已认证受邀者持有有效 token；MCP 全部 `forbidden`，CLI `not_applicable`（首批由 UI/深链调用），不暴露用户目录搜索；create/revoke 必须有确认、幂等键与 Workspace 版本，accept 使用 `(client_id, command_id)` 幂等。
 - `workspace.projects.list`：`ListProjects(workspace_id)` 新 FFI 符号 `kshift_client_list_workspace_projects`；gRPC/Core/client/FFI/CLI/MCP/UI 只读。
 - `workspace.project.create`：`ExecuteCommand(CreateProject with workspace_id)`；gRPC/Core/client/FFI/UI 写入，MCP forbidden，首期 CLI 可 `not_applicable`；旧 `project.create` 保留为无 workspace_id 的个人 Workspace 兼容入口。
 - 既有 `project.list`（无 `workspace_id` 兼容入口）、`project.create`（无 `workspace_id` 兼容入口）、`project.snapshot`、`project.member.add` 的 ID 不改名；`project.list` 与 `project.create` 的 adapter schema 追加 optional `workspace_id`，`project.member.add` 请求形状不变但目标用户必须是项目所属 Workspace 的 active 成员且 Guest 不得被授予 Project Admin；实现必须保留旧输入兼容并补充测试。
-- `capabilities/ui-map.v1.json` 至少添加 shared-swiftui 与 windows-gpui 的 Workspace Switcher/Management/Project List mapping；旧 `project.list` 映射保留兼容。
+- `capabilities/ui-map.v1.json` 至少保留 shared-swiftui 与 windows-gpui 的 Workspace Switcher/Management/Project List mapping，并新增 `swiftui.workspace.invite_link.*` 与 Sign in with Apple 登录/接受流程的 UI mapping；旧 `project.list` 与 member candidate mapping 保留兼容但不作为新邀请 UI 入口。
 - 验收必须覆盖：migration/row-count、跨 Workspace 拒绝、角色矩阵、最后 Owner/成员移除、幂等重放/版本冲突、旧客户端省略 `workspace_id`、新客户端严格过滤、Workspace/项目/任务/GitHub cache 隔离、CLI/FFI/UI mapping/reverse coverage、macOS/iOS/Windows 构建与真实 App Light/Dark/Accessibility 3 + AX。
 
 ## 9. 关联文档
@@ -355,5 +458,6 @@ Rust client 与 `kshift-ffi` 使用 snake_case JSON，枚举值使用小写名�
 - [KS-DOMAIN](../specs/domain.md)：Workspace 领域规则。
 - [KS-ARCH](../specs/architecture.md)：服务端、迁移、缓存和合同规则。
 - [KS-UI](../specs/ui.md)：Workspace Switcher、管理面与跨端交互。
-- [KS-INT](../specs/integration.md)：GitHub 权限与 Workspace 外层门。
+- [KS-INT](../specs/integration.md)：GitHub 权限、Workspace 外层门与本地优先账号边界。
+- [Local-First Sync Contract](local-first-sync-v1.md)：Sign in with Apple、外部身份关联与设备会话。
 - [Protocol Contract](protocol-v0.1.md)：既有 `kshift.v1` 通用协议规则。

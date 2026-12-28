@@ -46,7 +46,7 @@ description: 定义 Kshift 账号登录与加密同步边界，以及首版 GitH
 
 ## 2.1 本地优先账号登录与同步边界
 
-- `INT-LFS-001`：Kshift 账号登录必须通过系统浏览器或 `ASWebAuthenticationSession` 完成 OAuth 2.0 Authorization Code + PKCE S256；第一方登录页由服务端托管，如使用密码必须使用 Argon2id 和恒定时间校验。登录凭据、authorization code、PKCE verifier、密码和 token 不得进入日志、URL、崩溃报告、遥测、测试夹具或 Git；一次性登录材料完成交换后立即失效。
+- `INT-LFS-001`：Kshift 账号的交互式登录只使用 Sign in with Apple。macOS/iOS 必须通过 AuthenticationServices 的 `ASAuthorizationAppleIDProvider` / `ASAuthorizationController` 获取签名 identity token、authorization code 与每次登录随机 nonce；客户端只把这些材料经 TLS 发往 `kshift-server`，服务端验证 Apple issuer、audience、签名、expiry、nonce 与授权码后才建立会话。禁止密码或第二 provider；Apple token、authorization code、nonce 和 session token 不得进入日志、URL、遥测、崩溃报告或 Git，服务端配置缺失时必须 fail closed。
 - `INT-LFS-002`：服务端签发高熵 opaque access token（不超过 15 分钟）和 single-use rotating refresh token（不超过 30 天），只保存摘要、设备 ID、会话 ID、有效期与撤销状态。刷新按 `(device_id, session_id)` single-flight；旧 refresh token 重放必须撤销整个设备会话。客户端 token 只存 Keychain / Windows Credential Manager。
 - `INT-LFS-003`：所有 `kshift.sync.v1` RPC 必须从已认证会话解析 `user_id`、`actor_id`、`device_id`、`vault_id`、Workspace owner 和角色；客户端自报主体、角色、owner 或 Workspace 关系不得成为授权依据。vault 只能绑定该用户唯一 personal Workspace，跨账号和跨 Workspace 访问返回 `PERMISSION_DENIED` 且不得泄露对象存在性。
 - `INT-LFS-004`：用户必须显式调用并确认 `EnableSync`（含 `consent_version` 和上传范围）后才允许上传本地文档；`DisableSync`、登出和设备撤销不得删除本机游客数据。服务端不得在登录、刷新 token 或后台读取时隐式开启同步或上传。
@@ -55,6 +55,8 @@ description: 定义 Kshift 账号登录与加密同步边界，以及首版 GitH
 - `INT-LFS-007`：Kshift 账号登录与个人同步不得改变 GitHub App installation、GitHub 用户授权、团队 Workspace 成员或 ProjectMember 权限。个人同步 vault 不得被用于 GitHub writeback、成员邀请、项目共享或跨 Workspace 授权。
 - `INT-LFS-008`：同步写、登录、登出、设备撤销、密钥轮换和冲突提交的 MCP exposure 必须为 `forbidden`；CLI 只能提供显式确认的同步/管理命令和脱敏输出。任何 adapter 不得绕过 `kshift.sync.v1` 的授权、幂等和设备状态检查。
 - `INT-LFS-009`：`kshift.sync.v1` 必须使用 TLS 1.2+ AEAD（优先 TLS 1.3）、严格证书校验、deadline、取消传播和有界请求/响应；禁止明文 gRPC、gRPC reflection、任意用户提交的同步 origin 和无上限 retry。具体消息、错误码与大小限制见 [Local-First Sync Contract](../contracts/local-first-sync-v1.md)。
+- `INT-LFS-010`：Workspace 邀请链接的接受必须依赖已认证的 active `app_user`（生产环境由 Sign in with Apple 建立）；链接 token 仅是邀请能力，不是登录凭据，不得绕过登录、Workspace 角色矩阵、active 状态或服务端事务。邀请链接的原始 token 只在创建响应出现一次，服务端只存摘要；UI、FFI、CLI、MCP 与日志不得把链接 token 当作用户搜索或成员写入授权。
+- `INT-LFS-011`：Sign in with Apple 的稳定 subject 是外部身份主键；已绑定 subject 跨 Kshift 用户必须冲突，已认证用户必须在显式关联动作中完成绑定，禁止按邮箱或 Private Relay 地址自动合并。Apple 登录本身不改变团队 Workspace 成员关系；只有被邀请者显式接受有效链接后，服务端 Workspace 事务才能写入 `workspace_member`。
 
 ## 3. 项目和仓库映射
 

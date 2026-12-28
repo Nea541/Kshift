@@ -1,0 +1,8 @@
+docs/contracts/local-first-sync-v1.md
+docs/contracts/workspace-v1.md
+docs/specs/architecture.md
+docs/specs/core.md
+docs/specs/domain.md
+docs/specs/integration.md
+docs/specs/operations.md
+docs/specs/ui.md
