@@ -3,7 +3,7 @@ slug: /specs/ui
 title: KS-UI Kshift 界面与无障碍规范
 type: standard
 status: active
-updated: "2026-12-27"
+updated: "2026-12-28"
 owner: "@wyz541"
 keywords:
   - SwiftUI
@@ -79,6 +79,15 @@ flowchart TB
 - `UI-REU-005`：SwiftUI 或系统组件已覆盖需求时，禁止新增 AppKit 或 UIKit 实现。
 - `UI-REU-006`：`#if os(...)` 只允许出现在 app entry、capability adapter 和 platform style resolver。
 - `UI-REU-007`：两端可以自适应窗口尺寸。行为、验收语义和业务状态必须一致。
+
+### 3.0 容器响应式壳层
+
+- `UI-REU-008`：macOS 与 iOS 的壳层布局必须由可用容器宽度驱动，不得按设备型号、设备名称或平台惯用 `horizontalSizeClass` 推断。初始模式为 desktop；容器宽度 `≤768pt` 时进入 mobile；`≥800pt` 时回到 desktop；`769...799pt` 必须保持当前模式（滞回，防止临界震荡）。mobile 模式向根内容注入 effective compact `horizontalSizeClass` 与 `kshiftAdaptiveLayoutMode = mobile`，desktop 模式注入 regular 与 `desktop`。
+- `UI-REU-009`：macOS WindowGroup 不得使用 `940pt` 固定最小宽度阻止缩窗。桌面模式进入 mobile 时，AppKit adapter 必须将窗口内容区切换到标准移动视口 `402×874pt`（屏幕可用高度不足时按可见区域 clamp，并保持窗口完全可见），移动模式最小宽度锁定为 `402pt`。用户仍可把窗口拉宽到 `≥800pt` 返回 desktop，返回时恢复上一次合法桌面内容尺寸；没有记录时回退 `1180×800pt`。禁止在移动模式设置永久 `maxWidth` 阻止返回桌面。
+- `UI-REU-010`：模式切换只替换 shell 与 layout mapping，不得重建 `WorkspaceModel`、`AppModel`、`ProjectTabSession`、`WorkListSession` 或数据源，也不得以 `.id(layoutMode)` 重建页面。跨越断点必须保留当前 Workspace/Tab/路由、搜索文本、表单草稿（含 `AppModel.editorDraft`、Project Launcher 输入和任务编辑器所在会话草稿）以及 Work List / Calendar / Board 的滚动锚点；Popover、临时菜单、未固定侧栏与一次性 HUD 允许关闭或重置。
+- `UI-REU-011`：mobile 模式映射到共享 SwiftUI 的 compact 壳层：桌面全高侧栏不显示，导航收敛为 Workspace/Project Switcher + 紧凑工具栏或 NavigationStack，必要时使用 Drawer 或 Bottom Tab，工具栏低频操作进入溢出菜单。Project Launcher、Settings、Workspace Management、Work List/Board、Calendar 与 People Schedule 必须使用 compact / 单列 / 卡片回退，不得因 `platform == .macOS` 留在桌面 Project Browser、split Settings、宽表或全高侧栏。窄于阈值的页面不得出现竖排短标签、关键元数据腰斩或不可达的横向滚动。
+- `UI-REU-012`：mobile 模式交互遵循触控可发现性：Hover-only 操作必须改为常驻按钮或 Tap 触发，右键上下文动作必须提供显式按钮、溢出菜单或长按替代，高频控件 hit target 至少 `44×44pt`，不得依赖鼠标悬停或微操作。移动模式仍运行在真实平台能力上；App 更新、系统通知、打开系统设置等系统集成必须调用 macOS 真实能力，不得伪装为 iOS 系统服务或改变业务合同。
+- `UI-REU-013`：桌面缩窗是可重复的 viewport simulation，验收必须覆盖断点/滞回、标准移动视口切换、文本换行与组件溢出、导航折叠、状态保留、主题、键盘与 AX。它不覆盖真机 iOS 的安全区（刘海/Home 条）、软键盘遮挡、真实触控手势与边缘返回、DPR/GPU 合成路径和 App Lifecycle；这些项目必须单独标记为真机验收，不得以桌面缩窗结果宣称通过。
 
 ## 3.1 Capability 边界
 
@@ -495,3 +504,4 @@ UI host 只消费 `kshift-ffi` 的 opaque handle、typed command、bounded snaps
 - `QA-UI-039`：页面内 Settings / Workspace Management utility Tab 必须通过 `WorkspaceModelTests`、`WorkspaceSwiftUISourceTests`、`WorkspaceLauncherVisualTests`、macOS / iOS Debug build、真实 App 截图与外部 AX audit 验证：从 Workspace Switcher、侧栏齿轮/个人设置入口与 Settings 内管理工作区入口打开或激活唯一 utility Tab，不出现 sheet/嵌套 sheet/模态完成工具栏；utility 与项目 Tab 共存、去重、关闭、重启与切换 Workspace 恢复、旧偏好无 `utilityKind` 兼容、项目操作不会原地转换或污染 utility Tab；`workspace-tab-settings` 与 `workspace-tab-management`、`new-project-tab`、`project-tab-*` 标识唯一；Light / Dark / Accessibility 3、1142/940 与窄屏下无裁切、重叠或上下文丢失。
 - `QA-UI-040`：Notion 式 Workspace 设置编辑与链接邀请管理必须通过 `WorkspaceIsolationTests`、`WorkspaceDemoClientTests`、`WorkspaceSwiftUISourceTests`、`WorkspaceLauncherVisualTests`、macOS / iOS Debug build、真实 App 截图与外部 AX audit 验证：General 名称带可见原生编辑边界、颜色为命名 Picker，保存/撤销常驻且仅在草稿与权威 snapshot 不同时启用，保存成功同步所有入口、撤销恢复权威值、非法输入/版本冲突保留草稿并显示中文错误；个人空间说明仅本人使用并提供「新建团队工作区…」与可管理团队「打开 <name> 并邀请成员」入口，切换或创建后直接打开 Management Tab；团队 Owner/Admin 可生成 7 天、单次、可撤销链接，创建后只展示一次原始链接并支持复制/系统分享，列表可看到状态并撤销，Admin 仅能生成 Member/Guest 链接；页面不得有联网成员搜索/候选直接添加主路径；Light / Dark / Accessibility 3、1142/940 无裁切重叠，标识唯一且可键盘/VoiceOver 操作。
 - `QA-UI-041`：Sign in with Apple 与链接接受闭环必须通过 `WorkspaceDemoClientTests`、`WorkspaceIsolationTests`、`WorkspaceSwiftUISourceTests`、`WorkspaceLauncherVisualTests`、真实 macOS/iOS App、外部 AX audit 与可配置 Apple Developer 配置验证：未登录受邀者打开邀请深链时可看到目标提示并通过 AuthenticationServices 原生 Sign in with Apple 登录；成功、取消、网络失败、JWKS 不可用、nonce 重放、过期/撤销/已接受/并发接受均显示明确可恢复状态；Apple subject 稳定、Private Relay 合法、已认证账号显式关联与跨用户冲突 fail closed、禁止邮箱自动合并；接受成功只在权威快照出现新成员，不自动写 ProjectMember；个人 Workspace 无邀请入口；Light / Dark / Accessibility 3、窄屏、键盘/VoiceOver 与 AX 0 issue / 0 duplicate / 0 missing；真实 Apple 配置不可用时明确记录未运行。
+- `QA-UI-042`：桌面缩窗移动模式必须通过纯模型测试、SwiftUI 源码/集成测试、视觉夹具、全量 `swift test`、macOS / iOS Debug build、`./scripts/check-r0.sh`、Capability / Platform / Reverse coverage 与真实 macOS Debug App 外部 AX audit：验证 desktop 初始、`≤768pt` 进入 mobile、`≥800pt` 返回 desktop、`769...799pt` 滞回；实际窗口在进入 mobile 后切到 `402×874pt`（或按可见高度 clamp）并锁定最小宽度 `402pt`，拉宽过 `800pt` 可恢复桌面尺寸；在 `1180×800`、`768×874`、`402×874`、`800×800` 的 Light / Dark / Accessibility 3 下，Launcher、Settings、Workspace Management、Work List/Board、Calendar 与 People Schedule 均使用 compact 壳层，无裁切、重叠、竖排标签、关键元数据截断、重复 AX identifier；跨断点保留 Workspace/Tab/路由、搜索、版本化表单草稿与滚动锚点，仅 Popover/临时菜单/未固定侧栏可重置；移动模式高频控件 hit target 至少 `44×44pt`，Hover/右键动作有显式可达替代；必须单列未运行的真机安全区、软键盘、真实手势、DPR/GPU 与 App Lifecycle，不以桌面缩窗替代真机通过。
