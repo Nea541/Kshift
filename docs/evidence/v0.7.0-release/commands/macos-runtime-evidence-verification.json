@@ -1,0 +1,49 @@
+{
+  "status": "passed",
+  "platform": "macos",
+  "version": "0.7.0",
+  "channel": "stable",
+  "source_commit": "c0039825d15192081176346c662fff8c4dbd6278",
+  "evidence_source_commit": "deb91047b856b56b88cb6ce74fe49018deb008af",
+  "input_algorithm": "kshift-runtime-inputs-v1",
+  "input_scope": "macos",
+  "input_sha256": "99ad9ec2950b17d70946e19882fc596bb6be0b5ba44fd9a295923ef7249fbc4e",
+  "artifact_mode": "exact",
+  "gates": [
+    {
+      "name": "install",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 99ad9ec2950b, gate install)"
+    },
+    {
+      "name": "upgrade",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 99ad9ec2950b, gate upgrade)"
+    },
+    {
+      "name": "uninstall",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 99ad9ec2950b, gate uninstall)"
+    },
+    {
+      "name": "rollback",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 99ad9ec2950b, gate rollback)"
+    },
+    {
+      "name": "liquid-glass",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 99ad9ec2950b, gate liquid-glass)"
+    },
+    {
+      "name": "accessibility",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 99ad9ec2950b, gate accessibility)"
+    },
+    {
+      "name": "performance",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 99ad9ec2950b, gate performance)"
+    }
+  ]
+}

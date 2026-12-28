@@ -1,0 +1,9 @@
+$ env -u KSHIFT_* KSHIFT_VERSION=0.7.0 KSHIFT_CHANNEL=stable KSHIFT_MACOS_STABLE_DMG=/tmp/kshift-v070-candidate/macos/kshift-0.7.0-macos-arm64.dmg KSHIFT_MACOS_STABLE_ZIP=/tmp/kshift-v070-candidate/macos/kshift-0.7.0-macos-arm64.zip KSHIFT_MACOS_PREVIOUS_ZIP=/tmp/kshift-v070-inputs/kshift-0.6.0-macos-arm64.zip KSHIFT_MACOS_RUNTIME_EVIDENCE_OUTPUT=$PWD/release/evidence/macos-runtime.json KSHIFT_MACOS_EVIDENCE_ASSET_DIR=$PWD/docs/evidence/v0.7.0-release ./scripts/run-macos-release-gates.sh
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.sFmAT7/stable-from-dmg.app: valid on disk
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.sFmAT7/stable-from-dmg.app: satisfies its Designated Requirement
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.sFmAT7/stable-zip/Kshift-macOS.app: valid on disk
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.sFmAT7/stable-zip/Kshift-macOS.app: satisfies its Designated Requirement
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.sFmAT7/previous-zip/Kshift-macOS.app: valid on disk
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-macos-release-gates.sFmAT7/previous-zip/Kshift-macOS.app: satisfies its Designated Requirement
+macos_runtime_evidence=/Users/wyz/repo/_worktrees/Kshift/issue-639-v070-stable-release/release/evidence/macos-runtime.json
+macos_evidence_assets=/Users/wyz/repo/_worktrees/Kshift/issue-639-v070-stable-release/docs/evidence/v0.7.0-release
