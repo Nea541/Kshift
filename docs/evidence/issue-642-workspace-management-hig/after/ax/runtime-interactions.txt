@@ -1,0 +1,13 @@
+# Issue #642 runtime interaction evidence
+
+Environment: macOS, final `Kshift-macOS.app` Debug build from worktree `issue/642-workspace-management-hig`, Demo client, isolated `UserDefaults` suite, actor `person-mia`, no network or production database.
+
+1. Open `管理工作区…` from the Workspace Switcher: personal Workspace keeps its useful Work Views sidebar; the management page uses grouped `Form` with no Save/Undo strip, no inline invitation composer, and no role long-form matrix.
+2. Focus `workspace-name-field`: editable text is leading-aligned inside the native field with the standard macOS focus ring.
+3. Edit `workspace-name-field` from `个人空间` to `Mia Lab`, press Return, wait for the command: `workspace-switcher`, project Tab, and `workspace-name-field` update to `Mia Lab`; footer shows `已自动保存。`.
+4. Open `workspace-color-picker`, choose `粉色`: Picker value changes to `#FF375F`; no separate commit action is required and footer remains `已自动保存。`.
+5. Activate `workspace-personal-open-team` native row: Workspace switches to `Launch Team` and `workspace-tab-management` is active. Team utility Tab hides the empty legacy sidebar and shows one compact `workspace-switcher` in the titlebar.
+6. Activate the compact titlebar switcher and switch to `个人空间`, then back to `Launch Team`: each management tab renders its own Workspace name, type, members, and permissions; no previous Workspace management model state is reused.
+7. Team Members renders only member rows plus one `workspace-invite-open` action row. Activate it to present `WorkspaceMemberInviteSheet`: search, candidate list, role Picker, Cancel, and a single confirmation action; selecting `Lin Zhou` shows the selection checkmark, summary, and enabled `邀请 Lin Zhou` action.
+8. Confirm invite: the sheet dismisses, `Lin Zhou` appears in the member list, and the main page shows `已邀请 Lin Zhou 以成员身份加入工作区。`.
+9. Activate `workspace-permissions-disclosure`: native Popover appears with `workspace-permissions-matrix`, four role summaries, and project roles (`Roadmap`, `Website Refresh`, `Archive`). Dismiss with Escape.

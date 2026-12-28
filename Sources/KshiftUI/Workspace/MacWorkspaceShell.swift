@@ -134,9 +134,17 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
         self.detail = detail()
     }
 
+    private var hidesEmptyTeamUtilitySidebar: Bool {
+        workspace.currentWorkspace?.kind == .team && workspace.activeTab?.utilityKind != nil
+    }
+
+    private var showsSidebar: Bool {
+        !isSidebarCollapsed && !hidesEmptyTeamUtilitySidebar
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            if !isSidebarCollapsed {
+            if showsSidebar {
                 sidebar
                     .frame(width: MacWorkspaceShellMetrics.sidebarWidth)
                     .transition(.move(edge: .leading).combined(with: .opacity))
@@ -157,7 +165,7 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
         .ignoresSafeArea(.container, edges: .top)
         .animation(
             reduceMotion ? nil : .snappy(duration: 0.22),
-            value: isSidebarCollapsed
+            value: showsSidebar
         )
     }
 
@@ -184,13 +192,18 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
 
     private var workspaceTitlebar: some View {
         HStack(spacing: 0) {
-            if isSidebarCollapsed {
+            if !showsSidebar {
                 HStack(spacing: 4) {
                     Color.clear
                         .frame(width: MacWorkspaceShellMetrics.trafficLightClearance)
                         .accessibilityHidden(true)
 
-                    sidebarToggleButton
+                    if hidesEmptyTeamUtilitySidebar {
+                        WorkspaceSwitcherButton(workspace: workspace, style: .compact)
+                            .frame(width: 180, alignment: .leading)
+                    } else {
+                        sidebarToggleButton
+                    }
 
                     Rectangle()
                         .fill(.separator.opacity(0.7))

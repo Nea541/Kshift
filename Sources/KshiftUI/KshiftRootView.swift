@@ -99,6 +99,7 @@ public struct KshiftRootView: View {
                 WorkspaceAccessRecoveryView(workspace: workspace)
             } else if let tab = workspace.activeTab {
                 WorkspaceTabContentView(workspace: workspace, tab: tab)
+                    .id(tab.id)
             } else {
                 ContentUnavailableView {
                     Label("当前工作区没有打开的项目", systemImage: "rectangle.stack.badge.plus")

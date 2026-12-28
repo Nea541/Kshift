@@ -1701,12 +1701,13 @@
       "id": "swiftui.workspace.update",
       "platform": "shared-swiftui",
       "capability": "workspace.update",
-      "surface": "Workspace Management General name and named color editing with save/undo",
+      "surface": "Workspace Management General name and named color editing with autosave",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.updateWorkspace(",
         "workspace-name-field",
-        "workspace-color-picker"
+        "workspace-color-picker",
+        "workspace-general-saved-hint"
       ],
       "adapter_evidence": [
         {

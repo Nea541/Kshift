@@ -1017,31 +1017,75 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertEqual(model.activeModel?.tasks.map(\.id), ["task-personal-1"])
     }
 
-    func testManagementGeneralDraftStateTracksAuthoritativeSnapshotAndResets() async throws {
+    func testManagementGeneralAutosaveSavesNameAndColorIndependently() async throws {
         let context = makeContext()
         defer { context.cleanup() }
         let workspace = context.workspace()
         await workspace.bootstrap()
+        let selected = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(selected)
         let management = WorkspaceManagementModel(workspace: workspace)
         await management.load()
 
-        let snapshot = try XCTUnwrap(management.snapshot)
+        let initial = try XCTUnwrap(management.snapshot)
         XCTAssertFalse(management.hasUnsavedGeneralChanges)
         XCTAssertFalse(management.hasEditedGeneral)
 
         management.nameDraft = "Mia Studio"
+        management.colorDraft = "#FF375F"
         management.markGeneralEdited()
         XCTAssertTrue(management.hasUnsavedGeneralChanges)
         XCTAssertTrue(management.hasEditedGeneral)
 
-        management.cancelGeneralEdits()
+        await management.saveGeneralColor()
+        XCTAssertEqual(management.snapshot?.workspace.colorHex, "#FF375F")
+        XCTAssertEqual(management.nameDraft, "Mia Studio")
+        XCTAssertEqual(management.snapshot?.workspace.name, initial.workspace.name)
+        XCTAssertTrue(management.hasUnsavedGeneralChanges)
+        let lastColorCommand = await context.client.lastWorkspaceCommand()
+        let colorCommand = try XCTUnwrap(lastColorCommand)
+        guard case let .updateWorkspace(name, colorHex) = colorCommand.command else {
+            return XCTFail("expected updateWorkspace color command")
+        }
+        XCTAssertNil(name)
+        XCTAssertEqual(colorHex, "#FF375F")
 
-        XCTAssertEqual(management.nameDraft, snapshot.workspace.name)
-        XCTAssertEqual(management.colorDraft, snapshot.workspace.colorHex)
+        await management.saveGeneralName()
+        XCTAssertEqual(management.snapshot?.workspace.name, "Mia Studio")
+        XCTAssertEqual(management.colorDraft, "#FF375F")
         XCTAssertFalse(management.hasUnsavedGeneralChanges)
         XCTAssertFalse(management.hasEditedGeneral)
-        XCTAssertNil(management.errorMessage)
-        XCTAssertNil(management.successMessage)
+        XCTAssertTrue(management.successMessage?.contains("保存") == true)
+        let lastNameCommand = await context.client.lastWorkspaceCommand()
+        let nameCommand = try XCTUnwrap(lastNameCommand)
+        guard case let .updateWorkspace(name, colorHex) = nameCommand.command else {
+            return XCTFail("expected updateWorkspace name command")
+        }
+        XCTAssertEqual(name, "Mia Studio")
+        XCTAssertNil(colorHex)
+    }
+
+    func testManagementGeneralAutosaveKeepsInvalidNameDraft() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let selected = await workspace.selectWorkspace(context.client.teamWorkspaceID)
+        XCTAssertTrue(selected)
+        let management = WorkspaceManagementModel(workspace: workspace)
+        await management.load()
+
+        let initialName = try XCTUnwrap(management.snapshot?.workspace.name)
+        management.nameDraft = "   "
+        management.markGeneralEdited()
+        XCTAssertFalse(management.canRetryGeneralSave)
+
+        await management.saveGeneralName()
+
+        XCTAssertEqual(management.nameDraft, "   ")
+        XCTAssertEqual(management.snapshot?.workspace.name, initialName)
+        XCTAssertTrue(management.errorMessage?.contains("1–120") == true)
+        XCTAssertTrue(management.hasUnsavedGeneralChanges)
     }
 
     func testPersonalManagementCanSwitchToTeamAndInviteCandidate() async throws {
@@ -1140,6 +1184,16 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertTrue(management.errorMessage?.contains("3") == true)
         XCTAssertEqual(management.snapshot?.workspace.version, 3)
         XCTAssertEqual(management.snapshot?.workspace.name, "Launch Team")
+        XCTAssertEqual(management.nameDraft, "Renamed")
+        XCTAssertTrue(management.hasUnsavedGeneralChanges)
+        XCTAssertTrue(management.canRetryGeneralSave)
+
+        await management.saveGeneral()
+
+        XCTAssertEqual(management.snapshot?.workspace.name, "Renamed")
+        XCTAssertFalse(management.hasUnsavedGeneralChanges)
+        XCTAssertNil(management.errorMessage)
+        XCTAssertTrue(management.successMessage?.contains("保存") == true)
     }
 
     func testManagementModelReadOnlyAndErrorCopy() async throws {

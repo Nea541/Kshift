@@ -47,14 +47,39 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let source = try read("Sources/KshiftUI/Workspace/WorkspaceManagementView.swift")
         for marker in [
             "Form {",
-            "Section(\"通用\")",
-            "Section(\"成员\")",
-            "Section(\"权限\")",
+            "Text(\"通用\")",
+            "Text(\"成员\")",
+            "Text(\"权限\")",
             "workspace-name-field",
+            ".multilineTextAlignment(.leading)",
             "workspace-color-picker",
-            "workspace-save-general",
-            "workspace-cancel-general",
+            "workspace-general-saving",
+            "workspace-general-saved-hint",
+            "workspace-general-unsaved-hint",
+            "workspace-general-retry",
+            "saveGeneralName()",
+            "saveGeneralColor()",
+            ".focused($isNameFieldFocused)",
+            ".submitLabel(.done)",
+            ".onSubmit",
+            ".onChange(of: isNameFieldFocused)",
+            ".onChange(of: model.colorDraft)",
             "workspace-members-list",
+            "workspace-personal-members-message",
+            "workspace-personal-open-team",
+            "workspace-personal-open-team-",
+            "workspace-personal-create-team",
+            "teamWorkspaceNavigationRow",
+            ".buttonStyle(.bordered)",
+            "打开团队工作区并邀请成员",
+            "workspace-current-role",
+            "workspace-permissions-disclosure",
+            "workspace-permissions-matrix",
+            "WorkspacePermissionsPopover",
+            ".presentationCompactAdaptation(.popover)",
+            "workspace-invite-open",
+            "WorkspaceMemberInviteSheet",
+            "workspace-invite-cancel",
             "workspace-member-search",
             "workspace-member-candidate-",
             "workspace-member-add",
@@ -62,14 +87,13 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "workspace-member-selected-summary",
             "workspace-member-candidates-empty",
             "candidateEmptyMessage",
-            "Color.secondary",
+            "邀请成员…",
             "邀请成员",
             "Picker(\"工作区标识颜色\"",
             "Picker(\"邀请角色\"",
             "textFieldStyle(.roundedBorder)",
             "workspace-member-role-",
             "workspace-member-remove-",
-            "workspace-permissions-matrix",
             "workspace-readonly-banner",
             "workspace-management-tab-content",
             "embeddedInTab",
@@ -77,8 +101,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "if embeddedInTab",
             "仅所有者/管理员可查看成员",
             "个人空间仅你本人使用",
-            "workspace-personal-create-team",
-            "workspace-personal-open-team",
+            "邀请成员需要使用团队工作区",
             "移除成员？",
             "工作区版本冲突",
             "活跃任务",
@@ -87,6 +110,14 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(source.contains(marker), "Missing management marker: \(marker)")
         }
+        XCTAssertFalse(source.contains(".multilineTextAlignment(.trailing)"))
+        XCTAssertFalse(source.contains("inviteMembersSection"))
+        XCTAssertFalse(source.contains("workspace-save-general"))
+        XCTAssertFalse(source.contains("workspace-cancel-general"))
+        XCTAssertFalse(source.contains("Label(\"保存更改\""))
+        XCTAssertFalse(source.contains("Label(\"撤销\""))
+        XCTAssertFalse(source.contains("打开 \\(team.name) 并邀请成员"))
+        XCTAssertFalse(source.contains("其他可管理的团队工作区"))
         XCTAssertFalse(source.contains("GlassEffectContainer"))
         XCTAssertFalse(source.contains("ultraThinMaterial"))
         XCTAssertFalse(source.contains("RoundedRectangle"))
@@ -94,16 +125,17 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertFalse(source.contains("isPresentingAddRolePicker"))
         XCTAssertFalse(source.contains("addRoleOptionButton"))
         XCTAssertFalse(source.contains("TextField(\"\", text: $model.colorDraft)"))
+        XCTAssertFalse(source.contains("cancelGeneralEdits"))
         XCTAssertEqual(
-            source.components(separatedBy: "Section(\"通用\")").count - 1,
+            source.components(separatedBy: "Text(\"通用\")").count - 1,
             1
         )
         XCTAssertEqual(
-            source.components(separatedBy: "Section(\"成员\")").count - 1,
+            source.components(separatedBy: "Text(\"成员\")").count - 1,
             1
         )
         XCTAssertEqual(
-            source.components(separatedBy: "Section(\"权限\")").count - 1,
+            source.components(separatedBy: "Text(\"权限\")").count - 1,
             1
         )
     }
@@ -325,6 +357,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let root = try read("Sources/KshiftUI/KshiftRootView.swift")
         for marker in [
             "if tab.utilityKind != nil",
+            "WorkspaceTabContentView(workspace: workspace, tab: tab)",
+            ".id(tab.id)",
             "MacWorkspaceLauncherShell(workspace: workspace)",
             "KshiftAppSettingsView(",
             "embeddedInTab: true",
@@ -430,8 +464,11 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         for marker in [
             "struct MacWorkspaceLauncherShell",
             "WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)",
+            "WorkspaceSwitcherButton(workspace: workspace, style: .compact)",
             "ProjectTabBar(workspace: workspace, presentation: .windowTitle)",
             "MacWorkspaceLauncherSidebarView(workspace: workspace)",
+            "hidesEmptyTeamUtilitySidebar",
+            "showsSidebar",
             "mac-launcher-sidebar-empty",
             "mac-workspace-launcher-status",
             "MacWorkspaceSidebarToggleButton",
@@ -441,8 +478,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         }
         XCTAssertEqual(
             shell.components(separatedBy: "WorkspaceSwitcherButton").count - 1,
-            1,
-            "Launcher Sidebar must keep the Workspace Switcher as the only top switcher"
+            2,
+            "Launcher must keep a sidebar switcher and one compact titlebar switcher for team utility tabs"
         )
         for forbidden in [
             "project-search",
