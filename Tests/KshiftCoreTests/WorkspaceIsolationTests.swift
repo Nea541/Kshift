@@ -1017,6 +1017,106 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertEqual(model.activeModel?.tasks.map(\.id), ["task-personal-1"])
     }
 
+    func testManagementGeneralDraftStateTracksAuthoritativeSnapshotAndResets() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let management = WorkspaceManagementModel(workspace: workspace)
+        await management.load()
+
+        let snapshot = try XCTUnwrap(management.snapshot)
+        XCTAssertFalse(management.hasUnsavedGeneralChanges)
+        XCTAssertFalse(management.hasEditedGeneral)
+
+        management.nameDraft = "Mia Studio"
+        management.markGeneralEdited()
+        XCTAssertTrue(management.hasUnsavedGeneralChanges)
+        XCTAssertTrue(management.hasEditedGeneral)
+
+        management.cancelGeneralEdits()
+
+        XCTAssertEqual(management.nameDraft, snapshot.workspace.name)
+        XCTAssertEqual(management.colorDraft, snapshot.workspace.colorHex)
+        XCTAssertFalse(management.hasUnsavedGeneralChanges)
+        XCTAssertFalse(management.hasEditedGeneral)
+        XCTAssertNil(management.errorMessage)
+        XCTAssertNil(management.successMessage)
+    }
+
+    func testPersonalManagementCanSwitchToTeamAndInviteCandidate() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        let personalManagement = WorkspaceManagementModel(workspace: workspace)
+        await personalManagement.load()
+        XCTAssertEqual(
+            personalManagement.manageableTeamWorkspaces.map(\.id),
+            [context.client.teamWorkspaceID]
+        )
+        XCTAssertEqual(personalManagement.candidateEmptyMessage, "当前没有可邀请的成员。")
+        personalManagement.candidateQuery = "missing"
+        XCTAssertTrue(personalManagement.candidateEmptyMessage.contains("missing"))
+
+        await workspace.switchWorkspaceForManagement(context.client.teamWorkspaceID)
+
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.teamWorkspaceID)
+        XCTAssertEqual(workspace.activeTab?.utilityKind, .workspaceManagement)
+        XCTAssertNotNil(workspace.activeTab?.utilityKind)
+        XCTAssertEqual(workspace.activeTab?.projectID, nil)
+
+        let management = WorkspaceManagementModel(workspace: workspace)
+        await management.load()
+        XCTAssertTrue(management.canManageMembers)
+        let candidate = try XCTUnwrap(
+            management.candidates.first(where: { $0.id == "user-ada" })
+        )
+        management.selectCandidate(candidate)
+        management.selectedCandidateRole = .guest
+        XCTAssertEqual(management.selectedCandidateName, "Ada Lin")
+
+        await management.addSelectedCandidate()
+
+        XCTAssertTrue(
+            management.snapshot?.members.contains(where: {
+                $0.userID == "user-ada" && $0.role == .guest
+            }) == true
+        )
+        XCTAssertNil(management.selectedCandidateID)
+        XCTAssertTrue(management.successMessage?.contains("Ada Lin") == true)
+    }
+
+    func testManagementTeamSwitchResumesAfterDraftSwitchConfirmation() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let personalProject = try XCTUnwrap(
+            workspace.personalAccessibleProjects.first(where: { $0.id == "personal-1" })
+        )
+        await workspace.openProject(personalProject, behavior: .currentTab)
+        let personalModel = try XCTUnwrap(workspace.activeModel)
+        personalModel.editorDraft = TaskDraft(
+            projectID: "personal-1",
+            title: "Unsaved draft",
+            assigneeIDs: [],
+            dueDate: Date()
+        )
+
+        await workspace.switchWorkspaceForManagement(context.client.teamWorkspaceID)
+
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.personalWorkspaceID)
+        XCTAssertEqual(workspace.pendingWorkspaceSwitchID, context.client.teamWorkspaceID)
+
+        await workspace.confirmPendingWorkspaceSwitch()
+
+        XCTAssertEqual(workspace.currentWorkspaceID, context.client.teamWorkspaceID)
+        XCTAssertEqual(workspace.activeTab?.utilityKind, .workspaceManagement)
+        XCTAssertNil(workspace.activeTab?.projectID)
+    }
+
     func testManagementModelConflictRefreshesAndKeepsExplicitVersionError() async throws {
         let context = makeContext()
         defer { context.cleanup() }

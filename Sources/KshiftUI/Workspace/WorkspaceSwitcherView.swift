@@ -197,11 +197,20 @@ private func workspaceRoleSemantic(_ item: Workspace) -> String {
 
 struct NewWorkspaceSheet: View {
     @ObservedObject var workspace: WorkspaceModel
+    let onCreated: ((Workspace) -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var colorHex = "#5E5CE6"
     @State private var errorMessage: String?
     @State private var isSubmitting = false
+
+    init(
+        workspace: WorkspaceModel,
+        onCreated: ((Workspace) -> Void)? = nil
+    ) {
+        _workspace = ObservedObject(wrappedValue: workspace)
+        self.onCreated = onCreated
+    }
 
     private var minimumHitTarget: CGFloat {
         workspace.platform.platform == .iOS ? 44 : 32
@@ -215,19 +224,22 @@ struct NewWorkspaceSheet: View {
                         .accessibilityLabel("工作区名称")
                         .accessibilityIdentifier("workspace-create-name")
 
-                    LabeledContent("颜色") {
+                    LabeledContent("标识颜色") {
                         HStack(spacing: 8) {
                             Circle()
                                 .fill(Color(hex: colorHex))
                                 .frame(width: 16, height: 16)
                                 .accessibilityHidden(true)
-                            TextField("", text: $colorHex)
-                                .multilineTextAlignment(.trailing)
-                                .frame(width: 100)
-                                .help("使用 #RRGGBB 格式")
-                                .accessibilityLabel("工作区颜色")
-                                .accessibilityValue(colorHex)
-                                .accessibilityIdentifier("workspace-create-color")
+                            Picker("团队工作区标识颜色", selection: $colorHex) {
+                                ForEach(WorkspaceColorOption.options(including: colorHex)) { option in
+                                    Text(option.title).tag(option.hex)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .accessibilityLabel("工作区颜色")
+                            .accessibilityValue(colorHex)
+                            .accessibilityIdentifier("workspace-create-color")
                         }
                     }
                 }
@@ -291,11 +303,12 @@ struct NewWorkspaceSheet: View {
         isSubmitting = true
         Swift.Task {
             do {
-                _ = try await workspace.createTeamWorkspace(
+                let created = try await workspace.createTeamWorkspace(
                     name: name,
                     colorHex: colorHex
                 )
                 isSubmitting = false
+                onCreated?(created)
                 dismiss()
             } catch {
                 isSubmitting = false

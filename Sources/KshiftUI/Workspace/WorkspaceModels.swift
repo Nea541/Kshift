@@ -64,6 +64,36 @@ public enum WorkspaceUtilityTabKind: String, Codable, CaseIterable, Hashable, Se
     }
 }
 
+public struct WorkspaceColorOption: Identifiable, Hashable, Sendable {
+    public let title: String
+    public let hex: String
+
+    public var id: String { hex }
+
+    public init(title: String, hex: String) {
+        self.title = title
+        self.hex = hex
+    }
+
+    public static let palette: [WorkspaceColorOption] = [
+        .init(title: "蓝色", hex: "#0A84FF"),
+        .init(title: "紫色", hex: "#5E5CE6"),
+        .init(title: "粉色", hex: "#FF375F"),
+        .init(title: "橙色", hex: "#FF9F0A"),
+        .init(title: "绿色", hex: "#30D158"),
+        .init(title: "石墨", hex: "#8E8E93"),
+    ]
+
+    public static func options(including colorHex: String?) -> [WorkspaceColorOption] {
+        let normalized = WorkspaceInputValidation.normalizedColorHex(colorHex ?? "")
+            ?? palette[0].hex
+        if palette.contains(where: { $0.hex == normalized }) {
+            return palette
+        }
+        return palette + [WorkspaceColorOption(title: "当前颜色", hex: normalized)]
+    }
+}
+
 @MainActor
 public final class ProjectTabSession: ObservableObject, Identifiable {
     public let id: UUID
