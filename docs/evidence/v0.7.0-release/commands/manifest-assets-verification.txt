@@ -1,0 +1,3 @@
+source=verify-draft job 161569211677 in promote run 52246960349
+{"status":"passed","mode":"stable","assets":8,"platforms":["macos","server","source"]}
+{"status":"passed","assets":8}
