@@ -82,7 +82,7 @@ flowchart TB
 
 ### 3.0 容器响应式壳层
 
-- `UI-REU-008`：macOS 与 iOS 的壳层布局必须由可用容器宽度驱动，不得按设备型号、设备名称或平台惯用 `horizontalSizeClass` 推断。初始模式为 desktop；容器宽度 `≤768pt` 时进入 mobile；`≥800pt` 时回到 desktop；`769...799pt` 必须保持当前模式（滞回，防止临界震荡）。mobile 模式向根内容注入 effective compact `horizontalSizeClass` 与 `kshiftAdaptiveLayoutMode = mobile`，desktop 模式注入 regular 与 `desktop`。
+- `UI-REU-008`：macOS 与 iPadOS 多任务窗口的壳层布局必须由可用容器宽度驱动，不得按设备型号或设备名称推断。iOS 系统明确返回 compact trait（例如 iPhone 横屏或 iPad Split View）时必须保持 mobile，不得因物理宽度超过桌面阈值而变成 desktop；其余场景初始模式为 desktop，容器宽度 `≤768pt` 时进入 mobile，`≥800pt` 时回到 desktop，`769...799pt` 保持当前模式（滞回，防止临界震荡）。mobile 模式向根内容注入 effective compact `horizontalSizeClass` 与 `kshiftAdaptiveLayoutMode = mobile`，desktop 模式注入 regular 与 `desktop`。
 - `UI-REU-009`：macOS WindowGroup 不得使用 `940pt` 固定最小宽度阻止缩窗。桌面模式进入 mobile 时，AppKit adapter 必须将窗口内容区切换到标准移动视口 `402×874pt`（屏幕可用高度不足时按可见区域 clamp，并保持窗口完全可见），移动模式最小宽度锁定为 `402pt`。用户仍可把窗口拉宽到 `≥800pt` 返回 desktop，返回时恢复上一次合法桌面内容尺寸；没有记录时回退 `1180×800pt`。禁止在移动模式设置永久 `maxWidth` 阻止返回桌面。
 - `UI-REU-010`：模式切换只替换 shell 与 layout mapping，不得重建 `WorkspaceModel`、`AppModel`、`ProjectTabSession`、`WorkListSession` 或数据源，也不得以 `.id(layoutMode)` 重建页面。跨越断点必须保留当前 Workspace/Tab/路由、搜索文本、表单草稿（含 `AppModel.editorDraft`、Project Launcher 输入和任务编辑器所在会话草稿）以及 Work List / Calendar / Board 的滚动锚点；Popover、临时菜单、未固定侧栏与一次性 HUD 允许关闭或重置。
 - `UI-REU-011`：mobile 模式映射到共享 SwiftUI 的 compact 壳层：桌面全高侧栏不显示，导航收敛为 Workspace/Project Switcher + 紧凑工具栏或 NavigationStack，必要时使用 Drawer 或 Bottom Tab，工具栏低频操作进入溢出菜单。Project Launcher、Settings、Workspace Management、Work List/Board、Calendar 与 People Schedule 必须使用 compact / 单列 / 卡片回退，不得因 `platform == .macOS` 留在桌面 Project Browser、split Settings、宽表或全高侧栏。窄于阈值的页面不得出现竖排短标签、关键元数据腰斩或不可达的横向滚动。
