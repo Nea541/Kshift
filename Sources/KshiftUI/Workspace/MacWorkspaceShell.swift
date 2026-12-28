@@ -1,4 +1,5 @@
 import KshiftCore
+import KshiftPresentation
 import SwiftUI
 
 struct MacWorkspaceShell<Detail: View>: View {
@@ -7,6 +8,7 @@ struct MacWorkspaceShell<Detail: View>: View {
     private let detail: Detail
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
     @State private var isSidebarCollapsed = false
     @State private var titlebarWidth: CGFloat = 0
 
@@ -20,27 +22,47 @@ struct MacWorkspaceShell<Detail: View>: View {
         self.detail = detail()
     }
 
+    private var showsDesktopChrome: Bool {
+        adaptiveLayoutMode == .desktop
+    }
+
+    private var sidebarLeadingInset: CGFloat {
+        guard showsDesktopChrome, !isSidebarCollapsed else { return 0 }
+        return MacWorkspaceShellMetrics.sidebarWidth + 1
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            if !isSidebarCollapsed {
-                sidebar
-                    .frame(width: MacWorkspaceShellMetrics.sidebarWidth)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
+        ZStack(alignment: .topLeading) {
+            detail
+                .padding(.leading, sidebarLeadingInset)
+                .padding(.top, showsDesktopChrome ? MacWorkspaceShellMetrics.titlebarHeight : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                Rectangle()
-                    .fill(.separator.opacity(0.72))
-                    .frame(width: 1)
-                    .accessibilityHidden(true)
-            }
+            if showsDesktopChrome {
+                HStack(spacing: 0) {
+                    if !isSidebarCollapsed {
+                        sidebar
+                            .frame(width: MacWorkspaceShellMetrics.sidebarWidth)
+                            .frame(maxHeight: .infinity, alignment: .top)
 
-            VStack(spacing: 0) {
-                workspaceTitlebar
-                detail
+                        Rectangle()
+                            .fill(.separator.opacity(0.72))
+                            .frame(width: 1)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .topLeading)
+
+                VStack(spacing: 0) {
+                    workspaceTitlebar
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, sidebarLeadingInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(.background)
-        .ignoresSafeArea(.container, edges: .top)
+        .ignoresSafeArea(.container, edges: showsDesktopChrome ? .top : Edge.Set())
         .animation(
             reduceMotion ? nil : .snappy(duration: 0.22),
             value: isSidebarCollapsed
@@ -124,6 +146,7 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
     private let detail: Detail
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
     @State private var isSidebarCollapsed = false
 
     init(
@@ -134,27 +157,47 @@ struct MacWorkspaceLauncherShell<Detail: View>: View {
         self.detail = detail()
     }
 
+    private var showsDesktopChrome: Bool {
+        adaptiveLayoutMode == .desktop
+    }
+
+    private var sidebarLeadingInset: CGFloat {
+        guard showsDesktopChrome, !isSidebarCollapsed else { return 0 }
+        return MacWorkspaceShellMetrics.sidebarWidth + 1
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            if !isSidebarCollapsed {
-                sidebar
-                    .frame(width: MacWorkspaceShellMetrics.sidebarWidth)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
+        ZStack(alignment: .topLeading) {
+            detail
+                .padding(.leading, sidebarLeadingInset)
+                .padding(.top, showsDesktopChrome ? MacWorkspaceShellMetrics.titlebarHeight : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                Rectangle()
-                    .fill(.separator.opacity(0.72))
-                    .frame(width: 1)
-                    .accessibilityHidden(true)
-            }
+            if showsDesktopChrome {
+                HStack(spacing: 0) {
+                    if !isSidebarCollapsed {
+                        sidebar
+                            .frame(width: MacWorkspaceShellMetrics.sidebarWidth)
+                            .frame(maxHeight: .infinity, alignment: .top)
 
-            VStack(spacing: 0) {
-                workspaceTitlebar
-                detail
+                        Rectangle()
+                            .fill(.separator.opacity(0.72))
+                            .frame(width: 1)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .topLeading)
+
+                VStack(spacing: 0) {
+                    workspaceTitlebar
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, sidebarLeadingInset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(.background)
-        .ignoresSafeArea(.container, edges: .top)
+        .ignoresSafeArea(.container, edges: showsDesktopChrome ? .top : Edge.Set())
         .animation(
             reduceMotion ? nil : .snappy(duration: 0.22),
             value: isSidebarCollapsed

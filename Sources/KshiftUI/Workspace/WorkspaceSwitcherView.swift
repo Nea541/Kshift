@@ -10,6 +10,7 @@ enum WorkspaceSwitcherStyle: Equatable {
 struct WorkspaceSwitcherButton: View {
     @ObservedObject var workspace: WorkspaceModel
     var style: WorkspaceSwitcherStyle = .sidebar
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var isPresentingMenu = false
     @State private var isPresentingCreate = false
 
@@ -27,7 +28,7 @@ struct WorkspaceSwitcherButton: View {
         .popover(isPresented: $isPresentingMenu, arrowEdge: .bottom) {
             WorkspaceSwitcherMenuContent(
                 workspace: workspace,
-                rowHeight: workspace.platform.platform == .iOS ? 44 : 36,
+                rowHeight: workspace.platform.platform == .iOS || horizontalSizeClass == .compact ? 44 : 36,
                 onSelect: { selectedID in
                     isPresentingMenu = false
                     Swift.Task { _ = await workspace.selectWorkspace(selectedID) }
@@ -199,6 +200,7 @@ struct NewWorkspaceSheet: View {
     @ObservedObject var workspace: WorkspaceModel
     let onCreated: ((Workspace) -> Void)?
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var name = ""
     @State private var colorHex = "#5E5CE6"
     @State private var errorMessage: String?
@@ -213,7 +215,7 @@ struct NewWorkspaceSheet: View {
     }
 
     private var minimumHitTarget: CGFloat {
-        workspace.platform.platform == .iOS ? 44 : 32
+        workspace.platform.platform == .iOS || horizontalSizeClass == .compact ? 44 : 32
     }
 
     var body: some View {
@@ -284,7 +286,7 @@ struct NewWorkspaceSheet: View {
                 }
             }
         }
-        .frame(minWidth: 420, minHeight: 280)
+        .frame(minWidth: horizontalSizeClass == .regular ? 420 : nil, minHeight: 280)
         .presentationSizing(.fitted)
         .presentationDetents([.medium])
     }

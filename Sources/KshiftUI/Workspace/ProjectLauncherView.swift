@@ -1,4 +1,5 @@
 import KshiftCore
+import KshiftPresentation
 import SwiftUI
 
 enum ProjectLauncherContext {
@@ -210,6 +211,7 @@ struct ProjectLauncherView: View {
     @ObservedObject private var gitHubImport: GitHubImportFlowModel
     let context: ProjectLauncherContext
     var onFinished: (() -> Void)? = nil
+    @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
 
     init(
         workspace: WorkspaceModel,
@@ -225,7 +227,9 @@ struct ProjectLauncherView: View {
     }
 
     private var usesMacProjectBrowser: Bool {
-        workspace.platform.platform == .macOS && context == .tab
+        workspace.platform.platform == .macOS
+            && context == .tab
+            && adaptiveLayoutMode == .desktop
     }
 
     var body: some View {
@@ -643,7 +647,7 @@ struct ProjectLauncherView: View {
 
     private var compactHeader: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if workspace.platform.platform == .iOS {
+            if workspace.platform.platform == .iOS || adaptiveLayoutMode == .mobile {
                 WorkspaceSwitcherButton(workspace: workspace, style: .compact)
             }
 

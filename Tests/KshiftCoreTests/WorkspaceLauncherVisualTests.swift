@@ -64,6 +64,122 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         XCTAssertNotEqual(regular, dark)
     }
 
+    func testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for adaptive viewport visual evidence.")
+        }
+
+        let workspace = try await makeWorkspace()
+        let project = try XCTUnwrap(workspace.projects.first)
+        await workspace.openProject(project, behavior: .currentTab)
+        XCTAssertEqual(workspace.activeTab?.state, .ready)
+
+        let desktopLight = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 1_180, height: 800),
+            name: "adaptive-1180-light",
+            appearance: .aqua,
+            output: output
+        )
+        let boundary = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 768, height: 874),
+            name: "adaptive-768-light",
+            appearance: .aqua,
+            output: output
+        )
+        let mobileLight = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-light",
+            appearance: .aqua,
+            output: output
+        )
+        let mobileDark = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.dark),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let mobileAccessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+        let desktopReturn = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 800, height: 800),
+            name: "adaptive-800-light",
+            appearance: .aqua,
+            output: output
+        )
+
+        let projectTabID = try XCTUnwrap(
+            workspace.tabs.first(where: { $0.projectID == project.id })?.id
+        )
+        workspace.openUtilityTab(.settings)
+        let mobileSettings = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-settings",
+            appearance: .aqua,
+            output: output
+        )
+
+        await workspace.activateTab(projectTabID)
+        let activeModel = try XCTUnwrap(workspace.activeModel)
+
+        activeModel.viewMode = .workList
+        let mobileWorkList = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-worklist",
+            appearance: .aqua,
+            output: output
+        )
+
+        activeModel.viewMode = .calendar
+        let mobileCalendar = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-calendar",
+            appearance: .aqua,
+            output: output
+        )
+
+        activeModel.viewMode = .peopleSchedule
+        let mobileSchedule = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-people-schedule",
+            appearance: .aqua,
+            output: output
+        )
+
+        for png in [
+            desktopLight,
+            boundary,
+            mobileLight,
+            mobileDark,
+            mobileAccessibility,
+            desktopReturn,
+            mobileSettings,
+            mobileWorkList,
+            mobileCalendar,
+            mobileSchedule,
+        ] {
+            XCTAssertGreaterThan(png.count, 20_000)
+        }
+        XCTAssertNotEqual(desktopLight, boundary)
+        XCTAssertNotEqual(boundary, mobileLight)
+        XCTAssertNotEqual(mobileLight, mobileDark)
+    }
+
     func testPersonalWorkspaceDefaultHomeRendersAcrossThemesAndAccessibility() async throws {
         guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
             throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for personal workspace visual evidence.")

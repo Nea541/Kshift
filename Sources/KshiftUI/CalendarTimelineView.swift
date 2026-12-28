@@ -41,6 +41,7 @@ struct PlannerCalendarTimelineView: View {
     }
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.kshiftForceReduceTransparency) private var forceReduceTransparency
@@ -116,19 +117,34 @@ struct PlannerCalendarTimelineView: View {
                 .onAppear {
                     Swift.Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(80))
-                        scrollToSelectedDay(horizontalProxy, days: days)
+                        scrollToSelectedDay(
+                            horizontalProxy,
+                            days: days,
+                            viewportWidth: proxy.size.width,
+                            columnWidth: columnWidth
+                        )
                     }
                 }
                 .onChange(of: model.selectedDate) { _, _ in
                     Swift.Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(80))
-                        scrollToSelectedDay(horizontalProxy, days: days)
+                        scrollToSelectedDay(
+                            horizontalProxy,
+                            days: days,
+                            viewportWidth: proxy.size.width,
+                            columnWidth: columnWidth
+                        )
                     }
                 }
                 .onChange(of: presentation) { _, _ in
                     Swift.Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(80))
-                        scrollToSelectedDay(horizontalProxy, days: days)
+                        scrollToSelectedDay(
+                            horizontalProxy,
+                            days: days,
+                            viewportWidth: proxy.size.width,
+                            columnWidth: columnWidth
+                        )
                     }
                 }
             }
@@ -958,12 +974,24 @@ struct PlannerCalendarTimelineView: View {
 
     private func scrollToSelectedDay(
         _ proxy: ScrollViewProxy,
-        days: [Date]
+        days: [Date],
+        viewportWidth: CGFloat,
+        columnWidth: CGFloat
     ) {
-        guard !days.isEmpty else { return }
+        guard horizontalSizeClass == .regular, !days.isEmpty else { return }
         let key = dayKey(model.selectedDate)
-        let target = days.contains(where: { dayKey($0) == key }) ? key : dayKey(days[0])
-        proxy.scrollTo("timeline-day-\(target)", anchor: UnitPoint(x: 0.5, y: 0))
+        let selectedIndex = days.firstIndex(where: { dayKey($0) == key }) ?? 0
+        let visibleDaysWidth = max(viewportWidth - gutterWidth, 1)
+        let initialVisibleDayCount = max(
+            1,
+            Int(floor(visibleDaysWidth / max(columnWidth, 1)))
+        )
+        // The gutter is part of the horizontally scrolling content. Auto-
+        // centering an already-visible selected day shifts the gutter off the
+        // leading edge and clips every hour label, so only scroll when the
+        // selection is outside the initial viewport.
+        guard selectedIndex >= initialVisibleDayCount else { return }
+        proxy.scrollTo("timeline-day-\(key)", anchor: UnitPoint(x: 0.5, y: 0))
     }
 
     private func dayKey(_ date: Date) -> String {

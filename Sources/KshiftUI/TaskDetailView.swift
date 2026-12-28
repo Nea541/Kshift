@@ -4,6 +4,7 @@ import SwiftUI
 struct TaskDetailView: View {
     @ObservedObject var model: AppModel
     let taskID: String
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var task: TaskItem? {
         model.task(withID: taskID)
@@ -24,7 +25,10 @@ struct TaskDetailView: View {
                     systemImage: "tray",
                     description: Text("共享快照可能已被其他编辑者更新。")
                 )
-                .frame(minWidth: 680, minHeight: 640)
+                .frame(
+                    minWidth: horizontalSizeClass == .regular ? 680 : nil,
+                    minHeight: horizontalSizeClass == .regular ? 640 : 320
+                )
             }
         }
     }

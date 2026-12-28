@@ -440,7 +440,7 @@ struct WorkspaceManagementView: View {
     }
 
     private var minimumHitTarget: CGFloat {
-        workspace.platform.platform == .iOS ? 44 : 32
+        workspace.platform.platform == .iOS || horizontalSizeClass == .compact ? 44 : 32
     }
 
     private var colorPreviewHex: String {

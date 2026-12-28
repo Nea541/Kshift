@@ -558,6 +558,11 @@ struct PeopleScheduleView: View {
             && horizontalSizeClass == .regular
     }
 
+    private var usesMacOSPointerChrome: Bool {
+        model.platformCapabilities.platform == .macOS
+            && horizontalSizeClass == .regular
+    }
+
     private var regularScheduleToolbar: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
@@ -693,7 +698,7 @@ struct PeopleScheduleView: View {
                 Button {
                     model.selectScheduleToday()
                 } label: {
-                    if model.platformCapabilities.platform == .macOS {
+                    if usesMacOSPointerChrome {
                         Image(systemName: "calendar.badge.clock")
                             .frame(width: 30, height: 30)
                     } else {
@@ -723,6 +728,7 @@ struct PeopleScheduleView: View {
                     calendar: model.projectCalendar,
                     identifier: "schedule-date-picker",
                     usesTouchMetrics: model.platformCapabilities.platform == .iOS
+                        || horizontalSizeClass == .compact
                 )
                 .environment(\.timeZone, model.projectTimeZone)
             }
@@ -732,7 +738,7 @@ struct PeopleScheduleView: View {
 
     @ViewBuilder
     private var scheduleDisplayGroup: some View {
-        if model.platformCapabilities.platform == .macOS {
+        if usesMacOSPointerChrome {
             KshiftToolbarGroup(
                 role: .display,
                 identifier: "schedule-display-group",
@@ -934,7 +940,7 @@ struct PeopleScheduleView: View {
             namespace: toolbarGlassNamespace
         ) {
             HStack(spacing: 0) {
-                if model.platformCapabilities.platform == .macOS {
+                if usesMacOSPointerChrome {
                     scheduleDensityMenu
                 }
 

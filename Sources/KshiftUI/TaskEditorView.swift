@@ -278,8 +278,8 @@ struct TaskEditorView: View {
             showsToolbar: true,
             paneHeight: paneHeight,
             showsBackground: false,
-            modeControlStyle: model.platformCapabilities.platform == .macOS ? .menu : .segmented,
-            toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch,
+            modeControlStyle: usesMacOSPointerLayout ? .menu : .segmented,
+            toolbarMetrics: usesMacOSPointerLayout ? .pointer : .touch,
             headerLeadingInset: 8
         )
     }
@@ -315,7 +315,7 @@ struct TaskEditorView: View {
     }
 
     private var formPrimaryLabelWidth: CGFloat {
-        model.platformCapabilities.platform == .macOS ? macOSFormLabelWidth : iOSFormLabelWidth
+        usesMacOSPointerLayout ? macOSFormLabelWidth : iOSFormLabelWidth
     }
 
     private var tagFormRow: some View {
@@ -1264,6 +1264,10 @@ struct TaskEditorView: View {
 
     private var isCompactWidth: Bool {
         horizontalSizeClass == .compact
+    }
+
+    private var usesMacOSPointerLayout: Bool {
+        model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
     }
 
     private var sheetBody: some View {

@@ -9,6 +9,7 @@ enum ProjectTabBarPresentation {
 struct ProjectTabBar: View {
     @ObservedObject var workspace: WorkspaceModel
     var presentation: ProjectTabBarPresentation = .standalone
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var isHoveringNewTab = false
 
     var body: some View {
@@ -28,7 +29,7 @@ struct ProjectTabBar: View {
 
                         newTabButton
                     }
-                    .padding(.vertical, presentation == .windowTitle ? 6 : 6)
+                    .padding(.vertical, horizontalSizeClass == .compact ? 2 : 6)
                 }
                 .onChange(of: workspace.activeTabID) { _, activeTabID in
                     guard let activeTabID else { return }
@@ -44,6 +45,11 @@ struct ProjectTabBar: View {
                     guard let activeTabID = workspace.activeTabID else { return }
                     proxy.scrollTo(activeTabID, anchor: .center)
                 }
+            }
+
+            if horizontalSizeClass == .compact {
+                SettingsGearButton(workspace: workspace)
+                    .padding(.trailing, 2)
             }
 
             WorkspaceGuideButton(workspace: workspace)
@@ -86,7 +92,10 @@ struct ProjectTabBar: View {
                 workspace.openLauncherInNewTab()
             } label: {
                 Image(systemName: "plus")
-                    .frame(width: 30, height: 30)
+                    .frame(
+                        width: horizontalSizeClass == .compact ? 44 : 30,
+                        height: horizontalSizeClass == .compact ? 44 : 30
+                    )
             }
             .buttonStyle(KshiftCompactGlassButtonStyle())
             .help("新建项目 Tab")
@@ -102,6 +111,7 @@ private struct ProjectTabChip: View {
     let isActive: Bool
     let presentation: ProjectTabBarPresentation
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
         HStack(spacing: 4) {
@@ -137,7 +147,11 @@ private struct ProjectTabChip: View {
                         }
                     }
                 }
-                .frame(minHeight: presentation == .windowTitle ? 26 : 30)
+                .frame(
+                    minHeight: horizontalSizeClass == .compact
+                        ? 44
+                        : (presentation == .windowTitle ? 26 : 30)
+                )
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -166,7 +180,10 @@ private struct ProjectTabChip: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.bold))
-                        .frame(width: 22, height: 22)
+                        .frame(
+                            width: horizontalSizeClass == .compact ? 44 : 22,
+                            height: horizontalSizeClass == .compact ? 44 : 22
+                        )
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -176,7 +193,7 @@ private struct ProjectTabChip: View {
         }
         .padding(.leading, presentation == .windowTitle ? 8 : 10)
         .padding(.trailing, 5)
-        .padding(.vertical, presentation == .windowTitle ? 2 : 3)
+        .padding(.vertical, horizontalSizeClass == .compact ? 1 : (presentation == .windowTitle ? 2 : 3))
         .background {
             if presentation == .windowTitle {
                 if isActive {

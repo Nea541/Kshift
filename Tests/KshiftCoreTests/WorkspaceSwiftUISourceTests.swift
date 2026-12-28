@@ -759,6 +759,111 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertTrue(migration.contains("project member must belong to the project workspace"))
     }
 
+    func testAdaptiveMobileShellIsContainerDrivenAndKeepsSessionTreeMounted() throws {
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "KshiftAdaptiveLayoutState",
+            "GeometryReader",
+            "systemCompactOverride: systemCompactOverride",
+            "workspace.platform.platform == .iOS && systemHorizontalSizeClass == .compact",
+            "mode.usesCompactLayout ? .compact : .regular",
+            ".environment(\\.kshiftAdaptiveLayoutMode, mode)",
+            "adaptive-shell-",
+            "synchronizeAdaptiveLayout",
+            ".id(tab.id)",
+            "model.platformCapabilities.platform == .macOS",
+            "MacWorkspaceShell(",
+            "macWorkspaceDetail",
+            "hidesPlannerHeader: usesFullHeightMacShell",
+            "showsSystemWindowToolbar",
+            "model.platformCapabilities.platform != .macOS",
+        ] {
+            XCTAssertTrue(root.contains(marker), "Missing adaptive root marker: \(marker)")
+        }
+        XCTAssertFalse(root.contains(".id(layoutMode)"))
+        XCTAssertFalse(root.contains(".id(adaptiveLayoutMode)"))
+        XCTAssertFalse(root.contains("minWidth: 940"))
+
+        let macApp = try read("Apps/KshiftMacOS/KshiftMacOSApp.swift")
+        for marker in [
+            "AppKitResponsiveWindowCoordinator",
+            "onAdaptiveLayoutModeChange",
+            "responsiveWindowCoordinator.update(layoutMode: mode)",
+            "responsiveWindowCoordinator.attach(to: window)",
+            "KshiftAdaptiveViewportMetrics.minimumWindowWidth",
+            "KshiftAdaptiveViewportMetrics.minimumWindowHeight",
+        ] {
+            XCTAssertTrue(macApp.contains(marker), "Missing adaptive app marker: \(marker)")
+        }
+        XCTAssertFalse(macApp.contains("minWidth: 940"))
+
+        let coordinator = try read("Sources/KshiftAppKitAdapter/AppKitResponsiveWindowCoordinator.swift")
+        for marker in [
+            "applyMinimumSize(for: .mobile",
+            "mobileMinimumWidth",
+            "window.minSize",
+            "applyMobileViewport",
+            "applyDesktopViewport",
+            "lastDesktopContentSize",
+            "NSWindow.didResizeNotification",
+            "window.setFrame",
+        ] {
+            XCTAssertTrue(coordinator.contains(marker), "Missing window coordinator marker: \(marker)")
+        }
+        XCTAssertFalse(coordinator.contains("maxSize"))
+
+        let shell = try read("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+        for marker in [
+            "adaptiveLayoutMode == .desktop",
+            "detail",
+            ".padding(.leading, sidebarLeadingInset)",
+            ".padding(.top, showsDesktopChrome",
+        ] {
+            XCTAssertTrue(shell.contains(marker), "Missing adaptive shell marker: \(marker)")
+        }
+
+        let planner = try read("Sources/KshiftUI/PlannerView.swift")
+        for marker in [
+            "compactViewModeMenu",
+            "compactSearchButton",
+            "compactBoardToolbar",
+            "compactBoardOverflowMenu",
+            "horizontalSizeClass == .regular",
+        ] {
+            XCTAssertTrue(planner.contains(marker), "Missing compact planner marker: \(marker)")
+        }
+
+        let tabs = try read("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+        XCTAssertTrue(tabs.contains("if horizontalSizeClass == .compact"))
+        XCTAssertTrue(tabs.contains("SettingsGearButton(workspace: workspace)"))
+
+        let timeline = try read("Sources/KshiftUI/CalendarTimelineView.swift")
+        XCTAssertTrue(timeline.contains("guard horizontalSizeClass == .regular"))
+        XCTAssertTrue(timeline.contains("initialVisibleDayCount"))
+
+        let launcher = try read("Sources/KshiftUI/Workspace/ProjectLauncherView.swift")
+        XCTAssertTrue(launcher.contains("adaptiveLayoutMode == .desktop"))
+        XCTAssertTrue(launcher.contains("workspace.platform.platform == .iOS || adaptiveLayoutMode == .mobile"))
+
+        let settings = try read("Sources/KshiftUI/Settings/KshiftAppSettingsView.swift")
+        XCTAssertTrue(settings.contains("updateController.platform.platform == .macOS && adaptiveLayoutMode == .desktop"))
+        XCTAssertTrue(settings.contains(".onChange(of: adaptiveLayoutMode)"))
+
+        let taskCard = try read("Sources/KshiftUI/TaskCard.swift")
+        XCTAssertTrue(taskCard.contains("model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular"))
+
+        let editor = try read("Sources/KshiftUI/TaskEditorView.swift")
+        XCTAssertTrue(editor.contains("usesMacOSPointerLayout ? .menu : .segmented"))
+        XCTAssertTrue(editor.contains("usesMacOSPointerLayout ? .pointer : .touch"))
+
+        let workList = try read("Sources/KshiftUI/WorkList/WorkListView.swift")
+        XCTAssertTrue(workList.contains("usesMacOSPointerChrome"))
+
+        let schedule = try read("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+        XCTAssertTrue(schedule.contains("usesMacOSPointerChrome"))
+        XCTAssertTrue(schedule.contains("usesTouchMetrics: model.platformCapabilities.platform == .iOS"))
+    }
+
     private func read(_ relativePath: String) throws -> String {
         try String(
             contentsOf: root.appendingPathComponent(relativePath),

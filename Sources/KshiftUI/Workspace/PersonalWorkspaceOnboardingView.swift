@@ -1,4 +1,5 @@
 import KshiftCore
+import KshiftPresentation
 import SwiftUI
 
 private struct PersonalWorkspaceColorOption: Identifiable, Equatable {
@@ -11,6 +12,7 @@ private struct PersonalWorkspaceColorOption: Identifiable, Equatable {
 struct PersonalWorkspaceOnboardingView: View {
     @ObservedObject var workspace: WorkspaceModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
     @AppStorage(KshiftAppearancePreferences.themeModeKey)
     private var themeModeRaw = KshiftThemeMode.system.rawValue
     @State private var name: String
@@ -38,11 +40,11 @@ struct PersonalWorkspaceOnboardingView: View {
     }
 
     private var minimumHitTarget: CGFloat {
-        workspace.platform.platform == .iOS ? 44 : 32
+        adaptiveLayoutMode == .mobile || workspace.platform.platform == .iOS ? 44 : 32
     }
 
     private var usesCenteredLayout: Bool {
-        horizontalSizeClass == .regular || workspace.platform.platform == .macOS
+        adaptiveLayoutMode == .desktop && horizontalSizeClass == .regular
     }
 
     private var colorOptions: [PersonalWorkspaceColorOption] {

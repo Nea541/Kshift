@@ -24,7 +24,8 @@ final class ToolbarCompositionTests: XCTestCase {
     let workList = try source("Sources/KshiftUI/WorkList/WorkListView.swift")
     XCTAssertEqual(workList.components(separatedBy: "surface: .plain").count - 1, 2)
     for marker in [
-      "if model.platformCapabilities.platform == .macOS",
+      "private var usesMacOSPointerChrome: Bool",
+      "model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular",
       "layoutMenu",
       "sourceScopeMenu",
       "layoutPicker",
@@ -46,7 +47,8 @@ final class ToolbarCompositionTests: XCTestCase {
 
     let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
     for marker in [
-      "if model.platformCapabilities.platform == .macOS",
+      "private var usesMacOSPointerChrome: Bool",
+      "model.platformCapabilities.platform == .macOS",
       "schedulePresentationMenu",
       "schedulePeriodSegmentedControl",
       "scheduleDensityMenu",
@@ -283,9 +285,9 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(editor.contains("\"Live Preview\""), "UI strings must not mix English Live Preview with Chinese 源码")
 
     let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
-    XCTAssertTrue(taskEditor.contains("model.platformCapabilities.platform == .macOS ? .menu : .segmented"))
+    XCTAssertTrue(taskEditor.contains("usesMacOSPointerLayout ? .menu : .segmented"))
     XCTAssertTrue(taskEditor.contains("showsBackground: false"))
-    XCTAssertTrue(taskEditor.contains("toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch"))
+    XCTAssertTrue(taskEditor.contains("toolbarMetrics: usesMacOSPointerLayout ? .pointer : .touch"))
     XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? (isCompactWidth ? 64 : 120) : (isCompactWidth ? 220 : 280)"))
     XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? (isCompactWidth ? 96 : 144) : (isCompactWidth ? 360 : 448)"))
     XCTAssertTrue(taskEditor.contains("showsHeader: layoutMode == .detail"))
@@ -307,7 +309,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "@ScaledMetric(relativeTo: .callout) private var macOSFormLabelWidth: CGFloat = 52",
       "@ScaledMetric(relativeTo: .callout) private var iOSFormLabelWidth: CGFloat = 76",
       "private var formPrimaryLabelWidth: CGFloat",
-      "model.platformCapabilities.platform == .macOS ? macOSFormLabelWidth : iOSFormLabelWidth",
+      "usesMacOSPointerLayout ? macOSFormLabelWidth : iOSFormLabelWidth",
+      "private var usesMacOSPointerLayout: Bool",
       "HStack(alignment: .center, spacing: 8)",
       ".scrollContentBackground(.hidden)",
       "titleInput\n                    .font(.title2.weight(.semibold))\n                    .textFieldStyle(.plain)",
@@ -916,7 +919,7 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "private var showsMacWorkspaceToolbar: Bool",
       "model.viewMode == .peopleSchedule && model.isReadOnlyAggregate",
-      "if showsMacWorkspaceToolbar {",
+      "if usesFullHeightMacShell, showsMacWorkspaceToolbar {",
     ] {
       XCTAssertTrue(root.contains(marker), "Missing read-only toolbar suppression marker: \(marker)")
     }
@@ -1143,12 +1146,12 @@ final class ToolbarCompositionTests: XCTestCase {
       "calendarPresentationMenu",
       "compactCalendarPresentationMenu",
       "calendarUtilityControls",
-      "calendarViewModeMenu",
+      "compactViewModeMenu",
       "model.shiftCalendarRange(-1)",
       "model.shiftCalendarRange(1)",
       "model.selectCalendarToday()",
       "\"calendar-presentation\"",
-      "\"calendar-view-mode\"",
+      "\"compact-view-mode-menu\"",
     ] {
       XCTAssertTrue(planner.contains(marker), "Missing calendar toolbar marker: \(marker)")
     }
