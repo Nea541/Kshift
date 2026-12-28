@@ -24,7 +24,7 @@ Building for debugging...
 /Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftCoreTests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[729](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 [2 / 3] KshiftCoreTests-product
 [4 / 4] KshiftCoreTests-product
-/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[707](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
+[5 / 6] KshiftFFITests-product/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[707](b9fed4bd5e786284-curve25519.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[708](2b18790154092d07-aes_nohw.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[709](20d6a080d7761227-montgomery.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[710](20d6a080d7761227-montgomery_inv.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
@@ -45,28 +45,29 @@ Building for debugging...
 /Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[727](4f701d2e06800872-p256-armv8-asm-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[728](4f701d2e06800872-sha512-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
 /Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/Package.swift: KshiftFFITests-product: ld: warning: object file (/Users/wyz/repo/_worktrees/Kshift/issue-642-workspace-management-hig/target/debug/libkshift_ffi.a[729](4f701d2e06800872-sha256-armv8-ios64.o)) was built for newer 'macOS' version (27.3) than being linked (26.0)
-[5 / 6] KshiftFFITests-product
-Build complete! (1.88 sec)
-Test Suite 'Selected tests' started at 2026-12-28 18:05:04.874.
-Test Suite 'KshiftFFITests.xctest' started at 2026-12-28 18:05:04.875.
-Test Suite 'KshiftFFITests.xctest' passed at 2026-12-28 18:05:04.875.
+
+[7 / 7] KshiftFFITests-product
+Build complete! (1.94 sec)
+Test Suite 'Selected tests' started at 2026-12-28 18:27:31.136.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-28 18:27:31.137.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-28 18:27:31.137.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-28 18:05:04.875.
+Test Suite 'Selected tests' passed at 2026-12-28 18:27:31.137.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'Selected tests' started at 2026-12-28 18:05:04.980.
-Test Suite 'KshiftCoreTests.xctest' started at 2026-12-28 18:05:04.982.
-Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-28 18:05:04.982.
+Test Suite 'Selected tests' started at 2026-12-28 18:27:31.247.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-28 18:27:31.248.
+Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-28 18:27:31.248.
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testUtilityTabsRenderInPageAcrossThemesAndAccessibility]' started.
-Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testUtilityTabsRenderInPageAcrossThemesAndAccessibility]' passed (4.838 seconds).
-Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-28 18:05:09.820.
-	 Executed 1 test, with 0 failures (0 unexpected) in 4.838 (4.838) seconds
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-28 18:05:09.820.
-	 Executed 1 test, with 0 failures (0 unexpected) in 4.838 (4.838) seconds
-Test Suite 'Selected tests' passed at 2026-12-28 18:05:09.820.
-	 Executed 1 test, with 0 failures (0 unexpected) in 4.838 (4.840) seconds
-Test Suite 'Selected tests' started at 2026-12-28 18:05:09.943.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-28 18:05:09.944.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-28 18:05:09.944.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testUtilityTabsRenderInPageAcrossThemesAndAccessibility]' passed (5.044 seconds).
+Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-28 18:27:36.293.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.044 (5.045) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-28 18:27:36.293.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.044 (5.045) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 18:27:36.293.
+	 Executed 1 test, with 0 failures (0 unexpected) in 5.044 (5.046) seconds
+Test Suite 'Selected tests' started at 2026-12-28 18:27:36.413.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-28 18:27:36.414.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-28 18:27:36.414.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-28 18:05:09.944.
+Test Suite 'Selected tests' passed at 2026-12-28 18:27:36.414.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

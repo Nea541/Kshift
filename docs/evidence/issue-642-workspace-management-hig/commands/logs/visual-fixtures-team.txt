@@ -1,27 +1,27 @@
 Building for debugging...
 [Computing dependencies]
-[1 / 13] KshiftAppKitAdapter-product
-Build complete! (0.49 sec)
-Test Suite 'Selected tests' started at 2026-12-28 18:05:12.082.
-Test Suite 'KshiftFFITests.xctest' started at 2026-12-28 18:05:12.083.
-Test Suite 'KshiftFFITests.xctest' passed at 2026-12-28 18:05:12.083.
+[1 / 4]
+Build complete! (0.65 sec)
+Test Suite 'Selected tests' started at 2026-12-28 18:27:38.815.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-28 18:27:38.816.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-28 18:27:38.817.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-28 18:05:12.083.
+Test Suite 'Selected tests' passed at 2026-12-28 18:27:38.817.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'Selected tests' started at 2026-12-28 18:05:12.192.
-Test Suite 'KshiftCoreTests.xctest' started at 2026-12-28 18:05:12.193.
-Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-28 18:05:12.193.
+Test Suite 'Selected tests' started at 2026-12-28 18:27:38.924.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-28 18:27:38.925.
+Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-28 18:27:38.925.
 Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testTeamWorkspaceManagementRendersMemberInviteComposer]' started.
-Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testTeamWorkspaceManagementRendersMemberInviteComposer]' passed (2.485 seconds).
-Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-28 18:05:14.678.
-	 Executed 1 test, with 0 failures (0 unexpected) in 2.485 (2.485) seconds
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-28 18:05:14.678.
-	 Executed 1 test, with 0 failures (0 unexpected) in 2.485 (2.485) seconds
-Test Suite 'Selected tests' passed at 2026-12-28 18:05:14.678.
-	 Executed 1 test, with 0 failures (0 unexpected) in 2.485 (2.487) seconds
-Test Suite 'Selected tests' started at 2026-12-28 18:05:14.799.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-28 18:05:14.801.
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-28 18:05:14.801.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testTeamWorkspaceManagementRendersMemberInviteComposer]' passed (2.519 seconds).
+Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-28 18:27:41.445.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.519 (2.519) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-28 18:27:41.445.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.519 (2.519) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 18:27:41.445.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.519 (2.520) seconds
+Test Suite 'Selected tests' started at 2026-12-28 18:27:41.564.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-28 18:27:41.565.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-28 18:27:41.565.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-Test Suite 'Selected tests' passed at 2026-12-28 18:05:14.801.
+Test Suite 'Selected tests' passed at 2026-12-28 18:27:41.565.
 	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds

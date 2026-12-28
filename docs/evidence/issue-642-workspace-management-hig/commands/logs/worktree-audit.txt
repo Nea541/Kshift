@@ -41,7 +41,7 @@ Read-only snapshot. The command does not fetch, prune, remove, rename, or delete
 | task | manual-review | #516 | `issue/516-calendar-focus-style` | `f06efa4b2348` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-516-calendar-focus-style` |
 | task | manual-review | #518 | `issue/518-remove-recent-history` | `05c515077b6b` | no | no | missing | 1 | `~/repo/_worktrees/Kshift/issue-518-remove-recent-history` |
 | task | manual-review | #520 | `issue/520-day-inspector-time-pickers` | `f70b2ab7aef4` | no | no | missing | 4 | `~/repo/_worktrees/Kshift/issue-520-day-inspector-time-pickers` |
-| task | active | #642 | `issue/642-workspace-management-hig` | `fcf958ee7818` | yes | yes | missing | 0 | `~/repo/_worktrees/Kshift/issue-642-workspace-management-hig` |
+| task | active | #642 | `issue/642-workspace-management-hig` | `791435c2ae0f` | yes | no | present | 0 | `~/repo/_worktrees/Kshift/issue-642-workspace-management-hig` |
 
 ## Manual review reasons
 

@@ -16,6 +16,7 @@
     "workspace-personal-create-team",
     "workspace-personal-members-message",
     "workspace-personal-open-team",
+    "workspace-switcher",
     "workspace-tab-management"
   ],
   "interactive_element_count" : 20,

@@ -77,6 +77,9 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "workspace-permissions-matrix",
             "WorkspacePermissionsPopover",
             ".presentationCompactAdaptation(.popover)",
+            "workspace-invite-open",
+            "WorkspaceMemberInviteSheet",
+            "workspace-invite-cancel",
             "workspace-member-search",
             "workspace-member-candidate-",
             "workspace-member-add",
@@ -84,7 +87,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "workspace-member-selected-summary",
             "workspace-member-candidates-empty",
             "candidateEmptyMessage",
-            "Color.secondary",
+            "邀请成员…",
             "邀请成员",
             "Picker(\"工作区标识颜色\"",
             "Picker(\"邀请角色\"",
@@ -108,6 +111,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             XCTAssertTrue(source.contains(marker), "Missing management marker: \(marker)")
         }
         XCTAssertFalse(source.contains(".multilineTextAlignment(.trailing)"))
+        XCTAssertFalse(source.contains("inviteMembersSection"))
         XCTAssertFalse(source.contains("workspace-save-general"))
         XCTAssertFalse(source.contains("workspace-cancel-general"))
         XCTAssertFalse(source.contains("Label(\"保存更改\""))
@@ -353,6 +357,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let root = try read("Sources/KshiftUI/KshiftRootView.swift")
         for marker in [
             "if tab.utilityKind != nil",
+            "WorkspaceTabContentView(workspace: workspace, tab: tab)",
+            ".id(tab.id)",
             "MacWorkspaceLauncherShell(workspace: workspace)",
             "KshiftAppSettingsView(",
             "embeddedInTab: true",
@@ -458,8 +464,11 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         for marker in [
             "struct MacWorkspaceLauncherShell",
             "WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)",
+            "WorkspaceSwitcherButton(workspace: workspace, style: .compact)",
             "ProjectTabBar(workspace: workspace, presentation: .windowTitle)",
             "MacWorkspaceLauncherSidebarView(workspace: workspace)",
+            "hidesEmptyTeamUtilitySidebar",
+            "showsSidebar",
             "mac-launcher-sidebar-empty",
             "mac-workspace-launcher-status",
             "MacWorkspaceSidebarToggleButton",
@@ -469,8 +478,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         }
         XCTAssertEqual(
             shell.components(separatedBy: "WorkspaceSwitcherButton").count - 1,
-            1,
-            "Launcher Sidebar must keep the Workspace Switcher as the only top switcher"
+            2,
+            "Launcher must keep a sidebar switcher and one compact titlebar switcher for team utility tabs"
         )
         for forbidden in [
             "project-search",

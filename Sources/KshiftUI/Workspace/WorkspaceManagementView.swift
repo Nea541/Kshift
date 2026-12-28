@@ -156,6 +156,15 @@ final class WorkspaceManagementModel: ObservableObject {
         successMessage = nil
     }
 
+    func resetInviteComposer() {
+        candidateQuery = ""
+        selectedCandidateID = nil
+        selectedCandidateRole = .member
+        if feedbackScope == .members {
+            errorMessage = nil
+        }
+    }
+
     func load(preserveDraft: Bool = false, clearErrorMessage: Bool = true) async {
         guard !workspaceID.isEmpty else {
             errorMessage = "尚未选择工作区。"
@@ -369,13 +378,14 @@ final class WorkspaceManagementModel: ObservableObject {
         }
     }
 
-    func addSelectedCandidate() async {
+    @discardableResult
+    func addSelectedCandidate() async -> Bool {
         guard let snapshot,
               canManageMembers,
               !isMutatingMembers,
               let candidateID = selectedCandidateID,
               let candidate = candidates.first(where: { $0.id == candidateID })
-        else { return }
+        else { return false }
         feedbackScope = .members
         isMutatingMembers = true
         errorMessage = nil
@@ -393,8 +403,10 @@ final class WorkspaceManagementModel: ObservableObject {
             candidateQuery = ""
             await loadCandidates()
             successMessage = "已邀请 \(candidate.displayName) 以\(selectedCandidateRole.title)身份加入工作区。"
+            return true
         } catch {
             await handleCommandError(error)
+            return false
         }
     }
 
@@ -561,6 +573,7 @@ struct WorkspaceManagementView: View {
     @State private var rolePickerMember: WorkspaceMemberSummary?
     @State private var isPresentingNewWorkspace = false
     @State private var isPresentingPermissions = false
+    @State private var isPresentingInviteSheet = false
     @FocusState private var isNameFieldFocused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -592,12 +605,6 @@ struct WorkspaceManagementView: View {
     var body: some View {
         presentedContent
             .task { await model.load() }
-            .task(id: model.candidateQuery) {
-                guard model.canManageMembers else { return }
-                try? await Task.sleep(for: .milliseconds(250))
-                guard !Task.isCancelled else { return }
-                await model.loadCandidates()
-            }
             .confirmationDialog(
                 "移除成员？",
                 isPresented: Binding(
@@ -636,6 +643,14 @@ struct WorkspaceManagementView: View {
                 NewWorkspaceSheet(workspace: workspace) { _ in
                     workspace.openUtilityTab(.workspaceManagement)
                 }
+            }
+            .sheet(isPresented: $isPresentingInviteSheet, onDismiss: {
+                model.resetInviteComposer()
+            }) {
+                WorkspaceMemberInviteSheet(
+                    model: model,
+                    minimumHitTarget: minimumHitTarget
+                )
             }
     }
 
@@ -881,6 +896,13 @@ struct WorkspaceManagementView: View {
                         }
                     }
                 }
+
+                if model.canManageMembers, !model.isPersonal {
+                    if !snapshot.memberSummaries.isEmpty {
+                        Divider()
+                    }
+                    inviteMemberButton
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
@@ -892,10 +914,26 @@ struct WorkspaceManagementView: View {
                 Text("邀请成员需要使用团队工作区；个人空间不会被自动共享。")
             }
         }
+    }
 
-        if model.canManageMembers {
-            inviteMembersSection
+    private var inviteMemberButton: some View {
+        Button {
+            isPresentingInviteSheet = true
+        } label: {
+            Label("邀请成员…", systemImage: "person.badge.plus")
+                .font(.callout.weight(.medium))
+                .foregroundStyle(Color.accentColor)
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: max(44, minimumHitTarget),
+                    alignment: .leading
+                )
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("邀请成员")
+        .accessibilityHint("打开邀请成员表单")
+        .accessibilityIdentifier("workspace-invite-open")
     }
 
     private func teamWorkspaceNavigationRow(
@@ -952,111 +990,6 @@ struct WorkspaceManagementView: View {
     private func openTeamWorkspaceForMembership(_ team: Workspace) {
         Swift.Task {
             await workspace.switchWorkspaceForManagement(team.id)
-        }
-    }
-
-    @ViewBuilder
-    private var inviteMembersSection: some View {
-        Section {
-            TextField("搜索姓名或账号", text: $model.candidateQuery)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { Swift.Task { await model.loadCandidates() } }
-                .disabled(model.isMutatingMembers)
-                .accessibilityLabel("搜索成员")
-                .accessibilityIdentifier("workspace-member-search")
-
-            if model.isSearchingCandidates {
-                ProgressView("正在搜索成员…")
-                    .controlSize(.small)
-            } else if model.candidates.isEmpty {
-                Text(model.candidateEmptyMessage)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("workspace-member-candidates-empty")
-            } else {
-                ForEach(model.candidates) { candidate in
-                    Button {
-                        model.selectCandidate(candidate)
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "person.crop.circle")
-                                .foregroundStyle(.secondary)
-                            Text(candidate.displayName)
-                            Spacer()
-                            if model.selectedCandidateID == candidate.id {
-                                Image(systemName: "checkmark")
-                                    .foregroundStyle(Color.accentColor)
-                            }
-                        }
-                        .frame(
-                            maxWidth: .infinity,
-                            minHeight: minimumHitTarget,
-                            alignment: .leading
-                        )
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(model.isMutatingMembers)
-                    .accessibilityLabel("选择成员 \(candidate.displayName)")
-                    .accessibilityValue(
-                        model.selectedCandidateID == candidate.id ? "已选择" : "未选择"
-                    )
-                    .accessibilityIdentifier("workspace-member-candidate-\(candidate.id)")
-                }
-            }
-
-            if !model.addableRoles.isEmpty {
-                Picker("邀请角色", selection: $model.selectedCandidateRole) {
-                    ForEach(model.addableRoles) { role in
-                        Text(role.title).tag(role)
-                    }
-                }
-                .pickerStyle(.menu)
-                .disabled(model.isMutatingMembers)
-                .accessibilityLabel("邀请成员角色")
-                .accessibilityValue(model.selectedCandidateRole.title)
-                .accessibilityIdentifier("workspace-member-add-role")
-
-                if let selectedName = model.selectedCandidateName {
-                    Label("将邀请 \(selectedName) 加入", systemImage: "person.badge.plus")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("workspace-member-selected-summary")
-                } else if !model.candidates.isEmpty {
-                    Text("请选择一位成员，再点击邀请。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityIdentifier("workspace-member-selection-hint")
-                }
-
-                Button {
-                    Swift.Task { await model.addSelectedCandidate() }
-                } label: {
-                    if model.isMutatingMembers {
-                        ProgressView()
-                            .controlSize(.small)
-                            .frame(minWidth: minimumHitTarget, minHeight: minimumHitTarget)
-                    } else {
-                        Label(
-                            model.selectedCandidateName.map { "邀请 \($0) 加入" } ?? "邀请成员",
-                            systemImage: "person.badge.plus"
-                        )
-                        .frame(minHeight: minimumHitTarget)
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(
-                    model.selectedCandidateID == nil
-                        ? Color.secondary
-                        : Color.accentColor
-                )
-                .disabled(model.selectedCandidateID == nil || model.isMutatingMembers)
-                .accessibilityIdentifier("workspace-member-add")
-            }
-        } header: {
-            Text("邀请成员")
-        } footer: {
-            Text("仅可邀请已有 Kshift 账号；邀请将由服务端校验并立即生效。")
         }
     }
 
@@ -1215,6 +1148,154 @@ struct WorkspaceManagementView: View {
             } else {
                 Text("查看各工作区角色与项目角色的权限摘要。")
             }
+        }
+    }
+}
+
+private struct WorkspaceMemberInviteSheet: View {
+    @ObservedObject var model: WorkspaceManagementModel
+    let minimumHitTarget: CGFloat
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if model.feedbackScope == .members, let error = model.errorMessage {
+                    Section {
+                        Label(error, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("workspace-management-error")
+                    }
+                }
+
+                Section {
+                    TextField("搜索姓名或账号", text: $model.candidateQuery)
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(model.isMutatingMembers)
+                        .accessibilityLabel("搜索成员")
+                        .accessibilityIdentifier("workspace-member-search")
+
+                    if model.isSearchingCandidates {
+                        ProgressView("正在搜索成员…")
+                            .controlSize(.small)
+                    } else if model.candidates.isEmpty {
+                        Text(model.candidateEmptyMessage)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("workspace-member-candidates-empty")
+                    } else {
+                        ForEach(model.candidates) { candidate in
+                            Button {
+                                model.selectCandidate(candidate)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "person.crop.circle")
+                                        .foregroundStyle(.secondary)
+                                        .accessibilityHidden(true)
+                                    Text(candidate.displayName)
+                                    Spacer(minLength: 8)
+                                    if model.selectedCandidateID == candidate.id {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(Color.accentColor)
+                                            .accessibilityHidden(true)
+                                    }
+                                }
+                                .frame(
+                                    maxWidth: .infinity,
+                                    minHeight: max(44, minimumHitTarget),
+                                    alignment: .leading
+                                )
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(model.isMutatingMembers)
+                            .accessibilityLabel("选择成员 \(candidate.displayName)")
+                            .accessibilityValue(
+                                model.selectedCandidateID == candidate.id ? "已选择" : "未选择"
+                            )
+                            .accessibilityIdentifier("workspace-member-candidate-\(candidate.id)")
+                        }
+                    }
+                } header: {
+                    Text("选择成员")
+                } footer: {
+                    Text("仅可邀请已有 Kshift 账号；邀请将由服务端校验并立即生效。")
+                }
+
+                if !model.addableRoles.isEmpty {
+                    Section("成员权限") {
+                        Picker("邀请角色", selection: $model.selectedCandidateRole) {
+                            ForEach(model.addableRoles) { role in
+                                Text(role.title).tag(role)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .disabled(model.isMutatingMembers)
+                        .accessibilityLabel("邀请成员角色")
+                        .accessibilityValue(model.selectedCandidateRole.title)
+                        .accessibilityIdentifier("workspace-member-add-role")
+
+                        if let selectedName = model.selectedCandidateName {
+                            Label("将邀请 \(selectedName) 加入", systemImage: "person.badge.plus")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("workspace-member-selected-summary")
+                        } else if !model.candidates.isEmpty {
+                            Text("请选择一位成员，再点击邀请。")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("workspace-member-selection-hint")
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("邀请成员")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") {
+                        dismiss()
+                    }
+                    .disabled(model.isMutatingMembers)
+                    .accessibilityIdentifier("workspace-invite-cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        Swift.Task {
+                            if await model.addSelectedCandidate() {
+                                dismiss()
+                            }
+                        }
+                    } label: {
+                        if model.isMutatingMembers {
+                            ProgressView()
+                                .controlSize(.small)
+                                .frame(minWidth: minimumHitTarget, minHeight: minimumHitTarget)
+                        } else {
+                            Text(model.selectedCandidateName.map { "邀请 \($0)" } ?? "邀请")
+                                .frame(minWidth: minimumHitTarget, minHeight: minimumHitTarget)
+                        }
+                    }
+                    .disabled(model.selectedCandidateID == nil || model.isMutatingMembers)
+                    .accessibilityIdentifier("workspace-member-add")
+                }
+            }
+        }
+        .frame(
+            minWidth: 440,
+            idealWidth: 480,
+            maxWidth: 520,
+            minHeight: 360,
+            idealHeight: 420,
+            maxHeight: 560
+        )
+        .presentationSizing(.fitted)
+        .presentationDetents([.large])
+        .task(id: model.candidateQuery) {
+            guard model.canManageMembers else { return }
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            await model.loadCandidates()
         }
     }
 }
