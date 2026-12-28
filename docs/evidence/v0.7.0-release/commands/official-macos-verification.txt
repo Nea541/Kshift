@@ -1,0 +1,29 @@
+$ codesign --verify --deep --strict --verbose=2 "$HOME/Applications/Kshift.app"
+/Users/wyz/Applications/Kshift.app: valid on disk
+/Users/wyz/Applications/Kshift.app: satisfies its Designated Requirement
+bundle_id=com.wyz541.kshift.mac
+CFBundleShortVersionString=0.7.0
+CFBundleVersion=0.7.0
+CFBundleDisplayName=Kshift
+$ codesign --verify --deep --strict --verbose=2 <official-dmg-app>
+/tmp/kshift-v070-record-dmg/Kshift-macOS.app: valid on disk
+/tmp/kshift-v070-record-dmg/Kshift-macOS.app: satisfies its Designated Requirement
+official_dmg_app_codesign=passed
+$ codesign --verify --deep --strict --verbose=2 <official-zip-app>
+/Users/wyz/repo/Kshift/build/release-v070-published/zip-app/Kshift-macOS.app: valid on disk
+/Users/wyz/repo/Kshift/build/release-v070-published/zip-app/Kshift-macOS.app: satisfies its Designated Requirement
+official_zip_app_codesign=passed
+installed_app=/Users/wyz/Applications/Kshift.app
+backup=/Users/wyz/repo/Kshift/build/local-app-backups/Kshift-0.6.0-20261228-152717.app
+backup_version=0.6.0
+$ codesign --verify --deep --strict --verbose=2 <backup>
+/Users/wyz/repo/Kshift/build/local-app-backups/Kshift-0.6.0-20261228-152717.app: valid on disk
+/Users/wyz/repo/Kshift/build/local-app-backups/Kshift-0.6.0-20261228-152717.app: satisfies its Designated Requirement
+backup_codesign=passed
+official_app_launch=passed
+official_app_model_loaded=true
+official_app_screenshot_error=null
+official_app_launch_to_evidence_ready_ms=1310.7987917028368
+published_assets_verified=14/14 (source asset verified by GitHub immutable digest)
+published_SHA256SUMS_verified_in_github_actions=13/13
+attestations_verified=3/3 (macOS app, server bundle, source; source verified in verify-draft CI)

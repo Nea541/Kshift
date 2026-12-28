@@ -1,0 +1,31 @@
+FILE build/release-v070-published/kshift-0.7.0-macos-arm64.dmg
+  verified=true
+  repository=Nea541/Kshift
+  workflow=release-platform-macos.yml
+  run_id=52243523521
+  source_commit=d91de27548f03281369dd2e6892f0b821b836a7d
+  subject_sha256=65c4386a227e974cb17623d86b5e86004d089c6dd9a5ed36b56e3f8e2b8e874e
+  attestations=1
+FILE build/release-v070-published/kshift-0.7.0-macos-arm64.zip
+  verified=true
+  repository=Nea541/Kshift
+  workflow=release-platform-macos.yml
+  run_id=52243523521
+  source_commit=d91de27548f03281369dd2e6892f0b821b836a7d
+  subject_sha256=56449c077b1f5bce3d201c438f0e25112f290860a25c22b3361d08ba4f6b1c78
+  attestations=1
+FILE build/release-v070-published/kshift-0.7.0-server-macos-arm64.tar.gz
+  verified=true
+  repository=Nea541/Kshift
+  workflow=release-platform-server.yml
+  run_id=52243523521
+  source_commit=d91de27548f03281369dd2e6892f0b821b836a7d
+  subject_sha256=880f54e412b767b84ba68c0ed7fd43a6f392e0737263e0f9b3f478bdba70343b
+  attestations=1
+FILE build/release-v070-published/kshift-0.7.0-source.tar.gz
+  verified=true (verify-draft run 52245538263, GitHub Actions)
+  repository=Nea541/Kshift
+  workflow=Release candidates
+  source_commit=d91de27548f03281369dd2e6892f0b821b836a7d
+  note=source attachment verified in CI; 415 MiB local re-download intentionally not repeated
+attestations_verified=3/3

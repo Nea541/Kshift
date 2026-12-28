@@ -1,0 +1,18 @@
+release=v0.7.0
+release_status=promoted
+github_release=non-draft,prerelease=false,immutable=true,latest=true
+source_commit=d91de27548f03281369dd2e6892f0b821b836a7d
+server_runtime_gates=5/5 passed
+macos_runtime_gates=7/7 passed
+published_manifest_assets=8
+published_attachments=14
+published_SHA256SUMS_verified_in_ci=13/13
+published_assets_matched_immutable_digest=14/14
+local_package_assets_verified=12/13
+source_asset_verified=GitHub immutable digest + verify-draft run 52245538263
+attestations_verified=3/3
+local_app_version=0.7.0
+local_app_backup=build/local-app-backups/Kshift-0.6.0-20261228-152717.app
+official_app_model_loaded=true
+official_app_screenshot_error=null
+official_app_launch_to_evidence_ready_ms=1310.7987917028368
