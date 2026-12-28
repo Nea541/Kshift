@@ -1,0 +1,52 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 295,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-color-picker",
+    "workspace-current-role",
+    "workspace-member-role-person-ada",
+    "workspace-member-role-person-mia",
+    "workspace-member-role-person-noah",
+    "workspace-name-field",
+    "workspace-permissions-disclosure",
+    "workspace-permissions-matrix",
+    "workspace-tab-management"
+  ],
+  "interactive_element_count" : 28,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 24,
+    "AXGroup" : 13,
+    "AXHeading" : 6,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 191,
+    "AXPopover" : 1,
+    "AXPopUpButton" : 2,
+    "AXScrollArea" : 3,
+    "AXScrollBar" : 1,
+    "AXStaticText" : 22,
+    "AXTextField" : 2,
+    "AXUnknown" : 3,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

@@ -1,0 +1,27 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 4]
+Build complete! (0.66 sec)
+Test Suite 'Selected tests' started at 2026-12-28 17:22:17.092.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-28 17:22:17.093.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-28 17:22:17.093.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 17:22:17.093.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-28 17:22:17.203.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-28 17:22:17.205.
+Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-28 17:22:17.205.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testTeamWorkspaceManagementRendersMemberInviteComposer]' started.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testTeamWorkspaceManagementRendersMemberInviteComposer]' passed (2.606 seconds).
+Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-28 17:22:19.811.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.606 (2.607) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-28 17:22:19.811.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.606 (2.607) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 17:22:19.811.
+	 Executed 1 test, with 0 failures (0 unexpected) in 2.606 (2.608) seconds
+Test Suite 'Selected tests' started at 2026-12-28 17:22:19.936.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-28 17:22:19.938.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-28 17:22:19.938.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 17:22:19.938.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds

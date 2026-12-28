@@ -1,0 +1,46 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 264,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-color-picker",
+    "workspace-current-role",
+    "workspace-general-autosave-hint",
+    "workspace-members-list",
+    "workspace-name-field",
+    "workspace-personal-create-team",
+    "workspace-personal-members-message",
+    "workspace-personal-open-team",
+    "workspace-tab-management"
+  ],
+  "interactive_element_count" : 20,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 18,
+    "AXGroup" : 9,
+    "AXHeading" : 4,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuItem" : 190,
+    "AXPopUpButton" : 1,
+    "AXScrollArea" : 3,
+    "AXStaticText" : 12,
+    "AXTextField" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

@@ -1,0 +1,4 @@
+PASS #642 [Task] 按 Apple HIG 重构工作区设置页的保存、成员与权限区域
+  INFO  type=Task
+  URL   https://github.com/Nea541/Kshift/issues/642
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)
