@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 264,
+  "element_count" : 263,
   "exemptions" : {
     "native-window-chrome" : 3
   },
@@ -29,7 +29,7 @@
   "role_counts" : {
     "AXApplication" : 1,
     "AXButton" : 18,
-    "AXGroup" : 9,
+    "AXGroup" : 8,
     "AXHeading" : 4,
     "AXMenu" : 14,
     "AXMenuBar" : 1,

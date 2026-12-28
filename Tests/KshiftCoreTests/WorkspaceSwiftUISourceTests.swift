@@ -51,6 +51,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "Text(\"成员\")",
             "Text(\"权限\")",
             "workspace-name-field",
+            ".multilineTextAlignment(.leading)",
             "workspace-color-picker",
             "workspace-general-saving",
             "workspace-general-saved-hint",
@@ -106,6 +107,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(source.contains(marker), "Missing management marker: \(marker)")
         }
+        XCTAssertFalse(source.contains(".multilineTextAlignment(.trailing)"))
         XCTAssertFalse(source.contains("workspace-save-general"))
         XCTAssertFalse(source.contains("workspace-cancel-general"))
         XCTAssertFalse(source.contains("Label(\"保存更改\""))

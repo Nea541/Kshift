@@ -3,7 +3,7 @@
 Environment: macOS, final `Kshift-macOS.app` Debug build from worktree `issue/642`-`workspace-management-hig`, Demo client, isolated `UserDefaults` suite, actor `person-mia`, no network or production database.
 
 1. Open `管理工作区…` from the Workspace Switcher: `workspaceManagement` utility tab opens with grouped `Form`; no Save/Undo action row, no full-width member CTA, and no inline role long-form matrix.
-2. Edit `workspace-name-field` from `个人空间` to `Mia Lab`, press Return, wait for the command: `workspace-switcher`, project Tab, and `workspace-name-field` update to `Mia Lab`; footer shows `已自动保存。`.
+2. Focus `workspace-name-field`: editable text renders leading-aligned inside the native rounded field with the standard macOS focus ring (no trailing alignment). Edit `个人空间` to `Mia Lab`, press Return, wait for the command: `workspace-switcher`, project Tab, and `workspace-name-field` update to `Mia Lab`; footer shows `已自动保存。`.
 3. Open `workspace-color-picker`, choose `粉色`: Picker value changes to `#FF375F`; no separate commit action is required and the footer remains `已自动保存。`.
 4. Activate `workspace-personal-open-team` native row: Workspace switches to `Launch Team` and `workspace-tab-management` is active; member rows are native grouped rows.
 5. Activate `workspace-permissions-disclosure`: native Popover appears with `workspace-permissions-matrix`, four role summaries, and project roles (`Roadmap`, `Website Refresh`, `Archive`). Dismiss with Escape.

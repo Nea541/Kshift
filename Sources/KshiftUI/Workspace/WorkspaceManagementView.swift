@@ -760,7 +760,7 @@ struct WorkspaceManagementView: View {
                 LabeledContent("名称") {
                     TextField("输入工作区名称", text: $model.nameDraft)
                         .labelsHidden()
-                        .multilineTextAlignment(.trailing)
+                        .multilineTextAlignment(.leading)
                         .textFieldStyle(.roundedBorder)
                         .frame(minWidth: 220, maxWidth: 340)
                         .focused($isNameFieldFocused)
