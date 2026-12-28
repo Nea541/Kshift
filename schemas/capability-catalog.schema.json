@@ -215,7 +215,8 @@
             "workspace_member",
             "workspace_owner_or_admin",
             "project_member_manager",
-            "automation_workload"
+            "automation_workload",
+            "apple_authentication"
           ]
         },
         "input_schema": {

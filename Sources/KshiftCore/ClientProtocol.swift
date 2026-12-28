@@ -18,6 +18,17 @@ public protocol KshiftClientProtocol: Sendable {
     func executeWorkspaceCommand(
         _ request: WorkspaceCommandRequest
     ) async throws -> WorkspaceCommandResult
+    func createWorkspaceInviteLink(
+        _ request: WorkspaceInviteCreateRequest
+    ) async throws -> WorkspaceInviteCreateResult
+    func listWorkspaceInviteLinks(workspaceID: String) async throws -> [WorkspaceInviteLink]
+    func revokeWorkspaceInviteLink(
+        _ request: WorkspaceInviteRevokeRequest
+    ) async throws -> WorkspaceInviteRevokeResult
+    func acceptWorkspaceInviteLink(
+        _ request: WorkspaceInviteAcceptRequest
+    ) async throws -> WorkspaceInviteAcceptResult
+    func signInWithApple(_ request: AppleSignInRequest) async throws -> AppleSignInResponse
     func createProject(
         name: String,
         timeZone: String,
@@ -74,6 +85,37 @@ public extension KshiftClientProtocol {
         throw KshiftClientError.ffiUnavailable("当前服务端不支持工作区管理操作。")
     }
 
+    func createWorkspaceInviteLink(
+        _ request: WorkspaceInviteCreateRequest
+    ) async throws -> WorkspaceInviteCreateResult {
+        _ = request
+        throw KshiftClientError.ffiUnavailable("当前服务端不支持工作区邀请链接。")
+    }
+
+    func listWorkspaceInviteLinks(workspaceID: String) async throws -> [WorkspaceInviteLink] {
+        _ = workspaceID
+        throw KshiftClientError.ffiUnavailable("当前服务端不支持读取工作区邀请链接。")
+    }
+
+    func revokeWorkspaceInviteLink(
+        _ request: WorkspaceInviteRevokeRequest
+    ) async throws -> WorkspaceInviteRevokeResult {
+        _ = request
+        throw KshiftClientError.ffiUnavailable("当前服务端不支持撤销工作区邀请链接。")
+    }
+
+    func acceptWorkspaceInviteLink(
+        _ request: WorkspaceInviteAcceptRequest
+    ) async throws -> WorkspaceInviteAcceptResult {
+        _ = request
+        throw KshiftClientError.ffiUnavailable("当前服务端不支持接受工作区邀请。")
+    }
+
+    func signInWithApple(_ request: AppleSignInRequest) async throws -> AppleSignInResponse {
+        _ = request
+        throw KshiftClientError.ffiUnavailable("当前服务端不支持通过 Apple 登录。")
+    }
+
     func createProject(
         name: String,
         timeZone: String,
@@ -95,6 +137,7 @@ public struct KshiftRemoteError: Error, LocalizedError, Equatable, Sendable {
     public let entityVersion: UInt64?
     public let workspaceID: String?
     public let currentWorkspaceVersion: UInt64?
+    public let workspaceInviteError: String?
 
     public init(
         code: String,
@@ -104,7 +147,8 @@ public struct KshiftRemoteError: Error, LocalizedError, Equatable, Sendable {
         entityID: String? = nil,
         entityVersion: UInt64? = nil,
         workspaceID: String? = nil,
-        currentWorkspaceVersion: UInt64? = nil
+        currentWorkspaceVersion: UInt64? = nil,
+        workspaceInviteError: String? = nil
     ) {
         self.code = code
         self.message = message
@@ -114,6 +158,7 @@ public struct KshiftRemoteError: Error, LocalizedError, Equatable, Sendable {
         self.entityVersion = entityVersion
         self.workspaceID = workspaceID
         self.currentWorkspaceVersion = currentWorkspaceVersion
+        self.workspaceInviteError = workspaceInviteError
     }
 
     public var isUnauthenticated: Bool {
@@ -143,6 +188,15 @@ public struct KshiftRemoteError: Error, LocalizedError, Equatable, Sendable {
             return "登录已失效，请重新认证后重试。\(message.isEmpty ? "" : "（\(message)）")"
         case "permission_denied", "forbidden":
             return "权限不足：\(message.isEmpty ? "服务端拒绝了此操作。" : message)"
+        case "workspace_invite":
+            switch workspaceInviteError {
+            case "expired": return "邀请链接已过期。"
+            case "revoked": return "邀请链接已撤销。"
+            case "already_accepted": return "邀请链接已被接受。"
+            case "role_forbidden": return "当前角色不能生成或管理该邀请链接。"
+            case "workspace_not_found", "not_found": return "邀请链接无效或不存在。"
+            default: return "邀请链接操作失败：\(message.isEmpty ? "请稍后重试。" : message)"
+            }
         case "workspace_conflict", "conflict", "aborted":
             if let currentWorkspaceVersion {
                 return "工作区版本冲突（服务端当前版本 \(currentWorkspaceVersion)）：\(message.isEmpty ? "请刷新后重试。" : message)"

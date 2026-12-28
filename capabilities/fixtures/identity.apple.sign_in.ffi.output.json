@@ -1,0 +1,16 @@
+{
+  "session": {
+    "access_token": "fixture-access-token-not-a-secret",
+    "refresh_token": "fixture-refresh-token-not-a-secret",
+    "access_expires_at_unix_ms": 1767226500000,
+    "refresh_expires_at_unix_ms": 1769818500000,
+    "session_id": "session-fixture-001",
+    "device_id": "device-fixture-001"
+  },
+  "identity": {
+    "user_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    "display_name": "Smoke User"
+  },
+  "account_created": true,
+  "apple_identity_linked": false
+}

@@ -336,6 +336,128 @@ pub extern "C" fn kshift_client_execute_workspace_command(
     })
 }
 
+/// Create one single-use Workspace invite link; the raw URL is returned once.
+#[no_mangle]
+pub extern "C" fn kshift_client_create_workspace_invite_link(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes = unsafe { copy_slice(request_json, "request_json", MAX_COMMAND_BYTES)? };
+        let request = command::workspace_invite_create_from_json(&bytes)?;
+        let cancel = resolve_cancel(cancel)?;
+        let result = slot
+            .runtime
+            .block_on(slot.core.create_workspace_invite_link(
+                &request,
+                Some(deadline(deadline_ms)),
+                &cancel,
+            ))?;
+        write_bounded_json(&result, out_json, MAX_EXECUTE_BYTES)
+    })
+}
+
+/// List Workspace invite metadata without exposing raw invitation secrets.
+#[no_mangle]
+pub extern "C" fn kshift_client_list_workspace_invite_links(
+    client: *mut c_void,
+    workspace_id_utf8: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let workspace_id = read_workspace_id(workspace_id_utf8)?;
+        let cancel = resolve_cancel(cancel)?;
+        let invites = slot
+            .runtime
+            .block_on(slot.core.list_workspace_invite_links(
+                workspace_id,
+                Some(deadline(deadline_ms)),
+                &cancel,
+            ))?;
+        write_bounded_json(&invites, out_json, MAX_LIST_BYTES)
+    })
+}
+
+/// Revoke one unaccepted Workspace invite link.
+#[no_mangle]
+pub extern "C" fn kshift_client_revoke_workspace_invite_link(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes = unsafe { copy_slice(request_json, "request_json", MAX_COMMAND_BYTES)? };
+        let request = command::workspace_invite_revoke_from_json(&bytes)?;
+        let cancel = resolve_cancel(cancel)?;
+        let result = slot
+            .runtime
+            .block_on(slot.core.revoke_workspace_invite_link(
+                &request,
+                Some(deadline(deadline_ms)),
+                &cancel,
+            ))?;
+        write_bounded_json(&result, out_json, MAX_EXECUTE_BYTES)
+    })
+}
+
+/// Accept one Workspace invite for the authenticated app_user.
+#[no_mangle]
+pub extern "C" fn kshift_client_accept_workspace_invite_link(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes = unsafe { copy_slice(request_json, "request_json", MAX_COMMAND_BYTES)? };
+        let request = command::workspace_invite_accept_from_json(&bytes)?;
+        let cancel = resolve_cancel(cancel)?;
+        let result = slot
+            .runtime
+            .block_on(slot.core.accept_workspace_invite_link(
+                &request,
+                Some(deadline(deadline_ms)),
+                &cancel,
+            ))?;
+        write_bounded_json(&result, out_json, MAX_EXECUTE_BYTES)
+    })
+}
+
+/// Sign in with an Apple assertion selected by the native host.
+#[no_mangle]
+pub extern "C" fn kshift_client_sign_in_with_apple(
+    client: *mut c_void,
+    request_json: KshiftSlice,
+    deadline_ms: u64,
+    cancel: *mut c_void,
+    out_json: *mut KshiftBuffer,
+) -> KshiftStatus {
+    run(|| {
+        let slot = client_slot(client)?;
+        let bytes = unsafe { copy_slice(request_json, "request_json", MAX_COMMAND_BYTES)? };
+        let request = command::sign_in_with_apple_from_json(&bytes)?;
+        let cancel = resolve_cancel(cancel)?;
+        let result = slot.runtime.block_on(slot.core.sign_in_with_apple(
+            &request,
+            Some(deadline(deadline_ms)),
+            &cancel,
+        ))?;
+        write_bounded_json(&result, out_json, MAX_EXECUTE_BYTES)
+    })
+}
+
 /// Fetch a fresh project snapshot and update the memory cache.
 #[no_mangle]
 pub extern "C" fn kshift_client_get_snapshot(

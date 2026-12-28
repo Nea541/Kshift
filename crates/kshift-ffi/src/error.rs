@@ -159,6 +159,14 @@ fn status_for_client(error: &ClientError) -> KshiftStatus {
         ClientError::AlreadyExists(_) => KshiftStatus::Conflict,
         ClientError::ResourceExhausted(_) => KshiftStatus::ResourceExhausted,
         ClientError::FailedPrecondition(_) => KshiftStatus::InvalidState,
+        ClientError::WorkspaceInvite { code, .. } => match code {
+            domain::WorkspaceInviteErrorCode::NotFound
+            | domain::WorkspaceInviteErrorCode::WorkspaceNotFound => KshiftStatus::NotFound,
+            domain::WorkspaceInviteErrorCode::Expired
+            | domain::WorkspaceInviteErrorCode::Revoked => KshiftStatus::InvalidState,
+            domain::WorkspaceInviteErrorCode::AlreadyAccepted => KshiftStatus::Conflict,
+            domain::WorkspaceInviteErrorCode::RoleForbidden => KshiftStatus::PermissionDenied,
+        },
         ClientError::Unavailable(_) => KshiftStatus::Unavailable,
         ClientError::DeadlineExceeded => KshiftStatus::DeadlineExceeded,
         ClientError::Cancelled => KshiftStatus::Cancelled,
@@ -191,4 +199,22 @@ pub fn status_name(status: KshiftStatus) -> *const c_char {
         KshiftStatus::Internal => b"INTERNAL\0",
     };
     bytes.as_ptr().cast()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn workspace_invite_error_envelope_preserves_structured_reason() {
+        let error = FfiError::Client(ClientError::WorkspaceInvite {
+            code: domain::WorkspaceInviteErrorCode::Expired,
+            message: "workspace invite has expired".to_owned(),
+        });
+        assert_eq!(error.status(), KshiftStatus::InvalidState);
+        let value: serde_json::Value = serde_json::from_slice(&error.json()).unwrap();
+        assert_eq!(value["code"], "workspace_invite");
+        assert_eq!(value["workspace_invite_error"], "expired");
+        assert!(!value.to_string().contains("invite_token"));
+    }
 }

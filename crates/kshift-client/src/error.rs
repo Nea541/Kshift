@@ -63,6 +63,14 @@ pub enum ClientError {
     /// The server rejected a failed precondition.
     #[error("failed precondition: {0}")]
     FailedPrecondition(String),
+    /// A workspace invite has a stable invitation-specific failure reason.
+    #[error("{message}")]
+    WorkspaceInvite {
+        /// Stable invitation-specific error code.
+        code: domain::WorkspaceInviteErrorCode,
+        /// Bounded, user-safe message that never contains the raw invite token.
+        message: String,
+    },
     /// The transport is temporarily unavailable.
     #[error("service unavailable: {0}")]
     Unavailable(String),
@@ -121,6 +129,9 @@ pub struct ClientErrorView {
     /// Current Workspace version when supplied.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub current_workspace_version: Option<u64>,
+    /// Invitation-specific failure reason when supplied.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub workspace_invite_error: Option<domain::WorkspaceInviteErrorCode>,
 }
 
 impl ClientError {
@@ -138,6 +149,7 @@ impl ClientError {
             Self::AlreadyExists(_) => "already_exists",
             Self::ResourceExhausted(_) => "resource_exhausted",
             Self::FailedPrecondition(_) => "failed_precondition",
+            Self::WorkspaceInvite { .. } => "workspace_invite",
             Self::Unavailable(_) => "unavailable",
             Self::DeadlineExceeded => "deadline_exceeded",
             Self::Cancelled => "cancelled",
@@ -154,20 +166,28 @@ impl ClientError {
 
     /// Project-safe error representation for a Swift host.
     pub fn view(&self) -> ClientErrorView {
-        let (current_revision, entity_id, entity_version, workspace_id, current_workspace_version) =
-            match self {
-                Self::Conflict(details) => (
-                    details.current_revision,
-                    details.entity_id.map(|value| value.to_string()),
-                    details.current_entity_version,
-                    details.workspace_id,
-                    details.current_workspace_version,
-                ),
-                Self::ResetRequired {
-                    current_revision, ..
-                } => (Some(*current_revision), None, None, None, None),
-                _ => (None, None, None, None, None),
-            };
+        let (
+            current_revision,
+            entity_id,
+            entity_version,
+            workspace_id,
+            current_workspace_version,
+            workspace_invite_error,
+        ) = match self {
+            Self::Conflict(details) => (
+                details.current_revision,
+                details.entity_id.map(|value| value.to_string()),
+                details.current_entity_version,
+                details.workspace_id,
+                details.current_workspace_version,
+                None,
+            ),
+            Self::ResetRequired {
+                current_revision, ..
+            } => (Some(*current_revision), None, None, None, None, None),
+            Self::WorkspaceInvite { code, .. } => (None, None, None, None, None, Some(*code)),
+            _ => (None, None, None, None, None, None),
+        };
         ClientErrorView {
             code: self.code().to_owned(),
             message: sanitize_message(&self.to_string()),
@@ -177,6 +197,7 @@ impl ClientError {
             entity_version,
             workspace_id,
             current_workspace_version,
+            workspace_invite_error,
         }
     }
 
@@ -196,6 +217,16 @@ impl ClientError {
         } else {
             &detail.message
         });
+        if let Some(invite_error) = detail.workspace_invite_error.and_then(|value| {
+            contract::workspace_invite_error_code_from_proto(value)
+                .ok()
+                .flatten()
+        }) {
+            return Self::WorkspaceInvite {
+                code: invite_error,
+                message: message.clone(),
+            };
+        }
         let conflict_details = || ConflictDetails {
             current_revision: detail.current_project_revision,
             entity_id: non_empty(&detail.entity_id).and_then(|value| Uuid::parse_str(&value).ok()),
@@ -300,6 +331,7 @@ mod tests {
             minimum_retained_revision: None,
             workspace_id: None,
             current_workspace_version: None,
+            workspace_invite_error: None,
         };
         let status = tonic::Status::with_details(
             tonic::Code::Aborted,
@@ -327,6 +359,7 @@ mod tests {
             minimum_retained_revision: None,
             workspace_id: Some(workspace_id.to_string()),
             current_workspace_version: Some(9),
+            workspace_invite_error: None,
         };
         let status = tonic::Status::with_details(
             tonic::Code::Aborted,
@@ -344,6 +377,43 @@ mod tests {
         let view = error.view();
         assert_eq!(view.workspace_id, Some(workspace_id));
         assert_eq!(view.current_workspace_version, Some(9));
+    }
+
+    #[test]
+    fn workspace_invite_detail_is_preserved() {
+        let detail = ErrorDetail {
+            code: ErrorCode::FailedPrecondition as i32,
+            message: "invite expired".to_owned(),
+            request_id: "request-1".to_owned(),
+            project_id: String::new(),
+            entity_id: String::new(),
+            current_project_revision: None,
+            current_entity_version: None,
+            minimum_retained_revision: None,
+            workspace_id: None,
+            current_workspace_version: None,
+            workspace_invite_error: Some(
+                contract::v1::WorkspaceInviteErrorCode::WorkspaceInviteErrorExpired as i32,
+            ),
+        };
+        let status = tonic::Status::with_details(
+            tonic::Code::FailedPrecondition,
+            "invite expired",
+            detail.encode_to_vec().into(),
+        );
+        let error = ClientError::from_status(status);
+        match &error {
+            ClientError::WorkspaceInvite { code, .. } => {
+                assert_eq!(*code, domain::WorkspaceInviteErrorCode::Expired);
+            }
+            other => panic!("expected workspace invite error, got {other:?}"),
+        }
+        let view = error.view();
+        assert_eq!(view.code, "workspace_invite");
+        assert_eq!(
+            view.workspace_invite_error,
+            Some(domain::WorkspaceInviteErrorCode::Expired)
+        );
     }
 
     #[test]

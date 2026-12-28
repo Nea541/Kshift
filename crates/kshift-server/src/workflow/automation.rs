@@ -296,6 +296,7 @@ impl WorkflowAutomationApi {
             ApiError::PermissionDenied => "permission_denied",
             ApiError::NotFound(_) => "not_found",
             ApiError::Conflict { .. } | ApiError::WorkspaceConflict { .. } => "conflict",
+            ApiError::WorkspaceInvite { .. } => "workspace_invite",
             ApiError::ResetRequired { .. } => "reset_required",
             ApiError::AlreadyExists(message) => message.as_str(),
             ApiError::ResourceExhausted(_) => "resource_exhausted",

@@ -1,5 +1,8 @@
 use chrono::NaiveDate;
-use domain::{CommandEnvelope, WorkspaceCommandEnvelope};
+use domain::{
+    CommandEnvelope, WorkspaceCommandEnvelope, WorkspaceInviteAcceptRequest,
+    WorkspaceInviteCreateRequest, WorkspaceInviteRevokeRequest,
+};
 use kshift_core::PlanCommand;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -93,6 +96,42 @@ pub fn command_from_json(bytes: &[u8]) -> Result<CommandEnvelope, FfiError> {
 pub fn workspace_command_from_json(bytes: &[u8]) -> Result<WorkspaceCommandEnvelope, FfiError> {
     contract::parse_workspace_command_json(bytes)
         .map_err(|error| FfiError::InvalidArgument(error.to_string()))
+}
+
+/// Parse strict JSON for one Workspace invite-link creation request.
+pub fn workspace_invite_create_from_json(
+    bytes: &[u8],
+) -> Result<WorkspaceInviteCreateRequest, FfiError> {
+    contract::parse_workspace_invite_create_json(bytes)
+        .map_err(|error| FfiError::InvalidArgument(error.to_string()))
+}
+
+/// Parse strict JSON for one Workspace invite-link revocation request.
+pub fn workspace_invite_revoke_from_json(
+    bytes: &[u8],
+) -> Result<WorkspaceInviteRevokeRequest, FfiError> {
+    contract::parse_workspace_invite_revoke_json(bytes)
+        .map_err(|error| FfiError::InvalidArgument(error.to_string()))
+}
+
+/// Parse strict JSON for one Workspace invite-link acceptance request.
+pub fn workspace_invite_accept_from_json(
+    bytes: &[u8],
+) -> Result<WorkspaceInviteAcceptRequest, FfiError> {
+    contract::parse_workspace_invite_accept_json(bytes)
+        .map_err(|error| FfiError::InvalidArgument(error.to_string()))
+}
+
+/// Parse strict JSON for one Apple assertion without echoing secret fields.
+pub fn sign_in_with_apple_from_json(
+    bytes: &[u8],
+) -> Result<kshift_client::AppleSignInRequest, FfiError> {
+    let request: kshift_client::AppleSignInRequest =
+        serde_json::from_slice(bytes).map_err(|error| {
+            FfiError::InvalidArgument(format!("invalid Sign in with Apple request JSON: {error}"))
+        })?;
+    request.validate().map_err(FfiError::from)?;
+    Ok(request)
 }
 
 /// Parse the strict FFI JSON input for Workspace member candidate search.
@@ -433,6 +472,76 @@ mod tests {
                 ..
             } if reason == "Waiting for API integration"
         ));
+    }
+
+    #[test]
+    fn checked_in_invite_and_apple_fixtures_parse_strictly() {
+        let create = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../capabilities/fixtures/workspace.invite_link.create.ffi.input.json"
+        ));
+        let create = workspace_invite_create_from_json(create).expect("invite create fixture");
+        assert_eq!(create.expected_workspace_version, 3);
+        assert_eq!(create.role, domain::WorkspaceRole::Member);
+
+        let revoke = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../capabilities/fixtures/workspace.invite_link.revoke.ffi.input.json"
+        ));
+        let revoke = workspace_invite_revoke_from_json(revoke).expect("invite revoke fixture");
+        assert_eq!(revoke.invite_link_id, "invite-01");
+
+        let accept = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../capabilities/fixtures/workspace.invite_link.accept.ffi.input.json"
+        ));
+        let accept = workspace_invite_accept_from_json(accept).expect("invite accept fixture");
+        assert_eq!(accept.invite_token, "fixture-valid-invite-token");
+        assert!(!format!("{accept:?}").contains(&accept.invite_token));
+
+        let apple = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../capabilities/fixtures/identity.apple.sign_in.ffi.input.json"
+        ));
+        let apple = sign_in_with_apple_from_json(apple).expect("Apple fixture");
+        assert!(!apple.link_to_authenticated_user);
+        let debug = format!("{apple:?}");
+        assert!(!debug.contains("fixture.identity.token"));
+        assert!(!debug.contains("fixture-authorization-code"));
+        assert!(!debug.contains("fixture-nonce"));
+    }
+
+    #[test]
+    fn invite_and_apple_inputs_reject_unknown_fields_and_zero_versions() {
+        let unknown = br#"{
+          "client_id":"11111111-1111-4111-8111-111111111111",
+          "command_id":"22222222-2222-4222-8222-222222222222",
+          "workspace_id":"33333333-3333-4333-8333-333333333333",
+          "expected_workspace_version":1,
+          "role":"member",
+          "unexpected":true
+        }"#;
+        assert!(workspace_invite_create_from_json(unknown).is_err());
+
+        let zero = br#"{
+          "client_id":"11111111-1111-4111-8111-111111111111",
+          "command_id":"22222222-2222-4222-8222-222222222222",
+          "workspace_id":"33333333-3333-4333-8333-333333333333",
+          "expected_workspace_version":0,
+          "role":"member"
+        }"#;
+        assert!(workspace_invite_create_from_json(zero).is_err());
+
+        let apple = br#"{
+          "identity_token":"x",
+          "authorization_code":"y",
+          "nonce":"z",
+          "device_name":"Mac",
+          "platform":"macos",
+          "link_to_authenticated_user":false,
+          "unexpected":true
+        }"#;
+        assert!(sign_in_with_apple_from_json(apple).is_err());
     }
 
     #[test]

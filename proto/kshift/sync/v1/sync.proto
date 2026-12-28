@@ -1,0 +1,63 @@
+// Kshift sync and identity v1 public contract.
+//
+// Rules:
+// - Package kshift.sync.v1 is additive-only.
+// - Apple identity token, authorization code, nonce and session tokens are
+//   secrets. Clients, servers and logs must never persist or echo them except
+//   where this protocol explicitly returns session credentials to the owner.
+syntax = "proto3";
+
+package kshift.sync.v1;
+
+option go_package = "github.com/wyz541/Kshift/gen/go/kshift/sync/v1;kshiftsyncv1";
+
+// DevicePlatform identifies the calling client platform.
+enum DevicePlatform {
+  DEVICE_PLATFORM_UNSPECIFIED = 0;
+  DEVICE_PLATFORM_MACOS = 1;
+  DEVICE_PLATFORM_IOS = 2;
+  DEVICE_PLATFORM_WINDOWS = 3;
+}
+
+message SessionCredentials {
+  // Opaque access token. Never log or persist in plaintext application data.
+  string access_token = 1;
+  // Opaque single-use rotating refresh token. Never log.
+  string refresh_token = 2;
+  int64 access_expires_at_unix_ms = 3;
+  int64 refresh_expires_at_unix_ms = 4;
+  string session_id = 5;
+  string device_id = 6;
+}
+
+message Identity {
+  string user_id = 1;
+  string display_name = 2;
+}
+
+message SignInWithAppleRequest {
+  // Apple-issued JWT. Never log.
+  string identity_token = 1;
+  // Apple authorization code. Never log.
+  string authorization_code = 2;
+  // Client-generated raw nonce. Never log.
+  string nonce = 3;
+  string device_name = 4;
+  DevicePlatform platform = 5;
+  // Requires a valid bearer token and explicitly links instead of merging.
+  bool link_to_authenticated_user = 6;
+}
+
+message SignInWithAppleResponse {
+  SessionCredentials session = 1;
+  Identity identity = 2;
+  bool account_created = 3;
+  bool apple_identity_linked = 4;
+}
+
+// KshiftSyncService is the authenticated sync and identity boundary.
+// This additive slice defines Sign in with Apple; sync RPCs may be added
+// compatibly when their server implementation is delivered.
+service KshiftSyncService {
+  rpc SignInWithApple(SignInWithAppleRequest) returns (SignInWithAppleResponse);
+}

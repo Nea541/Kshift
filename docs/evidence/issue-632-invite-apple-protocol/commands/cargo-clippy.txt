@@ -1,0 +1,10 @@
+$ cargo clippy --workspace --all-targets -- -D warnings
+    Checking kshift-contract v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-contract)
+    Checking kshift-client v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-client)
+    Checking kshift-server v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-server)
+    Checking kshift-mcp v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-mcp)
+    Checking kshift-cli v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-cli)
+    Checking kshift-ffi v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-ffi)
+    Checking kshift-workflow-automation v0.1.0 (/Users/wyz/repo/_worktrees/Kshift/issue-632-invite-apple-protocol/crates/kshift-workflow-automation)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.67s
+cargo clippy: PASS

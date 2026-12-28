@@ -1378,6 +1378,18 @@ fn api_error_to_core(error: ApiError) -> CoreError {
             workspace_id,
             current_workspace_version,
         },
+        ApiError::WorkspaceInvite {
+            code,
+            message,
+            workspace_id: _,
+        } => match code {
+            domain::WorkspaceInviteErrorCode::NotFound
+            | domain::WorkspaceInviteErrorCode::WorkspaceNotFound => CoreError::NotFound(message),
+            domain::WorkspaceInviteErrorCode::RoleForbidden => CoreError::PermissionDenied,
+            domain::WorkspaceInviteErrorCode::AlreadyAccepted => CoreError::AlreadyExists(message),
+            domain::WorkspaceInviteErrorCode::Expired
+            | domain::WorkspaceInviteErrorCode::Revoked => CoreError::FailedPrecondition(message),
+        },
         ApiError::ResetRequired {
             current_revision,
             minimum_retained_revision,
@@ -1511,6 +1523,42 @@ impl contract::KshiftService for KshiftApi {
             .await
             .map(Response::new)
             .map_err(|error| error.to_status())
+    }
+
+    async fn create_workspace_invite_link(
+        &self,
+        _request: Request<v1::CreateWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::CreateWorkspaceInviteLinkResponse>, Status> {
+        Err(Status::unimplemented(
+            "workspace invite link service is not enabled",
+        ))
+    }
+
+    async fn list_workspace_invite_links(
+        &self,
+        _request: Request<v1::ListWorkspaceInviteLinksRequest>,
+    ) -> Result<Response<v1::ListWorkspaceInviteLinksResponse>, Status> {
+        Err(Status::unimplemented(
+            "workspace invite link service is not enabled",
+        ))
+    }
+
+    async fn revoke_workspace_invite_link(
+        &self,
+        _request: Request<v1::RevokeWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::RevokeWorkspaceInviteLinkResponse>, Status> {
+        Err(Status::unimplemented(
+            "workspace invite link service is not enabled",
+        ))
+    }
+
+    async fn accept_workspace_invite_link(
+        &self,
+        _request: Request<v1::AcceptWorkspaceInviteLinkRequest>,
+    ) -> Result<Response<v1::AcceptWorkspaceInviteLinkResponse>, Status> {
+        Err(Status::unimplemented(
+            "workspace invite link service is not enabled",
+        ))
     }
 
     async fn get_project_snapshot(

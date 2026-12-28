@@ -1,0 +1,8 @@
+{
+  "identity_token": "fixture.identity.token",
+  "authorization_code": "fixture-authorization-code",
+  "nonce": "fixture-nonce",
+  "device_name": "Nea's Mac",
+  "platform": "macos",
+  "link_to_authenticated_user": false
+}

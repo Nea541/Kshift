@@ -11,9 +11,11 @@ use domain::{
     ChangeEvent, Command, CommandEnvelope, Maybe, Project, ProjectAuditEntry, ProjectMember,
     ProjectRole, ProjectSnapshot, ResetReason, Task, TaskMutation, TaskPatch, TaskPriority,
     TaskRepeatRule, TaskStatus, Workspace, WorkspaceCommandEnvelope, WorkspaceCommandResult,
-    WorkspaceKind, WorkspaceMember, WorkspaceRole, DEFAULT_WORKSPACE_MEMBER_SEARCH_LIMIT,
-    MAX_WORKSPACE_MEMBER_SEARCH_LIMIT, MAX_WORKSPACE_MEMBER_SEARCH_QUERY_CHARS,
-    WORKSPACE_SNAPSHOT_SCHEMA_VERSION,
+    WorkspaceInviteAcceptRequest, WorkspaceInviteAcceptResult, WorkspaceInviteCreateRequest,
+    WorkspaceInviteCreateResult, WorkspaceInviteLink, WorkspaceInviteRevokeRequest,
+    WorkspaceInviteRevokeResult, WorkspaceKind, WorkspaceMember, WorkspaceRole,
+    DEFAULT_WORKSPACE_MEMBER_SEARCH_LIMIT, MAX_WORKSPACE_MEMBER_SEARCH_LIMIT,
+    MAX_WORKSPACE_MEMBER_SEARCH_QUERY_CHARS, WORKSPACE_SNAPSHOT_SCHEMA_VERSION,
 };
 use kshift_core::{
     PlanActorRole, PlanDepthSnapshot, ProjectOverviewProjection, TaskHistoryProjection,
@@ -216,6 +218,7 @@ pub struct KshiftClient {
     pub(crate) automation_service:
         v1::workflow_automation_service_client::WorkflowAutomationServiceClient<Channel>,
     pub(crate) github_service: contract::GitHubServiceClient<Channel>,
+    sync_service: contract::KshiftSyncServiceClient<Channel>,
     pub(crate) token: RwLock<Option<AuthToken>>,
     snapshots: Arc<SnapshotCache>,
     attachments: Arc<AttachmentCache>,
@@ -254,9 +257,14 @@ impl KshiftClient {
             .max_decoding_message_size(config.max_response_bytes())
             .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
         let automation_service =
-            v1::workflow_automation_service_client::WorkflowAutomationServiceClient::new(channel)
-                .max_decoding_message_size(config.max_response_bytes())
-                .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
+            v1::workflow_automation_service_client::WorkflowAutomationServiceClient::new(
+                channel.clone(),
+            )
+            .max_decoding_message_size(config.max_response_bytes())
+            .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
+        let sync_service = contract::KshiftSyncServiceClient::new(channel)
+            .max_decoding_message_size(config.max_response_bytes())
+            .max_encoding_message_size(MAX_UNARY_REQUEST_BYTES);
         Ok(Self {
             workflow_service,
             pipeline_service,
@@ -264,6 +272,7 @@ impl KshiftClient {
             config: Arc::new(config),
             service,
             github_service,
+            sync_service,
             token: RwLock::new(None),
             snapshots: Arc::new(SnapshotCache::default()),
             attachments: Arc::new(AttachmentCache::default()),
@@ -818,6 +827,293 @@ impl KshiftClient {
                 | domain::WorkspaceCommand::RemoveWorkspaceMember { .. }
         ) {
             self.snapshots.clear_workspace(command.workspace_id);
+        }
+        Ok(result)
+    }
+
+    /// Create one single-use Workspace invite link and return its raw URL once.
+    pub async fn create_workspace_invite_link(
+        &self,
+        request: &WorkspaceInviteCreateRequest,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<WorkspaceInviteCreateResult, ClientError> {
+        request.validate()?;
+        let token = self.required_token().await?;
+        let wire_request =
+            contract::workspace_invite_create_request_to_proto(request).map_err(map_api_error)?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(wire_request.clone(), remaining, &token);
+                async move {
+                    service
+                        .create_workspace_invite_link(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                if matches!(error, ClientError::PermissionDenied) {
+                    self.snapshots.clear_workspace(request.workspace_id);
+                }
+                self.update_cache_for_error(&error, None).await;
+                return Err(error);
+            }
+        };
+        let result =
+            contract::workspace_invite_create_result_from_proto(response).map_err(map_api_error)?;
+        if result.invite.workspace_id != request.workspace_id {
+            return Err(ClientError::Protocol(
+                "created invite does not match requested workspace".to_owned(),
+            ));
+        }
+        if result.invite.role != request.role {
+            return Err(ClientError::Protocol(
+                "created invite role does not match request".to_owned(),
+            ));
+        }
+        Ok(result)
+    }
+
+    /// List invite metadata for one Workspace without any raw token or URL.
+    pub async fn list_workspace_invite_links(
+        &self,
+        workspace_id: Uuid,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<Vec<WorkspaceInviteLink>, ClientError> {
+        if workspace_id.is_nil() {
+            return Err(ClientError::InvalidArgument(
+                "workspace_id must not be nil".to_owned(),
+            ));
+        }
+        let token = self.required_token().await?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(
+                    v1::ListWorkspaceInviteLinksRequest {
+                        workspace_id: workspace_id.to_string(),
+                    },
+                    remaining,
+                    &token,
+                );
+                async move {
+                    service
+                        .list_workspace_invite_links(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                if matches!(error, ClientError::PermissionDenied) {
+                    self.snapshots.clear_workspace(workspace_id);
+                }
+                self.update_cache_for_error(&error, None).await;
+                return Err(error);
+            }
+        };
+        let mut seen = std::collections::HashSet::with_capacity(response.invites.len());
+        let mut invites = Vec::with_capacity(response.invites.len());
+        for invite in response.invites {
+            let invite =
+                contract::workspace_invite_link_from_proto(invite).map_err(map_api_error)?;
+            if invite.workspace_id != workspace_id {
+                return Err(ClientError::Protocol(
+                    "invite list contains an invite from another workspace".to_owned(),
+                ));
+            }
+            if !seen.insert(invite.id.clone()) {
+                return Err(ClientError::Protocol(
+                    "invite list contains a duplicate invite id".to_owned(),
+                ));
+            }
+            invites.push(invite);
+        }
+        Ok(invites)
+    }
+
+    /// Revoke one unaccepted Workspace invite using optimistic concurrency.
+    pub async fn revoke_workspace_invite_link(
+        &self,
+        request: &WorkspaceInviteRevokeRequest,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<WorkspaceInviteRevokeResult, ClientError> {
+        request.validate()?;
+        let token = self.required_token().await?;
+        let wire_request =
+            contract::workspace_invite_revoke_request_to_proto(request).map_err(map_api_error)?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(wire_request.clone(), remaining, &token);
+                async move {
+                    service
+                        .revoke_workspace_invite_link(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                if matches!(error, ClientError::PermissionDenied) {
+                    self.snapshots.clear_workspace(request.workspace_id);
+                }
+                self.update_cache_for_error(&error, None).await;
+                return Err(error);
+            }
+        };
+        let result =
+            contract::workspace_invite_revoke_result_from_proto(response).map_err(map_api_error)?;
+        if result.invite.id != request.invite_link_id
+            || result.invite.workspace_id != request.workspace_id
+        {
+            return Err(ClientError::Protocol(
+                "revoked invite does not match requested invite".to_owned(),
+            ));
+        }
+        Ok(result)
+    }
+
+    /// Accept one Workspace invite for the authenticated app_user.
+    pub async fn accept_workspace_invite_link(
+        &self,
+        request: &WorkspaceInviteAcceptRequest,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<WorkspaceInviteAcceptResult, ClientError> {
+        request.validate()?;
+        let token = self.required_token().await?;
+        let wire_request =
+            contract::workspace_invite_accept_request_to_proto(request).map_err(map_api_error)?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let service = self.service.clone();
+        let response = retry_with_deadline(
+            self.config.retry_policy(),
+            deadline_at,
+            cancel,
+            |remaining| {
+                let mut service = service.clone();
+                let token = token.clone();
+                let request = self.request(wire_request.clone(), remaining, &token);
+                async move {
+                    service
+                        .accept_workspace_invite_link(request?)
+                        .await
+                        .map(|response| response.into_inner())
+                        .map_err(ClientError::from)
+                }
+            },
+        )
+        .await
+        .map_err(|error| normalize_deadline_error(error, deadline_at));
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                self.update_cache_for_error(&error, None).await;
+                return Err(error);
+            }
+        };
+        contract::workspace_invite_accept_result_from_proto(response).map_err(map_api_error)
+    }
+
+    /// Sign in with an Apple assertion and return server-authoritative credentials.
+    ///
+    /// Apple authorization codes are single-use, so this operation is never
+    /// retried automatically. When `link_to_authenticated_user` is true the
+    /// current bearer is attached; otherwise no bearer is sent.
+    pub async fn sign_in_with_apple(
+        &self,
+        request: &crate::AppleSignInRequest,
+        deadline: Option<Duration>,
+        cancel: &CancellationToken,
+    ) -> Result<crate::AppleSignInResult, ClientError> {
+        if cancel.is_cancelled() {
+            return Err(ClientError::Cancelled);
+        }
+        request.validate()?;
+        let wire_request = request.to_proto()?;
+        let effective_deadline = self.config.effective_deadline(deadline);
+        let deadline_at = Instant::now()
+            .checked_add(effective_deadline)
+            .ok_or(ClientError::DeadlineExceeded)?;
+        let mut grpc_request = if request.link_to_authenticated_user {
+            let token = self.required_token().await?;
+            self.request_without_timeout(wire_request, &token)?
+        } else {
+            Request::new(wire_request)
+        };
+        grpc_request.set_timeout(effective_deadline);
+        let mut service = self.sync_service.clone();
+        let response = tokio::select! {
+            _ = cancel.cancelled() => return Err(ClientError::Cancelled),
+            response = service.sign_in_with_apple(grpc_request) => {
+                response.map(|response| response.into_inner()).map_err(ClientError::from)
+            }
+        }
+        .map_err(|error| normalize_deadline_error(error, deadline_at))?;
+        let result = crate::AppleSignInResult::from_proto(response)?;
+        if result.account_created && result.apple_identity_linked {
+            return Err(ClientError::Protocol(
+                "apple sign-in cannot both create an account and link an existing account"
+                    .to_owned(),
+            ));
+        }
+        if request.link_to_authenticated_user
+            && (result.account_created || !result.apple_identity_linked)
+        {
+            return Err(ClientError::Protocol(
+                "apple identity link was not confirmed by the server".to_owned(),
+            ));
         }
         Ok(result)
     }
@@ -2594,6 +2890,9 @@ fn map_api_error(error: contract::ApiError) -> ClientError {
             workspace_id: Some(workspace_id),
             current_workspace_version: Some(current_workspace_version),
         }),
+        contract::ApiError::WorkspaceInvite { code, message, .. } => {
+            ClientError::WorkspaceInvite { code, message }
+        }
         contract::ApiError::ResetRequired {
             current_revision,
             minimum_retained_revision,

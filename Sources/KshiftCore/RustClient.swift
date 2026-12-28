@@ -213,6 +213,167 @@ public final class RustClient:
         }
     }
 
+    public func createWorkspaceInviteLink(
+        _ request: WorkspaceInviteCreateRequest
+    ) async throws -> WorkspaceInviteCreateResult {
+        let client = try requireClient()
+        let payload: Data
+        do {
+            payload = try JSONEncoder().encode(
+                FFIWorkspaceInviteCreateRequest(
+                    clientID: clientID,
+                    commandID: UUID().uuidString.lowercased(),
+                    workspaceID: request.workspaceID,
+                    expectedWorkspaceVersion: request.expectedWorkspaceVersion,
+                    role: request.role
+                )
+            )
+        } catch {
+            throw KshiftClientError.invalidResponse(error.localizedDescription)
+        }
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.createWorkspaceInviteLink(
+                    payload,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try Self.decodeWorkspaceInviteCreateResult(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                throw KshiftClientError.ffiUnavailable("当前服务端不支持工作区邀请链接。")
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    public func listWorkspaceInviteLinks(
+        workspaceID: String
+    ) async throws -> [WorkspaceInviteLink] {
+        let client = try requireClient()
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.listWorkspaceInviteLinks(
+                    workspaceID: workspaceID,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try Self.decodeWorkspaceInviteLinks(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                throw KshiftClientError.ffiUnavailable("当前服务端不支持读取工作区邀请链接。")
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    public func revokeWorkspaceInviteLink(
+        _ request: WorkspaceInviteRevokeRequest
+    ) async throws -> WorkspaceInviteRevokeResult {
+        let client = try requireClient()
+        let payload: Data
+        do {
+            payload = try JSONEncoder().encode(
+                FFIWorkspaceInviteRevokeRequest(
+                    clientID: clientID,
+                    commandID: UUID().uuidString.lowercased(),
+                    workspaceID: request.workspaceID,
+                    inviteLinkID: request.inviteLinkID,
+                    expectedWorkspaceVersion: request.expectedWorkspaceVersion
+                )
+            )
+        } catch {
+            throw KshiftClientError.invalidResponse(error.localizedDescription)
+        }
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.revokeWorkspaceInviteLink(
+                    payload,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try Self.decodeWorkspaceInviteRevokeResult(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                throw KshiftClientError.ffiUnavailable("当前服务端不支持撤销工作区邀请链接。")
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    public func acceptWorkspaceInviteLink(
+        _ request: WorkspaceInviteAcceptRequest
+    ) async throws -> WorkspaceInviteAcceptResult {
+        let client = try requireClient()
+        let payload: Data
+        do {
+            payload = try JSONEncoder().encode(
+                FFIWorkspaceInviteAcceptRequest(
+                    clientID: clientID,
+                    commandID: UUID().uuidString.lowercased(),
+                    inviteToken: request.inviteToken
+                )
+            )
+        } catch {
+            throw KshiftClientError.invalidResponse(error.localizedDescription)
+        }
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.acceptWorkspaceInviteLink(
+                    payload,
+                    deadlineMilliseconds: deadlineMilliseconds
+                )
+            }.value
+            return try Self.decodeWorkspaceInviteAcceptResult(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                throw KshiftClientError.ffiUnavailable("当前服务端不支持接受工作区邀请。")
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
+    public func signInWithApple(_ request: AppleSignInRequest) async throws -> AppleSignInResponse {
+        let client = try requireClient()
+        let payload: Data
+        do {
+            payload = try JSONEncoder().encode(FFIAppleSignInRequest(request))
+        } catch {
+            throw KshiftClientError.invalidResponse(error.localizedDescription)
+        }
+        do {
+            let data = try await Task.detached { [client, deadlineMilliseconds] in
+                try client.signInWithApple(payload, deadlineMilliseconds: deadlineMilliseconds)
+            }.value
+            return try Self.decodeAppleSignInResponse(data)
+        } catch let error as KshiftCFFIError {
+            if Self.isWorkspaceAPIMissing(error) {
+                throw KshiftClientError.ffiUnavailable("当前服务端不支持通过 Apple 登录。")
+            }
+            throw Self.workspaceError(error)
+        } catch let error as DecodingError {
+            throw KshiftClientError.invalidResponse(String(reflecting: error))
+        } catch {
+            throw KshiftClientError.transport(error.localizedDescription)
+        }
+    }
+
     public func createProject(name: String, timeZone: String) async throws -> ProjectSummary {
         try await createProject(
             name: name,
@@ -884,6 +1045,26 @@ public final class RustClient:
         try JSONDecoder().decode(WorkspaceCommandResult.self, from: data)
     }
 
+    static func decodeWorkspaceInviteCreateResult(_ data: Data) throws -> WorkspaceInviteCreateResult {
+        try JSONDecoder().decode(WorkspaceInviteCreateResult.self, from: data)
+    }
+
+    static func decodeWorkspaceInviteLinks(_ data: Data) throws -> [WorkspaceInviteLink] {
+        try JSONDecoder().decode([WorkspaceInviteLink].self, from: data)
+    }
+
+    static func decodeWorkspaceInviteRevokeResult(_ data: Data) throws -> WorkspaceInviteRevokeResult {
+        try JSONDecoder().decode(WorkspaceInviteRevokeResult.self, from: data)
+    }
+
+    static func decodeWorkspaceInviteAcceptResult(_ data: Data) throws -> WorkspaceInviteAcceptResult {
+        try JSONDecoder().decode(WorkspaceInviteAcceptResult.self, from: data)
+    }
+
+    static func decodeAppleSignInResponse(_ data: Data) throws -> AppleSignInResponse {
+        try JSONDecoder().decode(AppleSignInResponse.self, from: data)
+    }
+
     static func encodeWorkspaceCommand(
         clientID: String,
         commandID: String,
@@ -970,6 +1151,16 @@ public final class RustClient:
     }
 
     private static func workspaceError(_ error: KshiftCFFIError) -> KshiftClientError {
+        if let inviteError = error.workspaceInviteError {
+            return .remote(
+                KshiftRemoteError(
+                    code: "workspace_invite",
+                    message: error.message,
+                    retryable: error.retryable,
+                    workspaceInviteError: inviteError
+                )
+            )
+        }
         let code: String
         switch error.status {
         case KshiftFFIStatus.invalidArgument:
@@ -1008,7 +1199,8 @@ public final class RustClient:
                 entityID: error.entityID,
                 entityVersion: error.entityVersion,
                 workspaceID: error.workspaceID,
-                currentWorkspaceVersion: error.currentWorkspaceVersion
+                currentWorkspaceVersion: error.currentWorkspaceVersion,
+                workspaceInviteError: error.workspaceInviteError
             )
         )
     }
@@ -1450,6 +1642,77 @@ private enum FFICommand: Encodable {
             try container.encode("batch_update_tasks", forKey: .type)
             try container.encode(FFIBatchUpdateTasks(mutations: mutations), forKey: .value)
         }
+    }
+}
+
+private struct FFIWorkspaceInviteCreateRequest: Encodable {
+    let clientID: String
+    let commandID: String
+    let workspaceID: String
+    let expectedWorkspaceVersion: UInt64
+    let role: WorkspaceRole
+
+    enum CodingKeys: String, CodingKey {
+        case clientID = "client_id"
+        case commandID = "command_id"
+        case workspaceID = "workspace_id"
+        case expectedWorkspaceVersion = "expected_workspace_version"
+        case role
+    }
+}
+
+private struct FFIWorkspaceInviteRevokeRequest: Encodable {
+    let clientID: String
+    let commandID: String
+    let workspaceID: String
+    let inviteLinkID: String
+    let expectedWorkspaceVersion: UInt64
+
+    enum CodingKeys: String, CodingKey {
+        case clientID = "client_id"
+        case commandID = "command_id"
+        case workspaceID = "workspace_id"
+        case inviteLinkID = "invite_link_id"
+        case expectedWorkspaceVersion = "expected_workspace_version"
+    }
+}
+
+private struct FFIWorkspaceInviteAcceptRequest: Encodable {
+    let clientID: String
+    let commandID: String
+    let inviteToken: String
+
+    enum CodingKeys: String, CodingKey {
+        case clientID = "client_id"
+        case commandID = "command_id"
+        case inviteToken = "invite_token"
+    }
+}
+
+private struct FFIAppleSignInRequest: Encodable {
+    let identityToken: String
+    let authorizationCode: String
+    let nonce: String
+    let deviceName: String
+    let platform: String
+    let linkToAuthenticatedUser: Bool
+
+    init(_ value: AppleSignInRequest) {
+        identityToken = value.identityToken
+        authorizationCode = value.authorizationCode
+        nonce = value.nonce
+        deviceName = value.deviceName
+        platform = value.platform.rawValue
+        linkToAuthenticatedUser = value.linkToAuthenticatedUser
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case identityToken = "identity_token"
+        case authorizationCode = "authorization_code"
+        case nonce
+        case deviceName = "device_name"
+        case platform
+        case linkToAuthenticatedUser = "link_to_authenticated_user"
     }
 }
 
