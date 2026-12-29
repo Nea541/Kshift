@@ -208,6 +208,7 @@ struct MobilePeopleScheduleView: View {
                 HStack(spacing: 10) {
                     if let person = row.person {
                         PersonAvatar(person: person, size: 32)
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     } else {
                         Image(systemName: "person.crop.circle.badge.questionmark")
                             .font(.title2)
