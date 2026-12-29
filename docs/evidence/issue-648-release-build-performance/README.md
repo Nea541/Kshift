@@ -18,7 +18,7 @@ description: 记录 Issue #648 的发布构建基线、并发 FFI 与 Xcode/Carg
 
 Issue: [#648](https://github.com/Nea541/Kshift/issues/648)
 
-> 结论：发布构建把 Rust FFI 编译移出 Xcode 的串行脚本阶段，与 Swift 包编译并发执行；同时接入 Xcode Compilation Caching（CAS）和按 lockfile/toolchain 绑定的 Cargo 缓存。GitHub Actions 实测中 macOS 构建步骤由基线 `8m29s` 降至热缓存 `3m11s`，CAS 命中 `136/136`；Cargo 缓存诊断发现除 target triple 产物外，还必须缓存宿主端 `target/release` 中的 build script / proc-macro 产物，并将 registry 缓存收敛为 `index` + `cache`。完整产物、签名、runtime evidence、manifest、checksum、attestation 和 same-Draft Promote 合同均未改变。
+> 结论：发布构建把 Rust FFI 编译移出 Xcode 的串行脚本阶段，与 Swift 包编译并发执行；同时接入 Xcode Compilation Caching（CAS）和按 lockfile/toolchain 绑定的 Cargo 缓存。GitHub Actions 最终热缓存 run `52461919367` 总时长 `4m07s`（基线 `9m49s`），macOS 构建步骤 `2m16s`（基线 `8m29s`），server 构建步骤 `2m15s`（基线 `4m27s`），CAS 命中 `136/136` 与 `122/122`，server 仅编译 7 个 workspace crate。完整产物、签名、runtime evidence、manifest、checksum、attestation 和 same-Draft Promote 合同均未改变。
 
 ## 1. GitHub Actions 基线
 
@@ -68,26 +68,33 @@ Issue: [#648](https://github.com/Nea541/Kshift/issues/648)
 
 ## 4. GitHub Actions 实测
 
-2026-12-29 在 `main` 上执行 Preview candidate（`v0.7.1`、`build_macos=true`、`build_ios=true`），所有 run 均成功。基线为 2026-12-28 的 Stable candidate `52243523521`（无 iOS）。
+2026-12-29 在 `main` 上执行多轮 Preview candidate（`v0.7.1`、`build_macos=true`、`build_ios=true`），所有 run 均成功。基线为 2026-12-28 的 Stable candidate `52243523521`（无 iOS）。
 
-| 指标 | Stable 基线 `52243523521` | 冷缓存 `52454740994` | v1 热缓存 `52455838115` | v2 seed `52458634788` | v2 热缓存 `52459390679` |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Release candidates 总时长 | 9m49s | 7m58s | 6m17s | 5m31s | 5m05s |
-| macOS job | 9m21s | 6m06s | 4m16s | 4m16s | 4m22s |
-| macOS `Build and package macOS app` | 8m29s | 5m05s | 3m11s | 3m02s | 3m21s |
-| server job | 5m15s | 6m44s | 5m58s | 5m01s | 4m27s |
-| server `Build server bundle` | 4m27s | 5m37s | 4m46s | 4m00s | 3m34s |
-| iOS job | 未运行 | 7m28s | 4m37s | 2m59s | 3m42s |
-| iOS `Build and package iOS app` | 未运行 | 6m19s | 3m30s | 2m05s | 2m44s |
+| 指标 | Stable 基线 `52243523521` | 冷缓存 `52454740994` | v1 热缓存 `52455838115` | v2 seed `52458634788` | v2 热缓存 `52459390679` | v3 seed `52461078141` | v3 热缓存 `52461919367` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Release candidates 总时长 | 9m49s | 7m58s | 6m17s | 5m31s | 5m05s | 5m56s | **4m07s** |
+| macOS job | 9m21s | 6m06s | 4m16s | 4m16s | 4m22s | 3m57s | **3m22s** |
+| macOS `Build and package macOS app` | 8m29s | 5m05s | 3m11s | 3m02s | 3m21s | 2m48s | **2m16s** |
+| server job | 5m15s | 6m44s | 5m58s | 5m01s | 4m27s | 5m26s | **3m23s** |
+| server `Build server bundle` | 4m27s | 5m37s | 4m46s | 4m00s | 3m34s | 4m19s | **2m15s** |
+| iOS job | 未运行 | 7m28s | 4m37s | 2m59s | 3m42s | 3m47s | **2m36s** |
+| iOS `Build and package iOS app` | 未运行 | 6m19s | 3m30s | 2m05s | 2m44s | 2m46s | **1m43s** |
 
-关键日志与诊断：
+最终 v3 热缓存 run `52461919367`（commit `f791c228`）的关键日志：
 
-- 热缓存 run `52455838115` 的 macOS `CompilationCacheMetrics` 为 `136 hits / 136 cacheable tasks (100%)`；iOS 为 `122 hits / 122 cacheable tasks (100%)`；Rust FFI 日志显示 `Using prebuilt Rust FFI`，没有重复 Cargo 编译。
-- v1 server cache 虽然恢复成功，但 258 个 crate 全部重编译；v2 warm run 降为 226 个，仍包含 26 个带 `build.rs` 的 crate 及其依赖。对照日志发现：使用 `--target aarch64-apple-darwin` 时，build script / proc-macro 的宿主端产物位于 `target/release`，不在 `target/aarch64-apple-darwin/release`；只缓存后者会丢失这批宿主端产物，从而触发依赖级联重编译。
-- 本地隔离模拟确认：同时恢复 target triple release 与 `target/release`、只保留 registry `index` + `cache` 并删除 `registry/src` 后，重建只出现 5 个 workspace crate 的 `Compiling` 行；仅恢复 target triple 时仍会重编译 build script / proc-macro 依赖。
-- follow-up 已将 Cargo cache path 增加 `target/release` 并升级 key 到 v3。v3 合并后的真实 GitHub Actions 热缓存耗时待执行 Preview candidate 后追加。
+- macOS `CompilationCacheMetrics`：`136 hits / 136 cacheable tasks (100%)`。
+- iOS `CompilationCacheMetrics`：`122 hits / 122 cacheable tasks (100%)`。
+- server Cargo v3 缓存命中后仅有 `7` 条 `Compiling`（workspace crate），相比冷缓存 `258` 条和 v2 热缓存 `226` 条显著减少。
+- macOS / iOS 日志均显示 `Using prebuilt Rust FFI`，没有重复执行 Cargo 编译。
+- v3 热缓存 restore 开销：server Cargo `18s`，macOS Cargo `8s` + CAS `4s`，iOS Cargo `5s` + CAS `4s`；精确命中后 post cache 保存为 `0–1s`。
 
-说明：冷缓存 Preview run 同时构建 iOS，因此其总时长不能直接与跳过 iOS 的 Stable 基线比较；对比同一 Preview 配对，macOS 构建步骤从 `5m05s` 降到 `3m02s`，server 从 `5m37s` 降到 `3m34s`，iOS 从 `6m19s` 降到 `2m05s`。runner 负载会带来可见波动，以上均来自对应 run 的实际 step 时间。
+诊断过程：
+
+- v1 只缓存 `~/.cargo/registry`（含 `src`）并在热缓存中重编译全部 258 个 crate；v2 改为 `registry/index` + `registry/cache` 后仍重编译 226 个。
+- 对照日志发现：使用 `--target aarch64-apple-darwin` 时，build script / proc-macro 的宿主端产物位于 `target/release`，不在 `target/aarch64-apple-darwin/release`；只缓存 target triple 目录会丢失宿主端产物，导致依赖级联重编译。
+- 本地隔离模拟确认：target triple release + 宿主 `target/release` 恢复，删除 `registry/src` 后重建只出现 5 个 workspace crate 的 `Compiling` 行。v3 将 `target/release` 加入三个 Cargo cache 并升级 key；GitHub Actions 结果与模拟一致。
+
+说明：冷缓存 Preview run 同时构建 iOS，因此其总时长不能直接与跳过 iOS 的 Stable 基线比较；最终 v3 热缓存同样包含 iOS，总时长仍由 `9m49s` 降到 `4m07s`。runner 负载会带来可见波动，以上均来自对应 run 的实际 step 时间。
 
 ## 5. 自动化检查
 
@@ -106,9 +113,8 @@ Issue: [#648](https://github.com/Nea541/Kshift/issues/648)
 
 | 项目 | 状态 | 原因 |
 | --- | --- | --- |
-| Cargo v3 缓存热命中后的 server / iOS FFI 计时 | 待运行 | v3 增加宿主端 `target/release` 并升级 key；合并后执行 Preview candidate 记录真实耗时 |
 | 新版本 runtime evidence 重新生成 | 未运行 | 本 Task 不发布新版本；下一次 Stable 发布前按 `REL-013` / `REL-014` 生成并提交对应源码输入摘要的证据 |
 | Release Draft / verify-draft / Promote 实跑 | 未运行 | 本 Task 不触发发布、不移动 tag、不覆盖已发布资产 |
 | 真机安装与签名验收 | 未运行 | 无新签名资产发布；签名与安装门禁未改动，下一次发布沿用现有流程 |
 
-后续在 `main` 执行 v3 Preview candidate 后，应把真实 run ID 和 server 热缓存耗时追加到本节；如某项缓存恢复或保存开销抵消收益，可单独回退对应 `actions/cache` 步骤，不影响签名、证据和 Promote 门禁。
+如后续 runner 镜像或缓存恢复行为变化，可单独回退对应 `actions/cache` 步骤，不影响签名、证据和 Promote 门禁。
