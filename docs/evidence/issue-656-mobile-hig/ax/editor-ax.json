@@ -3,25 +3,22 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 327,
+  "element_count" : 235,
   "exemptions" : {
-    "native-scroll-chrome" : 2,
-    "native-stepper" : 2,
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
     "cancel-task-editor",
+    "close-quick-composer",
     "mobile-input-assignee-menu",
-    "mobile-input-dismiss-keyboard",
     "mobile-input-priority-menu",
     "mobile-input-schedule-menu",
-    "mobile-input-status-menu",
+    "mobile-input-tags",
     "mobile-keyboard-more-menu",
     "mobile-keyboard-task-toolbar",
-    "save-task",
     "task-title"
   ],
-  "interactive_element_count" : 47,
+  "interactive_element_count" : 11,
   "issue_count" : 0,
   "issues" : [
 
@@ -31,27 +28,17 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 34,
-    "AXCell" : 10,
-    "AXCheckBox" : 1,
-    "AXColumn" : 1,
-    "AXGroup" : 19,
-    "AXHeading" : 7,
+    "AXButton" : 6,
+    "AXGroup" : 7,
     "AXMenu" : 13,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
-    "AXMenuButton" : 9,
+    "AXMenuButton" : 4,
     "AXMenuItem" : 189,
-    "AXOutline" : 1,
-    "AXPopUpButton" : 2,
-    "AXRow" : 10,
-    "AXScrollArea" : 3,
-    "AXScrollBar" : 2,
-    "AXSheet" : 1,
-    "AXStaticText" : 10,
+    "AXScrollArea" : 1,
+    "AXScrollBar" : 1,
     "AXTextArea" : 1,
     "AXTextField" : 1,
-    "AXValueIndicator" : 1,
     "AXWindow" : 1
   },
   "scope" : "external-ax-tree",
