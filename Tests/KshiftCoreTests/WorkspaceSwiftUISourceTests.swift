@@ -1157,7 +1157,11 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "mobile-input-status-menu",
             "mobile-input-schedule-menu",
             "mobile-input-assignee-menu",
-            "mobile-keyboard-more-menu",
+            "mobile-input-repeat",
+            "mobile-input-travel",
+            "mobile-input-reminder",
+            "mobile-input-tags",
+            "mobile-task-project",
             "adaptiveLayoutMode == .mobile",
             "content.sheet(item: $draft)",
             "if adaptiveLayoutMode == .mobile",
@@ -1199,15 +1203,27 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             XCTAssertTrue(source.contains(".taskEditorPopover("))
         }
 
+        let components = try read("Sources/KshiftUI/Mobile/MobileComponents.swift")
+        let toolbar = try XCTUnwrap(components.components(separatedBy: "struct MobileInputToolbar").last)
+        for identifier in ["mobile-keyboard-more-menu", "mobile-keyboard-back", "mobile-input-dismiss-keyboard"] {
+            XCTAssertTrue(toolbar.contains(identifier), identifier)
+        }
+        XCTAssertFalse(toolbar.contains("ScrollView(.horizontal"))
+        XCTAssertTrue(toolbar.contains(".frame(height: 52)"))
+        XCTAssertTrue(mobileBody.contains("MobileInputToolbar(onDismiss:"))
+        XCTAssertFalse(mobileBody.contains("ScrollView(.horizontal"))
+
         let markdown = try read("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
         for marker in [
             "struct MobileMarkdownKeyboardToolbar",
+            "MobileInputToolbar(onDismiss:",
             "activeFormatsBinding",
             "formatCommandBinding",
             "onFocusChange",
             "mobile-keyboard-markdown-toolbar",
-            "mobile-keyboard-more-menu",
+            "mobile-markdown-formats",
             "mobile-markdown-mode-source",
+            "mobile-markdown-mode-live",
             "MarkdownViewMode.allCases",
         ] {
             XCTAssertTrue(markdown.contains(marker), "Missing mobile markdown input marker: \(marker)")

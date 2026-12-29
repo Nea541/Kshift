@@ -387,3 +387,63 @@ struct MobileRangeDatePickerButton: View {
         }
     }
 }
+
+/// Four context actions. The page switch and keyboard button never move.
+struct MobileInputToolbar<Primary: View, Secondary: View>: View {
+    let onDismiss: () -> Void
+    @ViewBuilder var primary: Primary
+    @ViewBuilder var secondary: Secondary
+    @State private var expanded = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if expanded {
+                secondary
+            } else {
+                primary
+            }
+
+            Button {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.15)) {
+                    expanded.toggle()
+                }
+            } label: {
+                Image(systemName: expanded ? "chevron.backward.circle.fill" : "ellipsis.circle")
+                    .font(.title3)
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                    .foregroundStyle(expanded ? Color.accentColor : Color.primary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(expanded ? "返回常用工具" : "更多工具")
+            .accessibilityIdentifier(expanded ? "mobile-keyboard-back" : "mobile-keyboard-more-menu")
+
+            Divider().frame(height: 22).padding(.horizontal, 4)
+            MobileKeyboardDismissButton(action: onDismiss)
+        }
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+        .frame(height: 52)
+        .background(.bar)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+struct MobileKeyboardDismissButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "keyboard.chevron.compact.down")
+                .font(.body)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("收起键盘")
+        .accessibilityIdentifier("mobile-input-dismiss-keyboard")
+    }
+}

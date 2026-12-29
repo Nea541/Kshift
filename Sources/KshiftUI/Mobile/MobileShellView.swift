@@ -146,6 +146,7 @@ struct MobileShellView: View {
         }
         .sheet(item: presentedSheetBinding) { sheet in
             sheetContent(sheet)
+                .environment(\.mobileTaskWorkspace, workspace.currentWorkspace)
                 .frame(idealWidth: 402, idealHeight: 680)
                 .presentationDetents([.large])
         }

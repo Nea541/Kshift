@@ -1,0 +1,56 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 327,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "mobile-input-dismiss-keyboard",
+    "mobile-input-reminder",
+    "mobile-input-repeat",
+    "mobile-input-tags",
+    "mobile-input-travel",
+    "mobile-keyboard-back",
+    "task-title"
+  ],
+  "interactive_element_count" : 47,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 34,
+    "AXCell" : 10,
+    "AXCheckBox" : 1,
+    "AXColumn" : 1,
+    "AXGroup" : 19,
+    "AXHeading" : 7,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 9,
+    "AXMenuItem" : 189,
+    "AXOutline" : 1,
+    "AXPopUpButton" : 2,
+    "AXRow" : 10,
+    "AXScrollArea" : 3,
+    "AXScrollBar" : 2,
+    "AXSheet" : 1,
+    "AXStaticText" : 10,
+    "AXTextArea" : 1,
+    "AXTextField" : 1,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

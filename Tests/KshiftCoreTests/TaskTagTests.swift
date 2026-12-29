@@ -16,6 +16,12 @@ final class TaskTagTests: XCTestCase {
         )
     }
 
+    func testKeyboardAndFormShareTagOptionsIncludingUnsavedTags() {
+        let options = TaskTagValues.options(available: ["launch", "review"], selected: ["LAUNCH", "alpha"])
+        XCTAssertEqual(options, ["alpha", "launch", "review"])
+        XCTAssertTrue(TaskTagValues.contains("launch", in: ["LAUNCH"]))
+    }
+
     func testTogglingTagAddsAndRemovesCaseInsensitively() {
         XCTAssertEqual(TaskTagValues.toggling(" review ", in: ["launch"]), ["launch", "review"])
         XCTAssertEqual(TaskTagValues.toggling("REVIEW", in: ["launch", "review"]), ["launch"])

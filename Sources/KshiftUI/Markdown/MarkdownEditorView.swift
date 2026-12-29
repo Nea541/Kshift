@@ -42,6 +42,8 @@ struct MarkdownToolbarMetrics: Equatable, Sendable {
         iconSize: 14
     )
 
+    static let keyboard = MarkdownToolbarMetrics(buttonHitSize: 44, buttonVisualSize: 34, iconSize: 18)
+
     static let itemSpacing: CGFloat = 2
     static let groupDividerHeight: CGFloat = 16
     static let groupDividerPadding: CGFloat = 4
@@ -67,6 +69,7 @@ struct MarkdownEditorView: View {
     private let activeFormatsBinding: Binding<Set<MarkdownFormattingCommand>>?
     private let formatCommandBinding: Binding<MarkdownFormattingCommand?>?
     private let onFocusChange: ((Bool) -> Void)?
+    private let dismissFocusRequest: Bool
 
     @State private var liveText: AttributedString
     @State private var liveSelection = AttributedTextSelection()
@@ -93,6 +96,7 @@ struct MarkdownEditorView: View {
         headerLeadingInset: CGFloat = 12,
         activeFormatsBinding: Binding<Set<MarkdownFormattingCommand>>? = nil,
         formatCommandBinding: Binding<MarkdownFormattingCommand?>? = nil,
+        dismissFocusRequest: Bool = false,
         onFocusChange: ((Bool) -> Void)? = nil
     ) {
         _text = text
@@ -108,6 +112,7 @@ struct MarkdownEditorView: View {
         self.activeFormatsBinding = activeFormatsBinding
         self.formatCommandBinding = formatCommandBinding
         self.onFocusChange = onFocusChange
+        self.dismissFocusRequest = dismissFocusRequest
         _liveText = State(
             initialValue: MarkdownLivePreviewStyler.style(
                 text.wrappedValue,
@@ -119,6 +124,10 @@ struct MarkdownEditorView: View {
 
     var body: some View {
         editorBody
+            .onChange(of: dismissFocusRequest) {
+                isLiveFocused = false
+                isSourceFocused = false
+            }
             .onChange(of: activeFormats) { _, formats in
                 activeFormatsBinding?.wrappedValue = formats
             }
@@ -335,7 +344,7 @@ struct MarkdownEditorView: View {
             .focused($isLiveFocused)
             .overlay(alignment: .topLeading) {
                 if Self.shouldShowLivePlaceholder(for: text, isFocused: isLiveFocused) {
-                    Text("输入描述，说明背景、范围或验收标准…")
+                    Text(showsToolbar ? "输入描述，说明背景、范围或验收标准…" : "添加描述")
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 11)
@@ -700,99 +709,75 @@ struct MobileMarkdownKeyboardToolbar: View {
     let onCommand: (MarkdownFormattingCommand) -> Void
     let onModeChange: (MarkdownViewMode) -> Void
 
-    private static let primaryCommands: [MarkdownFormattingCommand] = [
-        .bold, .italic, .todoList, .bulletList, .numberedList, .heading
-    ]
-    private static let secondaryCommands: [MarkdownFormattingCommand] = [
-        .strikethrough, .inlineCode, .orderedTodoList, .quote, .link
-    ]
+    let onDismiss: () -> Void
+
+    static let primaryCommands: [MarkdownFormattingCommand] = [.bold, .italic, .todoList, .bulletList]
+    static let secondaryCommands: [MarkdownFormattingCommand] = [.heading, .numberedList, .link]
+    static let menuCommands: [MarkdownFormattingCommand] = [.strikethrough, .inlineCode, .orderedTodoList, .quote]
 
     var body: some View {
-        HStack(spacing: 4) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
-                    ForEach(Self.primaryCommands) { command in
-                        MarkdownFormatButton(
-                            command: command,
-                            isActive: activeFormats.contains(command),
-                            metrics: .touch,
-                            onCommand: onCommand
-                        )
-                    }
-                }
-                .padding(.leading, 4)
-            }
-
-            Menu {
-                ForEach(Self.secondaryCommands) { command in
-                    Button {
-                        onCommand(command)
-                    } label: {
-                        Label(
-                            "\(command.title)\(activeFormats.contains(command) ? " ✓" : "")",
-                            systemImage: command.symbol
-                        )
-                    }
-                    .accessibilityIdentifier("mobile-markdown-secondary-\(command.rawValue)")
-                }
-
-                Divider()
-
-                Menu("编辑模式") {
-                    Button {
+        Group {
+            if mode == .source {
+                HStack {
+                    Button("实时预览", systemImage: MarkdownViewMode.livePreview.symbol) {
                         onModeChange(.livePreview)
-                    } label: {
-                        Label(
-                            "实时预览\(mode == .livePreview ? " ✓" : "")",
-                            systemImage: MarkdownViewMode.livePreview.symbol
-                        )
                     }
+                    .frame(minHeight: 44)
                     .accessibilityIdentifier("mobile-markdown-mode-live")
-
-                    Button {
-                        onModeChange(.source)
-                    } label: {
-                        Label(
-                            "源码\(mode == .source ? " ✓" : "")",
-                            systemImage: MarkdownViewMode.source.symbol
-                        )
-                    }
-                    .accessibilityIdentifier("mobile-markdown-mode-source")
+                    Spacer()
+                    MobileKeyboardDismissButton(action: onDismiss)
                 }
-            } label: {
-                Image(
-                    systemName: activeFormats.isDisjoint(with: Self.secondaryCommands)
-                        ? "ellipsis.circle"
-                        : "ellipsis.circle.fill"
-                )
-                .font(.title3)
-                .foregroundStyle(
-                    activeFormats.isDisjoint(with: Self.secondaryCommands)
-                        ? Color.primary
-                        : Color.accentColor
-                )
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                .padding(.horizontal, 12)
+                .frame(height: 52)
+                .background(.bar)
+            } else {
+                MobileInputToolbar(onDismiss: onDismiss) {
+                    buttons(Self.primaryCommands)
+                } secondary: {
+                    buttons(Self.secondaryCommands)
+                    formatMenu
+                }
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .accessibilityLabel("更多输入菜单")
-            .accessibilityValue(
-                activeFormats.isDisjoint(with: Self.secondaryCommands) ? "未使用扩展格式" : "已使用扩展格式"
-            )
-            .accessibilityIdentifier("mobile-keyboard-more-menu")
-        }
-        .padding(.horizontal, 8)
-        .frame(minHeight: 52)
-        .background(.bar)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(.separator.opacity(0.55))
-                .frame(height: 0.5)
-                .accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-keyboard-markdown-toolbar")
+    }
+
+    private func buttons(_ commands: [MarkdownFormattingCommand]) -> some View {
+        ForEach(commands) { command in
+            MarkdownFormatButton(
+                command: command,
+                isActive: activeFormats.contains(command),
+                metrics: .keyboard,
+                onCommand: onCommand
+            )
+            .frame(minWidth: 44, maxWidth: .infinity)
+        }
+    }
+
+    private var formatMenu: some View {
+        Menu {
+            ForEach(Self.menuCommands) { command in
+                Button {
+                    onCommand(command)
+                } label: {
+                    Label(command.title, systemImage: activeFormats.contains(command) ? "checkmark" : command.symbol)
+                }
+                .accessibilityIdentifier("mobile-markdown-secondary-\(command.rawValue)")
+            }
+            Divider()
+            Button("切换到源码", systemImage: MarkdownViewMode.source.symbol) {
+                onModeChange(.source)
+            }
+            .accessibilityIdentifier("mobile-markdown-mode-source")
+        } label: {
+            Image(systemName: "textformat")
+                .foregroundStyle(activeFormats.isDisjoint(with: Self.menuCommands) ? Color.primary : Color.accentColor)
+                .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("其他格式与源码")
+        .accessibilityIdentifier("mobile-markdown-formats")
     }
 }
 
@@ -851,7 +836,7 @@ private struct MarkdownFormatButton: View {
         switch command {
         case .heading:
             Text("H")
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(.system(size: metrics == .keyboard ? 17 : 11, weight: .bold, design: .rounded))
         case .todoList:
             Image(systemName: "checklist")
                 .font(.system(size: metrics.iconSize, weight: .semibold))

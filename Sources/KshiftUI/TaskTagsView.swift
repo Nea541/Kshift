@@ -93,11 +93,7 @@ struct TaskTagPicker: View {
     }
 
     private var allTags: [String] {
-        var merged = availableTags
-        for tag in tags where !merged.contains(where: { $0.caseInsensitiveCompare(tag) == .orderedSame }) {
-            merged.append(tag)
-        }
-        return merged.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        TaskTagValues.options(available: availableTags, selected: tags)
     }
 
     private var fullSummary: String {
@@ -301,7 +297,15 @@ enum TaskTagValues {
             .filter { !$0.isEmpty }
     }
 
-    private static func contains(_ value: String, in tags: [String]) -> Bool {
+    static func options(available: [String], selected: [String]) -> [String] {
+        var merged = available
+        for tag in selected where !contains(tag, in: merged) {
+            merged.append(tag)
+        }
+        return merged.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    static func contains(_ value: String, in tags: [String]) -> Bool {
         tags.contains { $0.caseInsensitiveCompare(value) == .orderedSame }
     }
 

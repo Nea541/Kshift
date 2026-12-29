@@ -14,6 +14,17 @@ final class MarkdownEditorTests: XCTestCase {
         XCTAssertFalse(MarkdownEditorView.shouldShowLivePlaceholder(for: "Description", isFocused: true))
     }
 
+    func testMobileKeyboardProvidesEveryFormatExactlyOnceWithinFourActionSlots() {
+        let primary = MobileMarkdownKeyboardToolbar.primaryCommands
+        let secondary = MobileMarkdownKeyboardToolbar.secondaryCommands
+        let additional = MobileMarkdownKeyboardToolbar.menuCommands
+        XCTAssertEqual(primary, [.bold, .italic, .todoList, .bulletList])
+        XCTAssertEqual(secondary.count + 1, 4)
+        let all = primary + secondary + additional
+        XCTAssertEqual(all.count, Set(all).count)
+        XCTAssertEqual(Set(all), Set(MarkdownFormattingCommand.allCases))
+    }
+
     func testMarkdownTodoCommandTitlesAndAccessibilityIdentifiers() {
         XCTAssertEqual(MarkdownFormattingCommand.todoList.title, "待办事项")
         XCTAssertEqual(MarkdownFormattingCommand.orderedTodoList.title, "有序待办")
