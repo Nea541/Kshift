@@ -1,0 +1,39 @@
+{
+  "status": "passed",
+  "platform": "server",
+  "version": "0.8.0",
+  "channel": "stable",
+  "source_commit": "2bd49aceadf89e4763da3791c4866131c15c49e2",
+  "evidence_source_commit": "10bb9867145a4c27647296fce7a0b40069ff221c",
+  "input_algorithm": "kshift-runtime-inputs-v1",
+  "input_scope": "server",
+  "input_sha256": "7915a8a8af90078deda4106f3ff2f2615fb9e541bd07dfca9999eb1faada849d",
+  "artifact_mode": "exact",
+  "gates": [
+    {
+      "name": "health",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate health)"
+    },
+    {
+      "name": "migration",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate migration)"
+    },
+    {
+      "name": "backup-restore",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate backup-restore)"
+    },
+    {
+      "name": "startup-recovery",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate startup-recovery)"
+    },
+    {
+      "name": "logs",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate logs)"
+    }
+  ]
+}

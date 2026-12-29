@@ -1,0 +1,4 @@
+$ python3 scripts/check_docs.py
+docs: 316 Markdown files checked
+json: 18 JSON files parsed
+slugs: 313 unique slugs
