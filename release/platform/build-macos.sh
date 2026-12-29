@@ -31,7 +31,38 @@ if [[ ! -d "$project" ]]; then
 fi
 
 signing_args=(CODE_SIGN_IDENTITY="$identity")
+deployment_target="${KSHIFT_MACOS_DEPLOYMENT_TARGET:-26.0}"
+export MACOSX_DEPLOYMENT_TARGET="$deployment_target"
+xcode_cache_args=()
+if [[ "${KSHIFT_XCODE_CACHING:-1}" == "1" ]]; then
+  cas_path="${KSHIFT_MACOS_CAS_PATH:-$build_root/CompilationCache}"
+  mkdir -p "$cas_path"
+  xcode_cache_args=(
+    COMPILATION_CACHE_ENABLE_CACHING=YES
+    COMPILATION_CACHE_CAS_PATH="$cas_path"
+    COMPILATION_CACHE_KEEP_CAS_DIRECTORY=YES
+  )
+fi
 
+ffi_pid=""
+ffi_log="$build_root/rust-ffi.$$.log"
+ffi_status_file="$build_root/rust-ffi.$$.status"
+if [[ "${KSHIFT_MACOS_PARALLEL_FFI:-1}" == "1" ]]; then
+  (
+    ffi_rc=0
+    "$root/scripts/build-ffi.sh" macos >"$ffi_log" 2>&1 || ffi_rc=$?
+    printf '%s\n' "$ffi_rc" > "$ffi_status_file.tmp"
+    mv "$ffi_status_file.tmp" "$ffi_status_file"
+    exit "$ffi_rc"
+  ) &
+  ffi_pid=$!
+  export KSHIFT_FFI_PREBUILD_STATUS_FILE="$ffi_status_file"
+  export KSHIFT_FFI_PREBUILD_PID="$ffi_pid"
+else
+  unset KSHIFT_FFI_PREBUILD_STATUS_FILE KSHIFT_FFI_PREBUILD_PID
+fi
+
+build_status=0
 xcodebuild \
   -project "$project" \
   -scheme "$scheme" \
@@ -42,8 +73,25 @@ xcodebuild \
   ONLY_ACTIVE_ARCH=YES \
   MARKETING_VERSION="$version" \
   CURRENT_PROJECT_VERSION="$version" \
+  MACOSX_DEPLOYMENT_TARGET="$deployment_target" \
+  "${xcode_cache_args[@]}" \
   "${signing_args[@]}" \
-  build
+  build || build_status=$?
+
+ffi_status=0
+if [[ -n "$ffi_pid" ]]; then
+  wait "$ffi_pid" || ffi_status=$?
+  if [[ "$ffi_status" -ne 0 ]]; then
+    echo 'Rust FFI build failed:' >&2
+    cat "$ffi_log" >&2
+  fi
+fi
+if [[ "$build_status" -ne 0 ]]; then
+  exit "$build_status"
+fi
+if [[ "$ffi_status" -ne 0 ]]; then
+  exit "$ffi_status"
+fi
 
 app="$(find "$build_root/DerivedData/Build/Products/Release" -maxdepth 1 -type d -name 'Kshift-macOS.app' -print -quit)"
 if [[ -z "$app" ]]; then

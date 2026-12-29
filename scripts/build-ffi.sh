@@ -37,6 +37,49 @@ build_target() {
 
 case "$target_name" in
   macos)
+    prebuilt_artifact="$root/.build/ffi/macos/libkshift_ffi.a"
+    ;;
+  ios-simulator)
+    prebuilt_artifact="$root/.build/ffi/ios-simulator/libkshift_ffi.a"
+    ;;
+  ios-device)
+    prebuilt_artifact="$root/.build/ffi/ios-device/libkshift_ffi.a"
+    ;;
+  all)
+    prebuilt_artifact=""
+    ;;
+  *)
+    echo "Unknown target: $target_name" >&2
+    echo "Expected macos, ios-simulator, ios-device, or all" >&2
+    exit 2
+    ;;
+esac
+
+if [[ -n "${KSHIFT_FFI_PREBUILD_STATUS_FILE:-}" ]]; then
+  status_file="$KSHIFT_FFI_PREBUILD_STATUS_FILE"
+  prebuild_pid="${KSHIFT_FFI_PREBUILD_PID:-}"
+  while [[ ! -f "$status_file" ]]; do
+    if [[ -n "$prebuild_pid" ]] && ! kill -0 "$prebuild_pid" 2>/dev/null; then
+      echo "prebuilt Rust FFI process $prebuild_pid exited without reporting status" >&2
+      exit 1
+    fi
+    sleep 0.2
+  done
+  ffi_status="$(cat "$status_file")"
+  if [[ "$ffi_status" != "0" ]]; then
+    echo "prebuilt Rust FFI failed with status $ffi_status" >&2
+    exit 1
+  fi
+  if [[ -z "$prebuilt_artifact" || ! -s "$prebuilt_artifact" ]]; then
+    echo "prebuilt Rust FFI artifact is missing for $target_name" >&2
+    exit 1
+  fi
+  printf 'Using prebuilt Rust FFI: %s\n' "$prebuilt_artifact"
+  exit 0
+fi
+
+case "$target_name" in
+  macos)
     build_target macos aarch64-apple-darwin
     ;;
   ios-simulator)
@@ -48,10 +91,5 @@ case "$target_name" in
   all)
     build_target macos aarch64-apple-darwin
     build_target ios-simulator aarch64-apple-ios-sim
-    ;;
-  *)
-    echo "Unknown target: $target_name" >&2
-    echo "Expected macos, ios-simulator, ios-device, or all" >&2
-    exit 2
     ;;
 esac

@@ -41,6 +41,17 @@ jobs:
       - name: Verify source commit
         shell: bash
         run: test "$(git rev-parse HEAD)" = "$KSHIFT_SOURCE_COMMIT"
+      - name: Restore Cargo release cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            target/aarch64-apple-darwin/release
+            target/release
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-server-release-v3-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/**/Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cargo-server-release-v3-
       - name: Build server bundle
         shell: bash
         run: release/platform/build-server.sh

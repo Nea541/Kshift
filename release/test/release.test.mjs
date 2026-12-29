@@ -771,3 +771,316 @@ test('runtime evidence rejects incomplete gate detail', () => {
   ], 2)
   assert.match(result.stderr, /SERVING before and after restart/)
 })
+
+test('macOS release build overlaps Rust FFI compilation and propagates both failures', () => {
+  const root = tempRoot()
+  mkdirSync(join(root, 'release/platform'), { recursive: true })
+  mkdirSync(join(root, 'scripts'), { recursive: true })
+  mkdirSync(join(root, 'bin'), { recursive: true })
+  mkdirSync(join(root, 'Kshift.xcodeproj'), { recursive: true })
+  copyFileSync(join(REPO, 'release/platform/build-macos.sh'), join(root, 'release/platform/build-macos.sh'))
+
+  const ffiStarted = join(root, 'ffi.started')
+  const ffiFinished = join(root, 'ffi.finished')
+  writeFileSync(
+    join(root, 'scripts/build-ffi.sh'),
+    `#!/usr/bin/env zsh
+set -euo pipefail
+if [[ -n "\${KSHIFT_FFI_PREBUILD_STATUS_FILE:-}" ]]; then
+  echo 'background FFI build must not receive prebuilt status env' >&2
+  exit 11
+fi
+printf started > "$STUB_FFI_STARTED"
+if [[ "\${STUB_FFI_FAIL:-0}" == "1" ]]; then
+  exit 7
+fi
+sleep 0.4
+printf finished > "$STUB_FFI_FINISHED"
+`,
+    { mode: 0o755 },
+  )
+  writeFileSync(
+    join(root, 'bin/xcodebuild'),
+    `#!/usr/bin/env zsh
+set -euo pipefail
+test -n "$KSHIFT_FFI_PREBUILD_STATUS_FILE"
+test -n "$KSHIFT_FFI_PREBUILD_PID"
+for attempt in {1..40}; do
+  [[ -f "$STUB_FFI_STARTED" ]] && break
+  sleep 0.05
+done
+test -f "$STUB_FFI_STARTED"
+test ! -f "$STUB_FFI_FINISHED"
+if [[ "\${STUB_XCODEBUILD_FAIL:-0}" == "1" ]]; then
+  exit 9
+fi
+derived_data=""
+cache_enabled=0
+cas_path=""
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" == "-derivedDataPath" ]]; then
+    derived_data="$2"
+    shift 2
+    continue
+  fi
+  if [[ "$1" == "COMPILATION_CACHE_ENABLE_CACHING=YES" ]]; then
+    cache_enabled=1
+  fi
+  if [[ "$1" == COMPILATION_CACHE_CAS_PATH=* ]]; then
+    cas_path="\${1#*=}"
+  fi
+  shift
+done
+test "$cache_enabled" = 1
+test -n "$cas_path"
+test -d "$cas_path"
+mkdir -p "$derived_data/Build/Products/Release/Kshift-macOS.app/Contents/MacOS"
+`,
+    { mode: 0o755 },
+  )
+  for (const command of ['codesign', 'hdiutil', 'ditto', 'shasum']) {
+    writeFileSync(join(root, 'bin', command), '#!/usr/bin/env zsh\nexit 0\n', { mode: 0o755 })
+  }
+
+  const env = {
+    ...process.env,
+    PATH: `${join(root, 'bin')}:${process.env.PATH}`,
+    KSHIFT_VERSION: '0.1.0',
+    KSHIFT_CHANNEL: 'preview',
+    KSHIFT_RUST_PROFILE: 'release',
+    KSHIFT_OUTPUT_DIR: join(root, 'dist'),
+    KSHIFT_MACOS_DERIVED_DATA: join(root, 'derived'),
+    STUB_FFI_STARTED: ffiStarted,
+    STUB_FFI_FINISHED: ffiFinished,
+  }
+  let result = spawnSync('zsh', [join(root, 'release/platform/build-macos.sh')], { cwd: root, env, encoding: 'utf8' })
+  assert.equal(result.status, 0, `unexpected exit ${result.status}\nstdout=${result.stdout}\nstderr=${result.stderr}`)
+  assert.equal(readFileSync(ffiStarted, 'utf8'), 'started')
+  assert.equal(readFileSync(ffiFinished, 'utf8'), 'finished')
+
+  unlinkSync(ffiStarted)
+  unlinkSync(ffiFinished)
+  result = spawnSync('zsh', [join(root, 'release/platform/build-macos.sh')], {
+    cwd: root,
+    env: { ...env, STUB_FFI_FAIL: '1' },
+    encoding: 'utf8',
+  })
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Rust FFI build failed/)
+
+  unlinkSync(ffiStarted)
+  if (existsSync(ffiFinished)) unlinkSync(ffiFinished)
+  result = spawnSync('zsh', [join(root, 'release/platform/build-macos.sh')], {
+    cwd: root,
+    env: { ...env, STUB_XCODEBUILD_FAIL: '1' },
+    encoding: 'utf8',
+  })
+  assert.equal(result.status, 9)
+})
+
+test('build-ffi consumes the prebuilt status handshake without rebuilding', () => {
+  const root = tempRoot()
+  mkdirSync(join(root, 'scripts'), { recursive: true })
+  mkdirSync(join(root, '.build/ffi/macos'), { recursive: true })
+  copyFileSync(join(REPO, 'scripts/build-ffi.sh'), join(root, 'scripts/build-ffi.sh'))
+  writeFileSync(
+    join(root, 'scripts/rust-toolchain.sh'),
+    '#!/bin/zsh\necho "cargo should not run for a prebuilt FFI" >&2\nexit 99\n',
+    { mode: 0o755 },
+  )
+  const artifact = join(root, '.build/ffi/macos/libkshift_ffi.a')
+  const status = join(root, 'ffi.status')
+  writeFileSync(artifact, 'prebuilt-ffi')
+  writeFileSync(status, '0\n')
+
+  const env = {
+    ...process.env,
+    KSHIFT_FFI_PREBUILD_STATUS_FILE: status,
+  }
+  let result = spawnSync('zsh', [join(root, 'scripts/build-ffi.sh'), 'macos'], { cwd: root, env, encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /Using prebuilt Rust FFI/)
+
+  writeFileSync(status, '7\n')
+  result = spawnSync('zsh', [join(root, 'scripts/build-ffi.sh'), 'macos'], { cwd: root, env, encoding: 'utf8' })
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /prebuilt Rust FFI failed with status 7/)
+
+  writeFileSync(status, '0\n')
+  unlinkSync(artifact)
+  result = spawnSync('zsh', [join(root, 'scripts/build-ffi.sh'), 'macos'], { cwd: root, env, encoding: 'utf8' })
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /prebuilt Rust FFI artifact is missing/)
+
+  writeFileSync(artifact, 'prebuilt-ffi')
+  unlinkSync(status)
+  const startedAt = Date.now()
+  result = spawnSync(
+    'zsh',
+    ['-c', '(sleep 0.25; printf "0\\n" > "$KSHIFT_FFI_PREBUILD_STATUS_FILE") & zsh "$1" macos', 'wait-test', join(root, 'scripts/build-ffi.sh')],
+    { cwd: root, env, encoding: 'utf8' },
+  )
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /Using prebuilt Rust FFI/)
+  assert.ok(Date.now() - startedAt >= 200, 'prebuild handshake did not wait for the background status')
+})
+
+test('iOS preview build overlaps Rust FFI and passes compilation cache settings', () => {
+  const root = tempRoot()
+  mkdirSync(join(root, 'release/platform'), { recursive: true })
+  mkdirSync(join(root, 'scripts'), { recursive: true })
+  mkdirSync(join(root, 'bin'), { recursive: true })
+  mkdirSync(join(root, 'Kshift.xcodeproj'), { recursive: true })
+  copyFileSync(join(REPO, 'release/platform/build-ios.sh'), join(root, 'release/platform/build-ios.sh'))
+
+  const ffiStarted = join(root, 'ffi.started')
+  const ffiFinished = join(root, 'ffi.finished')
+  writeFileSync(
+    join(root, 'scripts/build-ffi.sh'),
+    `#!/usr/bin/env zsh
+set -euo pipefail
+if [[ -n "\${KSHIFT_FFI_PREBUILD_STATUS_FILE:-}" ]]; then
+  echo 'background FFI build must not receive prebuilt status env' >&2
+  exit 11
+fi
+printf started > "$STUB_FFI_STARTED"
+if [[ "\${STUB_FFI_FAIL:-0}" == "1" ]]; then
+  exit 7
+fi
+sleep 0.25
+printf finished > "$STUB_FFI_FINISHED"
+`,
+    { mode: 0o755 },
+  )
+  writeFileSync(
+    join(root, 'bin/xcodebuild'),
+    `#!/usr/bin/env zsh
+set -euo pipefail
+test -n "$KSHIFT_FFI_PREBUILD_STATUS_FILE"
+test -n "$KSHIFT_FFI_PREBUILD_PID"
+for attempt in {1..40}; do
+  [[ -f "$STUB_FFI_STARTED" ]] && break
+  sleep 0.05
+done
+test -f "$STUB_FFI_STARTED"
+test ! -f "$STUB_FFI_FINISHED"
+derived_data=""
+cache_enabled=0
+cas_path=""
+deployment_target=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -derivedDataPath) derived_data="$2"; shift 2; continue ;;
+    COMPILATION_CACHE_ENABLE_CACHING=YES) cache_enabled=1 ;;
+    COMPILATION_CACHE_CAS_PATH=*) cas_path="\${1#*=}" ;;
+    IPHONEOS_DEPLOYMENT_TARGET=*) deployment_target="\${1#*=}" ;;
+  esac
+  shift
+done
+test "$cache_enabled" = 1
+test -n "$cas_path"
+test -d "$cas_path"
+test "$deployment_target" = 26.0
+mkdir -p "$derived_data/Build/Products/Release-iphoneos/Kshift-iOS.app/Contents/MacOS"
+`,
+    { mode: 0o755 },
+  )
+  for (const command of ['zip', 'unzip', 'shasum']) {
+    writeFileSync(join(root, 'bin', command), '#!/usr/bin/env zsh\nexit 0\n', { mode: 0o755 })
+  }
+
+  const env = {
+    ...process.env,
+    PATH: `${join(root, 'bin')}:${process.env.PATH}`,
+    TMPDIR: root,
+    KSHIFT_VERSION: '0.1.0',
+    KSHIFT_CHANNEL: 'preview',
+    KSHIFT_RUST_PROFILE: 'release',
+    KSHIFT_OUTPUT_DIR: join(root, 'dist'),
+    KSHIFT_IOS_DERIVED_DATA: join(root, 'ios-derived'),
+    KSHIFT_IOS_CAS_PATH: join(root, 'ios-cas'),
+    STUB_FFI_STARTED: ffiStarted,
+    STUB_FFI_FINISHED: ffiFinished,
+  }
+  let result = spawnSync('zsh', [join(root, 'release/platform/build-ios.sh')], { cwd: root, env, encoding: 'utf8' })
+  assert.equal(result.status, 0, `unexpected exit ${result.status}\nstdout=${result.stdout}\nstderr=${result.stderr}`)
+  assert.equal(readFileSync(ffiStarted, 'utf8'), 'started')
+  assert.equal(readFileSync(ffiFinished, 'utf8'), 'finished')
+
+  unlinkSync(ffiStarted)
+  unlinkSync(ffiFinished)
+  result = spawnSync('zsh', [join(root, 'release/platform/build-ios.sh')], {
+    cwd: root,
+    env: { ...env, STUB_FFI_FAIL: '1' },
+    encoding: 'utf8',
+  })
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Rust FFI build failed/)
+})
+
+test('release workflows cache build inputs while preserving release gates', () => {
+  const macos = readFileSync(join(REPO, '.github/workflows/release-platform-macos.yml'), 'utf8')
+  const server = readFileSync(join(REPO, '.github/workflows/release-platform-server.yml'), 'utf8')
+  const ios = readFileSync(join(REPO, '.github/workflows/release-platform-ios.yml'), 'utf8')
+  const orchestrator = readFileSync(join(REPO, '.github/workflows/release-orchestrate.yml'), 'utf8')
+  const cachePin = /actions\/cache@[0-9a-f]{40}/
+
+  assert.match(macos, cachePin)
+  assert.match(server, cachePin)
+  assert.match(ios, cachePin)
+  assert.doesNotMatch(macos, /brew install xcodegen/)
+  assert.doesNotMatch(ios, /brew install xcodegen/)
+  assert.match(macos, /cargo-ffi-release-v3-/)
+  assert.match(macos, /MACOSX_DEPLOYMENT_TARGET: "26\.0"/)
+  assert.match(macos, /KSHIFT_MACOS_DERIVED_DATA:/)
+  assert.match(macos, /build\/macos-release/)
+  assert.match(macos, /KSHIFT_MACOS_CAS_PATH:/)
+  assert.match(macos, /build\/xcode-compilation-cache/)
+  assert.match(macos, /xcode-macos-cas-v1-/)
+  assert.match(macos, /Read Xcode version/)
+  assert.match(macos, /Verify macOS runtime evidence/)
+  assert.match(macos, /Attest macOS artifacts/)
+  assert.match(macos, /Upload macOS fragment/)
+
+  assert.match(server, /cargo-server-release-v3-/)
+  assert.match(server, /target\/aarch64-apple-darwin\/release/)
+  assert.match(server, /hashFiles\('Cargo\.lock', 'Cargo\.toml', 'crates\/\*\*\/Cargo\.toml', 'rust-toolchain\.toml'\)/)
+  assert.match(server, /Verify server runtime evidence/)
+  assert.match(server, /Attest server artifact/)
+  assert.match(server, /Upload server fragment/)
+
+  assert.match(ios, /targets: aarch64-apple-ios\n/)
+  assert.doesNotMatch(ios, /aarch64-apple-ios-sim/)
+  assert.match(ios, /cargo-ios-release-v3-/)
+  assert.match(ios, /KSHIFT_IOS_DERIVED_DATA:/)
+  assert.match(ios, /build\/ios-release/)
+  assert.match(ios, /KSHIFT_IOS_CAS_PATH:/)
+  assert.match(ios, /build\/xcode-ios-compilation-cache/)
+  assert.match(ios, /xcode-ios-cas-v1-/)
+  assert.match(ios, /Read Xcode version/)
+
+  const macosScript = readFileSync(join(REPO, 'release/platform/build-macos.sh'), 'utf8')
+  const iosScript = readFileSync(join(REPO, 'release/platform/build-ios.sh'), 'utf8')
+  assert.match(macosScript, /COMPILATION_CACHE_ENABLE_CACHING=YES/)
+  assert.match(iosScript, /COMPILATION_CACHE_ENABLE_CACHING=YES/)
+  assert.match(macosScript, /KSHIFT_MACOS_PARALLEL_FFI/)
+  assert.match(iosScript, /KSHIFT_IOS_PARALLEL_FFI/)
+
+  for (const workflow of [macos, server, ios]) {
+    assert.match(workflow, /~\/\.cargo\/registry\/index/)
+    assert.match(workflow, /~\/\.cargo\/registry\/cache/)
+    assert.match(workflow, /target\/(?:aarch64-apple-darwin|aarch64-apple-ios)\/release\n\s+target\/release\n\s+~\/\.cargo\/registry\/index/)
+    assert.doesNotMatch(workflow, /\.cargo\/registry\/src/)
+    for (const match of workflow.matchAll(/path:\s*\|\n((?:\s{12}.+\n)+)/g)) {
+      const cachedPaths = match[1]
+      assert.doesNotMatch(cachedPaths, /(?:^|\s)dist(?:\/|\s|$)/)
+      assert.doesNotMatch(cachedPaths, /release\/evidence/)
+      assert.doesNotMatch(cachedPaths, /release-manifest/)
+    }
+  }
+
+  assert.match(orchestrator, /verify-draft:/)
+  assert.match(orchestrator, /promote:/)
+  assert.match(orchestrator, /name: promote-same-draft/)
+  assert.match(orchestrator, /sha256sum -c SHA256SUMS/)
+})
