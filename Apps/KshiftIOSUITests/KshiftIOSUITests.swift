@@ -1932,12 +1932,13 @@ final class MobileNavigationTests: XCTestCase {
         app.buttons["mobile-add-task"].firstMatch.tap()
         let title = app.descendants(matching: .any)["task-title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertFalse(app.buttons["save-task"].firstMatch.isEnabled)
+        XCTAssertFalse(app.buttons["save-task"].exists)
         title.tap()
         title.typeText("Mobile smoke")
         XCTAssertTrue(app.buttons["save-task"].firstMatch.isEnabled)
         capture("editor")
-        app.buttons["cancel-task-editor"].firstMatch.tap()
+        tapTool("cancel-task-editor")
+        tapTool("discard-task-changes")
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
         XCTAssertTrue(inProgress.isSelected)
         app.buttons["mobile-context-button"].firstMatch.tap()
@@ -1973,6 +1974,7 @@ final class MobileNavigationTests: XCTestCase {
         title.typeText("Read launch notes")
         app.buttons["save-task"].firstMatch.tap()
         XCTAssertTrue(title.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
         let created = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Read launch notes")).firstMatch
         XCTAssertTrue(created.waitForExistence(timeout: 8), app.debugDescription)
         created.tap()
@@ -1985,7 +1987,7 @@ final class MobileNavigationTests: XCTestCase {
 
     private func tapTool(_ identifier: String) {
         let button = app.buttons[identifier].firstMatch
-        XCTAssertTrue(button.exists || button.waitForExistence(timeout: 4), app.debugDescription)
+        XCTAssertTrue(button.waitForExistence(timeout: 4), app.debugDescription)
         // The input accessory enters the AX tree before the keyboard animation finishes.
         XCTAssertTrue(button.isHittable || button.wait(for: \.isHittable, toEqual: true, timeout: 4), identifier)
         button.tap()
@@ -2015,6 +2017,32 @@ final class MobileNavigationTests: XCTestCase {
         }
     }
 
+    func testCompactComposerCanExpandWithoutLosingText() {
+        openProject()
+        tapTool("mobile-add-task")
+        let title = app.textFields["task-title"].firstMatch
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 6), app.debugDescription)
+        let panel = app.descendants(matching: .any)["mobile-quick-composer"].firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 4))
+        XCTAssertLessThanOrEqual(panel.frame.height, 160)
+        // XCUIKeyboard may exclude the predictive text strip above its keys.
+        let predictionHeight = keyboard.frame.minY - panel.frame.maxY
+        XCTAssertTrue(abs(predictionHeight) <= 2 || (40...50).contains(predictionHeight))
+        XCTAssertFalse(app.descendants(matching: .any)["task-editor-form"].exists)
+        capture("empty")
+        title.typeText("Prepare a launch")
+        tapTool("mobile-keyboard-more-menu")
+        tapTool("mobile-input-expand")
+        let project = app.descendants(matching: .any)["mobile-task-project"].firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 6), app.debugDescription)
+        XCTAssertTrue((project.value as? String)?.contains("Launch Room") == true)
+        XCTAssertEqual(title.value as? String, "Prepare a launch")
+        capture("expanded")
+        tapTool("save-task")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 6))
+    }
+
     func testKeyboardToolsKeepDraftAndFollowFocus() {
         openProject()
         tapTool("mobile-add-task")
@@ -2022,16 +2050,15 @@ final class MobileNavigationTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.tap()
         title.typeText("Review next steps")
-        let project = app.descendants(matching: .any)["mobile-task-project"].firstMatch
-        XCTAssertTrue((project.value as? String)?.contains("Launch Room") == true, app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["mobile-task-project"].exists)
         verifyToolRow(["mobile-input-schedule-menu", "mobile-input-priority-menu",
-                       "mobile-input-status-menu", "mobile-input-assignee-menu", "mobile-keyboard-more-menu"])
+                       "mobile-input-tags", "mobile-input-assignee-menu", "mobile-keyboard-more-menu"])
         capture("titletools")
         tapTool("mobile-input-priority-menu")
         tapTool("mobile-input-priority-urgent")
         tapTool("mobile-keyboard-more-menu")
-        verifyToolRow(["mobile-input-repeat", "mobile-input-travel", "mobile-input-reminder",
-                       "mobile-input-tags", "mobile-keyboard-back"])
+        verifyToolRow(["mobile-input-repeat", "mobile-input-status-menu", "mobile-input-reminder",
+                       "mobile-input-expand", "mobile-keyboard-back"])
         capture("moretools")
         tapTool("mobile-keyboard-back")
         XCTAssertEqual(title.value as? String, "Review next steps")
@@ -2043,10 +2070,9 @@ final class MobileNavigationTests: XCTestCase {
         tapTool("markdown-format-todoList")
         capture("formattools")
         tapTool("mobile-keyboard-more-menu")
-        verifyToolRow(["markdown-format-heading", "markdown-format-numberedList", "markdown-format-link",
-                       "mobile-markdown-formats", "mobile-keyboard-back"])
+        verifyToolRow(["markdown-format-heading", "markdown-format-numberedList", "mobile-markdown-formats",
+                       "mobile-markdown-mode-source", "mobile-keyboard-back"])
         capture("moreformats")
-        tapTool("mobile-markdown-formats")
         tapTool("mobile-markdown-mode-source")
         let source = app.textViews["markdown-source-editor"].firstMatch
         XCTAssertTrue(source.waitForExistence(timeout: 5))
@@ -2055,7 +2081,7 @@ final class MobileNavigationTests: XCTestCase {
         tapTool("mobile-markdown-mode-live")
         tapTool("mobile-input-dismiss-keyboard")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["mobile-keyboard-more-menu"].exists)
+        XCTAssertTrue(app.buttons["mobile-keyboard-more-menu"].exists)
         capture("hidden")
         tapTool("save-task")
         XCTAssertTrue(title.waitForNonExistence(timeout: 6))
@@ -2066,7 +2092,6 @@ final class MobileNavigationTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         notes.tap()
         tapTool("mobile-keyboard-more-menu")
-        tapTool("mobile-markdown-formats")
         tapTool("mobile-markdown-mode-source")
         XCTAssertTrue(source.waitForExistence(timeout: 5))
         XCTAssertEqual(source.value as? String, "- [ ] Prepare launch")
@@ -2076,7 +2101,7 @@ final class MobileNavigationTests: XCTestCase {
         openProject(largeText: true)
         tapTool("mobile-add-task")
         verifyToolRow(["mobile-input-schedule-menu", "mobile-input-priority-menu",
-                       "mobile-input-status-menu", "mobile-input-assignee-menu", "mobile-keyboard-more-menu"])
+                       "mobile-input-tags", "mobile-input-assignee-menu", "mobile-keyboard-more-menu"])
         capture("titletools")
         tapTool("mobile-keyboard-more-menu")
         tapTool("mobile-input-dismiss-keyboard")

@@ -913,7 +913,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "ProjectLauncherView(",
             "showsWorkspaceSwitcher: false",
             "TaskEditorView(",
-            "presentation: .sheet",
+            "onQuickDismiss:",
             "TaskDetailView(model: model, taskID: taskID)",
             "KshiftAppSettingsView(",
             "WorkspaceManagementView(",
@@ -1135,11 +1135,17 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
     func testMobileTaskSheetsUseIOSNavigationBarAndNarrowForm() throws {
         let shell = try read("Sources/KshiftUI/Mobile/MobileShellView.swift")
         XCTAssertTrue(shell.contains("presentedSheetBinding"))
-        XCTAssertTrue(shell.contains("case editor(TaskDraft)"))
+        XCTAssertTrue(shell.contains("private var quickDraft: TaskDraft?"))
+        XCTAssertTrue(shell.contains(".accessibilityHidden(composer != nil)"))
+        XCTAssertTrue(shell.contains(".allowsHitTesting(composer == nil)"))
         XCTAssertTrue(shell.contains("case detail(String)"))
 
         let editor = try read("Sources/KshiftUI/TaskEditorView.swift")
         for marker in [
+            "private var quickComposer",
+            "mobile-quick-composer",
+            "mobile-input-expand",
+            "discard-task-changes",
             "private var mobileSheetBody",
             "private var mobileEditorNavigationBar",
             "private var mobileEditorContent",

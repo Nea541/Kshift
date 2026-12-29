@@ -19,7 +19,7 @@ final class MarkdownEditorTests: XCTestCase {
         let secondary = MobileMarkdownKeyboardToolbar.secondaryCommands
         let additional = MobileMarkdownKeyboardToolbar.menuCommands
         XCTAssertEqual(primary, [.bold, .italic, .todoList, .bulletList])
-        XCTAssertEqual(secondary.count + 1, 4)
+        XCTAssertEqual(secondary.count + 2, 4, "Reserve slots for the format menu and source switch")
         let all = primary + secondary + additional
         XCTAssertEqual(all.count, Set(all).count)
         XCTAssertEqual(Set(all), Set(MarkdownFormattingCommand.allCases))

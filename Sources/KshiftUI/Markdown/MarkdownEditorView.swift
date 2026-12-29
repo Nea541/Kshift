@@ -70,6 +70,7 @@ struct MarkdownEditorView: View {
     private let formatCommandBinding: Binding<MarkdownFormattingCommand?>?
     private let onFocusChange: ((Bool) -> Void)?
     private let dismissFocusRequest: Bool
+    private let isQuickEntry: Bool
 
     @State private var liveText: AttributedString
     @State private var liveSelection = AttributedTextSelection()
@@ -90,6 +91,7 @@ struct MarkdownEditorView: View {
         showsHeader: Bool = true,
         showsToolbar: Bool = true,
         paneHeight: CGFloat = 176,
+        isQuickEntry: Bool = false,
         showsBackground: Bool = true,
         modeControlStyle: MarkdownModeControlStyle = .segmented,
         toolbarMetrics: MarkdownToolbarMetrics = .pointer,
@@ -105,6 +107,7 @@ struct MarkdownEditorView: View {
         self.showsHeader = showsHeader
         self.showsToolbar = showsToolbar
         self.paneHeight = paneHeight
+        self.isQuickEntry = isQuickEntry
         self.showsBackground = showsBackground
         self.modeControlStyle = modeControlStyle
         self.toolbarMetrics = toolbarMetrics
@@ -337,18 +340,18 @@ struct MarkdownEditorView: View {
 
     private var livePreviewPane: some View {
         TextEditor(text: $liveText, selection: $liveSelection)
-            .font(.body)
-            .padding(8)
+            .font(isQuickEntry ? .subheadline : .body)
+            .padding(isQuickEntry ? 0 : 8)
             .scrollContentBackground(.hidden)
             .writingToolsBehavior(.disabled)
             .focused($isLiveFocused)
             .overlay(alignment: .topLeading) {
                 if Self.shouldShowLivePlaceholder(for: text, isFocused: isLiveFocused) {
-                    Text(showsToolbar ? "输入描述，说明背景、范围或验收标准…" : "添加描述")
-                        .font(.body)
+                    Text(isQuickEntry ? "描述" : (showsToolbar ? "输入描述，说明背景、范围或验收标准…" : "添加描述"))
+                        .font(isQuickEntry ? .subheadline : .body)
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 14)
+                        .padding(.horizontal, isQuickEntry ? 5 : 11)
+                        .padding(.vertical, isQuickEntry ? 8 : 14)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -376,7 +379,7 @@ struct MarkdownEditorView: View {
     private var sourcePane: some View {
         TextEditor(text: $text)
             .font(.system(.body, design: .monospaced))
-            .padding(8)
+            .padding(isQuickEntry ? 0 : 8)
             .scrollContentBackground(.hidden)
             .writingToolsBehavior(.disabled)
             .focused($isSourceFocused)
@@ -385,7 +388,7 @@ struct MarkdownEditorView: View {
                     Text("输入 Markdown 源码")
                         .font(.system(.body, design: .monospaced))
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 11)
+                        .padding(.horizontal, isQuickEntry ? 5 : 11)
                         .padding(.vertical, 16)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -712,8 +715,8 @@ struct MobileMarkdownKeyboardToolbar: View {
     let onDismiss: () -> Void
 
     static let primaryCommands: [MarkdownFormattingCommand] = [.bold, .italic, .todoList, .bulletList]
-    static let secondaryCommands: [MarkdownFormattingCommand] = [.heading, .numberedList, .link]
-    static let menuCommands: [MarkdownFormattingCommand] = [.strikethrough, .inlineCode, .orderedTodoList, .quote]
+    static let secondaryCommands: [MarkdownFormattingCommand] = [.heading, .numberedList]
+    static let menuCommands: [MarkdownFormattingCommand] = [.link, .strikethrough, .inlineCode, .orderedTodoList, .quote]
 
     var body: some View {
         Group {
@@ -736,6 +739,15 @@ struct MobileMarkdownKeyboardToolbar: View {
                 } secondary: {
                     buttons(Self.secondaryCommands)
                     formatMenu
+                    Button {
+                        onModeChange(.source)
+                    } label: {
+                        Image(systemName: MarkdownViewMode.source.symbol)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("切换到源码")
+                    .accessibilityIdentifier("mobile-markdown-mode-source")
                 }
             }
         }
@@ -751,7 +763,7 @@ struct MobileMarkdownKeyboardToolbar: View {
                 metrics: .keyboard,
                 onCommand: onCommand
             )
-            .frame(minWidth: 44, maxWidth: .infinity)
+            .frame(width: 44)
         }
     }
 
@@ -765,18 +777,13 @@ struct MobileMarkdownKeyboardToolbar: View {
                 }
                 .accessibilityIdentifier("mobile-markdown-secondary-\(command.rawValue)")
             }
-            Divider()
-            Button("切换到源码", systemImage: MarkdownViewMode.source.symbol) {
-                onModeChange(.source)
-            }
-            .accessibilityIdentifier("mobile-markdown-mode-source")
         } label: {
             Image(systemName: "textformat")
                 .foregroundStyle(activeFormats.isDisjoint(with: Self.menuCommands) ? Color.primary : Color.accentColor)
-                .frame(minWidth: 44, maxWidth: .infinity, minHeight: 44)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel("其他格式与源码")
+        .accessibilityLabel("链接与其他格式")
         .accessibilityIdentifier("mobile-markdown-formats")
     }
 }

@@ -155,7 +155,7 @@ public struct TaskFilter: Codable, Equatable, Sendable {
     }
 }
 
-public struct TaskDraft: Identifiable {
+public struct TaskDraft: Identifiable, Equatable {
     public let id = UUID()
     public let projectID: String
     public let taskID: String?

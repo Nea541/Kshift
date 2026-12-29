@@ -60,15 +60,12 @@ private enum MobilePanel: String, Identifiable {
 
 private enum MobilePresentedSheet: Identifiable {
     case panel(MobilePanel)
-    case editor(TaskDraft)
     case detail(String)
 
     var id: String {
         switch self {
         case let .panel(panel):
             return "panel-\(panel.id)"
-        case let .editor(draft):
-            return "editor-\(draft.taskID ?? "new")"
         case let .detail(taskID):
             return "detail-\(taskID)"
         }
@@ -120,6 +117,7 @@ struct MobileShellView: View {
 
     var body: some View {
         let _ = modelRevision
+        let composer = quickDraft
         VStack(spacing: 0) {
             if let activeUtilityKind {
                 utilityNavigationBar(activeUtilityKind)
@@ -134,6 +132,22 @@ struct MobileShellView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(MobileGroupedPageBackground())
+        .allowsHitTesting(composer == nil)
+        .accessibilityHidden(composer != nil)
+        .overlay(alignment: .bottom) {
+            if let composer, let model = sheetModel {
+                TaskEditorView(
+                    model: model,
+                    initialDraft: composer,
+                    onQuickDismiss: {
+                        model.editorDraft = nil
+                        model.detailTaskID = nil
+                    }
+                )
+                .id(composer.taskID ?? composer.id.uuidString)
+                .environment(\.mobileTaskWorkspace, workspace.currentWorkspace)
+            }
+        }
         .onChange(of: contentModel.map(ObjectIdentifier.init)) {
             isSearchPresented = false
         }
@@ -854,14 +868,18 @@ struct MobileShellView: View {
         }
     }
 
+    private var quickDraft: TaskDraft? {
+        guard activePanel == nil, let model = sheetModel, !model.isReadOnlyAggregate else { return nil }
+        if let draft = model.editorDraft { return draft }
+        guard let task = model.task(withID: model.detailTaskID) else { return nil }
+        return model.editDraft(for: task)
+    }
+
     private var presentedSheet: MobilePresentedSheet? {
         if let activePanel {
             return .panel(activePanel)
         }
-        guard let model = sheetModel else { return nil }
-        if let draft = model.editorDraft {
-            return .editor(draft)
-        }
+        guard let model = sheetModel, model.isReadOnlyAggregate else { return nil }
         if let task = model.task(withID: model.detailTaskID) {
             return .detail(task.id)
         }
@@ -878,8 +896,6 @@ struct MobileShellView: View {
                         workspace.dismissWorkspaceGuide()
                     }
                     activePanel = nil
-                } else if let model = sheetModel, model.editorDraft != nil {
-                    model.editorDraft = nil
                 } else if let model = sheetModel, model.detailTaskID != nil {
                     model.detailTaskID = nil
                 }
@@ -892,16 +908,6 @@ struct MobileShellView: View {
         switch sheet {
         case let .panel(panel):
             panelContent(panel)
-        case let .editor(draft):
-            if let model = sheetModel {
-                TaskEditorView(
-                    model: model,
-                    initialDraft: draft,
-                    presentation: .sheet
-                )
-            } else {
-                mobileSheetUnavailable("无法打开任务编辑器")
-            }
         case let .detail(taskID):
             if let model = sheetModel {
                 TaskDetailView(model: model, taskID: taskID)

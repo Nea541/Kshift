@@ -391,13 +391,14 @@ struct MobileRangeDatePickerButton: View {
 /// Four context actions. The page switch and keyboard button never move.
 struct MobileInputToolbar<Primary: View, Secondary: View>: View {
     let onDismiss: () -> Void
+    var closesEditor = false
     @ViewBuilder var primary: Primary
     @ViewBuilder var secondary: Secondary
     @State private var expanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 1) {
             if expanded {
                 secondary
             } else {
@@ -409,24 +410,33 @@ struct MobileInputToolbar<Primary: View, Secondary: View>: View {
                     expanded.toggle()
                 }
             } label: {
-                Image(systemName: expanded ? "chevron.backward.circle.fill" : "ellipsis.circle")
+                Image(systemName: expanded ? "chevron.backward" : "ellipsis")
                     .font(.title3)
                     .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                    .foregroundStyle(expanded ? Color.accentColor : Color.primary)
+                    .foregroundStyle(expanded ? Color.accentColor : Color.secondary)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(expanded ? "返回常用工具" : "更多工具")
             .accessibilityIdentifier(expanded ? "mobile-keyboard-back" : "mobile-keyboard-more-menu")
 
-            Divider().frame(height: 22).padding(.horizontal, 4)
-            MobileKeyboardDismissButton(action: onDismiss)
+            Spacer(minLength: 0)
+            if closesEditor {
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("取消编辑")
+                .accessibilityIdentifier("close-quick-composer")
+            } else {
+                MobileKeyboardDismissButton(action: onDismiss)
+            }
         }
         .menuIndicator(.hidden)
         .buttonStyle(.plain)
-        .padding(.horizontal, 8)
+        .padding(.leading, 5)
         .frame(height: 52)
-        .background(.bar)
         .accessibilityElement(children: .contain)
     }
 }
@@ -437,6 +447,7 @@ struct MobileKeyboardDismissButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "keyboard.chevron.compact.down")
+                .foregroundStyle(.secondary)
                 .font(.body)
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .frame(width: 44, height: 44)
