@@ -233,15 +233,20 @@ struct MobileShellView: View {
     }
 
     private var standardNavigationBar: some View {
-        MobileGlassCapsule(minHeight: 52, horizontalPadding: 2) {
-            HStack(spacing: 2) {
-                contextButton
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: 10) {
+            contextButton
+                .layoutPriority(1)
 
+            Spacer(minLength: 8)
+
+            MobileGlassActionGroup {
                 searchButton
                 overflowMenu
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("mobile-navigation-actions")
         }
+        .frame(minHeight: 52)
     }
 
     private var searchButton: some View {
@@ -249,7 +254,7 @@ struct MobileShellView: View {
             beginSearch()
         } label: {
             Image(systemName: "magnifyingglass")
-                .font(.headline)
+                .font(.system(size: 17, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -273,7 +278,7 @@ struct MobileShellView: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(contextPrimaryTitle)
-                        .font(.callout.weight(.semibold))
+                        .font(.headline)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.76)
@@ -401,7 +406,7 @@ struct MobileShellView: View {
             .accessibilityIdentifier("mobile-overflow-management")
         } label: {
             Image(systemName: "ellipsis")
-                .font(.headline)
+                .font(.system(size: 17, weight: .semibold))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

@@ -1852,13 +1852,30 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(shell.contains("mobile-overflow-menu"))
     XCTAssertTrue(shell.contains("mobile-search-button"))
     XCTAssertTrue(shell.contains("MobileGlassCapsule"))
+    XCTAssertTrue(shell.contains("MobileGlassActionGroup"))
+    XCTAssertTrue(shell.contains("mobile-navigation-actions"))
     XCTAssertTrue(shell.contains("frame(maxWidth: 348)"))
     XCTAssertFalse(shell.contains("background(.bar)"))
     XCTAssertFalse(shell.contains("ProjectTabBar"))
     XCTAssertFalse(shell.contains("SummaryStrip"))
     XCTAssertFalse(shell.contains("macWorkspaceToolbar"))
 
+    if let barStart = shell.range(of: "private var standardNavigationBar: some View"),
+       let barEnd = shell.range(of: "private var searchButton: some View") {
+        let standardBar = String(shell[barStart.lowerBound..<barEnd.lowerBound])
+        XCTAssertTrue(standardBar.contains("contextButton"))
+        XCTAssertTrue(standardBar.contains("MobileGlassActionGroup"))
+        XCTAssertFalse(
+            standardBar.contains("MobileGlassCapsule"),
+            "The project context must stay outside any glass capsule."
+        )
+    } else {
+        XCTFail("Could not isolate standardNavigationBar source.")
+    }
+
     let glassChrome = try source("Sources/KshiftUI/Mobile/MobileGlassChrome.swift")
+    XCTAssertTrue(glassChrome.contains("struct MobileGlassActionGroup"))
+    XCTAssertTrue(glassChrome.contains("fillsWidth: false"))
     XCTAssertTrue(glassChrome.contains("GlassEffectContainer"))
     XCTAssertTrue(glassChrome.contains(".glassEffect("))
     XCTAssertTrue(glassChrome.contains(".regular.interactive()"))

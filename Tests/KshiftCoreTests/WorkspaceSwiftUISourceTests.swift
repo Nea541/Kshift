@@ -888,6 +888,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "private var mobileTabBar",
             "private var mobileTabBarSurface",
             "MobileGlassCapsule",
+            "MobileGlassActionGroup",
+            "mobile-navigation-actions",
             "mobile-navigation-bar",
             "mobile-utility-navigation-bar",
             "frame(maxWidth: 348)",
@@ -920,6 +922,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let glassChrome = try read("Sources/KshiftUI/Mobile/MobileGlassChrome.swift")
         for marker in [
             "struct MobileGlassCapsule",
+            "struct MobileGlassActionGroup",
             "struct MobileGlassToolbar",
             "GlassEffectContainer",
             ".glassEffect(",
@@ -929,6 +932,18 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "colorSchemeContrast",
         ] {
             XCTAssertTrue(glassChrome.contains(marker), "Missing mobile glass chrome marker: \(marker)")
+        }
+        if let barStart = shell.range(of: "private var standardNavigationBar: some View"),
+           let barEnd = shell.range(of: "private var searchButton: some View") {
+            let standardBar = String(shell[barStart.lowerBound..<barEnd.lowerBound])
+            XCTAssertTrue(standardBar.contains("contextButton"))
+            XCTAssertTrue(standardBar.contains("MobileGlassActionGroup"))
+            XCTAssertFalse(
+                standardBar.contains("MobileGlassCapsule"),
+                "The project context must not be wrapped in a glass capsule."
+            )
+        } else {
+            XCTFail("Could not isolate standardNavigationBar source.")
         }
         XCTAssertFalse(shell.contains("background(.bar)"))
         for forbidden in [
