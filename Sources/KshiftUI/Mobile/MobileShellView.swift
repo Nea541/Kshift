@@ -522,7 +522,7 @@ struct MobileShellView: View {
         if workspace.platform.platform == .iOS {
             TabView(selection: Binding(
                 get: { MobileDestination(viewMode: model.viewMode) },
-                set: selectDestination
+                set: { destination in selectDestination(destination) }
             )) {
                 ForEach(MobileDestination.allCases) { destination in
                     Tab(destination.title, systemImage: destination.symbol, value: destination) {
