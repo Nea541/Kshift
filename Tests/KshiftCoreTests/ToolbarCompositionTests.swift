@@ -1854,6 +1854,8 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(shell.contains("MobileGlassCapsule"))
     XCTAssertTrue(shell.contains("MobileGlassActionGroup"))
     XCTAssertTrue(shell.contains("mobile-navigation-actions"))
+    XCTAssertTrue(shell.contains("contextIdentityIcon"))
+    XCTAssertTrue(shell.contains("square.stack.3d.up.fill"))
     XCTAssertTrue(shell.contains("frame(maxWidth: 348)"))
     XCTAssertFalse(shell.contains("background(.bar)"))
     XCTAssertFalse(shell.contains("ProjectTabBar"))
@@ -1871,6 +1873,18 @@ final class ToolbarCompositionTests: XCTestCase {
         )
     } else {
         XCTFail("Could not isolate standardNavigationBar source.")
+    }
+
+    if let contextStart = shell.range(of: "private var contextButton: some View"),
+       let contextEnd = shell.range(of: "private var contextIdentityIcon: some View") {
+        let context = String(shell[contextStart.lowerBound..<contextEnd.lowerBound])
+        XCTAssertTrue(context.contains("contextIdentityIcon"))
+        XCTAssertTrue(context.contains("Text(contextPrimaryTitle)"))
+        XCTAssertFalse(context.contains("Text(contextSecondaryTitle)"))
+        XCTAssertFalse(context.contains("VStack"))
+        XCTAssertFalse(context.contains("Circle()"))
+    } else {
+        XCTFail("Could not isolate contextButton source.")
     }
 
     let glassChrome = try source("Sources/KshiftUI/Mobile/MobileGlassChrome.swift")

@@ -246,7 +246,7 @@ struct MobileShellView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mobile-navigation-actions")
         }
-        .frame(minHeight: 52)
+        .frame(minHeight: 44)
     }
 
     private var searchButton: some View {
@@ -271,24 +271,13 @@ struct MobileShellView: View {
             presentPanel(.context)
         } label: {
             HStack(spacing: 8) {
-                Circle()
-                    .fill(Color(hex: currentWorkspaceColorHex))
-                    .frame(width: 9, height: 9)
-                    .accessibilityHidden(true)
+                contextIdentityIcon
 
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(contextPrimaryTitle)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.76)
-
-                    Text(contextSecondaryTitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
+                Text(contextPrimaryTitle)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.76)
 
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.semibold))
@@ -304,6 +293,20 @@ struct MobileShellView: View {
         .accessibilityValue(workspace.currentWorkspace?.kind.title ?? "无工作区")
         .accessibilityHint("打开工作区与项目列表")
         .accessibilityIdentifier("mobile-context-button")
+    }
+
+    private var contextIdentityIcon: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(Color(hex: contextIdentityColorHex))
+
+            Image(systemName: contextIdentitySymbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .symbolRenderingMode(.monochrome)
+        }
+        .frame(width: 28, height: 28)
+        .accessibilityHidden(true)
     }
 
     private var inlineSearchBar: some View {
@@ -674,6 +677,30 @@ struct MobileShellView: View {
     private var currentWorkspaceColorHex: String {
         let raw = workspace.currentWorkspace?.colorHex ?? "#8E8E93"
         return WorkspaceInputValidation.normalizedColorHex(raw) ?? "#8E8E93"
+    }
+
+    private var contextIdentityColorHex: String {
+        if let tab = workspace.activeTab,
+           tab.utilityKind == nil,
+           tab.state != .launcher,
+           let project = workspace.project(withID: tab.projectID) {
+            let raw = project.colorHex
+            return WorkspaceInputValidation.normalizedColorHex(raw) ?? currentWorkspaceColorHex
+        }
+        return currentWorkspaceColorHex
+    }
+
+    private var contextIdentitySymbol: String {
+        if let tab = workspace.activeTab,
+           tab.utilityKind == nil,
+           tab.state != .launcher,
+           workspace.project(withID: tab.projectID) != nil {
+            return "square.stack.3d.up.fill"
+        }
+        if workspace.currentWorkspace?.kind == .personal {
+            return "person.fill"
+        }
+        return "building.2.fill"
     }
 
     private var contextPrimaryTitle: String {

@@ -890,6 +890,11 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "MobileGlassCapsule",
             "MobileGlassActionGroup",
             "mobile-navigation-actions",
+            "contextIdentityIcon",
+            "contextIdentityColorHex",
+            "contextIdentitySymbol",
+            "square.stack.3d.up.fill",
+            ".frame(width: 28, height: 28)",
             "mobile-navigation-bar",
             "mobile-utility-navigation-bar",
             "frame(maxWidth: 348)",
@@ -944,6 +949,17 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             )
         } else {
             XCTFail("Could not isolate standardNavigationBar source.")
+        }
+        if let contextStart = shell.range(of: "private var contextButton: some View"),
+           let contextEnd = shell.range(of: "private var contextIdentityIcon: some View") {
+            let context = String(shell[contextStart.lowerBound..<contextEnd.lowerBound])
+            XCTAssertTrue(context.contains("contextIdentityIcon"))
+            XCTAssertTrue(context.contains("Text(contextPrimaryTitle)"))
+            XCTAssertFalse(context.contains("Text(contextSecondaryTitle)"))
+            XCTAssertFalse(context.contains("VStack"))
+            XCTAssertFalse(context.contains("Circle()"))
+        } else {
+            XCTFail("Could not isolate contextButton source.")
         }
         XCTAssertFalse(shell.contains("background(.bar)"))
         for forbidden in [
