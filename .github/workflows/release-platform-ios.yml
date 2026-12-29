@@ -43,6 +43,9 @@ jobs:
       KSHIFT_SOURCE_COMMIT: ${{ inputs.source_commit }}
       KSHIFT_OUTPUT_DIR: ${{ github.workspace }}/dist
       KSHIFT_RUST_PROFILE: release
+      IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+      KSHIFT_IOS_DERIVED_DATA: ${{ github.workspace }}/build/ios-release
+      KSHIFT_IOS_CAS_PATH: ${{ github.workspace }}/build/xcode-ios-compilation-cache
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -52,13 +55,34 @@ jobs:
       - name: Verify source commit
         shell: bash
         run: test "$(git rev-parse HEAD)" = "$KSHIFT_SOURCE_COMMIT"
-      - name: Install XcodeGen
-        shell: bash
-        run: brew install xcodegen
       - name: Install pinned Rust toolchain
         uses: ./.github/actions/setup-rust
         with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+          targets: aarch64-apple-ios
+      - name: Read Xcode version
+        id: xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(xcodebuild -version | tr '\n' '-' | tr -cd '[:alnum:]._-')"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Restore Cargo release cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            target/aarch64-apple-ios/release
+            ~/.cargo/registry
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ios-release-v1-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/**/Cargo.toml', 'rust-toolchain.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cargo-ios-release-v1-
+      - name: Restore Xcode compilation cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: build/xcode-ios-compilation-cache
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-ios-cas-v1-${{ steps.xcode.outputs.version }}-${{ inputs.source_commit }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-xcode-ios-cas-v1-${{ steps.xcode.outputs.version }}-
       - name: Import iOS signing identity and profile
         if: ${{ inputs.channel == 'stable' }}
         shell: bash

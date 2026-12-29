@@ -3,7 +3,7 @@ slug: /specs/release
 title: KS-RELEASE Kshift 质量与发布规范
 type: standard
 status: active
-updated: "2026-12-24"
+updated: "2026-12-29"
 owner: "@wyz541"
 keywords:
   - 质量门禁
@@ -82,6 +82,7 @@ flowchart TD
 - `REL-015`：Client update feed 只能读取已 Promote 的 Stable Release；Preview 不得占用 Stable latest。自动检查在应用启动、回到前台、打开自动更新开关及距上次持久化检查至少 50 分钟后触发，用户可在 Settings 关闭自动检查和后台准备；关闭后立即取消自动检查、待执行的后台下载、重试和已安排的自动安装并清理暂存，但仍保留显式手动检查。自动更新开启时，找到可用 Stable 版本必须直接从 checking 进入后台下载，不得停留在需要手动下载的 available 中间态；下载状态必须以真实进度或字节数更新 UI，并在失败后按 1 分钟 / 10 分钟 / 1 小时退避重试，共 4 次尝试（测试可注入零延迟），重试必须尽可能复用已下载字节或断点续传数据，耗尽后回退到可重试的手动入口。下载、校验、解压、签名验证与安装准备必须在后台执行，不得阻塞主线程或弹出模态提示。下载验证完成后，macOS 可自替换 `.zip` 必须持久化 manifest、已验证载荷与 quiet install 计划，并在用户自然退出或应用无可见窗口且空闲 60 秒后自动安装；等待期间重新打开窗口必须取消本次空闲安装并继续等待，窗口打开期间不得强制退出。显式“立即重启安装”复用同一计划且不得产生重复 helper。待安装更新必须跨正常和异常退出保留，下次启动直接从持久化载荷恢复 `.ready` 与安装计划，不得因最近检查时间吞掉更新，也不得重复下载；新版本已安装、自动更新关闭、更新被撤下或不兼容时必须清理旧暂存。更新结果、上次检查时间、进度和暂存元数据只保存在客户端本地，不改变项目、任务或 Workspace 数据。
 - `REL-016`：自动下载和 macOS 自替换必须按当前平台、架构、最低系统版本和允许的签名状态选择 manifest 资产；后台下载必须流式写入客户端本地更新暂存目录，任何解压或替换前必须校验精确字节数与 SHA-256，替换前还必须校验解压后的 `.app` bundle identifier、版本与代码签名。只有当前应用是位于可写安装位置的非 DerivedData、非 `Kshift Dev` `.app` 且更新资产为 `.zip` 时才允许 quiet install；准备阶段只验证并铺陈更新，不得在用户仍有可见窗口或正在工作时替换或强制退出。quiet install 必须监听自然退出与窗口生命周期：自然退出时启动等待当前 PID 的 helper 完成替换，且不额外拉起用户未要求的窗口；最后可见窗口关闭并连续 60 秒无可见窗口时可自动替换并退出旧进程，用户重开窗口必须取消；手动“立即重启安装”立即应用并启动新版本。helper 必须保留旧 `.app` 备份、原子替换、启动或替换失败时回滚旧 `.app`；准备、自然退出与立即安装共用单一计划，禁止重复 helper。Debug、DerivedData、只读位置、`.dmg`、`.pkg` 或校验失败时必须保持当前应用可用，取消并清理暂存内容，回退到已签名安装程序或发布页且明确显示原因，不得伪造自动安装成功。iOS 不得下载或安装应用二进制；更新动作只能打开 manifest 指定的已批准 App Store / TestFlight 分发 URL。更新检查、下载和安装不得上传项目/任务/Workspace 数据；取消、离线、校验失败或安装器拒绝都必须保留当前已安装版本、清理失效计划并提供可重试入口。
 - `REL-017`：iOS 客户端不得下载或安装应用二进制；更新动作只能打开 manifest 指定的已批准 App Store / TestFlight 分发 URL。更新检查、下载和安装不得上传项目/任务/Workspace 数据；取消、离线、校验失败或安装器拒绝都必须保留当前已安装版本和可重试入口。
+- `REL-018`：Release 构建必须在保持候选源码、签名、runtime evidence、manifest、fragment、checksum、SBOM、attestation 和 same-Draft Promote 合同的前提下，并行执行相互独立的编译任务并缓存可复用编译产物。缓存键必须绑定 runner/Xcode、Rust toolchain、target/profile、架构和锁定依赖；缓存只允许复用构建中间对象与第三方依赖，不得生成或替代本次 Manifest、fragment、checksum、SBOM、attestation 或 runtime evidence；缓存缺失、损坏或键不匹配时必须透明回退到完整冷构建，构建结果不得依赖缓存命中。
 
 DEC-022 的决策见 [#173](https://github.com/wyz541/Kshift/issues/173)，配置回读和审批演练见 [#183](https://github.com/wyz541/Kshift/issues/183)。当前仓库由 `Nea541` 作为唯一配置 release reviewer；[#557](https://github.com/Nea541/Kshift/issues/557) 明确单一 owner 足以批准发布，执行 `prepare` / `promote` 时保持 `prevent_self_review=false` 且 `can_admins_bypass=false`。
 
@@ -125,6 +126,7 @@ Release 必须保留以下证据。
 ## 7. 验收入口
 
 - Release 单元测试：`node --test release/test/release.test.mjs`
+- 构建性能与缓存合同：`node --test release/test/release.test.mjs` 与 `zsh -n release/platform/*.sh`
 - Release 检查：`./scripts/check-r4-r5.sh`
 - Schema 检查：`./scripts/check-r0.sh`
 - 迁移来源：[ADR-0007](../adr/0007-github-release-orchestrator.md)
