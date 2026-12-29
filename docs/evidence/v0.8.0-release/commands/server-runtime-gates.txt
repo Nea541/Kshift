@@ -1,0 +1,5 @@
+$ env -u KSHIFT_* TEST_DATABASE_URL=postgres://wyz@localhost:5432/postgres KSHIFT_PREVIOUS_SERVER_BUNDLE_ARCHIVE=/Users/wyz/repo/Kshift/build/release-v070-published/kshift-0.7.0-server-macos-arm64.tar.gz KSHIFT_VERSION=0.8.0 KSHIFT_CHANNEL=stable KSHIFT_SERVER_RUNTIME_EVIDENCE_OUTPUT=$PWD/release/evidence/server-runtime.json ./scripts/run-server-release-gates.sh
+cargo 1.99.1 (5f94df478 2026-08-27)
+    Finished `release` profile [optimized] target(s) in 0.33s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.09s
+server_runtime_evidence=/Users/wyz/repo/_worktrees/Kshift/issue-653-v080-stable-release/release/evidence/server-runtime.json

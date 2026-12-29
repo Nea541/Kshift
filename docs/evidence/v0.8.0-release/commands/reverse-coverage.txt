@@ -1,0 +1,2 @@
+$ python3 scripts/check_reverse_coverage.py
+Reverse coverage check passed: 83 capabilities, 59 RPCs, 15 command variants, 60 client methods, 67 FFI symbols, 21 utilities.

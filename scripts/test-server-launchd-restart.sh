@@ -6,7 +6,7 @@ if [[ "$(uname -s)" != 'Darwin' ]]; then
   exit 2
 fi
 : "${TEST_DATABASE_URL:?TEST_DATABASE_URL must point to a disposable PostgreSQL 18 maintenance database}"
-for command in psql openssl plutil launchctl jq python3 git; do
+for command in psql openssl plutil launchctl jq python3 git lsof; do
   command -v "$command" >/dev/null 2>&1 || {
     echo "missing required command: $command" >&2
     exit 2
@@ -215,6 +215,20 @@ read_running_pid() {
   print -r -- "$candidate"
 }
 
+# macOS 27 launchd can publish a non-xpcproxy PID before the server binds its
+# random loopback port. Wait for the listener before spending the probe budget.
+wait_for_listener() {
+  local deadline=$((SECONDS + 90))
+  while (( SECONDS < deadline )); do
+    if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 0.2
+  done
+  echo "server did not listen on 127.0.0.1:$port within 90s" >&2
+  return 1
+}
+
 start_user_agent() {
   local attempt candidate
   for attempt in 1 2 3; do
@@ -234,6 +248,7 @@ if ! start_user_agent; then
   echo 'server test LaunchAgent could not start in the user domain' >&2
   exit 1
 fi
+wait_for_listener
 old_pid=''
 for _ in {1..100}; do
   if old_pid="$(read_running_pid)"; then
@@ -257,6 +272,7 @@ for _ in {1..150}; do
   sleep 0.2
 done
 [[ -n "$new_pid" ]]
+wait_for_listener
 run_probe verify "$scratch/verify.json"
 
 for _ in {1..40}; do

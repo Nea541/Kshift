@@ -1,0 +1,185 @@
+docs: 316 Markdown files checked
+json: 18 JSON files parsed
+slugs: 313 unique slugs
+test_server_check_uses_the_server_binary (test_health.HealthTests) ... ok
+test_accepts_an_executable_server_binary (test_migrations.ServerBinaryTests) ... ok
+test_rejects_a_missing_server_binary (test_migrations.ServerBinaryTests) ... ok
+test_backup_metadata_and_digest (test_postgres_and_backup.BackupTests) ... ok
+test_unencrypted_backup_requires_explicit_override (test_postgres_and_backup.BackupTests) ... ok
+test_non_postgres_url_is_rejected (test_postgres_and_backup.PostgresUrlTests) ... ok
+test_password_is_not_repeated_in_redacted_url (test_postgres_and_backup.PostgresUrlTests) ... ok
+test_admin_role_can_read_restricted_views (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_encrypted_backup_and_restore_drill (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_maintenance_plan_uses_r1_tables (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_rbac_grant_revoke_and_admin_pagination (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_schema_status_uses_server_metadata (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_server_migration_wrapper_uses_authoritative_binary (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_unencrypted_backup_and_restore_drill (test_postgres_integration.PostgresIntegrationTests) ... skipped 'PostgreSQL integration URL is not set'
+test_newest_backups_are_kept (test_retention.RetentionTests) ... ok
+test_retains_exact_policy_counts (test_retention.RetentionTests) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.054s
+
+OK (skipped=7)
+✔ repository policy permits ad-hoc macOS without notarization (0.896666ms)
+✔ Stable policy and contract exclude Windows even when an asset is marked signed (757.317041ms)
+✔ builds a contract-v1 fragment with byte count and SHA-256 (122.431459ms)
+✔ merges and validates a fully gated stable release with approved policy (880.639042ms)
+▶ Promote binds the complete attached Draft to the approval-time inventory
+  ✔ approval inventory itself changed (17.8835ms)
+  ✔ unchanged (634.015209ms)
+  ✔ manifest-listed asset (286.896416ms)
+  ✔ release-evidence (415.560333ms)
+  ✔ fragment (421.869541ms)
+  ✔ extra attachment (409.161417ms)
+  ✔ missing attachment (416.854584ms)
+  ✔ incomplete download (299.088167ms)
+✔ Promote binds the complete attached Draft to the approval-time inventory (4330.49875ms)
+✔ stable merge rejects iOS assets when policy marks iOS internal-test only (615.518834ms)
+✔ stable merge accepts an ad-hoc macOS release with policy approval (625.804084ms)
+✔ stable merge does not apply application signing policy to evidence assets (614.474125ms)
+✔ stable merge rejects an unsigned macOS release (495.55975ms)
+✔ stable merge rejects a pending signing policy (245.54275ms)
+✔ stable merge rejects mismatched source commits (245.511292ms)
+✔ fragment rejects path traversal in an asset name (126.161583ms)
+✔ draft merge records missing platforms without calling the release stable (258.063625ms)
+✔ collects fragments and their referenced assets from downloaded artifacts (249.529458ms)
+✔ generates a deterministic SPDX document from lockfiles (125.547666ms)
+✔ example candidate satisfies the candidate contract (127.661916ms)
+✔ computes a stable database migration context (125.228458ms)
+✔ checksums are deterministic (126.129667ms)
+✔ runtime evidence binds source inputs and server artifact digests (480.681959ms)
+✔ runtime evidence fails closed when source inputs changed (440.2555ms)
+✔ portable runtime evidence accepts a rebuild with matching source and build identity (470.448166ms)
+✔ runtime evidence rejects incomplete gate detail (486.8665ms)
+✔ macOS release build overlaps Rust FFI compilation and propagates both failures (1773.624416ms)
+✔ build-ffi consumes the prebuilt status handshake without rebuilding (527.222833ms)
+✔ iOS preview build overlaps Rust FFI and passes compilation cache settings (810.070708ms)
+✔ release workflows cache build inputs while preserving release gates (0.810875ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15210.107792
+test_listener_check_passes_and_fails_closed (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_listener_requires_the_expected_pid (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_log_preparation_rejects_symlink_and_sets_mode (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_rejects_duplicate_non_kshift_and_multi_token_assignments (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_rejects_group_or_other_writable_parent_directory (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_rejects_symlink_and_unsafe_mode (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_stage_freezes_the_validated_bytes (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_stage_rejects_acl_on_macos (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_values_are_literal_and_exec_does_not_run_shell (test_deploy_readiness.EnvironmentFileTests) ... ok
+test_install_uninstall_and_rollback_are_fail_closed (test_deploy_readiness.RenderConfigTests) ... ok
+test_newsyslog_glob_flags_and_owner (test_deploy_readiness.RenderConfigTests) ... ok
+test_newsyslog_render_rejects_missing_glob_flag (test_deploy_readiness.RenderConfigTests) ... ok
+test_plists_are_xml_safe_and_use_service_group (test_deploy_readiness.RenderConfigTests) ... ok
+test_unencrypted_backup_mode_matches_plist_arguments (test_deploy_readiness.RenderConfigTests) ... ok
+test_install_and_rollback_stage_acl_helper (test_deploy_readiness.StagedToolTests) ... ok
+test_staged_helpers_execute_from_isolated_root (test_deploy_readiness.StagedToolTests) ... ok
+test_restores_installation_transaction_and_reports_recovery_failure (test_deploy_readiness.TransactionRecoveryTests) ... ok
+test_child_exec_receives_only_token_fd_and_sanitized_environment (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_closed_stdio_still_yields_nonstdio_token_descriptor (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_environment_file_is_validated_and_used (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_isolated_python_is_required (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_non_root_drop_failure_fails_closed (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_non_root_startup_refusal_does_not_echo_environment_secrets (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_parse_environment_file_and_forward_executor_arguments (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_detected_linux_file_capabilities (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... skipped 'Linux file capabilities'
+test_rejects_endpoint_ca_and_domain_boundary_changes (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_extended_acl_on_credential_environment_and_trusted_assets (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_linux_file_capabilities (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... skipped 'Linux file capabilities'
+test_rejects_missing_environment_and_invalid_operation (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_relative_paths_and_non_direct_credential (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_setid_and_unsafe_executor_modes (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_setid_launcher_and_acl_helper (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_rejects_symlink_wrong_owner_mode_hardlink_and_parent_mode (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_root_only_execute_plan_exec_identity_fd_and_reopen_denial (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... skipped 'root unavailable; full execute_plan identity/FD test is not run'
+test_sets_no_new_privileges (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... skipped 'Linux prctl'
+test_validates_and_opens_credential_without_reading_it (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_validates_trusted_launcher_acl_helper_and_directory (test_workflow_automation_launcher.WorkflowAutomationLauncherTests) ... ok
+test_archive_smoke_script_and_release_bundle_assets_are_declared (test_workflow_automation_launcher.WorkflowAutomationServiceTemplateTests) ... ok
+test_linux_systemd_template_uses_isolated_python_environment_file_and_no_token (test_workflow_automation_launcher.WorkflowAutomationServiceTemplateTests) ... ok
+test_macos_launchd_template_uses_isolated_python_and_no_token (test_workflow_automation_launcher.WorkflowAutomationServiceTemplateTests) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 2.583s
+
+OK (skipped=4)
+environment file mode must be 0400 or 0600: /var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-deploy-lib.5mbEPP/kshift.env
+environment file must be a regular non-symlink file: /var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-deploy-lib.5mbEPP/kshift-link.env
+age-recipient file must be a regular non-symlink file: /var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//kshift-deploy-lib.5mbEPP/kshift-link.env
+launchd process 4321 is owned by other-user, expected wyz
+launchd service did not publish a PID: com.example.test
+log_files.py: cannot safely open log file: server.log
+deploy lib checks passed
+PASS: release trust anchor path and digest are code-pinned without caller override
+PASS: interrupted capture writes images and free text only to private staging before confirmation
+PASS: macOS version comparison enforces the manifest minimum
+PASS: malformed version 14.hello fails closed
+PASS: malformed version 14..2 fails closed
+PASS: malformed version 14.0.0.0.1 fails closed
+PASS: malformed version 14 fails closed
+PASS: malformed version 14.0. fails closed
+PASS: natural quarantine requires hex timestamp, browser/Archive Utility agent, valid flags/UUID, and rejects runner provenance
+PASS: machine-bound physical external attestation passes
+PASS: attestation with CI environment fails closed
+PASS: attestation with hosted VM indicator fails closed
+PASS: attestation bound to another host serial fails closed
+PASS: attestation admitting manual quarantine modification fails closed
+PASS: attestation without @wyz541 approval fails closed
+PASS: external receipt by non-owner fails closed
+PASS: edited external receipt fails closed
+PASS: external receipt with wrong attestation hash fails closed
+PASS: explicit denial that quotes approval tokens fails closed
+PASS: approval-shaped body with extra denial field fails closed
+PASS: duplicate action deny-first/approve-last JSON fails closed
+PASS: duplicate action approve-last JSON fails closed
+PASS: stale external receipt fails closed
+PASS: external-owner structured receipt binds immutable comment, approval action, hashes, nonce, issue, author, and freshness
+PASS: successful security inventory with zero identities passes
+PASS: security inventory command failure fails closed
+PASS: security inventory with a development identity fails closed
+PASS: successful empty process inventory passes
+PASS: lsappinfo/process inventory command failure fails closed
+PASS: nonempty process inventory fails closed
+PASS: DMG app outside the artifact mount point fails closed
+PASS: DMG mount correlation binds the app to the exact artifact mount point
+PASS: process correlation accepts only exact or strict AppTranslocation paths with matching app/executable
+PASS: window info bound to another PID fails closed
+PASS: window info bound to another bundle fails closed
+PASS: window evidence is bound to exact PID and bundle
+PASS: first-open classification matches explicit signing-status expectations
+PASS: spctl expectations distinguish policy reject from tool failure
+PASS: syspolicy record with bundle only on a non-event identity fails closed
+PASS: syspolicy unrelated event with bundle on a non-message field fails closed
+PASS: syspolicy requires timestamped syspolicyd logEvent with bundle/artifact/executable identity in the event message
+PASS: x86_64 Mach-O header fails closed
+PASS: strict Mach-O parser requires thin 64-bit arm64 execute header
+PASS: interrupted capture cleanup preserves only a safe report and removes partial logs/screenshots/free text
+PASS: SIGTERM handler scrubs private staging and preserves only safe interrupted diagnostics
+PASS: screenshots require both a nonempty file and explicit operator confirmation
+PASS: only clean AppleEvent exit is accepted; forced termination fails
+PASS: codesign tool failure as tamper proof fails closed
+PASS: tamper proof requires expected hash/signature failure reason
+PASS: valid fixture passes manifest, policy, size, and SHA-256 validation
+PASS: release trust anchor with wrong asset digest fails closed
+PASS: release trust anchor pins tag, manifest, policy, artifact digest, and size
+PASS: copied tamper baselines must pass before mutation; pre-corrupted copies are gate errors
+PASS: copied app tree/codesign baseline must pass before mutation; pre-corrupted app is a gate error
+PASS: tampered temporary artifact fails closed
+PASS: missing SHA256SUMS fails closed
+PASS: wrong expected release tag fails closed
+PASS: preflight evidence excludes raw host UUID, serial, home path, hostname, and username
+PASS: preflight-only writes auditable fail-closed evidence with status=blocked_by_preflight
+59 Gatekeeper readiness tests passed
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.eVKaGq/launchd/com.wyz541.kshift.backup-4h.plist: OK
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.eVKaGq/launchd/com.wyz541.kshift.backup-monthly.plist: OK
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.eVKaGq/launchd/com.wyz541.kshift.backup-weekly.plist: OK
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.eVKaGq/launchd/com.wyz541.kshift.health.plist: OK
+/var/folders/zx/qy55c_l91311210dw9sm1bfm0000gn/T//codex-kshift/r4-r5-check.eVKaGq/launchd/com.wyz541.kshift.server.plist: OK
+R4/R5 checks passed

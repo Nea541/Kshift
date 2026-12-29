@@ -1,0 +1,5 @@
+$ python3 scripts/audit_issue_relations.py --repo Nea541/Kshift --issue 653
+PASS #653 [Release] 发布 Kshift v0.8.0 Stable（自适应移动视口与 iOS Liquid Glass 壳层）
+  INFO  type=Release
+  URL   https://github.com/Nea541/Kshift/issues/653
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

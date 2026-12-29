@@ -1,0 +1,6 @@
+$ python3 scripts/check_spec_governance.py
+Spec-first governance: OK
+Active specs: 8
+Unique rule IDs: 841
+Unique rule texts: 841
+Historical ADRs: 10 superseded
