@@ -806,7 +806,22 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
       coordinator.update(layoutMode: .desktop)
       try await Task.sleep(for: .milliseconds(550))
 
-      XCTAssertEqual(window.contentLayoutRect.width, desktopSize.width, accuracy: 2)
+      // Desktop restore is bounded by the host screen. GitHub's macOS runner
+      // exposes a 1024pt-wide display, while local desktops may restore the
+      // full 1180pt preference. Assert the same clamp the coordinator applies.
+      let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+      let expectedRestoredWidth: CGFloat = if let visibleFrame {
+        min(
+          desktopSize.width,
+          max(
+            CGFloat(KshiftAdaptiveViewportMetrics.exitMobileMinimumWidth),
+            window.contentRect(forFrameRect: visibleFrame).width
+          )
+        )
+      } else {
+        desktopSize.width
+      }
+      XCTAssertEqual(window.contentLayoutRect.width, expectedRestoredWidth, accuracy: 2)
       XCTAssertEqual(
         window.contentMinSize.width,
         CGFloat(KshiftAdaptiveViewportMetrics.minimumWindowWidth),
