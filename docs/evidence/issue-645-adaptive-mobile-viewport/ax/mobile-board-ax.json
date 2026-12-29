@@ -35,12 +35,12 @@
   "role_counts" : {
     "AXApplication" : 1,
     "AXButton" : 18,
-    "AXGroup" : 8,
+    "AXGroup" : 9,
     "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 3,
-    "AXMenuItem" : 191,
+    "AXMenuItem" : 190,
     "AXOpaqueProviderGroup" : 1,
     "AXScrollArea" : 1,
     "AXWindow" : 1

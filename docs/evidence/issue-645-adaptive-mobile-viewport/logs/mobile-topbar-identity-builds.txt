@@ -1,0 +1,11 @@
+macOS Debug build:
+  xcodebuild -project Kshift.xcodeproj -scheme Kshift-macOS -configuration Debug -destination 'platform=macOS' -derivedDataPath build/DerivedData build
+  result: ** BUILD SUCCEEDED **
+
+iOS Simulator Debug build:
+  xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/DerivedData build
+  result: ** BUILD SUCCEEDED **
+
+Real macOS Debug app at 402x735 window:
+  state: launcher, worklist, board, calendar, people schedule, inline search
+  external AX audit: 0 issues, 0 duplicate identifiers, 0 missing identifiers for all audited states

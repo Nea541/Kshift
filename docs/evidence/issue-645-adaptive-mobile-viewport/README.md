@@ -14,7 +14,7 @@ keywords:
   - TickTick Reference
   - Apple HIG
   - State Preservation
-description: 移动模式不再复用桌面投影壳层，改为独立 iOS 导航层级、页面工具栏与底部四 Tab 的悬浮 Liquid Glass 胶囊、无底板项目上下文、原生 grouped 行、键盘上方移动任务编辑工具栏、sheet 流程与单入口创建；桌面缩窗继续锁定 402pt 标准视口并保留路由状态。
+description: 移动模式不再复用桌面投影壳层，改为独立 iOS 导航层级、页面工具栏与底部四 Tab 的悬浮 Liquid Glass 胶囊、无底板单行项目身份（彩色图标 + 名称 + chevron）、原生 grouped 行、键盘上方移动任务编辑工具栏、sheet 流程与单入口创建；桌面缩窗继续锁定 402pt 标准视口并保留路由状态。
 ---
 
 # Issue #645 — iOS 原生移动壳层与桌面缩窗移动到标准移动视口
@@ -49,6 +49,13 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 - **层级**：项目标题提升到原生 `headline` semibold，操作图标统一为 17pt semibold；`MobileGlassActionGroup` 默认 44pt 高、内容贴合宽度、不占满行，并与右侧 12pt 页面边距对齐。项目上下文仍保留 44pt 最小热区与完整 AX label，但无任何视觉按钮底板。
 - **Spec**：`UI-MOB-002` 与 `QA-UI-043` 明确“项目身份不得被胶囊/按钮底板包裹；仅右侧搜索 + Overflow 使用紧凑 Liquid Glass 操作胶囊”，防止后续回退到整行胶囊。
 
+### 2026-12-29 追加打磨 — 顶部项目身份升级为单行图标 + 名称
+
+- **目标形态**：对齐参考图，左侧不再使用色点 + 两行 subtitle，而是一个彩色圆角方形项目图标 + 项目/工作区名 + chevron 的单行身份；顶部不再出现“个人空间 / 选择项目”等第二行视觉文案，工作区语义保留在 AX label / hint 中。
+- **图标**：新增 `contextIdentityIcon`（28pt 连续圆角方形、白色 SF Symbol、AX hidden）；打开项目时使用项目色与 `square.stack.3d.up.fill`，个人工作区聚合/启动器使用工作区色与 `person.fill`，团队工作区使用 `building.2.fill`。
+- **紧凑对齐**：标准顶部行由 52pt 收紧到 44pt，与右侧 44pt `MobileGlassActionGroup` 同高；标题保持 `headline`，chevron 使用 secondary `caption2`；右侧搜索/Overflow 胶囊和页面顶部工具栏不变。
+- **回归保护**：源码测试禁止 `contextButton` 内重新出现 `VStack`、`Circle()` 或 `Text(contextSecondaryTitle)`，并要求 `contextIdentityIcon`、`contextIdentityColorHex`、`contextIdentitySymbol` 与项目图标符号存在。
+
 ## Before / After
 
 ### Before — 上一版移动端投影
@@ -57,13 +64,14 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 - 上一版移动端截图为 [before-ios-shell-refactor-402.png](screenshots/before-ios-shell-refactor-402.png)，更早一版的 SummaryStrip/五项视图切换投影为 [before-mobile-pass1-402.png](screenshots/before-mobile-pass1-402.png)。
 - 本轮追加迭代 Before：全宽底栏为 [before-liquid-glass-tabbar-402.png](screenshots/before-liquid-glass-tabbar-402.png)；桌面式任务编辑表单与内嵌静态 Markdown 工具条为 [before-mobile-keyboard-toolbar-editor-402.png](screenshots/before-mobile-keyboard-toolbar-editor-402.png)。
 - 顶部胶囊 Before：全宽 `.bar` 顶栏与普通页内工具栏为 [待办](screenshots/before-top-bar-worklist-402.png)、[看板](screenshots/before-top-bar-board-402.png)、[日历](screenshots/before-top-bar-calendar-402.png)、[人员排期](screenshots/before-top-bar-people-schedule-402.png)、[搜索](screenshots/before-top-bar-search-402.png)。
-- 顶部项目被整行胶囊包裹的上一版及本次打磨 Before：[before-topbar-project-capsule-402.png](screenshots/before-topbar-project-capsule-402.png)。
+- 顶部项目被整行胶囊包裹的上一版：[before-topbar-project-capsule-402.png](screenshots/before-topbar-project-capsule-402.png)。
+- 本轮图标化前（色点 + 两行 subtitle）：[before-topbar-dot-subtitle-402.png](screenshots/before-topbar-dot-subtitle-402.png)。
 
 ### After — 独立 iOS 壳层（真实 macOS Debug App 缩窗）
 
-- 移动项目启动器：[real-mobile-launcher-402.png](screenshots/real-mobile-launcher-402.png)
-- 看板（项目上下文无胶囊 + 顶部 Liquid Glass 状态胶囊 + inset grouped 行）：[real-mobile-board-402.png](screenshots/real-mobile-board-402.png)
-- 待办（无底板项目上下文 + 右侧紧凑 Liquid Glass 操作胶囊 + TickTick 式分组）：[real-mobile-worklist-402.png](screenshots/real-mobile-worklist-402.png)
+- 移动项目启动器（单行工作区图标 + 名称 + chevron，无 subtitle）：[real-mobile-launcher-402.png](screenshots/real-mobile-launcher-402.png)
+- 看板（单行项目图标身份 + 顶部 Liquid Glass 状态胶囊 + inset grouped 行）：[real-mobile-board-402.png](screenshots/real-mobile-board-402.png)
+- 待办（28pt 彩色项目图标 + 单行项目名 + chevron + 右侧紧凑 Liquid Glass 操作胶囊 + TickTick 式分组）：[real-mobile-worklist-402.png](screenshots/real-mobile-worklist-402.png)
 - 日历周视图（顶部 Liquid Glass 日期工具栏 + 固定时辰 gutter）：[real-mobile-calendar-402.png](screenshots/real-mobile-calendar-402.png)
 - 日历五模式验证：[日](screenshots/real-mobile-calendar-day-402.png)、[三日](screenshots/real-mobile-calendar-three-day-402.png)、[周](screenshots/real-mobile-calendar-402.png)、[月](screenshots/real-mobile-calendar-month-402.png)、[列表](screenshots/real-mobile-calendar-list-402.png)
 - 人员排期（Liquid Glass 单日期工具栏 + 7 日日期条 + 单列人员分组）：[real-mobile-people-schedule-402.png](screenshots/real-mobile-people-schedule-402.png)
@@ -92,7 +100,7 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 
 - `Sources/KshiftUI/Mobile/MobileShellView.swift`
   - mobile 根视图与 `KshiftRootView` 的 `.mobile` 分支直接切换到独立 `MobileShellView`，不再渲染 `ProjectTabBar`、`MacWorkspaceShell`、桌面 window toolbar、`NavigationSplitView` 或 `SummaryStrip`。
-  - 顶部单一 Navigation Bar：左侧唯一 Workspace/Project 上下文（色点 + 项目名 + 工作区/个人空间次级文案 + chevron）直接显示在页面底色上，不包裹胶囊、描边或按钮底板；右侧仅搜索与一个 Overflow Menu，共同收进紧凑 `MobileGlassActionGroup`；不渲染全宽 `.bar` 或硬分隔线。
+  - 顶部单一 Navigation Bar：左侧唯一 Workspace/Project 上下文为无底板单行身份（28pt 彩色圆角方形 `contextIdentityIcon` + 项目/工作区名 + chevron，无第二行 subtitle）；打开项目时使用项目色与 `square.stack.3d.up.fill`，工作区上下文使用工作区色与 `person.fill` / `building.2.fill`；右侧仅搜索与一个 Overflow Menu，共同收进紧凑 `MobileGlassActionGroup`；不渲染全宽 `.bar` 或硬分隔线。
   - 底部固定四 Tab：待办 / 日历 / 看板 / 排期，唯一承载 `PlannerViewMode` 页面级切换；无项目时隐藏 Tab Bar 并显示移动项目列表。
   - 搜索为顶部 inline 模式：使用同几何的 `MobileGlassCapsule` 包裹 magnifyingglass、输入框、clear、取消；筛选/排序、刷新、操作指南、设置、管理工作区全部进入 Overflow 或上下文 sheet。
   - 使用单一 `.sheet(item:)` 路由承载上下文、筛选、设置、管理工作区、操作指南、新建工作区、任务编辑与任务详情，避免多 sheet 竞态。
@@ -135,17 +143,17 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 
 | 检查 | 实际结果 | 证据 |
 | --- | --- | --- |
-| 全量 Swift tests | `KshiftCoreTests` 424（25 skipped，0 failures）+ `KshiftFFITests` 5（0 failures）+ `KshiftAdapterBoundaryTests` 21（0 failures） | [mobile-topbar-polish-swift-test.txt](logs/mobile-topbar-polish-swift-test.txt) |
-| 新增源码契约 | `WorkspaceSwiftUISourceTests` 20/20；`ToolbarCompositionTests` 37/37；覆盖 `MobileGlassCapsule` / `MobileGlassActionGroup` / `MobileGlassToolbar`、项目上下文禁止被胶囊包裹、右侧紧凑操作胶囊、inline search、utility 完成栏、Calendar / Schedule / Board 顶部工具栏、presentation Menu 防截断与 44pt 热区 | [mobile-topbar-polish-targeted-tests.txt](logs/mobile-topbar-polish-targeted-tests.txt) |
-| 视觉夹具 | `WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes` 1/1；19 张 PNG（桌面对照、边界、Board/WorkList/Calendar/PeopleSchedule × Light/Dark/Accessibility 3、Settings、Management、Mobile Task Editor 简约/详情）；顶部与页内工具栏胶囊在 402pt Light/Dark/Accessibility 3 均无裁切、无横向溢出 | [mobile-topbar-polish-visual-fixture.txt](logs/mobile-topbar-polish-visual-fixture.txt)、[screenshots](screenshots/) |
-| macOS Debug build | `xcodebuild ... -scheme Kshift-macOS ...` exit 0 | [mobile-topbar-polish-builds.txt](logs/mobile-topbar-polish-builds.txt) |
-| iOS Simulator Debug build | `xcodebuild ... -scheme Kshift-iOS ... -destination 'platform=iOS Simulator,name=iPhone 18 Pro'` exit 0 | [mobile-topbar-polish-builds.txt](logs/mobile-topbar-polish-builds.txt) |
-| R0 / R4-R5 | `./scripts/check-r0.sh` 与 `./scripts/check-r4-r5.sh` 通过，exit 0 | [mobile-topbar-polish-r0.txt](logs/mobile-topbar-polish-r0.txt)、[mobile-topbar-polish-r4-r5.txt](logs/mobile-topbar-polish-r4-r5.txt) |
+| 全量 Swift tests | `KshiftCoreTests` 424（25 skipped，0 failures）+ `KshiftFFITests` 5（0 failures）+ `KshiftAdapterBoundaryTests` 21（0 failures） | [mobile-topbar-identity-swift-test.txt](logs/mobile-topbar-identity-swift-test.txt) |
+| 新增源码契约 | `WorkspaceSwiftUISourceTests` 20/20；`ToolbarCompositionTests` 37/37；覆盖 28pt `contextIdentityIcon`、单行项目名、禁止 subtitle / VStack / Circle 回退、项目上下文禁止被胶囊包裹、右侧紧凑操作胶囊、inline search、utility 完成栏、Calendar / Schedule / Board 顶部工具栏与 44pt 热区 | [mobile-topbar-identity-targeted-tests.txt](logs/mobile-topbar-identity-targeted-tests.txt) |
+| 视觉夹具 | `WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes` 1/1；19 张 PNG（桌面对照、边界、Board/WorkList/Calendar/PeopleSchedule × Light/Dark/Accessibility 3、Settings、Management、Mobile Task Editor 简约/详情）；顶部与页内工具栏胶囊在 402pt Light/Dark/Accessibility 3 均无裁切、无横向溢出 | [mobile-topbar-identity-visual-fixture.txt](logs/mobile-topbar-identity-visual-fixture.txt)、[screenshots](screenshots/) |
+| macOS Debug build | `xcodebuild ... -scheme Kshift-macOS ...` exit 0 | [mobile-topbar-identity-builds.txt](logs/mobile-topbar-identity-builds.txt) |
+| iOS Simulator Debug build | `xcodebuild ... -scheme Kshift-iOS ... -destination 'platform=iOS Simulator,name=iPhone 18 Pro'` exit 0 | [mobile-topbar-identity-builds.txt](logs/mobile-topbar-identity-builds.txt) |
+| R0 / R4-R5 | `./scripts/check-r0.sh` 与 `./scripts/check-r4-r5.sh` 通过，exit 0 | [mobile-topbar-identity-r0.txt](logs/mobile-topbar-identity-r0.txt)、[mobile-topbar-identity-r4-r5.txt](logs/mobile-topbar-identity-r4-r5.txt) |
 | 真实窗口 trace | 402 初始 mobile → 1180 desktop；790 保持 desktop（滞回）；768 进入 mobile 并 snap 402×735；800 回 desktop 恢复 1180×719；再 768 回 mobile 402×735；路由在 desktop/mobile 间保留 | [window-trace.txt](logs/window-trace.txt)、[window-sizes.txt](logs/window-sizes.txt) |
-| 外部 AX audit（主壳层） | 2026-12-29 顶部栏项目身份去胶囊化后重跑 Todos / Board / Calendar / Schedule / Search：全部 **0 issue / 0 duplicate / 0 missing**，并验证 `mobile-navigation-actions` 唯一、项目上下文仍可访问；旧有 Launcher / Calendar 五模式 / sheet 审计保持通过 | [ax/](ax/)、[mobile-topbar-polish-builds.txt](logs/mobile-topbar-polish-builds.txt) |
+| 外部 AX audit（主壳层） | 2026-12-29 顶部图标化后重跑 Launcher / Todos / Board / Calendar / Schedule / Search：全部 **0 issue / 0 duplicate / 0 missing**，项目图标 `accessibilityHidden` 且上下文按钮完整 AX label 仍可访问；旧有 Context / Calendar 五模式 / sheet 审计保持通过 | [ax/](ax/)、[mobile-topbar-identity-builds.txt](logs/mobile-topbar-identity-builds.txt) |
 | 外部 AX audit（sheet 流程） | Context / Filter / Settings / Workspace Management / Task Detail / Task Editor（标题工具栏 / 描述 Markdown 工具栏）：全部 **0 issue / 0 duplicate / 0 missing** | [ax/](ax/) |
-| 视觉与状态检测 | mobile 各视图无桌面 `ProjectTabBar` / sidebar / SummaryStrip；顶部左侧项目上下文无底板/描边/胶囊，右侧搜索与 Overflow 为一个紧凑 44pt Liquid Glass 操作胶囊；inline search、utility 完成栏与 Calendar/Schedule/Board 顶部工具栏保持悬浮胶囊；无全宽 `.bar` 或顶部分隔线；Board 单列、Todo 分组、Schedule 单日期导航 + 7 日条、Calendar 固定 gutter；TaskEditor/Detail 为移动 sheet；主创建入口只有 FAB | [MobileGlassChrome.swift](../../../Sources/KshiftUI/Mobile/MobileGlassChrome.swift)、[MobileShellView.swift](../../../Sources/KshiftUI/Mobile/MobileShellView.swift) |
-| 关系审计 | Task #645 与 Feature #644 / Acceptance #646 的原生父子与 blocked_by 审计通过（0 error / 0 warning） | [mobile-topbar-polish-issue-relations.txt](logs/mobile-topbar-polish-issue-relations.txt) |
+| 视觉与状态检测 | mobile 各视图无桌面 `ProjectTabBar` / sidebar / SummaryStrip；顶部左侧为无底板单行身份（28pt 彩色圆角图标 + 名称 + chevron，无 subtitle），标准行 44pt 与右侧操作胶囊齐平；右侧搜索与 Overflow 为一个紧凑 Liquid Glass 操作胶囊；inline search、utility 完成栏与 Calendar/Schedule/Board 顶部工具栏保持悬浮胶囊；无全宽 `.bar` 或顶部分隔线；Board 单列、Todo 分组、Schedule 单日期导航 + 7 日条、Calendar 固定 gutter；TaskEditor/Detail 为移动 sheet；主创建入口只有 FAB | [MobileGlassChrome.swift](../../../Sources/KshiftUI/Mobile/MobileGlassChrome.swift)、[MobileShellView.swift](../../../Sources/KshiftUI/Mobile/MobileShellView.swift) |
+| 关系审计 | Task #645 与 Feature #644 / Acceptance #646 的原生父子与 blocked_by 审计通过（0 error / 0 warning） | [mobile-topbar-identity-issue-relations.txt](logs/mobile-topbar-identity-issue-relations.txt) |
 
 ## 验证命令
 

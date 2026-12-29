@@ -3,12 +3,13 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 244,
+  "element_count" : 245,
   "exemptions" : {
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
     "mobile-context-button",
+    "mobile-navigation-actions",
     "mobile-overflow-menu",
     "mobile-search-button"
   ],
@@ -28,7 +29,7 @@
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 1,
-    "AXMenuItem" : 190,
+    "AXMenuItem" : 191,
     "AXRadioButton" : 3,
     "AXRadioGroup" : 1,
     "AXScrollArea" : 1,

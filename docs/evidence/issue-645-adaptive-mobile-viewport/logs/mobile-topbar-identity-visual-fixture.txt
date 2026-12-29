@@ -1,0 +1,31 @@
+Building for debugging...
+[Computing dependencies]
+[1 / 1]
+[3 / 5] KshiftFFITests-product
+[5 / 6] KshiftFFITests-product
+[6 / 7] KshiftCoreTests-product
+[7 / 7] KshiftCoreTests-product
+Build complete! (1.57 sec)
+Test Suite 'Selected tests' started at 2026-12-29 16:59:08.194.
+Test Suite 'KshiftFFITests.xctest' started at 2026-12-29 16:59:08.195.
+Test Suite 'KshiftFFITests.xctest' passed at 2026-12-29 16:59:08.195.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 16:59:08.195.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+Test Suite 'Selected tests' started at 2026-12-29 16:59:08.314.
+Test Suite 'KshiftCoreTests.xctest' started at 2026-12-29 16:59:08.318.
+Test Suite 'WorkspaceLauncherVisualTests' started at 2026-12-29 16:59:08.318.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes]' started.
+Test Case '-[KshiftCoreTests.WorkspaceLauncherVisualTests testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes]' passed (12.187 seconds).
+Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-29 16:59:20.505.
+	 Executed 1 test, with 0 failures (0 unexpected) in 12.187 (12.187) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-29 16:59:20.505.
+	 Executed 1 test, with 0 failures (0 unexpected) in 12.187 (12.187) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 16:59:20.505.
+	 Executed 1 test, with 0 failures (0 unexpected) in 12.187 (12.191) seconds
+Test Suite 'Selected tests' started at 2026-12-29 16:59:20.633.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' started at 2026-12-29 16:59:20.634.
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-29 16:59:20.634.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+Test Suite 'Selected tests' passed at 2026-12-29 16:59:20.635.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
