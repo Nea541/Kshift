@@ -71,7 +71,16 @@ struct PlannerCalendarTimelineView: View {
     }
     private var hourHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 64 : 52 }
     private var pointsPerMinute: CGFloat { hourHeight / 60 }
-    private var gutterWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 60 : 50 }
+    @ScaledMetric(relativeTo: .caption2) private var mobileGutter: CGFloat = 50
+    @ScaledMetric(relativeTo: .caption2) private var mobileHeader: CGFloat = 58
+    @ScaledMetric(relativeTo: .caption) private var mobileColumn: CGFloat = 110
+
+    private var gutterWidth: CGFloat {
+        horizontalSizeClass == .compact ? max(50, mobileGutter) : (dynamicTypeSize.isAccessibilitySize ? 60 : 50)
+    }
+    private var headerHeight: CGFloat {
+        horizontalSizeClass == .compact ? max(58, mobileHeader) : 58
+    }
     private var allDayHeight: CGFloat {
         let base: CGFloat = dynamicTypeSize.isAccessibilitySize ? 76 : 58
         return newAllDayDraft == nil ? base : base + 28
@@ -87,7 +96,9 @@ struct PlannerCalendarTimelineView: View {
                 accessibility: dynamicTypeSize.isAccessibilitySize,
                 compact: horizontalSizeClass == .compact
             )
-            let contentWidth = max(proxy.size.width, minimumWidth)
+            let mobileWidth = horizontalSizeClass == .compact && presentation != .day
+                ? gutterWidth + mobileColumn * CGFloat(days.count) : 0
+            let contentWidth = max(proxy.size.width, minimumWidth, mobileWidth)
             let daysWidth = max(contentWidth - gutterWidth, 1)
             let columnWidth = daysWidth / CGFloat(max(days.count, 1))
 
@@ -167,7 +178,8 @@ struct PlannerCalendarTimelineView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: gutterWidth, height: 58, alignment: .center)
+                .frame(width: gutterWidth, height: headerHeight, alignment: .center)
+                .modifier(PinnedMobileGutter())
 
             ForEach(days, id: \.self) { day in
                 dayHeader(day, columnWidth: columnWidth)
@@ -175,7 +187,7 @@ struct PlannerCalendarTimelineView: View {
                     .id("timeline-day-\(dayKey(day))")
             }
         }
-        .frame(width: gutterWidth + daysWidth, height: 58, alignment: .leading)
+        .frame(width: gutterWidth + daysWidth, height: headerHeight, alignment: .leading)
     }
 
     private func dayHeader(_ day: Date, columnWidth: CGFloat) -> some View {
@@ -233,6 +245,7 @@ struct PlannerCalendarTimelineView: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: gutterWidth, height: allDayHeight, alignment: .center)
+                .modifier(PinnedMobileGutter())
 
             ForEach(days.indices, id: \.self) { index in
                 allDayColumn(
@@ -368,6 +381,7 @@ struct PlannerCalendarTimelineView: View {
             ScrollView(.vertical) {
                 HStack(spacing: 0) {
                     hourGutter
+                        .modifier(PinnedMobileGutter())
                     daysGrid(days: days, daysWidth: daysWidth, columnWidth: columnWidth)
                         .frame(width: daysWidth, height: totalHeight)
                 }
@@ -979,7 +993,7 @@ struct PlannerCalendarTimelineView: View {
         viewportWidth: CGFloat,
         columnWidth: CGFloat
     ) {
-        guard horizontalSizeClass == .regular, !days.isEmpty else { return }
+        guard !days.isEmpty else { return }
         let key = dayKey(model.selectedDate)
         let selectedIndex = days.firstIndex(where: { dayKey($0) == key }) ?? 0
         let visibleDaysWidth = max(viewportWidth - gutterWidth, 1)
@@ -987,12 +1001,12 @@ struct PlannerCalendarTimelineView: View {
             1,
             Int(floor(visibleDaysWidth / max(columnWidth, 1)))
         )
-        // The gutter is part of the horizontally scrolling content. Auto-
-        // centering an already-visible selected day shifts the gutter off the
-        // leading edge and clips every hour label, so only scroll when the
-        // selection is outside the initial viewport.
+        // Keep the initial columns visible if they already include the selection.
+        // In compact layouts the fixed gutter takes up part of the viewport.
         guard selectedIndex >= initialVisibleDayCount else { return }
-        proxy.scrollTo("timeline-day-\(key)", anchor: UnitPoint(x: 0.5, y: 0))
+        let anchor = horizontalSizeClass == .compact
+            ? min(1, 0.5 + gutterWidth / (2 * max(1, viewportWidth - columnWidth))) : 0.5
+        proxy.scrollTo("timeline-day-\(key)", anchor: UnitPoint(x: anchor, y: 0))
     }
 
     private func dayKey(_ date: Date) -> String {
@@ -1016,6 +1030,24 @@ struct PlannerCalendarTimelineView: View {
         if isToday { parts.append("今天") }
         if isSelected { parts.append("已选择") }
         return parts.joined(separator: "，")
+    }
+}
+
+/// Counter the outer scroll only. The hour labels still move with their rows vertically.
+private struct PinnedMobileGutter: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    func body(content: Content) -> some View {
+        if horizontalSizeClass == .compact {
+            content
+                .background(.background)
+                .visualEffect { view, geometry in
+                    view.offset(x: -geometry.frame(in: .scrollView(axis: .horizontal)).minX)
+                }
+                .zIndex(1)
+        } else {
+            content
+        }
     }
 }
 

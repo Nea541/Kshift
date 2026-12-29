@@ -8,66 +8,34 @@ enum MobileTaskMetadataStyle {
 }
 
 struct MobileGroupedPageBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    @ViewBuilder
     var body: some View {
-        if colorScheme == .dark {
-            Color.clear.background(.background)
-        } else {
-            Color.primary.opacity(0.045).background(.background)
-        }
+        Rectangle().fill(.background.secondary)
     }
 }
 
-struct MobileInsetSection<Content: View>: View {
-    @Environment(\.colorScheme) private var colorScheme
-    private let content: Content
-
-    init(@ViewBuilder content: () -> Content) {
-        self.content = content()
-    }
+struct MobileEmptyState: View {
+    @ObservedObject var model: AppModel
+    let title: String
+    let symbol: String
 
     var body: some View {
-        content
-            .background {
-                surface
+        if !model.searchText.isEmpty {
+            ContentUnavailableView("没有匹配的任务", systemImage: "magnifyingglass", description: Text("换个关键词试试"))
+        } else if model.filter.isActive {
+            ContentUnavailableView {
+                Label("没有符合筛选条件的任务", systemImage: "line.3.horizontal.decrease")
+            } actions: {
+                Button("清除筛选") { model.filter.reset() }
             }
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(
-                        .separator.opacity(colorScheme == .dark ? 0.18 : 0.24),
-                        lineWidth: 0.5
-                    )
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-    }
-
-    @ViewBuilder
-    private var surface: some View {
-        if colorScheme == .dark {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(.background)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.06))
+        } else {
+            ContentUnavailableView {
+                Label(title, systemImage: symbol)
+            } description: {
+                if !model.isReadOnlyAggregate {
+                    Text("轻点右上角的加号新建任务")
                 }
-        } else {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white)
+            }
         }
-    }
-}
-
-struct MobileInsetDivider: View {
-    var leadingInset: CGFloat = 14
-
-    var body: some View {
-        Rectangle()
-            .fill(.separator.opacity(0.45))
-            .frame(height: 0.5)
-            .padding(.leading, leadingInset)
-            .accessibilityHidden(true)
     }
 }
 
@@ -75,21 +43,24 @@ struct MobileTaskRow: View {
     @ObservedObject var model: AppModel
     let task: TaskItem
     var metadataStyle: MobileTaskMetadataStyle = .board
-    var showsPriorityStripe: Bool = true
     var showsTrailingMenu: Bool = false
+    var sectionID: String?
+
+    // A single task may occur on multiple days or under multiple assignees.
+    private var rowID: String {
+        sectionID.map { "\(task.id)-\($0)" } ?? task.id
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
 
     private var isDone: Bool { task.status == .done }
 
     var body: some View {
         HStack(spacing: 4) {
-            if showsPriorityStripe {
-                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                    .fill(task.priority.tint.opacity(task.priority == .low ? 0.55 : 0.95))
-                    .frame(width: 3, height: 30)
-                    .accessibilityHidden(true)
-            }
+            RoundedRectangle(cornerRadius: 1.5)
+                .fill(task.priority.tint)
+                .frame(width: 3, height: 30)
+                .accessibilityHidden(true)
 
             statusControl
 
@@ -98,23 +69,23 @@ struct MobileTaskRow: View {
             } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(task.title)
-                        .font(.callout.weight(.medium))
-                        .foregroundStyle(isDone ? .secondary : .primary)
-                        .lineLimit(2)
+                        .font(.body)
+                        .foregroundStyle(Color.primary.opacity(isDone ? 0.68 : 1))
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    HStack(spacing: 5) {
-                        Text(metadataLine)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                        if hasNotes {
-                            Image(systemName: "note.text")
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(.secondary)
-                                .accessibilityHidden(true)
+                    if !metadataLine.isEmpty || hasNotes {
+                        HStack(alignment: .firstTextBaseline, spacing: 5) {
+                            Text(metadataLine)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if hasNotes {
+                                Image(systemName: "note.text")
+                                    .accessibilityHidden(true)
+                            }
                         }
+                        .font(.footnote)
+                        .foregroundStyle(Color.primary.opacity(0.68))
+                        .multilineTextAlignment(.leading)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -123,15 +94,17 @@ struct MobileTaskRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(accessibilityLabel)
             .accessibilityHint("打开任务详情")
-            .accessibilityIdentifier("mobile-task-row-\(task.id)")
+            .accessibilityIdentifier("mobile-task-row-\(rowID)")
 
             if showsTrailingMenu {
                 taskMenu
             }
         }
+        .padding(.vertical, 6)
         .padding(.leading, 10)
         .padding(.trailing, showsTrailingMenu ? 2 : 12)
         .frame(minHeight: 56)
+        .listRowInsets(EdgeInsets())
         .contentShape(Rectangle())
         .contextMenu {
             Button("打开详情") {
@@ -170,8 +143,8 @@ struct MobileTaskRow: View {
             .buttonStyle(.plain)
             .help(isDone ? "标记为待处理" : "标记为已完成")
             .accessibilityLabel(isDone ? "标记为待处理" : "标记为已完成")
-            .accessibilityValue(task.status.title)
-            .accessibilityIdentifier("mobile-task-status-\(task.id)")
+            .accessibilityValue("\(task.title)，\(task.status.title)")
+            .accessibilityIdentifier("mobile-task-status-\(rowID)")
             .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: task.status)
         }
     }
@@ -208,7 +181,7 @@ struct MobileTaskRow: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel("更多操作")
-        .accessibilityIdentifier("mobile-task-more-\(task.id)")
+        .accessibilityIdentifier("mobile-task-more-\(rowID)")
     }
 
     private var hasNotes: Bool {
@@ -247,7 +220,7 @@ struct MobileTaskRow: View {
             }
         }
 
-        return parts.isEmpty ? task.status.title : parts.joined(separator: " · ")
+        return parts.joined(separator: " · ")
     }
 
     private var scheduleDateLabel: String {
@@ -276,27 +249,81 @@ struct MobileTaskRow: View {
     }
 
     private var accessibilityLabel: String {
-        "\(task.title)，\(task.status.title)，\(task.priority.code)，\(metadataLine)"
+        [task.title, task.status.title, "\(task.priority.title)优先级", metadataLine, hasNotes ? "有备注" : ""]
+            .filter { !$0.isEmpty }
+            .joined(separator: "，")
     }
 }
 
-struct MobileFloatingAddButton: View {
-    let action: () -> Void
+/// Keep the date legible when the controls and the full range no longer fit on one line.
+struct MobileDateNavigation<MenuContent: View>: View {
+    let title: String
+    let range: [Date]
+    @Binding var selection: Date
+    let calendar: Calendar
+    let identifier: String
+    let onStep: (Int) -> Void
+    let onToday: () -> Void
+    @ViewBuilder let presentationMenu: MenuContent
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
-                .background(Color.accentColor, in: Circle())
-                .contentShape(Circle())
-                .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                dateButton.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 4)
+                controls
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                dateButton
+                controls
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("\(identifier)-toolbar")
+    }
+
+    private var compactTitle: String {
+        guard (2...14).contains(range.count), let first = range.first, let last = range.last else { return title }
+        let style = Date.FormatStyle(timeZone: calendar.timeZone).month(.abbreviated).day()
+        return "\(first.formatted(style)) – \(last.formatted(style))"
+    }
+
+    private var dateButton: some View {
+        MobileRangeDatePickerButton(
+            title: compactTitle, selection: $selection, calendar: calendar, identifier: "\(identifier)-date-picker"
+        )
+    }
+
+    private var controls: some View {
+        HStack(spacing: 4) {
+            stepButton(-1)
+            Button(action: onToday) {
+                Text("今天")
+                    .font(.body.weight(.medium))
+                    .fixedSize()
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("\(identifier)-today")
+            stepButton(1)
+            presentationMenu
         }
         .buttonStyle(.plain)
-        .help("新建任务")
-        .accessibilityLabel("新建任务")
-        .accessibilityIdentifier("mobile-add-task")
+        .foregroundStyle(Color.accentColor)
+    }
+
+    private func stepButton(_ offset: Int) -> some View {
+        Button { onStep(offset) } label: {
+            Image(systemName: offset < 0 ? "chevron.backward" : "chevron.forward")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(offset < 0 ? "上一周期" : "下一周期")
+        .accessibilityIdentifier("\(identifier)-\(offset < 0 ? "previous" : "next")")
     }
 }
 
@@ -322,10 +349,10 @@ struct MobileRangeDatePickerButton: View {
         } label: {
             HStack(spacing: 4) {
                 Text(title)
-                    .font(.footnote.weight(.semibold))
+                    .font(.headline)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.68)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)

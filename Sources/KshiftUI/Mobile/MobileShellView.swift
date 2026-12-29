@@ -80,12 +80,10 @@ struct MobileShellView: View {
     @StateObject private var launcherState: ProjectLauncherState
     @State private var activePanel: MobilePanel?
     @State private var isSearchPresented = false
-    @State private var searchQuery = ""
     @State private var modelRevision = 0
     @FocusState private var isSearchFieldFocused: Bool
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(workspace: WorkspaceModel) {
         self.workspace = workspace
@@ -116,49 +114,29 @@ struct MobileShellView: View {
         return MobileDestination(viewMode: model.viewMode)
     }
 
-    private var showsTabBar: Bool {
-        contentModel != nil && activeUtilityKind == nil
-    }
-
-    private var showsFloatingAddButton: Bool {
-        guard let model = contentModel else { return false }
-        return !model.isReadOnlyAggregate
-    }
-
     private var activeUtilityKind: WorkspaceUtilityTabKind? {
         workspace.activeTab?.utilityKind
     }
 
     var body: some View {
         let _ = modelRevision
-        ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
-                if let activeUtilityKind {
-                    utilityNavigationBar(activeUtilityKind)
-                } else {
-                    topNavigationBar
-                }
-
-                ZStack(alignment: .bottomTrailing) {
-                    mainContent
-
-                    if showsFloatingAddButton {
-                        MobileFloatingAddButton {
-                            contentModel?.presentNewTaskForCurrentView(assigneeIDs: [])
-                        }
-                        .padding(.trailing, 16)
-                        .padding(.bottom, showsTabBar ? 78 : 20)
-                    }
-                }
+        VStack(spacing: 0) {
+            if let activeUtilityKind {
+                utilityNavigationBar(activeUtilityKind)
+            } else if workspace.platform.platform == .macOS || contentModel == nil {
+                topNavigationBar
+            }
+            if let model = contentModel, let conflict = model.conflict {
+                ConflictBanner(model: model, notice: conflict)
+                    .padding(.horizontal, 12)
+            }
+            mainContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-
-            if showsTabBar {
-                mobileTabBar
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
         }
-        .background(Color.primary.opacity(0.035).background(.background))
+        .background(MobileGroupedPageBackground())
+        .onChange(of: contentModel.map(ObjectIdentifier.init)) {
+            isSearchPresented = false
+        }
         .background {
             if let model = contentModel {
                 MobileModelChangeObserver(model: model) {
@@ -168,16 +146,9 @@ struct MobileShellView: View {
         }
         .sheet(item: presentedSheetBinding) { sheet in
             sheetContent(sheet)
+                .frame(idealWidth: 402, idealHeight: 680)
+                .presentationDetents([.large])
         }
-        .overlay(alignment: .top) {
-            if let model = contentModel, let conflict = model.conflict {
-                ConflictBanner(model: model, notice: conflict)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 6)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .animation(.snappy(duration: 0.2), value: contentModel?.conflict?.id)
         .confirmationDialog(
             "删除任务？",
             isPresented: Binding(
@@ -219,8 +190,8 @@ struct MobileShellView: View {
 
     private var topNavigationBar: some View {
         Group {
-            if isSearchPresented {
-                inlineSearchBar
+            if isSearchPresented, let model = contentModel {
+                inlineSearchBar(model)
             } else {
                 standardNavigationBar
             }
@@ -240,30 +211,37 @@ struct MobileShellView: View {
             Spacer(minLength: 8)
 
             MobileGlassActionGroup {
-                searchButton
+                if contentModel != nil { searchButton }
                 overflowMenu
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mobile-navigation-actions")
+
+            if let model = contentModel, !model.isReadOnlyAggregate {
+                addTaskButton(model)
+            }
         }
         .frame(minHeight: 44)
     }
 
     private var searchButton: some View {
         Button {
-            beginSearch()
+            isSearchPresented = true
         } label: {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 17, weight: .semibold))
+                .font(.body.weight(.medium))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(contentModel == nil)
-        .foregroundStyle(contentModel == nil ? .tertiary : .primary)
         .help("搜索任务")
         .accessibilityLabel("搜索任务")
         .accessibilityIdentifier("mobile-search-button")
+    }
+
+    private var usesProjectSubtitle: Bool {
+        workspace.platform.platform == .iOS && contentModel != nil
+            && dynamicTypeSize > .large
     }
 
     private var contextButton: some View {
@@ -273,11 +251,15 @@ struct MobileShellView: View {
             HStack(spacing: 8) {
                 contextIdentityIcon
 
-                Text(contextPrimaryTitle)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.76)
+                if !usesProjectSubtitle {
+                    Text(contextPrimaryTitle)
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .minimumScaleFactor(0.9)
+                        .frame(maxWidth: workspace.platform.platform == .iOS && contentModel != nil ? 116 : nil)
+                }
 
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.semibold))
@@ -309,7 +291,7 @@ struct MobileShellView: View {
         .accessibilityHidden(true)
     }
 
-    private var inlineSearchBar: some View {
+    private func inlineSearchBar(_ model: AppModel) -> some View {
         MobileGlassCapsule(minHeight: 52, horizontalPadding: 2) {
             HStack(spacing: 2) {
                 Image(systemName: "magnifyingglass")
@@ -318,21 +300,18 @@ struct MobileShellView: View {
                     .padding(.leading, 8)
                     .accessibilityHidden(true)
 
-                TextField("搜索任务", text: $searchQuery)
+                TextField("搜索任务", text: Binding(get: { model.searchText }, set: { model.searchText = $0 }))
                     .textFieldStyle(.plain)
                     .font(.callout)
                     .focused($isSearchFieldFocused)
                     .submitLabel(.search)
-                    .onChange(of: searchQuery) { _, value in
-                        contentModel?.searchText = value
-                    }
+                    .onAppear { isSearchFieldFocused = true }
                     .accessibilityLabel("搜索任务")
                     .accessibilityIdentifier("mobile-search-field")
 
-                if !searchQuery.isEmpty {
+                if !model.searchText.isEmpty {
                     Button {
-                        searchQuery = ""
-                        contentModel?.searchText = ""
+                        model.searchText = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.subheadline)
@@ -346,8 +325,7 @@ struct MobileShellView: View {
                 }
 
                 Button {
-                    searchQuery = ""
-                    contentModel?.searchText = ""
+                    model.searchText = ""
                     isSearchFieldFocused = false
                     isSearchPresented = false
                 } label: {
@@ -409,7 +387,7 @@ struct MobileShellView: View {
             .accessibilityIdentifier("mobile-overflow-management")
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .semibold))
+                .font(.body.weight(.medium))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -541,7 +519,80 @@ struct MobileShellView: View {
 
     @ViewBuilder
     private func modelContent(_ model: AppModel) -> some View {
-        switch model.viewMode {
+        if workspace.platform.platform == .iOS {
+            TabView(selection: Binding(
+                get: { MobileDestination(viewMode: model.viewMode) },
+                set: selectDestination
+            )) {
+                ForEach(MobileDestination.allCases) { destination in
+                    Tab(destination.title, systemImage: destination.symbol, value: destination) {
+                        NavigationStack {
+                            Group {
+                                if usesProjectSubtitle {
+                                    page(destination, model: model)
+                                        .navigationSubtitle(contextPrimaryTitle)
+                                } else {
+                                    page(destination, model: model)
+                                }
+                            }
+                            .navigationTitle(destination.title)
+                            .toolbar { projectToolbar(model) }
+                        }
+                    }
+                    .accessibilityIdentifier(tabIdentifier(destination))
+                }
+            }
+            .id(ObjectIdentifier(model))
+        } else {
+            page(MobileDestination(viewMode: model.viewMode), model: model)
+                .safeAreaInset(edge: .bottom, spacing: 0) { mobileTabBar }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private func projectToolbar(_ model: AppModel) -> some ToolbarContent {
+        if isSearchPresented {
+            ToolbarItem(placement: .principal) {
+                inlineSearchBar(model)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .navigation) {
+                contextButton.fixedSize(horizontal: true, vertical: false)
+            }
+            .sharedBackgroundVisibility(.hidden)
+
+            ToolbarItemGroup(placement: .primaryAction) {
+                searchButton
+                overflowMenu
+            }
+            if !model.isReadOnlyAggregate {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItem(placement: .primaryAction) {
+                    addTaskButton(model)
+                }
+            }
+        }
+    }
+
+    private func addTaskButton(_ model: AppModel) -> some View {
+        Button {
+            model.presentNewTaskForCurrentView(assigneeIDs: [])
+        } label: {
+            Label("新建任务", systemImage: "plus")
+                .labelStyle(.iconOnly)
+                .font(.title3.weight(.medium))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.circle)
+        .accessibilityIdentifier("mobile-add-task")
+    }
+
+    @ViewBuilder
+    private func page(_ destination: MobileDestination, model: AppModel) -> some View {
+        switch destination.viewMode {
         case .workList:
             MobileTaskListView(model: model)
         case .calendar:
@@ -735,18 +786,8 @@ struct MobileShellView: View {
         return current.kind == .personal ? "个人空间" : current.kind.title
     }
 
-    private func beginSearch() {
-        guard let model = contentModel else { return }
-        searchQuery = model.searchText
-        isSearchPresented = true
-        Swift.Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(100))
-            isSearchFieldFocused = true
-        }
-    }
-
     private func selectDestination(_ destination: MobileDestination) {
-        guard let model = contentModel else { return }
+        guard let model = contentModel, model.viewMode != destination.viewMode else { return }
         if workspace.currentWorkspace?.kind == .personal {
             Swift.Task { await workspace.openPersonalWorkView(destination.viewMode) }
         } else {
@@ -883,8 +924,6 @@ struct MobileShellView: View {
         case .filters:
             if let model = sheetModel {
                 FilterPopover(model: model, adaptsToSheet: true)
-                    .frame(minWidth: 360, idealWidth: 402, maxWidth: 402, minHeight: 560, maxHeight: .infinity)
-                    .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             } else {
                 mobileSheetUnavailable("当前没有可筛选的任务")
@@ -895,28 +934,17 @@ struct MobileShellView: View {
                 title: WorkspaceUtilityTabKind.settings.title(for: workspace.currentWorkspace?.kind),
                 embeddedInTab: false
             )
-            .frame(minWidth: 360, idealWidth: 402, maxWidth: 402, minHeight: 540, maxHeight: .infinity)
         case .management:
             WorkspaceManagementView(
                 workspace: workspace,
                 workspaceID: workspace.currentWorkspaceID,
                 embeddedInTab: false
             )
-            .frame(minWidth: 360, idealWidth: 402, maxWidth: 402, minHeight: 560, maxHeight: .infinity)
         case .guide:
             WorkspaceGuidePopover(workspace: workspace)
-                .frame(
-                    minWidth: 340,
-                    idealWidth: 402,
-                    maxWidth: 402,
-                    maxHeight: .infinity,
-                    alignment: .top
-                )
-                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         case .newWorkspace:
             NewWorkspaceSheet(workspace: workspace)
-                .frame(minWidth: 340, idealWidth: 402, maxWidth: 402)
         }
     }
 
@@ -945,7 +973,6 @@ private struct MobileContextSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                currentContextSection
                 workspacesSection
                 projectsSection
                 actionsSection
@@ -964,30 +991,7 @@ private struct MobileContextSheet: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mobile-context-sheet")
         }
-        .frame(minWidth: 360, idealWidth: 402, maxWidth: 402, minHeight: 560, idealHeight: 760, maxHeight: .infinity)
-        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-    }
-
-    @ViewBuilder
-    private var currentContextSection: some View {
-        if let current = workspace.currentWorkspace {
-            Section("当前") {
-                LabeledContent {
-                    Text(current.kind.title)
-                        .foregroundStyle(.secondary)
-                } label: {
-                    Label(current.name, systemImage: current.kind == .personal ? "person.crop.circle" : "building.2")
-                }
-
-                if let tab = workspace.activeTab,
-                   tab.utilityKind == nil,
-                   let projectID = tab.projectID,
-                   let project = workspace.project(withID: projectID) {
-                    LabeledContent("当前项目", value: project.name)
-                }
-            }
-        }
     }
 
     private var workspacesSection: some View {
@@ -1011,11 +1015,11 @@ private struct MobileContextSheet: View {
                                 Text(item.name)
                                     .font(.callout.weight(.medium))
                                     .foregroundStyle(.primary)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Text(workspaceSubtitle(item))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
 
                             Spacer(minLength: 8)
@@ -1061,11 +1065,11 @@ private struct MobileContextSheet: View {
                                 Text(project.name)
                                     .font(.callout.weight(.medium))
                                     .foregroundStyle(.primary)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Text(project.code)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
 
                             Spacer(minLength: 8)

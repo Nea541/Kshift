@@ -5,6 +5,8 @@ struct MobilePeopleScheduleView: View {
     @ObservedObject var model: AppModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    @ScaledMetric(relativeTo: .body) private var dayDiameter: CGFloat = 32
+
     private var calendar: Calendar { model.projectCalendar }
     private var usesTimelineList: Bool {
         model.schedulePresentation == .timeline || model.schedulePresentation == .matrix
@@ -18,7 +20,6 @@ struct MobilePeopleScheduleView: View {
             navigationRow
             if usesDateStrip {
                 dateStrip
-                Divider().opacity(0.45)
             }
             content
         }
@@ -29,69 +30,17 @@ struct MobilePeopleScheduleView: View {
     }
 
     private var navigationRow: some View {
-        MobileGlassToolbar(identifier: "mobile-schedule-toolbar") {
-            HStack(spacing: 0) {
-                MobileRangeDatePickerButton(
-                    title: model.scheduleRangeTitle,
-                    selection: Binding(
-                        get: { model.selectedDate },
-                        set: { model.selectDate($0) }
-                    ),
-                    calendar: calendar,
-                    identifier: "mobile-schedule-date-picker"
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                stepButton(
-                    systemImage: "chevron.left",
-                    label: "上一周期",
-                    identifier: "mobile-schedule-previous"
-                ) {
-                    model.moveSchedulePeriod(-1)
-                }
-
-                Button {
-                    model.selectScheduleToday()
-                } label: {
-                    Text("今天")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("今天")
-                .accessibilityIdentifier("mobile-schedule-today")
-
-                stepButton(
-                    systemImage: "chevron.right",
-                    label: "下一周期",
-                    identifier: "mobile-schedule-next"
-                ) {
-                    model.moveSchedulePeriod(1)
-                }
-
-                presentationMenu
-            }
+        MobileDateNavigation(
+            title: model.scheduleRangeTitle,
+            range: model.scheduleDays,
+            selection: Binding(get: { model.selectedDate }, set: { model.selectDate($0) }),
+            calendar: calendar,
+            identifier: "mobile-schedule",
+            onStep: { model.moveSchedulePeriod($0) },
+            onToday: { model.selectScheduleToday() }
+        ) {
+            presentationMenu
         }
-    }
-
-    private func stepButton(
-        systemImage: String,
-        label: String,
-        identifier: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(label)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(identifier)
     }
 
     private var presentationMenu: some View {
@@ -126,26 +75,13 @@ struct MobilePeopleScheduleView: View {
                 }
             }
         } label: {
-            HStack(spacing: 3) {
-                Text(model.schedulePresentation.title)
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 6)
-            .frame(minWidth: 68, minHeight: 44)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("排期形式")
-            .accessibilityValue(model.schedulePresentation.title)
+            Image(systemName: model.schedulePresentation.symbol)
+                .font(.body.weight(.medium))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .fixedSize(horizontal: true, vertical: false)
-        .layoutPriority(1)
         .help("排期形式")
         .accessibilityLabel("排期形式")
         .accessibilityValue(model.schedulePresentation.title)
@@ -160,7 +96,7 @@ struct MobilePeopleScheduleView: View {
                     HStack(spacing: 4) {
                         ForEach(days, id: \.self) { day in
                             dateCell(day)
-                                .frame(width: 60)
+                                .frame(minWidth: max(dayDiameter, 60))
                         }
                     }
                     .padding(.horizontal, 8)
@@ -220,13 +156,13 @@ struct MobilePeopleScheduleView: View {
                 Text("\(dayNumber)")
                     .font(.body.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(numberColor)
-                    .frame(width: 32, height: 32)
+                    .frame(width: dayDiameter, height: dayDiameter)
                     .background(isSelected ? Color.accentColor : Color.clear, in: Circle())
                 Circle()
                     .fill(hasTasks ? (isToday ? Color.accentColor : Color.secondary.opacity(0.55)) : Color.clear)
                     .frame(width: 4, height: 4)
             }
-            .frame(minHeight: 60)
+            .frame(minWidth: 44, maxWidth: .infinity, minHeight: 60)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -247,38 +183,17 @@ struct MobilePeopleScheduleView: View {
 
     private var timelineList: some View {
         let rows = model.runtimeScheduleRows()
-        return ScrollView {
-            LazyVStack(spacing: 12) {
-                if rows.isEmpty {
-                    timelineEmptyState
-                } else {
-                    ForEach(rows) { row in
-                        personSection(row)
-                    }
-                }
+        return List {
+            ForEach(rows) { row in
+                personSection(row)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 96)
         }
-        .scrollIndicators(.visible)
+        .overlay {
+            if rows.isEmpty {
+                MobileEmptyState(model: model, title: "本期暂无排期", symbol: "calendar.badge.checkmark")
+            }
+        }
         .accessibilityIdentifier("mobile-schedule-content-scroll")
-    }
-
-    private var timelineEmptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "calendar.badge.checkmark")
-                .font(.title)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text("本期暂无排期")
-                .font(.headline)
-            Text("点击右下角 + 为新任务安排时间")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 48)
     }
 
     private func personSection(_ row: RuntimeScheduleRow) -> some View {
@@ -286,67 +201,57 @@ struct MobilePeopleScheduleView: View {
         let personName = row.person?.name ?? "未分配"
         let subtitle = personSubtitle(row)
 
-        return MobileInsetSection {
-            VStack(spacing: 0) {
-                Button {
-                    model.toggleSchedulePersonCollapsed(row.id)
-                } label: {
-                    HStack(spacing: 10) {
-                        if let person = row.person {
-                            PersonAvatar(person: person, size: 32)
-                        } else {
-                            Image(systemName: "person.crop.circle.badge.questionmark")
-                                .font(.title2)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 32, height: 32)
-                                .accessibilityHidden(true)
-                        }
-
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(personName)
-                                .font(.headline)
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                            Text(subtitle)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-
-                        Spacer(minLength: 8)
-
-                        Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.tertiary)
+        return Section {
+            Button {
+                model.toggleSchedulePersonCollapsed(row.id)
+            } label: {
+                HStack(spacing: 10) {
+                    if let person = row.person {
+                        PersonAvatar(person: person, size: 32)
+                    } else {
+                        Image(systemName: "person.crop.circle.badge.questionmark")
+                            .font(.title2)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 32, height: 32)
                             .accessibilityHidden(true)
                     }
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 56)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(personName)，\(subtitle)")
-                .accessibilityValue(isCollapsed ? "已折叠" : "已展开")
-                .accessibilityIdentifier("mobile-schedule-person-\(row.id)")
 
-                if !isCollapsed {
-                    if row.tasks.isEmpty {
-                        MobileInsetDivider(leadingInset: 56)
-                        Text("暂无任务")
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(personName)
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(subtitle)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                            .padding(.horizontal, 56)
-                    } else {
-                        ForEach(Array(row.tasks.enumerated()), id: \.element.id) { _, task in
-                            MobileInsetDivider(leadingInset: 56)
-                            MobileTaskRow(
-                                model: model,
-                                task: task,
-                                metadataStyle: .schedule,
-                                showsTrailingMenu: false
-                            )
-                        }
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.vertical, 6)
+                .frame(minHeight: 56)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .multilineTextAlignment(.leading)
+            .accessibilityLabel("\(personName)，\(subtitle)")
+            .accessibilityValue(isCollapsed ? "已折叠" : "已展开")
+            .accessibilityIdentifier("mobile-schedule-person-\(row.id)")
+
+            if !isCollapsed {
+                if row.tasks.isEmpty {
+                    Text("暂无任务")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(row.tasks) { task in
+                        MobileTaskRow(model: model, task: task, metadataStyle: .schedule, sectionID: row.id)
                     }
                 }
             }

@@ -1311,132 +1311,113 @@ struct TaskEditorView: View {
 
     private var mobileSheetBody: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                mobileEditorNavigationBar
-                Divider().opacity(0.55)
-
-                HStack {
-                    editorLayoutControl(width: 144)
-                    Spacer(minLength: 0)
+            mobileEditorContent
+                .disabled(isReadOnly)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: layoutMode)
+                .toolbarTitleDisplayMode(.inline)
+                .toolbar {
+                    if model.platformCapabilities.platform == .iOS {
+                        mobileEditorNavigationBar
+                    }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
-
-                mobileEditorContent
-                    .disabled(isReadOnly)
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: layoutMode)
-            }
-            .background(.background)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if mobileInputContext != nil {
-                    mobileKeyboardAccessoryBar
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    // A Mac sheet has no iOS navigation bar to host toolbar actions.
+                    if model.platformCapabilities.platform == .macOS {
+                        HStack(spacing: 8) {
+                            mobileCancel
+                            Spacer(minLength: 0)
+                            mobileTitle
+                            Spacer(minLength: 0)
+                            if currentTask != nil { mobileMore.labelStyle(.iconOnly) }
+                            if !isReadOnly { mobileSave.buttonStyle(.borderedProminent) }
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("task-editor-navigation-bar")
+                    }
                 }
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: mobileInputContext)
-            .interactiveDismissDisabled(isSaving)
-            .popover(isPresented: $isShowingHistory, arrowEdge: .bottom) {
-                taskHistoryPopover
-            }
-            .onAppear {
-                focusNewTaskTitleIfNeeded()
-            }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if mobileInputContext != nil {
+                        mobileKeyboardAccessoryBar
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: mobileInputContext)
+                .interactiveDismissDisabled(isSaving)
+                .popover(isPresented: $isShowingHistory, arrowEdge: .bottom) {
+                    taskHistoryPopover
+                }
+                .onAppear {
+                    focusNewTaskTitleIfNeeded()
+                }
         }
-        .frame(
-            minWidth: isCompactWidth ? 360 : nil,
-            idealWidth: isCompactWidth ? 402 : nil,
-            maxWidth: isCompactWidth ? 402 : nil,
-            minHeight: isCompactWidth ? 560 : nil,
-            idealHeight: isCompactWidth ? 680 : nil
-        )
+        .frame(idealWidth: 402, idealHeight: 680)
     }
 
-    private var mobileEditorNavigationBar: some View {
-        ZStack {
-            Text(titleText)
-                .font(.headline)
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .accessibilityIdentifier("task-detail")
+    @ToolbarContentBuilder
+    private var mobileEditorNavigationBar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) { mobileCancel }
+        ToolbarItem(placement: .principal) { mobileTitle }
+        if currentTask != nil {
+            ToolbarItem(placement: .primaryAction) { mobileMore }
+        }
+        if !isReadOnly {
+            ToolbarItem(placement: .confirmationAction) { mobileSave }
+        }
+    }
 
-            HStack(spacing: 6) {
-                Button {
-                    dismiss()
-                } label: {
-                    Text(isReadOnly ? "关闭" : "取消")
-                        .font(.body)
-                        .foregroundStyle(Color.accentColor)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+    private var mobileCancel: some View {
+        Button { dismiss() } label: {
+            Text(isReadOnly ? "关闭" : "取消")
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .disabled(isSaving)
+        .accessibilityIdentifier(isReadOnly ? "close-task-editor" : "cancel-task-editor")
+    }
+
+    private var mobileTitle: some View {
+        Text(titleText)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("task-detail")
+    }
+
+    private var mobileMore: some View {
+        Menu {
+            Button("历史", systemImage: "clock.arrow.circlepath") { isShowingHistory = true }
+                .accessibilityIdentifier("task-history-button")
+            if !isReadOnly {
+                Button(isDuplicating ? "复制中…" : "复制", systemImage: "square.on.square") {
+                    duplicateTask()
                 }
-                .buttonStyle(.plain)
-                .disabled(isSaving)
-                .accessibilityIdentifier(isReadOnly ? "close-task-editor" : "cancel-task-editor")
-
-                Spacer(minLength: 8)
-
-                if currentTask != nil {
-                    Menu {
-                        Button {
-                            isShowingHistory = true
-                        } label: {
-                            Label("历史", systemImage: "clock.arrow.circlepath")
-                        }
-                        .accessibilityIdentifier("task-history-button")
-                        if !isReadOnly {
-                            Button {
-                                duplicateTask()
-                            } label: {
-                                Label(isDuplicating ? "复制中…" : "复制", systemImage: "square.on.square")
-                            }
-                            .disabled(isSaving || isDuplicating)
-                            .accessibilityIdentifier("duplicate-task")
-                            Divider()
-                            Button("删除", role: .destructive) {
-                                deleteCurrentTask()
-                            }
-                            .disabled(isSaving || isDuplicating)
-                            .accessibilityIdentifier("delete-task")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .menuStyle(.button)
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("更多操作")
-                    .accessibilityIdentifier("task-editor-more")
+                .disabled(isSaving || isDuplicating)
+                .accessibilityIdentifier("duplicate-task")
+                Divider()
+                Button("删除", systemImage: "trash", role: .destructive) {
+                    deleteCurrentTask()
                 }
+                .disabled(isSaving || isDuplicating)
+                .accessibilityIdentifier("delete-task")
+            }
+        } label: {
+            Label("更多操作", systemImage: "ellipsis")
+        }
+        .accessibilityIdentifier("task-editor-more")
+    }
 
-                if !isReadOnly {
-                    Button {
-                        save()
-                    } label: {
-                        Group {
-                            if isSaving {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Text("保存")
-                                    .font(.body.weight(.semibold))
-                            }
-                        }
-                        .foregroundStyle(Color.accentColor)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isSaving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityIdentifier("save-task")
-                }
+    private var mobileSave: some View {
+        Button(action: save) {
+            if isSaving {
+                ProgressView().controlSize(.small)
+            } else {
+                Text("保存")
+                    .frame(minWidth: 44, minHeight: 44)
             }
         }
-        .padding(.horizontal, 10)
-        .frame(minHeight: 52)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("task-editor-navigation-bar")
+        .disabled(isSaving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .accessibilityIdentifier("save-task")
     }
 
     // MARK: - Mobile editor surface
@@ -1448,19 +1429,25 @@ struct TaskEditorView: View {
     }
 
     private var mobileEditorContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                mobileInputSection
-                mobilePropertySection
-                mobileScheduleSection
-                mobileStatusSection
+        Form {
+            Picker("编辑模式", selection: layoutModeBinding) {
+                ForEach(TaskEditorLayoutMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .accessibilityIdentifier("task-editor-layout-mode")
+
+            mobileInputSection
+            mobilePropertySection
+            mobileScheduleSection
+            mobileStatusSection
         }
+        .formStyle(.grouped)
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.primary.opacity(0.035).background(.background))
         .accessibilityIdentifier("task-editor-form")
         .popover(
             item: $customCalendarOption,
@@ -1477,136 +1464,74 @@ struct TaskEditorView: View {
     }
 
     private var mobileInputSection: some View {
-        MobileInsetSection {
-            VStack(spacing: 0) {
-                titleInput
-                    .font(.title2.weight(.semibold))
-                    .textFieldStyle(.plain)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .focused($isMobileTitleFocused)
+        Section {
+            titleInput
+                .font(.title2.weight(.semibold))
+                .focused($isMobileTitleFocused)
+                .frame(minHeight: 44)
 
-                MobileInsetDivider(leadingInset: 14)
-
-                MarkdownEditorView(
-                    text: $draft.notes,
-                    mode: $markdownMode,
-                    title: "描述",
-                    showsHeader: layoutMode == .detail,
-                    showsToolbar: false,
-                    paneHeight: layoutMode == .compact ? 96 : 300,
-                    showsBackground: false,
-                    modeControlStyle: .menu,
-                    toolbarMetrics: .touch,
-                    headerLeadingInset: 0,
-                    activeFormatsBinding: $mobileMarkdownActiveFormats,
-                    formatCommandBinding: $pendingMobileMarkdownCommand,
-                    onFocusChange: { focused in
-                        isMobileMarkdownFocused = focused
-                    }
-                )
-                .padding(.horizontal, 4)
-                .padding(.bottom, 4)
-            }
+            MarkdownEditorView(
+                text: $draft.notes,
+                mode: $markdownMode,
+                title: "描述",
+                showsHeader: layoutMode == .detail,
+                showsToolbar: false,
+                paneHeight: layoutMode == .compact ? 96 : 300,
+                showsBackground: false,
+                modeControlStyle: .menu,
+                toolbarMetrics: .touch,
+                headerLeadingInset: 0,
+                activeFormatsBinding: $mobileMarkdownActiveFormats,
+                formatCommandBinding: $pendingMobileMarkdownCommand,
+                onFocusChange: { focused in
+                    isMobileMarkdownFocused = focused
+                }
+            )
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-task-input-section")
     }
 
     private var mobilePropertySection: some View {
-        MobileInsetSection {
-            VStack(spacing: 0) {
-                priorityFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                MobileInsetDivider(leadingInset: 14)
-                statusFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                MobileInsetDivider(leadingInset: 14)
-                assigneeFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                MobileInsetDivider(leadingInset: 14)
-                tagFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
+        Section {
+            Picker("优先级", selection: $draft.priority) {
+                ForEach(orderedPriorities) { priority in
+                    Label(priority.title, systemImage: "flag.fill").tag(priority)
+                }
             }
-            .labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: 56))
+            .pickerStyle(.menu)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("task-priority")
+
+            Picker("状态", selection: $draft.status) {
+                ForEach(orderedStatuses) { status in
+                    Label(status.title, systemImage: status.symbol).tag(status)
+                }
+            }
+            .pickerStyle(.menu)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("task-status")
+
+            assigneeFormRow
+            tagFormRow
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-task-property-section")
     }
 
     private var mobileScheduleSection: some View {
-        MobileInsetSection {
-            VStack(spacing: 0) {
-                allDayFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                MobileInsetDivider(leadingInset: 14)
-                mobileEventRow("开始") {
-                    eventStartControl
-                }
-                MobileInsetDivider(leadingInset: 14)
-                mobileEventRow("结束") {
-                    eventEndControl
-                }
-                MobileInsetDivider(leadingInset: 14)
-
-                if dynamicTypeSize.isAccessibilitySize {
-                    repeatFormRow
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 52)
-                    MobileInsetDivider(leadingInset: 14)
-                    travelTimeFormRow
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 52)
-                    MobileInsetDivider(leadingInset: 14)
-                    reminderFormRow
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 52)
-                } else {
-                    inlineCalendarOptionsRow
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 48)
-                }
-            }
-            .labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: 56))
+        Section("日程") {
+            allDayFormRow
+            eventStartFormRow
+            eventEndFormRow
+            repeatFormRow
+            travelTimeFormRow
+            reminderFormRow
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-task-schedule-section")
-    }
-
-    private func mobileEventRow<Control: View>(
-        _ title: String,
-        @ViewBuilder control: () -> Control
-    ) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(title)
-                .font(.callout)
-                .foregroundStyle(.primary)
-                .frame(width: 56, alignment: .leading)
-
-            control()
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .frame(minHeight: 52)
     }
 
     @ViewBuilder
     private var mobileStatusSection: some View {
         if validationMessage != nil || model.conflict != nil {
-            MobileInsetSection {
-                VStack(alignment: .leading, spacing: 8) {
-                    editorStatusMessages
-                }
-                .padding(12)
+            Section {
+                editorStatusMessages
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("mobile-task-status-section")
         }
     }
 

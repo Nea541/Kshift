@@ -1863,3 +1863,133 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         add(attachment)
     }
 }
+
+@MainActor
+final class MobileNavigationTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    private func openProject(largeText: Bool = false) {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
+        app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        app.launchEnvironment["KSHIFT_INITIAL_VIEW_MODE"] = "work_list"
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        if largeText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        }
+        app.launch()
+        let project = app.buttons["launcher-open-project-focus"].firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 12), app.debugDescription)
+        XCTAssertGreaterThanOrEqual(project.frame.height, 44)
+        capture("launcher")
+        project.tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func select(_ tab: String, surface: String) {
+        let button = app.tabBars.buttons["mobile-tab-\(tab)"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), app.debugDescription)
+        button.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[surface].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(button.isSelected)
+        capture(tab)
+    }
+
+    func testProjectTabsSearchAndEditor() throws {
+        openProject()
+        select("todos", surface: "mobile-task-list-view")
+        XCTAssertEqual(app.tabBars.buttons.count, 4)
+        XCTAssertEqual(app.buttons.matching(identifier: "mobile-add-task").count, 1)
+        let search = app.buttons["mobile-search-button"].firstMatch
+        search.tap()
+        let field = app.textFields["mobile-search-field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
+        field.typeText("no-such-task")
+        capture("search")
+        app.buttons["mobile-search-cancel"].firstMatch.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        select("board", surface: "mobile-board-status-picker")
+        let inProgress = app.segmentedControls.buttons["进行中"].firstMatch
+        inProgress.tap()
+        select("calendar", surface: "mobile-calendar-date-picker")
+        select("schedule", surface: "mobile-schedule-date-picker")
+        let lastTask = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "mobile-task-row-task-tomorrow")).firstMatch
+        app.swipeUp()
+        XCTAssertTrue(lastTask.waitForExistence(timeout: 5))
+        XCTAssertTrue(lastTask.isHittable)
+        XCTAssertLessThanOrEqual(lastTask.frame.maxY, app.tabBars.firstMatch.frame.minY)
+        capture("end")
+        select("board", surface: "mobile-board-status-picker")
+        XCTAssertTrue(inProgress.isSelected)
+        app.buttons["mobile-add-task"].firstMatch.tap()
+        let title = app.descendants(matching: .any)["task-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.buttons["save-task"].firstMatch.isEnabled)
+        title.tap()
+        title.typeText("Mobile smoke")
+        XCTAssertTrue(app.buttons["save-task"].firstMatch.isEnabled)
+        capture("editor")
+        app.buttons["cancel-task-editor"].firstMatch.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(inProgress.isSelected)
+        app.buttons["mobile-context-button"].firstMatch.tap()
+        let close = app.buttons["mobile-context-close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        capture("context")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+    }
+
+    func testLargeTextProjectTabs() throws {
+        openProject(largeText: true)
+        select("todos", surface: "mobile-task-list-view")
+        select("board", surface: "mobile-board-status-picker")
+        select("calendar", surface: "mobile-calendar-date-picker")
+        select("schedule", surface: "mobile-schedule-date-picker")
+        let bar = app.tabBars.firstMatch
+        for id in ["mobile-schedule-previous", "mobile-schedule-today", "mobile-schedule-next", "mobile-schedule-presentation"] {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.isHittable, id)
+            XCTAssertGreaterThanOrEqual(button.frame.width + 0.001, 44, id)
+            XCTAssertGreaterThanOrEqual(button.frame.height + 0.001, 44, id)
+            XCTAssertLessThan(button.frame.maxY, bar.frame.minY, id)
+        }
+    }
+
+    func testCreateAndReopenMobileTask() throws {
+        openProject()
+        app.buttons["mobile-add-task"].firstMatch.tap()
+        let title = app.textFields["task-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        title.tap()
+        title.typeText("Read launch notes")
+        app.buttons["save-task"].firstMatch.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 8))
+        let created = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Read launch notes")).firstMatch
+        XCTAssertTrue(created.waitForExistence(timeout: 8), app.debugDescription)
+        created.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        XCTAssertEqual(title.value as? String, "Read launch notes")
+        capture("detail")
+        app.buttons["cancel-task-editor"].firstMatch.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+    }
+
+    func testMobileTaskAccessibility() throws {
+        openProject()
+        select("todos", surface: "mobile-task-list-view")
+        continueAfterFailure = true
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .elementDetection, .contrast]) { issue in
+            print("Mobile accessibility audit: \(issue.detailedDescription), element: \(String(describing: issue.element))")
+            return false
+        }
+    }
+}

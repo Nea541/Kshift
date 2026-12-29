@@ -609,171 +609,170 @@ struct ProjectLauncherView: View {
 
     private var compactLauncher: some View {
         VStack(spacing: 0) {
-            compactHeader
-            Divider()
-
-            Group {
-                switch launcherState.section {
-                case .existing:
-                    ScrollView {
-                        compactExistingProjects
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 12)
-                    }
-                case .create:
-                    VStack(spacing: 0) {
-                        createProjectForm
-                        Divider()
-                        HStack {
-                            Spacer()
-                            createProjectSubmitButton
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(.bar)
-                    }
-                case .github:
-                    ScrollView {
-                        GitHubImportFlowView(
-                            flow: gitHubImport,
-                            projects: workspace.projects,
-                            onFinished: onFinished
-                        )
-                        .padding(16)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .background(.background)
-    }
-
-    private var compactHeader: some View {
-        VStack(alignment: .leading, spacing: 12) {
             if showsWorkspaceSwitcher,
                workspace.platform.platform == .iOS || adaptiveLayoutMode == .mobile {
                 WorkspaceSwitcherButton(workspace: workspace, style: .compact)
+                    .padding(.horizontal, 16)
             }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(context == .tab ? "打开项目" : "切换当前 Tab 的项目")
-                    .font(.title2.weight(.semibold))
-                Text(launcherState.workspaceContextText)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(context == .tab ? "打开项目" : "切换当前 Tab 的项目")，当前工作区 \(launcherState.workspaceAccessibilityContextText)")
-            .accessibilityIdentifier(
-                context == .switcher
-                    ? "project-switcher-workspace-context"
-                    : "project-launcher-workspace-context"
-            )
-
-            Picker("项目入口", selection: $launcherState.section) {
-                ForEach(launcherState.availableSections) { section in
-                    Text(section.title).tag(section)
-                }
-            }
-            .pickerStyle(.segmented)
-            .onChange(of: launcherState.availableSections) { _, sections in
-                if !sections.contains(launcherState.section), let first = sections.first {
-                    launcherState.section = first
+            switch launcherState.section {
+            case .existing:
+                compactExistingProjects
+            case .create:
+                compactBackButton
+                createProjectForm
+                    .safeAreaInset(edge: .bottom) {
+                        createProjectSubmitButton
+                            .controlSize(.large)
+                            .padding(.vertical, 8)
+                    }
+            case .github:
+                compactBackButton
+                ScrollView {
+                    GitHubImportFlowView(
+                        flow: gitHubImport,
+                        projects: workspace.projects,
+                        onFinished: onFinished
+                    )
+                    .padding(16)
                 }
             }
         }
+        .background(MobileGroupedPageBackground())
+        .onChange(of: launcherState.availableSections) { _, sections in
+            if !sections.contains(launcherState.section) {
+                launcherState.showExistingProjects()
+            }
+        }
+    }
+
+    private var compactBackButton: some View {
+        Button(action: launcherState.showExistingProjects) {
+            Label("项目", systemImage: "chevron.backward")
+                .frame(minHeight: 44)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 10)
+        .accessibilityIdentifier("launcher-back-to-projects")
     }
 
     private var compactExistingProjects: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TextField("搜索项目名称或 Key", text: $launcherState.searchText)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel("搜索项目名称或 Key")
-                .accessibilityIdentifier("project-search")
-
-            if launcherState.filteredProjects.isEmpty {
-                ContentUnavailableView {
-                    Label("没有匹配项目", systemImage: "magnifyingglass")
-                } description: {
-                    Text("修改搜索条件，或创建自定义项目。")
-                } actions: {
+        let projects = launcherState.filteredProjects
+        return List {
+            Section {
+                HStack {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    TextField("搜索项目", text: $launcherState.searchText)
+                        .textFieldStyle(.plain)
+                        .accessibilityIdentifier("project-search")
                     if !launcherState.searchText.isEmpty {
-                        Button("清除搜索") {
+                        Button {
                             launcherState.searchText = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .frame(width: 44, height: 44)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("清除搜索")
                         .accessibilityIdentifier("project-search-clear")
                     }
                 }
-                .frame(minHeight: 220)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(launcherState.filteredProjects) { project in
+                .frame(minHeight: 44)
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 8))
+            } header: {
+                Text(context == .tab ? "项目" : "切换项目")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Color.primary)
+                    .accessibilityLabel("项目，当前工作区 \(launcherState.workspaceAccessibilityContextText)")
+                    .accessibilityIdentifier(
+                        context == .switcher
+                            ? "project-switcher-workspace-context"
+                            : "project-launcher-workspace-context"
+                    )
+            }
+
+            Section {
+                if projects.isEmpty {
+                    if launcherState.searchText.isEmpty {
+                        ContentUnavailableView("暂无项目", systemImage: "folder")
+                    } else {
+                        ContentUnavailableView("没有匹配的项目", systemImage: "magnifyingglass")
+                    }
+                } else {
+                    ForEach(projects) { project in
                         compactProjectRow(project)
-                        if project.id != launcherState.filteredProjects.last?.id {
-                            Divider()
-                                .padding(.leading, 44)
+                    }
+                }
+            }
+
+            if workspace.canCreateProject || launcherState.canImportGitHub {
+                Section {
+                    if workspace.canCreateProject {
+                        Button(action: launcherState.showCreateProject) {
+                            Label("创建项目", systemImage: "plus")
+                                .frame(minHeight: 44)
                         }
+                        .accessibilityIdentifier("launcher-create-project")
+                    }
+                    if launcherState.canImportGitHub {
+                        Button(action: launcherState.showGitHubImport) {
+                            Label("从 GitHub 导入", systemImage: "square.and.arrow.down")
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("launcher-import-github")
                     }
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
     private func compactProjectRow(_ project: ProjectSummary) -> some View {
         let restricted = workspace.isProjectRestricted(project)
-        return HStack(spacing: 12) {
-            projectIcon(project, size: 32, cornerRadius: 8)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(project.name)
-                    .font(.body.weight(.medium))
-                    .lineLimit(1)
-                Text(launcherState.projectSubtitle(project))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        let isCurrent = workspace.activeTab?.projectID == project.id
+        return HStack(spacing: 8) {
+            Button {
+                launcherState.open(project, behavior: .currentTab, onFinished: onFinished)
+            } label: {
+                HStack(spacing: 12) {
+                    projectIcon(project, size: 36, cornerRadius: 9)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(project.name)
+                            .font(.body.weight(.medium))
+                        Text(launcherState.projectSubtitle(project))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Image(systemName: isCurrent ? "checkmark" : "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(isCurrent ? Color.accentColor : Color.secondary)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 48)
+                .contentShape(Rectangle())
             }
-
-            Spacer(minLength: 8)
-
-            if workspace.activeTab?.projectID == project.id {
-                Text("当前")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-
-            Button(restricted ? "查看访问" : "打开") {
-                launcherState.open(
-                    project,
-                    behavior: .currentTab,
-                    onFinished: onFinished
-                )
-            }
-            .buttonStyle(.bordered)
+            .buttonStyle(.plain)
             .accessibilityLabel("\(restricted ? "查看访问" : "打开") \(project.name)")
+            .accessibilityValue(launcherState.projectSubtitle(project))
+            .accessibilityAddTraits(isCurrent ? .isSelected : [])
             .accessibilityIdentifier("launcher-open-\(project.id)")
 
             if context == .switcher {
                 Button {
-                    launcherState.open(
-                        project,
-                        behavior: .newTab,
-                        onFinished: onFinished
-                    )
+                    launcherState.open(project, behavior: .newTab, onFinished: onFinished)
                 } label: {
                     Image(systemName: "plus.rectangle.on.rectangle")
+                        .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.borderless)
                 .accessibilityLabel("在新 Tab 打开 \(project.name)")
                 .accessibilityIdentifier("launcher-open-new-tab-\(project.id)")
             }
         }
-        .frame(minHeight: 50)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("launcher-project-\(project.id)")
     }

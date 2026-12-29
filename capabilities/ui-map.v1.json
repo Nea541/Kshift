@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-22",
+  "updated": "2026-12-29",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -563,7 +563,7 @@
       "id": "swiftui.project.list",
       "platform": "shared-swiftui",
       "capability": "project.list",
-      "surface": "Project picker initial load for Workspace and compatibility snapshots",
+      "surface": "Project picker initial load for Workspace and compatibility snapshots, including the compact searchable project list with full-row selection",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.projects()"
@@ -573,7 +573,7 @@
       "id": "swiftui.project.snapshot",
       "platform": "shared-swiftui",
       "capability": "project.snapshot",
-      "surface": "Planner, schedule, board and table shared snapshot refresh",
+      "surface": "Planner, schedule, board and table shared snapshot refresh, including the four mobile destinations",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.snapshot(projectID: projectID)"
@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
+      "surface": "Task creation save from the primary toolbar action via the compact grouped sheet or an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -653,7 +653,7 @@
       "id": "swiftui.task.search",
       "platform": "shared-swiftui",
       "capability": "task.search",
-      "surface": "Planner search and filter projection through a single-row regular macOS semantic toolbar, accessibility-aware reflow, single-layer menu capsules and native iOS segmented controls",
+      "surface": "Planner search and filter projection through a single-row regular macOS semantic toolbar, accessibility-aware reflow, single-layer menu capsules and inline compact search with a native board status picker",
       "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task detail sheet and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), shared Markdown workspace with Obsidian-style immediate Live Preview, rendered inactive TODO checkboxes, active-line raw marker reveal, indent-preserving list/todo/quote Return continuation, empty-item exit and Backspace prefix removal, semantic priority/status controls and authoritative task.update save",
+      "surface": "Task detail sheet (compact native priority/status menus and keyboard accessory) and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), shared Markdown workspace with Obsidian-style immediate Live Preview, rendered inactive TODO checkboxes, active-line raw marker reveal, indent-preserving list/todo/quote Return continuation, empty-item exit and Backspace prefix removal, semantic priority/status controls and authoritative task.update save",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("

@@ -24,9 +24,9 @@ private enum MobileTaskBucket: Int, CaseIterable, Identifiable, Hashable {
 
     var headerColor: Color {
         switch self {
-        case .overdue: .red
-        case .today: .accentColor
-        case .tomorrow, .thisWeek, .later, .completed: .secondary
+        case .overdue: .red.mix(with: .primary, by: 0.26)
+        case .today: .accentColor.mix(with: .primary, by: 0.26)
+        case .tomorrow, .thisWeek, .later, .completed: .primary
         }
     }
 }
@@ -72,73 +72,34 @@ struct MobileTaskListView: View {
 
     var body: some View {
         let sections = groupedTasks
-        ScrollView {
-            if sections.isEmpty {
-                emptyState
-            } else {
-                LazyVStack(alignment: .leading, spacing: 18) {
-                    ForEach(sections, id: \.bucket) { section in
-                        taskSection(section.bucket, tasks: section.tasks)
+        List {
+            ForEach(sections, id: \.bucket) { section in
+                Section {
+                    ForEach(section.tasks) { task in
+                        MobileTaskRow(model: model, task: task, metadataStyle: .list)
                     }
+                } header: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(section.bucket.title)
+                            .font(.headline)
+                            .foregroundStyle(section.bucket.headerColor)
+                        Text("\(section.tasks.count)")
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(Color.primary.opacity(0.68))
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("mobile-task-section-\(section.bucket.rawValue)")
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 14)
-                .padding(.bottom, 96)
             }
         }
-        .scrollIndicators(.visible)
-        .background(MobileGroupedPageBackground())
-        .accessibilityElement(children: .contain)
+        .overlay {
+            if sections.isEmpty {
+                MobileEmptyState(model: model, title: "没有待办", symbol: "checkmark.circle")
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
         .accessibilityIdentifier("mobile-task-list-view")
         .accessibilityLabel("待办任务列表")
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "checkmark.circle")
-                .font(.title)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text("没有待办")
-                .font(.headline)
-            Text("点击右下角 + 新建任务")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 80)
-    }
-
-    private func taskSection(_ bucket: MobileTaskBucket, tasks: [TaskItem]) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(bucket.title)
-                    .font(.headline)
-                    .foregroundStyle(bucket.headerColor)
-                Spacer(minLength: 8)
-                Text("\(tasks.count)")
-                    .font(.footnote.weight(.medium).monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 4)
-
-            MobileInsetSection {
-                VStack(spacing: 0) {
-                    ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
-                        if index > 0 {
-                            MobileInsetDivider(leadingInset: 54)
-                        }
-                        MobileTaskRow(
-                            model: model,
-                            task: task,
-                            metadataStyle: .list,
-                            showsTrailingMenu: false
-                        )
-                    }
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-task-section-\(bucket.rawValue)")
     }
 }
