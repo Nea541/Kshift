@@ -1,0 +1,52 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 344,
+  "exemptions" : {
+    "native-scroll-chrome" : 4,
+    "native-stepper" : 4,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "cancel-task-editor",
+    "save-task",
+    "task-editor-more",
+    "task-editor-navigation-bar",
+    "task-title"
+  ],
+  "interactive_element_count" : 66,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 46,
+    "AXCheckBox" : 1,
+    "AXGroup" : 18,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 8,
+    "AXMenuItem" : 201,
+    "AXOpaqueProviderGroup" : 1,
+    "AXRadioButton" : 10,
+    "AXRadioGroup" : 1,
+    "AXScrollArea" : 4,
+    "AXScrollBar" : 2,
+    "AXSheet" : 1,
+    "AXStaticText" : 20,
+    "AXTabGroup" : 2,
+    "AXTextArea" : 1,
+    "AXTextField" : 1,
+    "AXValueIndicator" : 2,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

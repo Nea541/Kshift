@@ -151,6 +151,40 @@ final class WorkspaceModelTests: XCTestCase {
         XCTAssertEqual(restored.activeTab?.state, .ready)
     }
 
+    func testAdaptiveModeTransitionsPreserveSessionIdentityAndDraft() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+
+        let session = try XCTUnwrap(workspace.activeTab)
+        let model = try XCTUnwrap(workspace.activeModel)
+        let sessionIdentity = ObjectIdentifier(session)
+        let modelIdentity = ObjectIdentifier(model)
+        model.searchText = "launch"
+        model.editorDraft = TaskDraft(
+            projectID: Fixture.focus.id,
+            title: "Adaptive draft",
+            assigneeIDs: [],
+            dueDate: Date()
+        )
+
+        var layout = KshiftAdaptiveLayoutState()
+        let toMobile = layout.update(width: 402)
+        let backToDesktop = layout.update(width: 880)
+
+        XCTAssertEqual(toMobile.currentMode, .mobile)
+        XCTAssertEqual(backToDesktop.currentMode, .desktop)
+        XCTAssertEqual(workspace.activeTabID, session.id)
+        XCTAssertTrue(workspace.activeTab === session)
+        XCTAssertTrue(workspace.activeModel === model)
+        XCTAssertEqual(ObjectIdentifier(try XCTUnwrap(workspace.activeTab)), sessionIdentity)
+        XCTAssertEqual(ObjectIdentifier(try XCTUnwrap(workspace.activeModel)), modelIdentity)
+        XCTAssertEqual(workspace.activeModel?.searchText, "launch")
+        XCTAssertEqual(workspace.activeModel?.editorDraft?.title, "Adaptive draft")
+    }
+
     func testUtilityTabDoesNotBindProjectOrDiscardDraft() async throws {
         let context = makeContext()
         defer { context.cleanup() }

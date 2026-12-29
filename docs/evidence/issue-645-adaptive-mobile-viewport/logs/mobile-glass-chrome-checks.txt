@@ -1,0 +1,9 @@
+2026-12-29 顶部/工具栏 Liquid Glass 回归检查
+
+- ./scripts/check-r0.sh: R0 checks passed (exit 0)
+- ./scripts/check-r4-r5.sh: R4/R5 checks passed (exit 0)
+- xcodebuild Kshift-macOS Debug: ** BUILD SUCCEEDED **
+- xcodebuild Kshift-iOS Simulator Debug: ** BUILD SUCCEEDED **
+- swift test: KshiftCoreTests 424 (25 skipped, 0 failures); KshiftFFITests 5 (0 failures); KshiftAdapterBoundaryTests 21 (0 failures)
+- WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes: 1/1 passed
+- AX audit: todos / board / calendar / schedule / search: 0 issues, 0 duplicate identifiers, 0 missing identifiers

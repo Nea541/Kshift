@@ -758,6 +758,77 @@ final class KshiftAdapterBoundaryTests: XCTestCase {
       return process.terminationStatus
     }
 
+    @MainActor
+    func testResponsiveWindowCoordinatorLocksMobileViewportAndRestoresDesktopSize() async throws {
+      _ = NSApplication.shared
+      let desktopSize = NSSize(width: 1_180, height: 800)
+      let window = NSWindow(
+        contentRect: NSRect(origin: NSPoint(x: 80, y: 80), size: desktopSize),
+        styleMask: [.titled, .closable, .resizable],
+        backing: .buffered,
+        defer: false
+      )
+      window.isReleasedWhenClosed = false
+      window.contentView = NSView(frame: NSRect(origin: .zero, size: desktopSize))
+      defer {
+        window.orderOut(nil)
+        window.close()
+      }
+
+      let coordinator = AppKitResponsiveWindowCoordinator()
+      coordinator.attach(to: window)
+      coordinator.update(layoutMode: .desktop)
+      XCTAssertEqual(window.contentLayoutRect.width, desktopSize.width, accuracy: 2)
+
+      coordinator.update(layoutMode: .mobile)
+      try await Task.sleep(for: .milliseconds(450))
+
+      let mobileSize = window.contentLayoutRect.size
+      XCTAssertEqual(
+        mobileSize.width,
+        CGFloat(KshiftAdaptiveViewportMetrics.standardMobileViewport.width),
+        accuracy: 2
+      )
+      XCTAssertGreaterThanOrEqual(
+        mobileSize.height,
+        CGFloat(KshiftAdaptiveViewportMetrics.minimumWindowHeight) - 2
+      )
+      XCTAssertLessThanOrEqual(
+        mobileSize.height,
+        CGFloat(KshiftAdaptiveViewportMetrics.standardMobileViewport.height) + 2
+      )
+      XCTAssertEqual(
+        window.contentMinSize.width,
+        CGFloat(KshiftAdaptiveViewportMetrics.mobileMinimumWidth),
+        accuracy: 0.5
+      )
+
+      coordinator.update(layoutMode: .desktop)
+      try await Task.sleep(for: .milliseconds(550))
+
+      // Desktop restore is bounded by the host screen. GitHub's macOS runner
+      // exposes a 1024pt-wide display, while local desktops may restore the
+      // full 1180pt preference. Assert the same clamp the coordinator applies.
+      let visibleFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+      let expectedRestoredWidth: CGFloat = if let visibleFrame {
+        min(
+          desktopSize.width,
+          max(
+            CGFloat(KshiftAdaptiveViewportMetrics.exitMobileMinimumWidth),
+            window.contentRect(forFrameRect: visibleFrame).width
+          )
+        )
+      } else {
+        desktopSize.width
+      }
+      XCTAssertEqual(window.contentLayoutRect.width, expectedRestoredWidth, accuracy: 2)
+      XCTAssertEqual(
+        window.contentMinSize.width,
+        CGFloat(KshiftAdaptiveViewportMetrics.minimumWindowWidth),
+        accuracy: 0.5
+      )
+    }
+
   #endif
 
   #if canImport(UIKit)

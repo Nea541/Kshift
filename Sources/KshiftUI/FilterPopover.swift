@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FilterPopover: View {
     @ObservedObject var model: AppModel
+    let adaptsToSheet: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -10,8 +11,13 @@ struct FilterPopover: View {
 
     private let contentWidth: CGFloat = 300
 
+    init(model: AppModel, adaptsToSheet: Bool = false) {
+        _model = ObservedObject(wrappedValue: model)
+        self.adaptsToSheet = adaptsToSheet
+    }
+
     private var chipHeight: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 44 : 34
+        dynamicTypeSize.isAccessibilitySize || adaptsToSheet ? 44 : 34
     }
 
     private var controlCornerRadius: CGFloat {
@@ -26,18 +32,27 @@ struct FilterPopover: View {
             Divider()
             footer
         }
-        .frame(width: contentWidth, height: 580)
+        .frame(
+            width: adaptsToSheet ? nil : contentWidth,
+            height: adaptsToSheet ? nil : 580
+        )
+        .frame(
+            maxWidth: adaptsToSheet ? .infinity : nil,
+            maxHeight: adaptsToSheet ? .infinity : nil
+        )
         .background(popoverBackground)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("filter-popover")
     }
 
+    @ViewBuilder
     private var popoverBackground: some View {
-        Group {
-            if reduceTransparency {
-                Color.primary.opacity(0.02)
-            } else {
-                Rectangle().fill(.regularMaterial)
-            }
+        if adaptsToSheet {
+            Color.primary.opacity(0.025).background(.background)
+        } else if reduceTransparency {
+            Color.primary.opacity(0.02)
+        } else {
+            Rectangle().fill(.regularMaterial)
         }
     }
 
@@ -55,11 +70,18 @@ struct FilterPopover: View {
 
             Spacer(minLength: 8)
 
-            Button("重置") {
+            Button {
                 resetFilters()
+            } label: {
+                Text("重置")
+                    .foregroundStyle(.secondary)
+                    .frame(
+                        minWidth: adaptsToSheet ? 44 : 26,
+                        minHeight: adaptsToSheet ? 44 : 16
+                    )
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
             .disabled(!hasActiveConditions)
             .accessibilityIdentifier("reset-filters")
         }
@@ -236,11 +258,18 @@ struct FilterPopover: View {
 
             Spacer(minLength: 8)
 
-            Button("完成") {
+            Button {
                 dismiss()
+            } label: {
+                Text("完成")
+                    .frame(
+                        minWidth: adaptsToSheet ? 44 : nil,
+                        minHeight: adaptsToSheet ? 44 : nil
+                    )
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .controlSize(adaptsToSheet ? .regular : .small)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("close-filter-popover")
         }

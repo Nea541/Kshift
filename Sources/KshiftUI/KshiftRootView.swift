@@ -4,22 +4,57 @@ import SwiftUI
 
 public struct KshiftRootView: View {
     @ObservedObject private var workspace: WorkspaceModel
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var adaptiveLayoutState: KshiftAdaptiveLayoutState
+    private let onAdaptiveLayoutModeChange: ((KshiftAdaptiveLayoutMode) -> Void)?
+    @Environment(\.horizontalSizeClass) private var systemHorizontalSizeClass
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(KshiftAppearancePreferences.themeModeKey) private var themeModeRaw = KshiftThemeMode.system.rawValue
     @AppStorage(KshiftAppearancePreferences.accentColorKey) private var accentColorRaw = KshiftAccentColor.system.rawValue
     @AppStorage(KshiftAppearancePreferences.languageKey) private var languageRaw = KshiftAppLanguage.system.rawValue
 
-    public init(model: WorkspaceModel) {
+    public init(
+        model: WorkspaceModel,
+        initialAdaptiveLayoutMode: KshiftAdaptiveLayoutMode = .desktop,
+        onAdaptiveLayoutModeChange: ((KshiftAdaptiveLayoutMode) -> Void)? = nil
+    ) {
         self.workspace = model
+        self.onAdaptiveLayoutModeChange = onAdaptiveLayoutModeChange
+        _adaptiveLayoutState = State(
+            initialValue: KshiftAdaptiveLayoutState(mode: initialAdaptiveLayoutMode)
+        )
     }
 
     public var body: some View {
+        GeometryReader { proxy in
+            let mode = adaptiveLayoutState.resolvedMode(
+                forWidth: Double(proxy.size.width),
+                systemCompactOverride: systemCompactOverride
+            )
+            rootContent(mode: mode)
+                .environment(\.horizontalSizeClass, mode.usesCompactLayout ? .compact : .regular)
+                .environment(\.kshiftAdaptiveLayoutMode, mode)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .onAppear {
+                    synchronizeAdaptiveLayout(width: Double(proxy.size.width))
+                }
+                .onChange(of: proxy.size.width) { _, width in
+                    synchronizeAdaptiveLayout(width: Double(width))
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Kshift 自适应壳层")
+                .accessibilityValue(mode == .mobile ? "移动模式" : "桌面模式")
+                .accessibilityIdentifier("adaptive-shell-\(mode.rawValue)")
+        }
+    }
+
+    private func rootContent(mode: KshiftAdaptiveLayoutMode) -> some View {
         Group {
             if workspace.shouldPresentPersonalOnboarding {
                 PersonalWorkspaceOnboardingView(workspace: workspace)
+            } else if mode == .mobile {
+                MobileShellView(workspace: workspace)
             } else {
-                workspaceShell
+                workspaceShell(mode: mode)
             }
         }
         .preferredColorScheme(KshiftThemeMode(rawValue: themeModeRaw)?.colorScheme)
@@ -63,11 +98,11 @@ public struct KshiftRootView: View {
         }
     }
 
-    private var workspaceShell: some View {
+    private func workspaceShell(mode: KshiftAdaptiveLayoutMode) -> some View {
         VStack(spacing: 0) {
-            if !usesFullHeightMacShell,
+            if !usesFullHeightMacShell(mode: mode),
                workspace.platform.platform == .macOS,
-               horizontalSizeClass == .regular,
+               mode == .desktop,
                !workspace.hasNoAccessibleWorkspaces {
                 HStack(spacing: 8) {
                     WorkspaceSwitcherButton(workspace: workspace, style: .macSidebar)
@@ -81,10 +116,10 @@ public struct KshiftRootView: View {
                     Divider().opacity(0.6)
                 }
             }
-            if !usesFullHeightMacShell {
+            if !usesFullHeightMacShell(mode: mode) {
                 ProjectTabBar(workspace: workspace)
             }
-            if !usesFullHeightMacShell,
+            if !usesFullHeightMacShell(mode: mode),
                let tab = workspace.activeTab,
                let binding = tab.githubBinding,
                shouldShowGitHubBanner(binding: binding, sync: tab.githubSync) {
@@ -99,6 +134,7 @@ public struct KshiftRootView: View {
                 WorkspaceAccessRecoveryView(workspace: workspace)
             } else if let tab = workspace.activeTab {
                 WorkspaceTabContentView(workspace: workspace, tab: tab)
+                    .id(tab.id)
             } else {
                 ContentUnavailableView {
                     Label("当前工作区没有打开的项目", systemImage: "rectangle.stack.badge.plus")
@@ -113,19 +149,37 @@ public struct KshiftRootView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .padding(.top, usesMacFallbackTitlebarPadding ? MacWorkspaceShellMetrics.titlebarHeight : 0)
+        .padding(
+            .top,
+            usesMacFallbackTitlebarPadding(mode: mode)
+                ? MacWorkspaceShellMetrics.titlebarHeight
+                : 0
+        )
     }
 
-    private var usesFullHeightMacShell: Bool {
-        horizontalSizeClass == .regular
+    private var systemCompactOverride: Bool {
+        workspace.platform.platform == .iOS && systemHorizontalSizeClass == .compact
+    }
+
+    private func synchronizeAdaptiveLayout(width: Double) {
+        let transition = adaptiveLayoutState.update(
+            width: width,
+            systemCompactOverride: systemCompactOverride
+        )
+        guard transition.didChange else { return }
+        onAdaptiveLayoutModeChange?(transition.currentMode)
+    }
+
+    private func usesFullHeightMacShell(mode: KshiftAdaptiveLayoutMode) -> Bool {
+        mode == .desktop
             && workspace.platform.platform == .macOS
             && workspace.activeTab != nil
     }
 
-    private var usesMacFallbackTitlebarPadding: Bool {
-        horizontalSizeClass == .regular
+    private func usesMacFallbackTitlebarPadding(mode: KshiftAdaptiveLayoutMode) -> Bool {
+        mode == .desktop
             && workspace.platform.platform == .macOS
-            && !usesFullHeightMacShell
+            && !usesFullHeightMacShell(mode: mode)
     }
 }
 
@@ -262,7 +316,7 @@ private struct WorkspaceTabContentView: View {
                 workspace: workspace,
                 workListSession: personalSession
             )
-        } else if usesMacFullHeightShell && !hasReadyWorkspace {
+        } else if workspace.platform.platform == .macOS && !hasReadyWorkspace {
             MacWorkspaceLauncherShell(workspace: workspace) {
                 nonReadyDetail
             }
@@ -274,7 +328,7 @@ private struct WorkspaceTabContentView: View {
     @ViewBuilder
     private var utilityTabBody: some View {
         if let utilityKind = tab.utilityKind {
-            if usesMacFullHeightShell {
+            if workspace.platform.platform == .macOS {
                 MacWorkspaceLauncherShell(workspace: workspace) {
                     utilityTabContent(utilityKind)
                 }
@@ -366,11 +420,6 @@ private struct WorkspaceTabContentView: View {
             tabContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-    }
-
-    private var usesMacFullHeightShell: Bool {
-        horizontalSizeClass == .regular
-            && workspace.platform.platform == .macOS
     }
 
     private var hasReadyWorkspace: Bool {
@@ -500,6 +549,10 @@ struct ProjectWorkspaceContentView: View {
         model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
     }
 
+    private var showsSystemWindowToolbar: Bool {
+        !usesFullHeightMacShell && model.platformCapabilities.platform != .macOS
+    }
+
     var body: some View {
         identifiedRootContent
         .environment(
@@ -510,11 +563,11 @@ struct ProjectWorkspaceContentView: View {
         .modifier(
             WorkspaceSearchModifier(
                 text: $model.searchText,
-                isEnabled: !usesFullHeightMacShell && model.viewMode != .workList
+                isEnabled: showsSystemWindowToolbar && model.viewMode != .workList
             )
         )
         .toolbar {
-            if !usesFullHeightMacShell, !usesPlannerWorkflowEntry, let workflowEntryTitle {
+            if showsSystemWindowToolbar, !usesPlannerWorkflowEntry, let workflowEntryTitle {
                 ToolbarItem(placement: .secondaryAction) {
                     Button {
                         isShowingWorkflowCockpit = true
@@ -526,7 +579,7 @@ struct ProjectWorkspaceContentView: View {
                     .accessibilityIdentifier("workflow-open")
                 }
             }
-            if !usesFullHeightMacShell {
+            if showsSystemWindowToolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Picker("视图", selection: $model.viewMode) {
                         ForEach(PlannerViewMode.allCases) { mode in
@@ -620,7 +673,10 @@ struct ProjectWorkspaceContentView: View {
                     systemImage: "exclamationmark.triangle",
                     description: Text("当前项目尚未加载。")
                 )
-                .frame(minWidth: 420, minHeight: 320)
+                .frame(
+                    minWidth: horizontalSizeClass == .regular ? 420 : nil,
+                    minHeight: 320
+                )
             }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
@@ -715,12 +771,23 @@ struct ProjectWorkspaceContentView: View {
 
     @ViewBuilder
     private var rootContent: some View {
-        if usesFullHeightMacShell {
+        if model.platformCapabilities.platform == .macOS {
             MacWorkspaceShell(
                 model: model,
                 workspace: workspace
             ) {
-                macWorkspaceDetail
+                NavigationStack {
+                    // PlannerView owns the compact header, while desktop
+                    // full-height chrome is overlaid by MacWorkspaceShell.
+                    // Keeping this stack and planner tree mounted preserves
+                    // scroll anchors and local editor drafts across the
+                    // desktop/mobile breakpoint transition.
+                    macWorkspaceDetail
+                        .toolbarVisibility(
+                            usesFullHeightMacShell ? .hidden : .automatic,
+                            for: .automatic
+                        )
+                }
             }
         } else if horizontalSizeClass == .compact {
             NavigationStack {
@@ -754,7 +821,7 @@ struct ProjectWorkspaceContentView: View {
 
     private var macWorkspaceDetail: some View {
         VStack(spacing: 0) {
-            if showsMacWorkspaceToolbar {
+            if usesFullHeightMacShell, showsMacWorkspaceToolbar {
                 macWorkspaceToolbar
             }
 
@@ -1157,7 +1224,7 @@ struct ProjectWorkspaceContentView: View {
     }
 
     private var usesCompactProjectAudit: Bool {
-        model.platformCapabilities.platform == .iOS && horizontalSizeClass == .compact
+        horizontalSizeClass == .compact
     }
 
     @ViewBuilder
@@ -1196,7 +1263,8 @@ struct ProjectWorkspaceContentView: View {
                 ? { isShowingProjectAudit = true }
                 : nil,
             onOpenWorkListAudit: model.isReadOnlyAggregate ? nil : { isShowingProjectAudit = true },
-            workflowEntryTitle: usesPlannerWorkflowEntry && !model.isReadOnlyAggregate
+            workflowEntryTitle: (usesPlannerWorkflowEntry || horizontalSizeClass == .compact)
+                && !model.isReadOnlyAggregate
                 ? workflowEntryTitle
                 : nil,
             workListWorkflowTitle: model.isReadOnlyAggregate ? nil : workflowEntryTitle,

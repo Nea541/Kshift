@@ -74,7 +74,8 @@ final class KshiftPlatformIsolationTests: XCTestCase {
     let macSource = try String(contentsOf: macEntry, encoding: .utf8)
     let iosSource = try String(contentsOf: iosEntry, encoding: .utf8)
 
-    XCTAssertTrue(macSource.contains("KshiftRootView(model: model)"))
+    XCTAssertTrue(macSource.contains("KshiftRootView("))
+    XCTAssertTrue(macSource.contains("model: model"))
     XCTAssertTrue(iosSource.contains("KshiftRootView(model: model)"))
     XCTAssertFalse(
       FileManager.default.fileExists(atPath: retiredFeature.path),

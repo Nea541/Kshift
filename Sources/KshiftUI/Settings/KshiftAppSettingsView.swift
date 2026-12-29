@@ -76,6 +76,7 @@ struct KshiftAppSettingsView: View {
     private let onOpenWorkspaceManagement: (() -> Void)?
     @ObservedObject private var updateController: KshiftUpdateController
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
     @State private var selection: KshiftSettingsCategory
     @State private var compactPath: [KshiftSettingsCategory]
     @State private var isShowingUpdateConfirmation = false
@@ -149,10 +150,33 @@ struct KshiftAppSettingsView: View {
                 WorkspaceManagementView(workspace: workspace)
             }
         }
+        .onChange(of: adaptiveLayoutMode) { _, newMode in
+            if newMode == .mobile {
+                compactPath = selection == .more ? [] : [selection]
+            } else {
+                selection = compactPath.last ?? .more
+            }
+        }
+        .onChange(of: compactPath) { _, path in
+            if let last = path.last {
+                if selection != last { selection = last }
+            } else if adaptiveLayoutMode == .mobile, selection != .more {
+                selection = .more
+            }
+        }
+        .onChange(of: selection) { _, newSelection in
+            guard adaptiveLayoutMode == .mobile, newSelection != .more else { return }
+            if compactPath.last == newSelection { return }
+            if compactPath.last == .more {
+                compactPath.append(newSelection)
+            } else if compactPath.isEmpty {
+                compactPath = [newSelection]
+            }
+        }
     }
 
     private var usesSplitLayout: Bool {
-        updateController.platform.platform == .macOS
+        updateController.platform.platform == .macOS && adaptiveLayoutMode == .desktop
     }
 
     private var splitSettings: some View {

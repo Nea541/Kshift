@@ -1,0 +1,5 @@
+PASS #645 [Task] 实现 macOS 桌面缩窗移动视口状态机、壳层映射与状态保留
+  INFO  type=Task
+  INFO  blocking=#646
+  URL   https://github.com/Nea541/Kshift/issues/645
+SUMMARY: 1 subject(s), 0 error(s), 0 warning(s)

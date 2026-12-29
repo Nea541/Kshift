@@ -11,6 +11,7 @@
   struct KshiftMacOSApp: App {
     @StateObject private var model: WorkspaceModel
     @StateObject private var sourceReaderController: KshiftSourceReaderController
+    @StateObject private var responsiveWindowCoordinator: AppKitResponsiveWindowCoordinator
     private let sourceReaderBoundary: any KshiftSourceReaderBoundary
     private let sourceReaderEvidenceWindows: [SourceReaderWindowValue]
     private let launchUptime: TimeInterval
@@ -59,6 +60,9 @@
       _sourceReaderController = StateObject(
         wrappedValue: KshiftRuntimeEnvironment.makeSourceReaderController()
       )
+      _responsiveWindowCoordinator = StateObject(
+        wrappedValue: AppKitResponsiveWindowCoordinator()
+      )
       _model = StateObject(
         wrappedValue: KshiftRuntimeEnvironment.makeModel(
           client: client,
@@ -105,7 +109,12 @@
           )
         }
       ) {
-        KshiftRootView(model: model)
+        KshiftRootView(
+          model: model,
+          onAdaptiveLayoutModeChange: { mode in
+            responsiveWindowCoordinator.update(layoutMode: mode)
+          }
+        )
           .environment(\.kshiftWorkflowCockpitDemoEnabled, showsWorkflowCockpitDemo && workflowClient == nil)
           .environment(\.kshiftWorkflowCockpitLiveProvider, workflowClient)
           .environment(\.kshiftWorkflowRepositoryBindingProvider, workflowClient)
@@ -128,11 +137,15 @@
             \.kshiftForceReduceTransparency,
             ProcessInfo.processInfo.environment["KSHIFT_FORCE_REDUCE_TRANSPARENCY"] == "1"
           )
-          .frame(minWidth: 940, minHeight: 620)
+          .frame(
+            minWidth: CGFloat(KshiftAdaptiveViewportMetrics.minimumWindowWidth),
+            minHeight: CGFloat(KshiftAdaptiveViewportMetrics.minimumWindowHeight)
+          )
           .tint(.accentColor)
           .background {
             AppKitWindowAccessor { window in
               window?.isMovableByWindowBackground = true
+              responsiveWindowCoordinator.attach(to: window)
             }
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)

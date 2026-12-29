@@ -759,6 +759,462 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertTrue(migration.contains("project member must belong to the project workspace"))
     }
 
+    func testAdaptiveMobileShellIsContainerDrivenAndKeepsSessionTreeMounted() throws {
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "KshiftAdaptiveLayoutState",
+            "GeometryReader",
+            "systemCompactOverride: systemCompactOverride",
+            "workspace.platform.platform == .iOS && systemHorizontalSizeClass == .compact",
+            "mode.usesCompactLayout ? .compact : .regular",
+            ".environment(\\.kshiftAdaptiveLayoutMode, mode)",
+            "adaptive-shell-",
+            "synchronizeAdaptiveLayout",
+            ".id(tab.id)",
+            "model.platformCapabilities.platform == .macOS",
+            "MacWorkspaceShell(",
+            "macWorkspaceDetail",
+            "hidesPlannerHeader: usesFullHeightMacShell",
+            "showsSystemWindowToolbar",
+            "model.platformCapabilities.platform != .macOS",
+        ] {
+            XCTAssertTrue(root.contains(marker), "Missing adaptive root marker: \(marker)")
+        }
+        XCTAssertFalse(root.contains(".id(layoutMode)"))
+        XCTAssertFalse(root.contains(".id(adaptiveLayoutMode)"))
+        XCTAssertFalse(root.contains("minWidth: 940"))
+
+        let macApp = try read("Apps/KshiftMacOS/KshiftMacOSApp.swift")
+        for marker in [
+            "AppKitResponsiveWindowCoordinator",
+            "onAdaptiveLayoutModeChange",
+            "responsiveWindowCoordinator.update(layoutMode: mode)",
+            "responsiveWindowCoordinator.attach(to: window)",
+            "KshiftAdaptiveViewportMetrics.minimumWindowWidth",
+            "KshiftAdaptiveViewportMetrics.minimumWindowHeight",
+        ] {
+            XCTAssertTrue(macApp.contains(marker), "Missing adaptive app marker: \(marker)")
+        }
+        XCTAssertFalse(macApp.contains("minWidth: 940"))
+
+        let coordinator = try read("Sources/KshiftAppKitAdapter/AppKitResponsiveWindowCoordinator.swift")
+        for marker in [
+            "applyMinimumSize(for: .mobile",
+            "mobileMinimumWidth",
+            "window.minSize",
+            "applyMobileViewport",
+            "applyDesktopViewport",
+            "lastDesktopContentSize",
+            "NSWindow.didResizeNotification",
+            "window.setFrame",
+        ] {
+            XCTAssertTrue(coordinator.contains(marker), "Missing window coordinator marker: \(marker)")
+        }
+        XCTAssertFalse(coordinator.contains("maxSize"))
+
+        let shell = try read("Sources/KshiftUI/Workspace/MacWorkspaceShell.swift")
+        for marker in [
+            "adaptiveLayoutMode == .desktop",
+            "detail",
+            ".padding(.leading, sidebarLeadingInset)",
+            ".padding(.top, showsDesktopChrome",
+        ] {
+            XCTAssertTrue(shell.contains(marker), "Missing adaptive shell marker: \(marker)")
+        }
+
+        let planner = try read("Sources/KshiftUI/PlannerView.swift")
+        for marker in [
+            "compactViewModeMenu",
+            "compactSearchButton",
+            "compactBoardToolbar",
+            "compactBoardOverflowMenu",
+            "horizontalSizeClass == .regular",
+        ] {
+            XCTAssertTrue(planner.contains(marker), "Missing compact planner marker: \(marker)")
+        }
+
+        let tabs = try read("Sources/KshiftUI/Workspace/ProjectTabBar.swift")
+        XCTAssertTrue(tabs.contains("if horizontalSizeClass == .compact"))
+        XCTAssertTrue(tabs.contains("SettingsGearButton(workspace: workspace)"))
+
+        let timeline = try read("Sources/KshiftUI/CalendarTimelineView.swift")
+        XCTAssertTrue(timeline.contains("guard horizontalSizeClass == .regular"))
+        XCTAssertTrue(timeline.contains("initialVisibleDayCount"))
+
+        let launcher = try read("Sources/KshiftUI/Workspace/ProjectLauncherView.swift")
+        XCTAssertTrue(launcher.contains("adaptiveLayoutMode == .desktop"))
+        XCTAssertTrue(launcher.contains("workspace.platform.platform == .iOS || adaptiveLayoutMode == .mobile"))
+
+        let settings = try read("Sources/KshiftUI/Settings/KshiftAppSettingsView.swift")
+        XCTAssertTrue(settings.contains("updateController.platform.platform == .macOS && adaptiveLayoutMode == .desktop"))
+        XCTAssertTrue(settings.contains(".onChange(of: adaptiveLayoutMode)"))
+
+        let taskCard = try read("Sources/KshiftUI/TaskCard.swift")
+        XCTAssertTrue(taskCard.contains("model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular"))
+
+        let editor = try read("Sources/KshiftUI/TaskEditorView.swift")
+        XCTAssertTrue(editor.contains("usesMacOSPointerLayout ? .menu : .segmented"))
+        XCTAssertTrue(editor.contains("usesMacOSPointerLayout ? .pointer : .touch"))
+
+        let workList = try read("Sources/KshiftUI/WorkList/WorkListView.swift")
+        XCTAssertTrue(workList.contains("usesMacOSPointerChrome"))
+
+        let schedule = try read("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
+        XCTAssertTrue(schedule.contains("usesMacOSPointerChrome"))
+        XCTAssertTrue(schedule.contains("usesTouchMetrics: model.platformCapabilities.platform == .iOS"))
+    }
+
+
+    func testMobileShellUsesDedicatedIOSNavigationTabsAndSheets() throws {
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        for marker in [
+            "else if mode == .mobile {",
+            "MobileShellView(workspace: workspace)",
+        ] {
+            XCTAssertTrue(root.contains(marker), "Missing mobile root marker: \(marker)")
+        }
+
+        let shell = try read("Sources/KshiftUI/Mobile/MobileShellView.swift")
+        for marker in [
+            "struct MobileShellView",
+            "private enum MobileDestination",
+            "private enum MobilePanel",
+            "private enum MobilePresentedSheet",
+            "case todos",
+            "case calendar",
+            "case board",
+            "case schedule",
+            "private var topNavigationBar",
+            "private var mobileTabBar",
+            "private var mobileTabBarSurface",
+            "MobileGlassCapsule",
+            "MobileGlassActionGroup",
+            "mobile-navigation-actions",
+            "contextIdentityIcon",
+            "contextIdentityColorHex",
+            "contextIdentitySymbol",
+            "square.stack.3d.up.fill",
+            ".frame(width: 28, height: 28)",
+            "mobile-navigation-bar",
+            "mobile-utility-navigation-bar",
+            "frame(maxWidth: 348)",
+            "mobile-context-button",
+            "mobile-search-button",
+            "mobile-overflow-menu",
+            "mobile-tab-todos",
+            "mobile-tab-calendar",
+            "mobile-tab-board",
+            "mobile-tab-schedule",
+            "presentNewTaskForCurrentView",
+            "ProjectLauncherView(",
+            "showsWorkspaceSwitcher: false",
+            "TaskEditorView(",
+            "presentation: .sheet",
+            "TaskDetailView(model: model, taskID: taskID)",
+            "KshiftAppSettingsView(",
+            "WorkspaceManagementView(",
+            "embeddedInTab: false",
+            "MobileContextSheet",
+            "mobile-context-sheet",
+            "FilterPopover(model: model, adaptsToSheet: true)",
+            "maxWidth: 402",
+            "WorkspaceGuidePopover",
+            "NewWorkspaceSheet",
+            ".sheet(item: presentedSheetBinding)",
+        ] {
+            XCTAssertTrue(shell.contains(marker), "Missing mobile shell marker: \(marker)")
+        }
+        let glassChrome = try read("Sources/KshiftUI/Mobile/MobileGlassChrome.swift")
+        for marker in [
+            "struct MobileGlassCapsule",
+            "struct MobileGlassActionGroup",
+            "struct MobileGlassToolbar",
+            "GlassEffectContainer",
+            ".glassEffect(",
+            ".regular.interactive()",
+            "Capsule(style: .continuous)",
+            "reduceTransparency",
+            "colorSchemeContrast",
+        ] {
+            XCTAssertTrue(glassChrome.contains(marker), "Missing mobile glass chrome marker: \(marker)")
+        }
+        if let barStart = shell.range(of: "private var standardNavigationBar: some View"),
+           let barEnd = shell.range(of: "private var searchButton: some View") {
+            let standardBar = String(shell[barStart.lowerBound..<barEnd.lowerBound])
+            XCTAssertTrue(standardBar.contains("contextButton"))
+            XCTAssertTrue(standardBar.contains("MobileGlassActionGroup"))
+            XCTAssertFalse(
+                standardBar.contains("MobileGlassCapsule"),
+                "The project context must not be wrapped in a glass capsule."
+            )
+        } else {
+            XCTFail("Could not isolate standardNavigationBar source.")
+        }
+        if let contextStart = shell.range(of: "private var contextButton: some View"),
+           let contextEnd = shell.range(of: "private var contextIdentityIcon: some View") {
+            let context = String(shell[contextStart.lowerBound..<contextEnd.lowerBound])
+            XCTAssertTrue(context.contains("contextIdentityIcon"))
+            XCTAssertTrue(context.contains("Text(contextPrimaryTitle)"))
+            XCTAssertFalse(context.contains("Text(contextSecondaryTitle)"))
+            XCTAssertFalse(context.contains("VStack"))
+            XCTAssertFalse(context.contains("Circle()"))
+        } else {
+            XCTFail("Could not isolate contextButton source.")
+        }
+        XCTAssertFalse(shell.contains("background(.bar)"))
+        for forbidden in [
+            "ProjectTabBar",
+            "MacWorkspaceShell",
+            "SummaryStrip",
+            "ProjectWorkspaceContentView",
+            "NavigationSplitView",
+            "macWorkspaceToolbar",
+            "taskEditorPopover",
+            "ultraThinMaterial",
+        ] {
+            XCTAssertFalse(
+                shell.contains(forbidden),
+                "Mobile shell must not leak desktop chrome: \(forbidden)"
+            )
+        }
+        XCTAssertEqual(
+            shell.components(separatedBy: "MobileFloatingAddButton").count - 1,
+            1,
+            "Mobile shell must expose only one primary creation control"
+        )
+        XCTAssertEqual(
+            shell.components(separatedBy: "presentNewTaskForCurrentView").count - 1,
+            1,
+            "Mobile shell must expose only one creation action"
+        )
+        XCTAssertFalse(shell.contains("+ 新建任务"))
+        XCTAssertFalse(shell.contains("ProjectTabBar"))
+    }
+
+    func testMobileViewsUseNativeGroupedRowsAndSingleDateNavigation() throws {
+        let schedule = try read("Sources/KshiftUI/Mobile/MobilePeopleScheduleView.swift")
+        for marker in [
+            "mobile-schedule-date-picker",
+            "mobile-schedule-toolbar",
+            "mobile-schedule-date-strip",
+            "mobile-schedule-presentation",
+            "mobile-schedule-today",
+            "MobileGlassToolbar",
+            "Text(model.schedulePresentation.title)",
+            ".fixedSize(horizontal: true, vertical: false)",
+            "private var stripDays",
+            "ForEach(days, id: \\.self)",
+            "dateCell",
+            "Section(\"周期\")",
+            "MobileInsetSection",
+            "MobileTaskRow(",
+            "showsContextHeader: false",
+            "mobile-people-schedule",
+        ] {
+            XCTAssertTrue(schedule.contains(marker), "Missing mobile schedule marker: \(marker)")
+        }
+        for forbidden in [
+            "periodRow",
+            "SummaryStrip",
+            "ProjectTabBar",
+            "PlannerViewMode",
+            "scheduleDensity",
+        ] {
+            XCTAssertFalse(
+                schedule.contains(forbidden),
+                "Mobile schedule must not leak desktop controls: \(forbidden)"
+            )
+        }
+
+        let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
+        for marker in [
+            "statusToolbar",
+            "MobileGlassToolbar",
+            "mobile-board-status-picker",
+            "TaskStatus.allCases",
+            ".accessibilityAddTraits(isSelected ? .isSelected : [])",
+            "Capsule(style: .continuous)",
+            "MobileInsetSection",
+            "MobileTaskRow(",
+            "showsTrailingMenu: true",
+            "mobile-board-task-list",
+            "mobile-board-empty",
+        ] {
+            XCTAssertTrue(board.contains(marker), "Missing mobile board marker: \(marker)")
+        }
+        XCTAssertFalse(board.contains("ScrollView(.horizontal"))
+        XCTAssertFalse(board.contains("ProjectTabBar"))
+
+        let taskList = try read("Sources/KshiftUI/Mobile/MobileTaskListView.swift")
+        for marker in [
+            "case overdue",
+            "case today",
+            "case tomorrow",
+            "case thisWeek",
+            "case later",
+            "case completed",
+            "groupedTasks",
+            "MobileInsetSection",
+            "MobileTaskRow(",
+            "metadataStyle: .list",
+            "mobile-task-list-view",
+        ] {
+            XCTAssertTrue(taskList.contains(marker), "Missing mobile task list marker: \(marker)")
+        }
+        XCTAssertFalse(taskList.contains("ProjectTabBar"))
+        XCTAssertFalse(taskList.contains("summary"))
+
+        let components = try read("Sources/KshiftUI/Mobile/MobileComponents.swift")
+        for marker in [
+            "struct MobileInsetSection",
+            "struct MobileInsetDivider",
+            "struct MobileTaskRow",
+            "task.priority.tint",
+            "task.status.symbol",
+            "showsPriorityStripe: Bool = true",
+            ".frame(width: 3, height: 30)",
+            ".frame(minHeight: 56)",
+            ".frame(width: 44, height: 44)",
+            ".contextMenu",
+            "mobile-task-row-",
+            "mobile-task-status-",
+            "mobile-task-more-",
+            "struct MobileFloatingAddButton",
+            "mobile-add-task",
+            "struct MobileRangeDatePickerButton",
+        ] {
+            XCTAssertTrue(components.contains(marker), "Missing mobile component marker: \(marker)")
+        }
+        for forbidden in [
+            "StatusBadge",
+            "PriorityBadge",
+            "Capsule()",
+            "GlassEffectContainer",
+            "ultraThinMaterial",
+        ] {
+            XCTAssertFalse(
+                components.contains(forbidden),
+                "Mobile components must avoid duplicate pills and glass chrome: \(forbidden)"
+            )
+        }
+
+        let calendar = try read("Sources/KshiftUI/Mobile/MobileCalendarView.swift")
+        for marker in [
+            "MobileRangeDatePickerButton",
+            "MobileGlassToolbar",
+            "mobile-calendar-toolbar",
+            ".fixedSize(horizontal: true, vertical: false)",
+            "CalendarView(model: model)",
+            "mobileAgendaList",
+            "MobileTaskRow(",
+            "mobile-calendar-list-view",
+            "mobile-calendar-presentation",
+            "mobile-calendar-container",
+        ] {
+            XCTAssertTrue(calendar.contains(marker), "Missing mobile calendar marker: \(marker)")
+        }
+        for forbidden in ["PlannerViewMode", "SummaryStrip", "ProjectTabBar", "scheduleDensity"] {
+            XCTAssertFalse(
+                calendar.contains(forbidden),
+                "Mobile calendar must not leak desktop controls: \(forbidden)"
+            )
+        }
+    }
+
+    func testMobileTaskSheetsUseIOSNavigationBarAndNarrowForm() throws {
+        let shell = try read("Sources/KshiftUI/Mobile/MobileShellView.swift")
+        XCTAssertTrue(shell.contains("presentedSheetBinding"))
+        XCTAssertTrue(shell.contains("case editor(TaskDraft)"))
+        XCTAssertTrue(shell.contains("case detail(String)"))
+
+        let editor = try read("Sources/KshiftUI/TaskEditorView.swift")
+        for marker in [
+            "private var mobileSheetBody",
+            "private var mobileEditorNavigationBar",
+            "private var mobileEditorContent",
+            "private var mobileInputSection",
+            "private var mobilePropertySection",
+            "private var mobileScheduleSection",
+            "private var mobileKeyboardAccessoryBar",
+            "private var mobileTitleKeyboardToolbar",
+            "safeAreaInset(edge: .bottom",
+            "showsToolbar: false",
+            "pendingMobileMarkdownCommand",
+            "MobileMarkdownKeyboardToolbar(",
+            "mobile-keyboard-task-toolbar",
+            "mobile-input-priority-menu",
+            "mobile-input-status-menu",
+            "mobile-input-schedule-menu",
+            "mobile-input-assignee-menu",
+            "mobile-keyboard-more-menu",
+            "adaptiveLayoutMode == .mobile",
+            "content.sheet(item: $draft)",
+            "if adaptiveLayoutMode == .mobile",
+            "maxWidth: isCompactWidth ? 402 : nil",
+            "idealHeight: isCompactWidth ? 680 : nil",
+            "mobileEditorNavigationBar",
+            "task-editor-navigation-bar",
+            ".accessibilityIdentifier(\"task-editor-more\")",
+            ".accessibilityIdentifier(\"save-task\")",
+            "isReadOnly ? \"close-task-editor\" : \"cancel-task-editor\"",
+        ] {
+            XCTAssertTrue(editor.contains(marker), "Missing mobile editor marker: \(marker)")
+        }
+
+        let mobileBody = editor
+            .components(separatedBy: "private var mobileSheetBody: some View {")
+            .last?
+            .components(separatedBy: "private var titleText: String {")
+            .first ?? ""
+        XCTAssertTrue(mobileBody.contains("NavigationStack"))
+        XCTAssertTrue(mobileBody.contains("mobileEditorNavigationBar"))
+        XCTAssertTrue(mobileBody.contains("mobileEditorContent"))
+        XCTAssertTrue(mobileBody.contains("safeAreaInset(edge: .bottom"))
+        XCTAssertFalse(mobileBody.contains("compactSheetContent"))
+        XCTAssertFalse(mobileBody.contains(".navigationTitle(titleText)"))
+        XCTAssertFalse(mobileBody.contains("sheetFooter"))
+        XCTAssertFalse(mobileBody.contains("ToolbarItem"))
+        XCTAssertFalse(editor.contains("TaskEditorView(model: model, initialDraft: draft, presentation: .popover)"))
+        XCTAssertFalse(editor.contains(".popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top)"))
+
+        for relativePath in [
+            "Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift",
+            "Sources/KshiftUI/PeopleSchedule/PeopleScheduleCalendarView.swift",
+        ] {
+            let source = try read(relativePath)
+            XCTAssertFalse(source.contains("presentation: .popover"))
+            XCTAssertFalse(source.contains(".popover(item: $draft"))
+            XCTAssertTrue(source.contains(".taskEditorPopover("))
+        }
+
+        let markdown = try read("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
+        for marker in [
+            "struct MobileMarkdownKeyboardToolbar",
+            "activeFormatsBinding",
+            "formatCommandBinding",
+            "onFocusChange",
+            "mobile-keyboard-markdown-toolbar",
+            "mobile-keyboard-more-menu",
+            "mobile-markdown-mode-source",
+            "MarkdownViewMode.allCases",
+        ] {
+            XCTAssertTrue(markdown.contains(marker), "Missing mobile markdown input marker: \(marker)")
+        }
+
+        let filter = try read("Sources/KshiftUI/FilterPopover.swift")
+        for marker in [
+            "let adaptsToSheet: Bool",
+            "init(model: AppModel, adaptsToSheet: Bool = false)",
+            "if adaptsToSheet",
+            "adaptsToSheet ? nil : contentWidth",
+            "adaptsToSheet ? .infinity : nil",
+            ".accessibilityElement(children: .contain)",
+            "close-filter-popover",
+        ] {
+            XCTAssertTrue(filter.contains(marker), "Missing adaptive mobile filter marker: \(marker)")
+        }
+    }
+
     private func read(_ relativePath: String) throws -> String {
         try String(
             contentsOf: root.appendingPathComponent(relativePath),

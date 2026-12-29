@@ -1,0 +1,3 @@
+docs: 315 Markdown files checked
+json: 18 JSON files parsed
+slugs: 312 unique slugs

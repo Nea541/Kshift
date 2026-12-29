@@ -1,0 +1,13 @@
+PASS #644 [Feature] macOS 桌面缩窗切换移动端视口、布局与交互
+  INFO  type=Feature
+  INFO  sub-issues=#645, #646
+  URL   https://github.com/Nea541/Kshift/issues/644
+PASS #645 [Task] 实现 macOS 桌面缩窗移动视口状态机、壳层映射与状态保留
+  INFO  type=Task
+  INFO  blocking=#646
+  URL   https://github.com/Nea541/Kshift/issues/645
+PASS #646 [Acceptance] 验收 macOS 缩窗移动模式、布局映射与状态保留
+  INFO  type=Acceptance
+  INFO  blocked_by=#645
+  URL   https://github.com/Nea541/Kshift/issues/646
+SUMMARY: 3 subject(s), 0 error(s), 0 warning(s)

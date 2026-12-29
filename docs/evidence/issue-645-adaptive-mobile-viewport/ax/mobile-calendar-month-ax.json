@@ -1,0 +1,41 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 325,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "mobile-add-task",
+    "mobile-calendar-presentation",
+    "mobile-context-button",
+    "mobile-overflow-menu",
+    "mobile-search-button",
+    "mobile-tab-calendar"
+  ],
+  "interactive_element_count" : 58,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 56,
+    "AXGroup" : 49,
+    "AXMenu" : 14,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 2,
+    "AXMenuItem" : 190,
+    "AXOpaqueProviderGroup" : 1,
+    "AXScrollArea" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

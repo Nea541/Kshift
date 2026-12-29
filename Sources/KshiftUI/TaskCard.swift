@@ -64,6 +64,7 @@ struct TaskCard: View {
     let assigneeContext: Person?
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.workspaceGuideRecorder) private var guideRecorder
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -237,7 +238,7 @@ struct TaskCard: View {
     }
 
     private var isMacOSPointerPresentation: Bool {
-        model.platformCapabilities.platform == .macOS
+        model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
     }
 
     private var showsMoreActions: Bool {

@@ -16,6 +16,8 @@ struct PlannerView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isShowingFilters = false
+    @State private var isShowingCompactSearch = false
+    @State private var isShowingCompactViewMenu = false
     @Namespace private var toolbarGlassNamespace
 
     init(
@@ -101,7 +103,9 @@ struct PlannerView: View {
                     .padding(.top, horizontalSizeClass == .compact ? 8 : 12)
                     .padding(.bottom, horizontalSizeClass == .compact ? 8 : 10)
 
-                if model.viewMode != .peopleSchedule && model.viewMode != .calendar {
+                if horizontalSizeClass == .regular,
+                   model.viewMode != .peopleSchedule,
+                   model.viewMode != .calendar {
                     SummaryStrip(model: model)
                         .padding(.horizontal, 20)
                         .padding(.bottom, 10)
@@ -183,7 +187,7 @@ struct PlannerView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: usesAccessibilityLayout ? 12 : 8) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: horizontalSizeClass == .compact ? .center : .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
                     projectHeading
                     Text(selectedDateTitle)
@@ -193,17 +197,16 @@ struct PlannerView: View {
                         .accessibilityIdentifier("selected-date")
                 }
                 Spacer()
-                if model.viewMode != .peopleSchedule && !model.isReadOnlyAggregate {
-                    Button(action: onOpenPlanDepth) {
-                        Image(systemName: "chart.bar.doc.horizontal")
-                            .font(.title3.weight(.semibold))
-                            .frame(width: 30, height: 30)
-                            .contentShape(Rectangle())
+                if horizontalSizeClass == .compact {
+                    if model.viewMode != .workList {
+                        compactSearchButton
                     }
-                    .buttonStyle(KshiftCompactGlassButtonStyle())
-                    .accessibilityLabel("计划深度")
-                    .accessibilityHint("打开甘特、历史、附件和报告")
-                    .accessibilityIdentifier("open-plan-depth")
+                    compactViewModeMenu
+                }
+                if horizontalSizeClass == .regular,
+                   model.viewMode != .peopleSchedule,
+                   !model.isReadOnlyAggregate {
+                    planDepthButton
                 }
                 if model.isLoading {
                     ProgressView()
@@ -216,11 +219,115 @@ struct PlannerView: View {
         }
     }
 
+    private var compactSearchButton: some View {
+        Button {
+            isShowingCompactSearch.toggle()
+        } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 30, height: 30)
+        }
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .frame(minWidth: 44, minHeight: 44)
+        .help("搜索任务")
+        .accessibilityLabel("搜索任务")
+        .accessibilityIdentifier("compact-search-button")
+        .popover(isPresented: $isShowingCompactSearch, arrowEdge: .bottom) {
+            WorkspaceSearchField(text: $model.searchText)
+                .padding(12)
+                .frame(width: 260)
+                .accessibilityIdentifier("compact-search-popover")
+        }
+    }
+
+    private var planDepthButton: some View {
+        Button(action: onOpenPlanDepth) {
+            Image(systemName: "chart.bar.doc.horizontal")
+                .font(.title3.weight(.semibold))
+                .frame(width: 30, height: 30)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .accessibilityLabel("计划深度")
+        .accessibilityHint("打开甘特、历史、附件和报告")
+        .accessibilityIdentifier("open-plan-depth")
+    }
+
+    private var compactViewModeMenu: some View {
+        Button {
+            isShowingCompactViewMenu.toggle()
+        } label: {
+            HStack(spacing: 2) {
+                Image(systemName: model.viewMode.symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: 30, height: 30)
+        }
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .frame(minWidth: 44, minHeight: 44)
+        .help("切换规划视图")
+        .accessibilityLabel("切换规划视图")
+        .accessibilityValue(model.viewMode.title)
+        .accessibilityIdentifier("compact-view-mode-menu")
+        .popover(isPresented: $isShowingCompactViewMenu, arrowEdge: .bottom) {
+            compactViewModePopover
+        }
+    }
+
+    private var compactViewModePopover: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(PlannerViewMode.allCases) { mode in
+                Button {
+                    model.viewMode = mode
+                    isShowingCompactViewMenu = false
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: mode.symbol)
+                            .frame(width: 20)
+                        Text(mode.title)
+                        Spacer(minLength: 16)
+                        if model.viewMode == mode {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("切换到\(mode.title)")
+                .accessibilityValue(model.viewMode == mode ? "已选择" : "未选择")
+                .accessibilityIdentifier("compact-view-mode-option-\(mode.rawValue)")
+            }
+
+            if model.viewMode != .peopleSchedule, !model.isReadOnlyAggregate {
+                Divider()
+                    .padding(.vertical, 4)
+                Button {
+                    isShowingCompactViewMenu = false
+                    onOpenPlanDepth()
+                } label: {
+                    Label("计划深度", systemImage: "chart.bar.doc.horizontal")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("计划深度")
+                .accessibilityIdentifier("compact-plan-depth")
+            }
+        }
+        .padding(8)
+        .frame(minWidth: 220)
+    }
+
     // Keep the 44pt workflow target inside the title row. Baseline-aligning
     // a separate glass button with the entire heading pushes the date and list down.
     @ViewBuilder
     private var projectHeading: some View {
-        if let workflowEntryTitle {
+        if let workflowEntryTitle, horizontalSizeClass == .regular {
             HStack(spacing: 8) {
                 projectTitle
                 Spacer(minLength: 4)
@@ -260,13 +367,15 @@ struct PlannerView: View {
                     .minimumScaleFactor(0.5)
             }
         } else {
-            VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 8) {
                 WorkspaceSwitcherButton(workspace: workspace, style: .compact)
+                    .fixedSize(horizontal: true, vertical: false)
                 ProjectSwitcherButton(
                     workspace: workspace,
                     project: project,
                     style: .title
                 )
+                .layoutPriority(1)
             }
         }
     }
@@ -283,17 +392,11 @@ struct PlannerView: View {
     private var plannerControls: some View {
         if model.viewMode == .calendar {
             calendarControls
-        } else if model.viewMode == .workList {
-            if horizontalSizeClass != .regular {
-                viewModePicker
-            }
-        } else if model.viewMode == .peopleSchedule {
-            // Compact People Schedule carries sort, filter, refresh and
-            // settings in its own single toolbar row (UI-PPL-021), so the
-            // planner header keeps only the view picker.
-            if horizontalSizeClass == .compact {
-                viewModePicker
-            }
+        } else if model.viewMode == .workList || model.viewMode == .peopleSchedule {
+            // Compact Work List carries its own toolbar and compact People
+            // Schedule owns the unique schedule toolbar. The compact header
+            // exposes view switching once, in `compactViewModeMenu`.
+            EmptyView()
         } else if usesAccessibilityLayout {
             accessibilityControls
         } else if horizontalSizeClass == .regular {
@@ -317,16 +420,100 @@ struct PlannerView: View {
                 }
             }
         } else {
-            VStack(alignment: .leading, spacing: 10) {
-                compactNavigationGroup
-                compactDisplayGroup
-                compactActionBar
+            compactBoardToolbar
+        }
+    }
+
+    private var compactBoardToolbar: some View {
+        KshiftToolbarGlassRow(groupSpacing: 8) {
+            KshiftToolbarGroup(
+                role: .navigation,
+                identifier: "planner-navigation-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                dateNavigation
+            }
+
+            Spacer(minLength: 0)
+
+            KshiftToolbarGroup(
+                role: .utility,
+                surface: .plain,
+                identifier: "planner-utility-group",
+                namespace: toolbarGlassNamespace
+            ) {
+                HStack(spacing: 4) {
+                    filterButton
+                    compactBoardOverflowMenu
+                }
             }
         }
     }
 
+    private var compactBoardOverflowMenu: some View {
+        Menu {
+            Section("排序") {
+                ForEach(TaskSortOption.allCases) { option in
+                    Toggle(option.title, isOn: Binding(
+                        get: { model.sortOption == option },
+                        set: { isSelected in
+                            if isSelected {
+                                model.sortOption = option
+                            }
+                        }
+                    ))
+                    .accessibilityIdentifier("sort-option-\(option.rawValue)")
+                }
+            }
+
+            Divider()
+
+            Button {
+                Swift.Task { await model.refresh() }
+            } label: {
+                Label("刷新共享快照", systemImage: "arrow.clockwise")
+            }
+            .accessibilityIdentifier("refresh-button")
+
+            if let onOpenProjectAudit {
+                Button {
+                    onOpenProjectAudit()
+                } label: {
+                    Label("项目审计", systemImage: "clock.arrow.circlepath")
+                }
+                .accessibilityIdentifier("project-audit")
+            }
+
+            if let workflowEntryTitle {
+                Button {
+                    onOpenWorkflow()
+                } label: {
+                    Label(workflowEntryTitle, systemImage: "point.3.connected.trianglepath.dotted")
+                }
+                .accessibilityIdentifier("workflow-open")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 30, height: 30)
+        }
+        .menuStyle(.button)
+        .buttonStyle(KshiftCompactGlassButtonStyle())
+        .frame(minWidth: 44, minHeight: 44)
+        .help("更多操作")
+        .accessibilityLabel("更多操作")
+        .accessibilityValue("排序、刷新、审计与交付链路")
+        .accessibilityIdentifier("planner-overflow")
+    }
+
     private var usesCompactCalendarChrome: Bool {
         horizontalSizeClass == .compact || usesAccessibilityLayout
+    }
+
+    private var usesDesktopMacOSChrome: Bool {
+        model.platformCapabilities.platform == .macOS
+            && horizontalSizeClass == .regular
+            && !usesAccessibilityLayout
     }
 
     private var calendarControls: some View {
@@ -342,7 +529,7 @@ struct PlannerView: View {
 
                 KshiftToolbarGroup(
                     role: .display,
-                    surface: model.platformCapabilities.platform == .macOS ? .glass : .plain,
+                    surface: usesDesktopMacOSChrome ? .glass : .plain,
                     identifier: "calendar-presentation-group",
                     namespace: toolbarGlassNamespace
                 ) {
@@ -447,7 +634,7 @@ struct PlannerView: View {
     private var calendarPresentationControl: some View {
         if usesCompactCalendarChrome {
             compactCalendarPresentationMenu
-        } else if model.platformCapabilities.platform == .macOS {
+        } else if usesDesktopMacOSChrome {
             calendarPresentationMenu
         } else {
             calendarPresentationPicker
@@ -532,36 +719,7 @@ struct PlannerView: View {
         HStack(spacing: 0) {
             PlannerUtilityControls(model: model, showsFilter: false)
             filterButton
-            if usesCompactCalendarChrome {
-                calendarViewModeMenu
-            }
         }
-    }
-
-    private var calendarViewModeMenu: some View {
-        Menu {
-            ForEach(PlannerViewMode.allCases) { mode in
-                Toggle(isOn: Binding(
-                    get: { model.viewMode == mode },
-                    set: { isSelected in
-                        if isSelected {
-                            model.viewMode = mode
-                        }
-                    }
-                )) {
-                    Label(mode.title, systemImage: mode.symbol)
-                }
-            }
-        } label: {
-            Image(systemName: "rectangle.3.group")
-                .frame(width: 30, height: 30)
-        }
-        .menuStyle(.button)
-        .buttonStyle(KshiftCompactGlassButtonStyle())
-        .frame(minWidth: 44, minHeight: 44)
-        .accessibilityLabel("切换规划视图")
-        .accessibilityValue(model.viewMode.title)
-        .accessibilityIdentifier("calendar-view-mode")
     }
 
     private var accessibilityControls: some View {
@@ -577,20 +735,10 @@ struct PlannerView: View {
                 }
             }
 
-            compactDisplayGroup
-            compactActionBar
-        }
-    }
-
-    private var compactNavigationGroup: some View {
-        KshiftToolbarGlassRow(groupSpacing: 10) {
-            KshiftToolbarGroup(
-                role: .navigation,
-                identifier: "planner-navigation-group",
-                namespace: toolbarGlassNamespace
-            ) {
-                dateNavigation
+            if horizontalSizeClass == .regular {
+                compactDisplayGroup
             }
+            compactActionBar
         }
     }
 

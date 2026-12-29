@@ -143,6 +143,10 @@ struct WorkListView: View {
         return availableWidth < WorkListToolbarMetrics.compactContentWidthThreshold
     }
 
+    private var usesMacOSPointerChrome: Bool {
+        model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular
+    }
+
     private var regularToolbar: some View {
         KshiftToolbarGlassRow(groupSpacing: 12) {
             layoutToolbarGroup
@@ -183,7 +187,7 @@ struct WorkListView: View {
 
     @ViewBuilder
     private var layoutToolbarGroup: some View {
-        if model.platformCapabilities.platform == .macOS {
+        if usesMacOSPointerChrome {
             KshiftToolbarGroup(
                 role: .display,
                 identifier: "work-list-layout-group",
@@ -205,7 +209,7 @@ struct WorkListView: View {
 
     @ViewBuilder
     private var scopeToolbarGroup: some View {
-        if model.platformCapabilities.platform == .macOS {
+        if usesMacOSPointerChrome {
             KshiftToolbarGroup(
                 role: .display,
                 identifier: "work-list-scope-group",

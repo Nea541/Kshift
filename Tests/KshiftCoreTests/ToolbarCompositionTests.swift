@@ -24,7 +24,8 @@ final class ToolbarCompositionTests: XCTestCase {
     let workList = try source("Sources/KshiftUI/WorkList/WorkListView.swift")
     XCTAssertEqual(workList.components(separatedBy: "surface: .plain").count - 1, 2)
     for marker in [
-      "if model.platformCapabilities.platform == .macOS",
+      "private var usesMacOSPointerChrome: Bool",
+      "model.platformCapabilities.platform == .macOS && horizontalSizeClass == .regular",
       "layoutMenu",
       "sourceScopeMenu",
       "layoutPicker",
@@ -46,7 +47,8 @@ final class ToolbarCompositionTests: XCTestCase {
 
     let schedule = try source("Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift")
     for marker in [
-      "if model.platformCapabilities.platform == .macOS",
+      "private var usesMacOSPointerChrome: Bool",
+      "model.platformCapabilities.platform == .macOS",
       "schedulePresentationMenu",
       "schedulePeriodSegmentedControl",
       "scheduleDensityMenu",
@@ -79,7 +81,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "TapGesture(count: 2)",
       "model.openScheduleDay(day.date)",
       "model.openScheduleMonth(monthStart)",
-      "TaskEditorView(model: model, initialDraft: draft, presentation: .popover)",
+      ".taskEditorPopover(",
       "model.moveTask(",
       "model.moveScheduleTask(",
       ".dropDestination(for: String.self)",
@@ -283,9 +285,9 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertFalse(editor.contains("\"Live Preview\""), "UI strings must not mix English Live Preview with Chinese 源码")
 
     let taskEditor = try source("Sources/KshiftUI/TaskEditorView.swift")
-    XCTAssertTrue(taskEditor.contains("model.platformCapabilities.platform == .macOS ? .menu : .segmented"))
+    XCTAssertTrue(taskEditor.contains("usesMacOSPointerLayout ? .menu : .segmented"))
     XCTAssertTrue(taskEditor.contains("showsBackground: false"))
-    XCTAssertTrue(taskEditor.contains("toolbarMetrics: model.platformCapabilities.platform == .macOS ? .pointer : .touch"))
+    XCTAssertTrue(taskEditor.contains("toolbarMetrics: usesMacOSPointerLayout ? .pointer : .touch"))
     XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? (isCompactWidth ? 64 : 120) : (isCompactWidth ? 220 : 280)"))
     XCTAssertTrue(taskEditor.contains("paneHeight: layoutMode == .compact ? (isCompactWidth ? 96 : 144) : (isCompactWidth ? 360 : 448)"))
     XCTAssertTrue(taskEditor.contains("showsHeader: layoutMode == .detail"))
@@ -307,7 +309,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "@ScaledMetric(relativeTo: .callout) private var macOSFormLabelWidth: CGFloat = 52",
       "@ScaledMetric(relativeTo: .callout) private var iOSFormLabelWidth: CGFloat = 76",
       "private var formPrimaryLabelWidth: CGFloat",
-      "model.platformCapabilities.platform == .macOS ? macOSFormLabelWidth : iOSFormLabelWidth",
+      "usesMacOSPointerLayout ? macOSFormLabelWidth : iOSFormLabelWidth",
+      "private var usesMacOSPointerLayout: Bool",
       "HStack(alignment: .center, spacing: 8)",
       ".scrollContentBackground(.hidden)",
       "titleInput\n                    .font(.title2.weight(.semibold))\n                    .textFieldStyle(.plain)",
@@ -916,7 +919,7 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "private var showsMacWorkspaceToolbar: Bool",
       "model.viewMode == .peopleSchedule && model.isReadOnlyAggregate",
-      "if showsMacWorkspaceToolbar {",
+      "if usesFullHeightMacShell, showsMacWorkspaceToolbar {",
     ] {
       XCTAssertTrue(root.contains(marker), "Missing read-only toolbar suppression marker: \(marker)")
     }
@@ -1143,12 +1146,12 @@ final class ToolbarCompositionTests: XCTestCase {
       "calendarPresentationMenu",
       "compactCalendarPresentationMenu",
       "calendarUtilityControls",
-      "calendarViewModeMenu",
+      "compactViewModeMenu",
       "model.shiftCalendarRange(-1)",
       "model.shiftCalendarRange(1)",
       "model.selectCalendarToday()",
       "\"calendar-presentation\"",
-      "\"calendar-view-mode\"",
+      "\"compact-view-mode-menu\"",
     ] {
       XCTAssertTrue(planner.contains(marker), "Missing calendar toolbar marker: \(marker)")
     }
@@ -1841,6 +1844,88 @@ final class ToolbarCompositionTests: XCTestCase {
     }
     let inspector = try source("Sources/KshiftUI/CalendarDayInspector.swift")
     XCTAssertTrue(inspector.contains("inspectorFormRow(\"行程\")"))
+  }
+
+  func testMobileIOSShellConvergesNavigationAndCalendarAccessories() throws {
+    let shell = try source("Sources/KshiftUI/Mobile/MobileShellView.swift")
+    XCTAssertTrue(shell.contains("private var mobileTabBar"))
+    XCTAssertTrue(shell.contains("mobile-overflow-menu"))
+    XCTAssertTrue(shell.contains("mobile-search-button"))
+    XCTAssertTrue(shell.contains("MobileGlassCapsule"))
+    XCTAssertTrue(shell.contains("MobileGlassActionGroup"))
+    XCTAssertTrue(shell.contains("mobile-navigation-actions"))
+    XCTAssertTrue(shell.contains("contextIdentityIcon"))
+    XCTAssertTrue(shell.contains("square.stack.3d.up.fill"))
+    XCTAssertTrue(shell.contains("frame(maxWidth: 348)"))
+    XCTAssertFalse(shell.contains("background(.bar)"))
+    XCTAssertFalse(shell.contains("ProjectTabBar"))
+    XCTAssertFalse(shell.contains("SummaryStrip"))
+    XCTAssertFalse(shell.contains("macWorkspaceToolbar"))
+
+    if let barStart = shell.range(of: "private var standardNavigationBar: some View"),
+       let barEnd = shell.range(of: "private var searchButton: some View") {
+        let standardBar = String(shell[barStart.lowerBound..<barEnd.lowerBound])
+        XCTAssertTrue(standardBar.contains("contextButton"))
+        XCTAssertTrue(standardBar.contains("MobileGlassActionGroup"))
+        XCTAssertFalse(
+            standardBar.contains("MobileGlassCapsule"),
+            "The project context must stay outside any glass capsule."
+        )
+    } else {
+        XCTFail("Could not isolate standardNavigationBar source.")
+    }
+
+    if let contextStart = shell.range(of: "private var contextButton: some View"),
+       let contextEnd = shell.range(of: "private var contextIdentityIcon: some View") {
+        let context = String(shell[contextStart.lowerBound..<contextEnd.lowerBound])
+        XCTAssertTrue(context.contains("contextIdentityIcon"))
+        XCTAssertTrue(context.contains("Text(contextPrimaryTitle)"))
+        XCTAssertFalse(context.contains("Text(contextSecondaryTitle)"))
+        XCTAssertFalse(context.contains("VStack"))
+        XCTAssertFalse(context.contains("Circle()"))
+    } else {
+        XCTFail("Could not isolate contextButton source.")
+    }
+
+    let glassChrome = try source("Sources/KshiftUI/Mobile/MobileGlassChrome.swift")
+    XCTAssertTrue(glassChrome.contains("struct MobileGlassActionGroup"))
+    XCTAssertTrue(glassChrome.contains("fillsWidth: false"))
+    XCTAssertTrue(glassChrome.contains("GlassEffectContainer"))
+    XCTAssertTrue(glassChrome.contains(".glassEffect("))
+    XCTAssertTrue(glassChrome.contains(".regular.interactive()"))
+    XCTAssertTrue(glassChrome.contains("Capsule(style: .continuous)"))
+    XCTAssertTrue(glassChrome.contains("reduceTransparency"))
+    XCTAssertTrue(glassChrome.contains("colorSchemeContrast"))
+
+    let schedule = try source("Sources/KshiftUI/Mobile/MobilePeopleScheduleView.swift")
+    XCTAssertTrue(schedule.contains("MobileGlassToolbar"))
+    XCTAssertTrue(schedule.contains("mobile-schedule-toolbar"))
+    XCTAssertTrue(schedule.contains(".fixedSize(horizontal: true, vertical: false)"))
+    XCTAssertTrue(schedule.contains("mobile-schedule-date-strip"))
+    XCTAssertTrue(schedule.contains("mobile-schedule-presentation"))
+    XCTAssertFalse(schedule.contains("periodRow"))
+    XCTAssertFalse(schedule.contains("SummaryStrip"))
+
+    let calendar = try source("Sources/KshiftUI/Mobile/MobileCalendarView.swift")
+    XCTAssertTrue(calendar.contains("MobileGlassToolbar"))
+    XCTAssertTrue(calendar.contains("mobile-calendar-toolbar"))
+    XCTAssertTrue(calendar.contains(".fixedSize(horizontal: true, vertical: false)"))
+    XCTAssertTrue(calendar.contains("MobileRangeDatePickerButton"))
+    XCTAssertTrue(calendar.contains("mobile-calendar-presentation"))
+    XCTAssertFalse(calendar.contains("PlannerViewMode"))
+    XCTAssertFalse(calendar.contains("SummaryStrip"))
+
+    let board = try source("Sources/KshiftUI/Mobile/MobileBoardView.swift")
+    XCTAssertTrue(board.contains("MobileGlassToolbar"))
+    XCTAssertTrue(board.contains("mobile-board-status-picker"))
+    XCTAssertTrue(board.contains("TaskStatus.allCases"))
+    XCTAssertFalse(board.contains("pickerStyle(.segmented)"))
+
+    let editor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    XCTAssertTrue(editor.contains("mobile-keyboard-task-toolbar"))
+    XCTAssertTrue(editor.contains("MobileMarkdownKeyboardToolbar("))
+    XCTAssertTrue(editor.contains("safeAreaInset(edge: .bottom"))
+    XCTAssertTrue(editor.contains("showsToolbar: false"))
   }
 
   private func source(_ relativePath: String) throws -> String {

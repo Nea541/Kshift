@@ -1,0 +1,7 @@
+adaptive-window event=attach mode=mobile content=402.0x703.0 contentMin=402.0x480.0 minSize=402.0x480.0 frame=402.0x735.0
+adaptive-window event=desktop-resize mode=desktop content=1180.0x719.0 contentMin=360.0x480.0 minSize=360.0x480.0 frame=1180.0x751.0
+adaptive-window event=mode-desktop mode=desktop content=1180.0x719.0 contentMin=360.0x480.0 minSize=360.0x480.0 frame=1180.0x751.0
+adaptive-window event=mode-mobile mode=mobile content=402.0x703.0 contentMin=402.0x480.0 minSize=402.0x480.0 frame=402.0x735.0
+adaptive-window event=desktop-resize mode=desktop content=1180.0x687.0 contentMin=360.0x480.0 minSize=360.0x480.0 frame=1180.0x719.0
+adaptive-window event=mode-desktop mode=desktop content=1180.0x687.0 contentMin=360.0x480.0 minSize=360.0x480.0 frame=1180.0x719.0
+adaptive-window event=mode-mobile mode=mobile content=402.0x703.0 contentMin=402.0x480.0 minSize=402.0x480.0 frame=402.0x735.0

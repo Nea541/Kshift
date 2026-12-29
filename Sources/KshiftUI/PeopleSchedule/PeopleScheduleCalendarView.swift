@@ -40,11 +40,17 @@ enum ScheduleCalendarMetrics {
 
 struct PeopleScheduleCalendarContentView: View {
     @ObservedObject var model: AppModel
+    var showsContextHeader: Bool = true
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    init(model: AppModel, showsContextHeader: Bool = true) {
+        _model = ObservedObject(wrappedValue: model)
+        self.showsContextHeader = showsContextHeader
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            if horizontalSizeClass == .compact {
+            if horizontalSizeClass == .compact, showsContextHeader {
                 compactContextHeader
                 Divider().opacity(0.45)
             }
@@ -643,9 +649,7 @@ private struct PeopleScheduleCalendarDayCell: View {
             }
             return true
         }
-        .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
-        }
+        .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
         .contextMenu {
             if allowsDayDrilldown {
                 Button("在日视图中打开") { model.openScheduleDay(day.date) }
@@ -841,9 +845,7 @@ private struct PeopleScheduleDayColumn: View {
             }
             return true
         }
-        .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
-        }
+        .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(columnAccessibilityLabel)
         .accessibilityIdentifier("schedule-\(presentation.rawValue)-column-\(dayKey)")
@@ -1087,9 +1089,7 @@ private struct PeopleScheduleAgendaView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(24)
-        .popover(item: $emptyDraft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
-        }
+        .taskEditorPopover(model: model, draft: $emptyDraft, arrowEdge: .top)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("schedule-agenda-empty")
     }
@@ -1202,9 +1202,7 @@ private struct PeopleScheduleAgendaSectionView: View {
             }
         }
         .background(sectionBackground)
-        .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
-        }
+        .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("schedule-agenda-section-\(dayKey)")
     }
@@ -1296,9 +1294,7 @@ private struct PeopleScheduleAgendaTaskRow: View {
             task: task,
             isEditing: draft != nil
         ))
-        .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
-        }
+        .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
         .contextMenu {
             Button("查看历史和详情") { model.presentDetails(task) }
         }
@@ -1375,9 +1371,7 @@ private struct ScheduleCalendarTaskChip: View {
             task: task,
             isEditing: draft != nil
         ))
-        .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
-        }
+        .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
         .contextMenu {
             Button("查看历史和详情") { model.presentDetails(task) }
         }
@@ -1456,9 +1450,7 @@ private struct ScheduleCalendarTaskOverflow: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .frame(minWidth: 28, minHeight: 24)
-        .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
-        }
+        .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
         .accessibilityLabel("另有 \(tasks.count) 项任务")
         .accessibilityIdentifier("schedule-\(prefix)-overflow-\(dayKey)")
     }

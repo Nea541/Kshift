@@ -142,13 +142,16 @@ private struct PlannerCalendarMonthView: View {
     }
 
     private func calendarGrid(availableSize: CGSize) -> some View {
-        let rowHeight = max(92, min(154, availableSize.height / CGFloat(PlannerCalendarLayout.rowCount + 1)))
-        let minimumWidth: CGFloat = horizontalSizeClass == .compact ? 700 : max(availableSize.width - 24, 0)
+        let rowHeight: CGFloat = horizontalSizeClass == .compact
+            ? max(64, min(104, availableSize.height / CGFloat(PlannerCalendarLayout.rowCount + 1)))
+            : max(92, min(154, availableSize.height / CGFloat(PlannerCalendarLayout.rowCount + 1)))
+        let minimumWidth: CGFloat = max(availableSize.width - 24, 0)
+        let minimumColumnWidth: CGFloat = horizontalSizeClass == .compact ? 38 : 88
 
         return ScrollView(.horizontal) {
             LazyVGrid(
                 columns: Array(
-                    repeating: GridItem(.flexible(minimum: 88), spacing: 1),
+                    repeating: GridItem(.flexible(minimum: minimumColumnWidth), spacing: 1),
                     count: 7
                 ),
                 spacing: 1
@@ -179,6 +182,7 @@ private struct PlannerCalendarMonthView: View {
         .scrollIndicators(.hidden)
     }
 
+    @ViewBuilder
     private func dayCell(
         _ day: PlannerCalendarGridDay,
         rowHeight: CGFloat
@@ -191,6 +195,107 @@ private struct PlannerCalendarMonthView: View {
         let dayKey = KshiftDate.isoString(from: day.date, calendar: calendar)
         let isSelected = calendar.isDate(day.date, inSameDayAs: model.selectedDate)
         let isToday = calendar.isDate(day.date, inSameDayAs: model.projectToday)
+
+        if horizontalSizeClass == .compact {
+            compactDayCell(
+                day,
+                rowHeight: rowHeight,
+                occurrences: occurrences,
+                dayKey: dayKey,
+                isSelected: isSelected,
+                isToday: isToday
+            )
+        } else {
+            regularDayCell(
+                day,
+                rowHeight: rowHeight,
+                occurrences: occurrences,
+                dayKey: dayKey,
+                isSelected: isSelected,
+                isToday: isToday
+            )
+        }
+    }
+
+    private func compactDayCell(
+        _ day: PlannerCalendarGridDay,
+        rowHeight: CGFloat,
+        occurrences: [PlannerCalendarOccurrence],
+        dayKey: String,
+        isSelected: Bool,
+        isToday: Bool
+    ) -> some View {
+        let dayNumber = calendar.component(.day, from: day.date)
+        let numberColor: Color = isToday
+            ? .white
+            : (isSelected ? .accentColor : (day.belongsToDisplayedMonth ? .primary : .secondary.opacity(0.62)))
+
+        return VStack(spacing: 3) {
+            Button {
+                model.selectDate(day.date)
+            } label: {
+                Text("\(dayNumber)")
+                    .font(.system(size: 13, weight: isToday || isSelected ? .bold : .medium).monospacedDigit())
+                    .foregroundStyle(numberColor)
+                    .frame(width: 26, height: 26)
+                    .background {
+                        if isToday {
+                            Circle().fill(Color.accentColor)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(dayAccessibilityLabel(day.date, taskCount: occurrences.count, isToday: isToday))
+            .accessibilityValue(isSelected ? "已选择" : "未选择")
+            .accessibilityIdentifier("calendar-day-\(dayKey)")
+
+            HStack(spacing: 2) {
+                ForEach(Array(occurrences.prefix(3))) { occurrence in
+                    Circle()
+                        .fill(occurrence.task.priority.tint)
+                        .frame(width: 4, height: 4)
+                        .accessibilityHidden(true)
+                }
+                if occurrences.count > 3 {
+                    Text("+\(occurrences.count - 3)")
+                        .font(.system(size: 8, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(height: 6)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 2)
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: rowHeight, maxHeight: rowHeight, alignment: .top)
+        .background(cellBackground(day: day, isSelected: isSelected, isToday: isToday))
+        .contentShape(Rectangle())
+        .onTapGesture { model.selectDate(day.date) }
+        .dropDestination(for: String.self) { taskIDs, _ in
+            guard !model.isReadOnlyAggregate,
+                  let taskID = taskIDs.first,
+                  model.task(withID: taskID) != nil
+            else { return false }
+            Swift.Task {
+                await model.moveCalendarTask(taskID: taskID, toDate: day.date)
+            }
+            return true
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func regularDayCell(
+        _ day: PlannerCalendarGridDay,
+        rowHeight: CGFloat,
+        occurrences: [PlannerCalendarOccurrence],
+        dayKey: String,
+        isSelected: Bool,
+        isToday: Bool
+    ) -> some View {
         let eventHeight = max(rowHeight - 42, 24)
         let fullCapacity = max(1, Int(eventHeight / 25))
         let maximumVisibleTasks = occurrences.count <= fullCapacity
