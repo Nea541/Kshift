@@ -142,12 +142,44 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             appearance: .aqua,
             output: output
         )
+        let mobileWorkListDark = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.dark),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-worklist-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let mobileWorkListAccessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-worklist-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
 
         activeModel.viewMode = .calendar
         let mobileCalendar = try await capture(
             KshiftRootView(model: workspace).preferredColorScheme(.light),
             size: CGSize(width: 402, height: 874),
             name: "adaptive-402-calendar",
+            appearance: .aqua,
+            output: output
+        )
+        let mobileCalendarDark = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.dark),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-calendar-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let mobileCalendarAccessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-calendar-accessibility3",
             appearance: .aqua,
             output: output
         )
@@ -160,6 +192,31 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             appearance: .aqua,
             output: output
         )
+        let mobileScheduleDark = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.dark),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-people-schedule-dark",
+            appearance: .darkAqua,
+            output: output
+        )
+        let mobileScheduleAccessibility = try await capture(
+            KshiftRootView(model: workspace)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-people-schedule-accessibility3",
+            appearance: .aqua,
+            output: output
+        )
+
+        workspace.openUtilityTab(.workspaceManagement)
+        let mobileManagement = try await capture(
+            KshiftRootView(model: workspace).preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 874),
+            name: "adaptive-402-workspace-management",
+            appearance: .aqua,
+            output: output
+        )
 
         for png in [
             desktopLight,
@@ -169,9 +226,16 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             mobileAccessibility,
             desktopReturn,
             mobileSettings,
+            mobileManagement,
             mobileWorkList,
+            mobileWorkListDark,
+            mobileWorkListAccessibility,
             mobileCalendar,
+            mobileCalendarDark,
+            mobileCalendarAccessibility,
             mobileSchedule,
+            mobileScheduleDark,
+            mobileScheduleAccessibility,
         ] {
             XCTAssertGreaterThan(png.count, 20_000)
         }

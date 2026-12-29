@@ -1846,6 +1846,28 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(inspector.contains("inspectorFormRow(\"行程\")"))
   }
 
+  func testMobileIOSShellConvergesNavigationAndCalendarAccessories() throws {
+    let shell = try source("Sources/KshiftUI/Mobile/MobileShellView.swift")
+    XCTAssertTrue(shell.contains("private var mobileTabBar"))
+    XCTAssertTrue(shell.contains("mobile-overflow-menu"))
+    XCTAssertTrue(shell.contains("mobile-search-button"))
+    XCTAssertFalse(shell.contains("ProjectTabBar"))
+    XCTAssertFalse(shell.contains("SummaryStrip"))
+    XCTAssertFalse(shell.contains("macWorkspaceToolbar"))
+
+    let schedule = try source("Sources/KshiftUI/Mobile/MobilePeopleScheduleView.swift")
+    XCTAssertTrue(schedule.contains("mobile-schedule-date-strip"))
+    XCTAssertTrue(schedule.contains("mobile-schedule-presentation"))
+    XCTAssertFalse(schedule.contains("periodRow"))
+    XCTAssertFalse(schedule.contains("SummaryStrip"))
+
+    let calendar = try source("Sources/KshiftUI/Mobile/MobileCalendarView.swift")
+    XCTAssertTrue(calendar.contains("MobileRangeDatePickerButton"))
+    XCTAssertTrue(calendar.contains("mobile-calendar-presentation"))
+    XCTAssertFalse(calendar.contains("PlannerViewMode"))
+    XCTAssertFalse(calendar.contains("SummaryStrip"))
+  }
+
   private func source(_ relativePath: String) throws -> String {
     let root = URL(fileURLWithPath: #filePath)
       .deletingLastPathComponent()

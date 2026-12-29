@@ -84,7 +84,8 @@ struct PlannerCalendarTimelineView: View {
             let days = self.days
             let minimumWidth = PlannerCalendarMetrics.minimumColumnWidth(
                 for: presentation,
-                accessibility: dynamicTypeSize.isAccessibilitySize
+                accessibility: dynamicTypeSize.isAccessibilitySize,
+                compact: horizontalSizeClass == .compact
             )
             let contentWidth = max(proxy.size.width, minimumWidth)
             let daysWidth = max(contentWidth - gutterWidth, 1)

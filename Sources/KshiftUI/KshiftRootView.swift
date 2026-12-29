@@ -51,6 +51,8 @@ public struct KshiftRootView: View {
         Group {
             if workspace.shouldPresentPersonalOnboarding {
                 PersonalWorkspaceOnboardingView(workspace: workspace)
+            } else if mode == .mobile {
+                MobileShellView(workspace: workspace)
             } else {
                 workspaceShell(mode: mode)
             }

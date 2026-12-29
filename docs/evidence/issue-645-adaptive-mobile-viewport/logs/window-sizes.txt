@@ -1,0 +1,45 @@
+--- resize 1180x800
+setSize=0
+current=1180.0x751.0
+68104	0	{
+    Height = 751;
+    Width = 1180;
+    X = 578;
+    Y = 30;
+}	Kshift Dev
+--- resize 790x800
+setSize=0
+current=790.0x751.0
+68104	0	{
+    Height = 751;
+    Width = 790;
+    X = 578;
+    Y = 30;
+}	Kshift Dev
+--- resize 768x800
+setSize=0
+current=402.0x735.0
+68104	0	{
+    Height = 735;
+    Width = 402;
+    X = 761;
+    Y = 30;
+}	Kshift Dev
+--- resize 800x800
+setSize=0
+current=1180.0x719.0
+68104	0	{
+    Height = 719;
+    Width = 1180;
+    X = 571;
+    Y = 30;
+}	Kshift Dev
+--- resize 768x800 return mobile
+setSize=0
+current=402.0x735.0
+68104	0	{
+    Height = 735;
+    Width = 402;
+    X = 754;
+    Y = 30;
+}	Kshift Dev

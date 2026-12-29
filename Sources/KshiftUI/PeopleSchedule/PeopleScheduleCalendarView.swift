@@ -40,11 +40,17 @@ enum ScheduleCalendarMetrics {
 
 struct PeopleScheduleCalendarContentView: View {
     @ObservedObject var model: AppModel
+    var showsContextHeader: Bool = true
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    init(model: AppModel, showsContextHeader: Bool = true) {
+        _model = ObservedObject(wrappedValue: model)
+        self.showsContextHeader = showsContextHeader
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            if horizontalSizeClass == .compact {
+            if horizontalSizeClass == .compact, showsContextHeader {
                 compactContextHeader
                 Divider().opacity(0.45)
             }

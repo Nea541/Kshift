@@ -3,24 +3,21 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 280,
+  "element_count" : 247,
   "exemptions" : {
-    "native-scroll-chrome" : 2,
-    "native-stepper" : 2,
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
-    "adaptive-shell-mobile",
-    "add-task",
-    "compact-search-button",
-    "compact-view-mode-menu",
-    "filter-button",
-    "planner-overflow",
-    "project-tabs",
-    "settings-button",
-    "workspace-switcher"
+    "mobile-add-task",
+    "mobile-context-button",
+    "mobile-overflow-menu",
+    "mobile-search-button",
+    "mobile-tab-board",
+    "mobile-tab-calendar",
+    "mobile-tab-schedule",
+    "mobile-tab-todos"
   ],
-  "interactive_element_count" : 34,
+  "interactive_element_count" : 21,
   "issue_count" : 0,
   "issues" : [
 
@@ -30,18 +27,17 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 28,
-    "AXGroup" : 14,
+    "AXButton" : 14,
+    "AXGroup" : 7,
     "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
-    "AXMenuButton" : 6,
-    "AXMenuItem" : 191,
-    "AXOpaqueProviderGroup" : 4,
-    "AXScrollArea" : 5,
-    "AXScrollBar" : 1,
-    "AXStaticText" : 4,
-    "AXValueIndicator" : 1,
+    "AXMenuButton" : 3,
+    "AXMenuItem" : 190,
+    "AXOpaqueProviderGroup" : 1,
+    "AXRadioButton" : 4,
+    "AXRadioGroup" : 1,
+    "AXScrollArea" : 1,
     "AXWindow" : 1
   },
   "scope" : "external-ax-tree",

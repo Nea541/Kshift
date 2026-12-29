@@ -1,4 +1,5 @@
 import KshiftCore
+import KshiftPresentation
 import SwiftUI
 
 enum TaskEditorPresentation {
@@ -58,6 +59,7 @@ struct TaskEditorView: View {
     @ObservedObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -95,7 +97,11 @@ struct TaskEditorView: View {
     var body: some View {
         switch presentation {
         case .sheet:
-            sheetBody
+            if isCompactWidth {
+                mobileSheetBody
+            } else {
+                sheetBody
+            }
         case .popover, .anchoredPopover:
             popoverBody
         }
@@ -1263,7 +1269,7 @@ struct TaskEditorView: View {
     }
 
     private var isCompactWidth: Bool {
-        horizontalSizeClass == .compact
+        horizontalSizeClass == .compact || adaptiveLayoutMode == .mobile
     }
 
     private var usesMacOSPointerLayout: Bool {
@@ -1290,6 +1296,126 @@ struct TaskEditorView: View {
         .popover(isPresented: $isShowingHistory, arrowEdge: .bottom) {
             taskHistoryPopover
         }
+    }
+
+    private var mobileSheetBody: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                mobileEditorNavigationBar
+                Divider().opacity(0.55)
+
+                HStack {
+                    editorLayoutControl(width: 144)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+
+                compactSheetContent
+                    .disabled(isReadOnly)
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: layoutMode)
+            }
+            .background(.background)
+            .interactiveDismissDisabled(isSaving)
+            .popover(isPresented: $isShowingHistory, arrowEdge: .bottom) {
+                taskHistoryPopover
+            }
+        }
+        .frame(
+            minWidth: isCompactWidth ? 360 : nil,
+            idealWidth: isCompactWidth ? 402 : nil,
+            maxWidth: isCompactWidth ? 402 : nil,
+            minHeight: isCompactWidth ? 560 : nil,
+            idealHeight: isCompactWidth ? 680 : nil
+        )
+    }
+
+    private var mobileEditorNavigationBar: some View {
+        ZStack {
+            Text(titleText)
+                .font(.headline)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .accessibilityIdentifier("task-detail")
+
+            HStack(spacing: 6) {
+                Button {
+                    dismiss()
+                } label: {
+                    Text(isReadOnly ? "关闭" : "取消")
+                        .font(.body)
+                        .foregroundStyle(Color.accentColor)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(isSaving)
+                .accessibilityIdentifier(isReadOnly ? "close-task-editor" : "cancel-task-editor")
+
+                Spacer(minLength: 8)
+
+                if currentTask != nil {
+                    Menu {
+                        Button {
+                            isShowingHistory = true
+                        } label: {
+                            Label("历史", systemImage: "clock.arrow.circlepath")
+                        }
+                        .accessibilityIdentifier("task-history-button")
+                        if !isReadOnly {
+                            Button {
+                                duplicateTask()
+                            } label: {
+                                Label(isDuplicating ? "复制中…" : "复制", systemImage: "square.on.square")
+                            }
+                            .disabled(isSaving || isDuplicating)
+                            .accessibilityIdentifier("duplicate-task")
+                            Divider()
+                            Button("删除", role: .destructive) {
+                                deleteCurrentTask()
+                            }
+                            .disabled(isSaving || isDuplicating)
+                            .accessibilityIdentifier("delete-task")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.title3)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("更多操作")
+                    .accessibilityIdentifier("task-editor-more")
+                }
+
+                if !isReadOnly {
+                    Button {
+                        save()
+                    } label: {
+                        Group {
+                            if isSaving {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Text("保存")
+                                    .font(.body.weight(.semibold))
+                            }
+                        }
+                        .foregroundStyle(Color.accentColor)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isSaving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .accessibilityIdentifier("save-task")
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(minHeight: 52)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task-editor-navigation-bar")
     }
 
     private var titleText: String {

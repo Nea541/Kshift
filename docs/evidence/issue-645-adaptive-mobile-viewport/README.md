@@ -1,105 +1,115 @@
 ---
 slug: /evidence/issue-645-adaptive-mobile-viewport
-title: Issue #645 — macOS 桌面缩窗移动到标准移动视口
+title: Issue #645 — iOS 原生移动壳层与桌面缩窗移动到标准移动视口
 type: evidence
 status: review
-updated: "2026-12-28"
+updated: "2026-12-29"
 owner: "@wyz541"
 keywords:
   - Adaptive Layout
   - Responsive
   - macOS
-  - Mobile Viewport
-  - HIG
+  - iOS
+  - Mobile Shell
+  - TickTick Reference
+  - Apple HIG
   - State Preservation
-description: 桌面窗口收缩到 768pt 以下时锁定 402pt 标准移动视口并切换移动端壳层；保留路由、草稿与滚动锚点，避免桌面平台假设与重复工具栏。
+description: 移动模式不再复用桌面投影壳层，改为独立的 iOS 导航栏、底部四 Tab、原生 grouped 行、sheet 流程与单入口创建；桌面缩窗继续锁定 402pt 标准视口并保留路由状态。
 ---
 
-# Issue #645 — macOS 桌面缩窗移动到标准移动视口
+# Issue #645 — iOS 原生移动壳层与桌面缩窗移动到标准移动视口
 
 ## 结论
 
-PASS（模型、源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug build、R0、真实 macOS 窗口走查与外部 AX audit 均已通过；等待 PR 合并、用户 UX 终验与清理批准）。
+PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug build、R0、真实 macOS 窗口断点走查与外部 AX audit 均已通过；等待用户 UX 终验、PR 合并与清理批准）。
 
-本次交付将 macOS 桌面 App 变成可验收移动端布局的宿主：
-
-- 以容器宽度为唯一窗口布局输入：初始 desktop；`≤768pt` 进入 mobile；`≥800pt` 回到 desktop；`769...799pt` 保持当前模式（滞回）。iOS 系统 compact trait 继续优先保持 mobile，避免 iPhone 横屏被误判成桌面。
-- mobile 模式锁到标准 `402×874pt` 逻辑视口；窗口高度不足时按 `NSScreen.visibleFrame` clamp。mobile 最小宽度为 `402pt`，桌面模式恢复上次合法桌面内容尺寸（无记录时回退 `1180×800pt`）。
-- 只替换壳层/layout mapping，不重建 `WorkspaceModel` / `AppModel` / `ProjectTabSession` / `WorkListSession`。`WorkspaceTabContentView` 以 `.id(tab.id)` 保留 Tab 身份，设置页在 mobile/desktop 间同步 `selection` 与 `compactPath`，跨模式保持当前设置路由。
-- 移除 macOS `940pt` 硬最小宽度；在桌面主壳层中始终保持 `NavigationStack + PlannerView` 树挂载，仅在 desktop 模式下叠加全高 sidebar / titlebar chrome；mobile 直接呈现同一个 detail 内容。
-- 收敛移动端顶栏：Workspace/Project Switcher、搜索 Popover、视图 Popover 与单行紧凑工具栏分组；移除重复系统窗口 toolbar，隐藏 mobile 的 SummaryStrip，将排序、刷新、审计、交付链路放入 Overflow；补齐 compact 设置齿轮、44pt 触控目标与显式操作入口。
-- 补齐共享组件容器驱动：Project Launcher 在 macOS mobile 使用 compact launcher；Settings/Workspace Management 使用 NavigationStack/单列；TaskCard、TaskEditor、WorkListView、PeopleSchedule、CalendarTimeline 不再因 `platform == .macOS` 留在 pointer/桌面分支；日历 compact 不再自动把已可见选中日居中导致时辰标签被裁切。
+本轮返工针对上一版“把桌面壳层缩小后的移动端投影”做完整重构：mobile 现在是独立 iOS 壳层，与 desktop 只复用 `WorkspaceModel` / `AppModel` / `ProjectTabSession` / `WorkListSession` 和数据投影，不复制业务状态机。
 
 ## Before / After
 
-### Before — 桌面缩窗不可用与第一版移动移动端密度
+### Before — 上一版移动端投影
 
-- main 的 `KshiftMacOSApp` 使用 `.frame(minWidth: 940, minHeight: 620)`，窗口无法缩到 `≤768pt`，无法在桌面 App 内验收移动端壳层。
-- 第一版把 compact 布局直接接到缩窗后，mobile 顶栏仍堆叠 5 层控制与 SummaryStrip，信息密度差；见 [before-mobile-pass1-402.png](screenshots/before-mobile-pass1-402.png)。
+- 桌面 `ProjectTabBar`、Workspace/Project 双 Switcher、视图 Popover、日期胶囊、SummaryStrip 与多排玻璃控件同时存在，移动端视觉与交互像“缩小的 Web 桌面”。
+- 上一版移动端截图为 [before-ios-shell-refactor-402.png](screenshots/before-ios-shell-refactor-402.png)，更早一版的 SummaryStrip/五项视图切换投影为 [before-mobile-pass1-402.png](screenshots/before-mobile-pass1-402.png)。
 
-### After — 真实 macOS App
+### After — 独立 iOS 壳层（真实 macOS Debug App 缩窗）
 
-- 桌面宽窗（1180）：[real-desktop-board-1180.png](screenshots/real-desktop-board-1180.png)
-- 约 768 临界进入 mobile 后的 402 标准视口看板：[real-mobile-board-402.png](screenshots/real-mobile-board-402.png)
-- mobile 项目启动器：[real-mobile-launcher-402.png](screenshots/real-mobile-launcher-402.png)
-- mobile 工作列表：[real-mobile-worklist-402.png](screenshots/real-mobile-worklist-402.png)
-- mobile 日历（完整时辰 gutter）：[real-mobile-calendar-402.png](screenshots/real-mobile-calendar-402.png)
-- mobile 人员排期：[real-mobile-people-schedule-402.png](screenshots/real-mobile-people-schedule-402.png)
-- mobile 设置根页：[real-mobile-settings-402.png](screenshots/real-mobile-settings-402.png)
-- mobile 设置「更新」子页：[real-mobile-settings-updates-402.png](screenshots/real-mobile-settings-updates-402.png)
-- mobile 管理工作区：[real-mobile-workspace-management-402.png](screenshots/real-mobile-workspace-management-402.png)
-- 移动端首版对照：[after-mobile-402.png](screenshots/after-mobile-402.png)
+- 移动项目启动器：[real-mobile-launcher-402.png](screenshots/real-mobile-launcher-402.png)
+- 看板（单列状态 segmented + inset grouped 行）：[real-mobile-board-402.png](screenshots/real-mobile-board-402.png)
+- 待办（TickTick 式逾期 / 今天 / 明天 / 本周 / 以后 / 已完成分组）：[real-mobile-worklist-402.png](screenshots/real-mobile-worklist-402.png)
+- 日历周视图（固定时辰 gutter、紧凑日期导航）：[real-mobile-calendar-402.png](screenshots/real-mobile-calendar-402.png)
+- 日历五模式验证：[日](screenshots/real-mobile-calendar-day-402.png)、[三日](screenshots/real-mobile-calendar-three-day-402.png)、[周](screenshots/real-mobile-calendar-402.png)、[月](screenshots/real-mobile-calendar-month-402.png)、[列表](screenshots/real-mobile-calendar-list-402.png)
+- 人员排期（单日期导航 + 7 日日期条 + 单列人员分组）：[real-mobile-people-schedule-402.png](screenshots/real-mobile-people-schedule-402.png)
+- 顶部 inline 搜索：[real-mobile-search-402.png](screenshots/real-mobile-search-402.png)
+- 移动任务编辑 sheet（Cancel / 标题 / 更多 / Save；简约 / 详情）：[real-mobile-task-editor-402.png](screenshots/real-mobile-task-editor-402.png)
+- 任务详情 sheet（已有任务显示更多菜单）：[real-mobile-task-detail-402.png](screenshots/real-mobile-task-detail-402.png)
+- 筛选与排序 sheet：[real-mobile-filter-sheet-402.png](screenshots/real-mobile-filter-sheet-402.png)
+- 工作区与项目上下文 sheet：[real-mobile-context-sheet-402.png](screenshots/real-mobile-context-sheet-402.png)
+- 个人设置 sheet：[real-mobile-settings-402.png](screenshots/real-mobile-settings-402.png)
+- 管理工作区 sheet：[real-mobile-workspace-management-402.png](screenshots/real-mobile-workspace-management-402.png)
+- 新建工作区 sheet：[real-mobile-new-workspace-402.png](screenshots/real-mobile-new-workspace-402.png)
+- 桌面 1180 宽窗回归对照：[real-desktop-board-1180.png](screenshots/real-desktop-board-1180.png)
 
-### After — 视觉夹具（Light / Dark / Accessibility 3）
+### After — 共享视觉夹具（Light / Dark / Accessibility 3）
 
-- [1180 Light](screenshots/visual-1180-light.png)
-- [768 Light](screenshots/visual-768-light.png)
-- [402 Light](screenshots/visual-402-light.png)
-- [402 Dark](screenshots/visual-402-dark.png)
-- [402 Accessibility 3](screenshots/visual-402-accessibility3.png)
-- [800 回桌面 Light](screenshots/visual-800-light.png)
-- [402 Settings](screenshots/visual-402-settings.png)
-- [402 Work List](screenshots/visual-402-worklist.png)
-- [402 Calendar](screenshots/visual-402-calendar.png)
-- [402 People Schedule](screenshots/visual-402-people-schedule.png)
+- 桌面 / 边界： [1180 Light](screenshots/visual-1180-light.png)、[768 Light](screenshots/visual-768-light.png)、[800 回桌面 Light](screenshots/visual-800-light.png)
+- Board： [Light](screenshots/visual-402-light.png)、[Dark](screenshots/visual-402-dark.png)、[Accessibility 3](screenshots/visual-402-accessibility3.png)
+- Work List： [Light](screenshots/visual-402-worklist.png)、[Dark](screenshots/visual-402-worklist-dark.png)、[Accessibility 3](screenshots/visual-402-worklist-accessibility3.png)
+- Calendar： [Light](screenshots/visual-402-calendar.png)、[Dark](screenshots/visual-402-calendar-dark.png)、[Accessibility 3](screenshots/visual-402-calendar-accessibility3.png)
+- People Schedule： [Light](screenshots/visual-402-people-schedule.png)、[Dark](screenshots/visual-402-people-schedule-dark.png)、[Accessibility 3](screenshots/visual-402-people-schedule-accessibility3.png)
+- Settings / Management： [Settings](screenshots/visual-402-settings.png)、[Workspace Management](screenshots/visual-402-workspace-management.png)
 
-## 实现摘要
+## 本轮实现摘要
 
-- `Sources/KshiftPresentation/Platform/KshiftAdaptiveLayout.swift`
-  - 新增 `KshiftAdaptiveLayoutMode`、`KshiftAdaptiveLayoutState`、`KshiftAdaptiveViewportMetrics` 与 transition contract。
-  - `768/800` 滞回、`402×874` 标准移动视口、系统 compact trait 覆盖与视口高度 clamp。
-- `Sources/KshiftUI/KshiftRootView.swift`
-  - `GeometryReader` 读取容器宽度，派生 effective `horizontalSizeClass` 与 `kshiftAdaptiveLayoutMode`，暴露唯一 `adaptive-shell-desktop/mobile` 根标识。
-  - 业务模型与 Tab 会话保持身份；`WorkspaceTabContentView` 加 `.id(tab.id)`；不引入 `.id(layoutMode)`。
-  - macOS 始终用 `MacWorkspaceShell` / `MacWorkspaceLauncherShell` 承载 detail，壳层仅在 desktop 叠加 chrome；mobile 不自建第二套内容树。
-- `Sources/KshiftAppKitAdapter/AppKitResponsiveWindowCoordinator.swift`、`Apps/KshiftMacOS/KshiftMacOSApp.swift`
-  - 移除 940pt 固定最小宽度；接入 coordinator 回调与 window accessor。
-  - 进入 mobile 同步切到标准移动视口并锁定最小宽度 402；退出 mobile 恢复上一次合法桌面尺寸，不设置永久 maxWidth。
-  - `KSHIFT_ADAPTIVE_WINDOW_TRACE=1` 提供 Debug 窗口尺寸/模式 trace，用于真实 App 证据。
-- `Sources/KshiftUI/Workspace/MacWorkspaceShell.swift`、`ProjectTabBar.swift`、`ProjectLauncherView.swift`
-  - 桌面 sidebar/titlebar 改为 overlay chrome；mobile 隐藏桌面侧栏与标题栏，保留同一 detail 树。
-  - Project Launcher 在 mobile 使用 compact 流；Tab Bar 在 compact 使用 44pt 新 Tab/关闭热区，并增加设置入口。
-- `Sources/KshiftUI/PlannerView.swift`、`CalendarTimelineView.swift`、`TaskCard.swift`、`TaskEditorView.swift`、`WorkList/WorkListView.swift`、`PeopleSchedule/PeopleScheduleView.swift`、`Settings/KshiftAppSettingsView.swift`、`Workspace/WorkspaceManagementView.swift`、`Workspace/WorkspaceSwitcherView.swift`
-  - 移动端顶栏收敛为单行 switcher + 搜索/视图 Popover + 单行紧凑工具条；视图切换改为显式 Popover，不产生重复 AXMenuButton。
-  - compact 隐藏 SummaryStrip、显示显式搜索与设置入口、Overflow 收纳排序/刷新/审计/交付链路；Settings/Launcher/Management 使用容器约束而非 `platform == .macOS` 猜测。
-  - 日历 compact 不再自动居中已可见日，固定 gutter 的 `22:00` / `23:00` 等时辰标签保持完整可读。
+- `Sources/KshiftUI/Mobile/MobileShellView.swift`
+  - mobile 根视图与 `KshiftRootView` 的 `.mobile` 分支直接切换到独立 `MobileShellView`，不再渲染 `ProjectTabBar`、`MacWorkspaceShell`、桌面 window toolbar、`NavigationSplitView` 或 `SummaryStrip`。
+  - 顶部单一 Navigation Bar：左侧唯一 Workspace/Project 上下文按钮（色点 + 项目名 + 工作区/个人空间次级文案 + chevron）；右侧仅搜索与一个 Overflow Menu。
+  - 底部固定四 Tab：待办 / 日历 / 看板 / 排期，唯一承载 `PlannerViewMode` 页面级切换；无项目时隐藏 Tab Bar 并显示移动项目列表。
+  - 搜索为顶部 inline 模式：magnifyingglass、输入框、clear、取消；筛选/排序、刷新、操作指南、设置、管理工作区全部进入 Overflow 或上下文 sheet。
+  - 使用单一 `.sheet(item:)` 路由承载上下文、筛选、设置、管理工作区、操作指南、新建工作区、任务编辑与任务详情，避免多 sheet 竞态。
+  - 单一主创建入口为底部 FAB；任务编辑器与详情使用移动 modal sheet，不再出现桌面 anchored popover 作为主编辑器。
+- `Sources/KshiftUI/Mobile/MobileComponents.swift`
+  - 新增 `MobileInsetSection`（12pt grouped 基线 + 0.5pt inset 分隔线）、`MobileInsetDivider`、`MobileTaskRow`、`MobileFloatingAddButton`、`MobileRangeDatePickerButton`。
+  - 任务行使用 56pt 最小高度、44pt 状态/热区、3pt 优先级条、系统状态 SF Symbol、标题 16pt medium、元数据 13pt footnote；没有重复状态胶囊或优先级胶囊。
+  - 任务行支持点击详情、直接完成状态切换、长按 context menu，并在 Board 提供显式 trailing ellipsis；全部高频目标对齐 44pt 基线。
+- `Sources/KshiftUI/Mobile/MobileTaskListView.swift`
+  - TickTick 式分组任务流；不再渲染桌面 WorkList 宽表、矩阵、视图 picker 或重复工具条。
+- `Sources/KshiftUI/Mobile/MobileBoardView.swift`
+  - 单列状态 segmented + inset grouped 任务行；在 402pt 宽度不并排挤压多列。
+- `Sources/KshiftUI/Mobile/MobilePeopleScheduleView.swift`
+  - 单行日期导航（范围日期 Popover 触发器、上/下周期、今天、原生 presentation Menu）与 7 日日期条。
+  - presentation Menu 内收敛排期形式与周/月周期，移除独立周期行；下方为单列人员分组与统一任务行。
+  - 移动 presentation 为 calendar-style 时复用 `PeopleScheduleCalendarContentView(showsContextHeader: false)`，不再重复 context header。
+- `Sources/KshiftUI/Mobile/MobileCalendarView.swift`、`CalendarPresentation.swift`、`CalendarTimelineView.swift`
+  - Calendar mobile 顶部仅一套紧凑日期导航与 presentation Menu，保留固定时间 gutter。
+  - compact week 列宽由 128pt 调整为 96pt（小屏可见选中日与三天完整列），compact three-day 取消强制超宽；导航与 menu 保持 44pt 热区，menu 生成唯一 AX 元素。
+  - mobile `.list` 模式使用 `mobileAgendaList`：按未来 14 天分组，复用 `MobileInsetSection` 与 `MobileTaskRow`，不再退回桌面列表的状态/优先级文本标签；日 / 三日 / 周 / 月 / 列表五模式在 402pt 下均有外部截图与 AX 验证。
+- `Sources/KshiftUI/TaskEditorView.swift`
+  - `isCompactWidth` 同时识别 `.kshiftAdaptiveLayoutMode == .mobile`，在 macOS 缩窗 mobile 中也能进入 mobile sheet 表单。
+  - `mobileSheetBody` 使用自定义 `mobileEditorNavigationBar`（Cancel / 标题 / ellipsis / Save）与宽度 402pt 约束；简约 / 详情模式、Markdown Live Preview、优先级/状态分段、日期/全天/时间/提醒/重复/行程全部沿用原有业务表单，不复制状态机。
+- `Sources/KshiftUI/FilterPopover.swift`
+  - 新增 `adaptsToSheet` 模式：sheet 场景填充宽度、44pt chip 与 44pt reset/完成按钮、系统背景；保留桌面 Popover 原尺寸与交互。
+  - 以 `.accessibilityElement(children: .contain)` 隔离容器标识，避免 `filter-popover` 传播到所有子节点造成 AX duplicate。
+- `Sources/KshiftUI/Workspace/ProjectLauncherView.swift`
+  - 增加 `showsWorkspaceSwitcher` 参数；MobileShell 中关闭重复 Workspace Switcher，移动启动器只保留项目列表入口。
 - `docs/specs/ui.md`
-  - 新增 `UI-REU-008`–`UI-REU-013`、`QA-UI-042`；明确容器响应式、窗口锁定、状态保留、布局/交互映射与真机验收边界。
+  - 已先更新 `UI-MOB-001`–`UI-MOB-009`、`QA-UI-043`，将本轮独立 iOS 壳层、底部四 Tab、grouped 基线、TickTick 参考、sheet 路由、44pt 热区与真机边界写成 Active Spec 合同。
 
 ## 实际验证结果
 
 | 检查 | 实际结果 | 证据 |
 | --- | --- | --- |
-| 全量 Swift tests | Core 420（25 skipped，0 failures） + FFI 5 + AdapterBoundary 21（0 failures） | [swift-test-summary.txt](logs/swift-test-summary.txt) |
-| 视觉夹具 | `WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes` 1/1，10 张 PNG | [visual-fixture.log](logs/visual-fixture.txt)、[screenshots](screenshots/) |
-| macOS Debug build | `xcodebuild ... -scheme Kshift-macOS ...` exit 0 | [macos-build.log](logs/macos-build.txt) |
-| iOS Debug build | `xcodebuild ... -scheme Kshift-iOS ...` exit 0 | [ios-build.log](logs/ios-build.txt) |
+| 全量 Swift tests | `KshiftCoreTests` 424（25 skipped，0 failures）+ `KshiftFFITests` 5 + `KshiftAdapterBoundaryTests` 21（0 failures） | [swift-test-summary.txt](logs/swift-test-summary.txt)、[swift-test-full.txt](logs/swift-test-full.txt) |
+| 新增源码契约 | `WorkspaceSwiftUISourceTests` 20/20；新增 `testMobileShellUsesDedicatedIOSNavigationTabsAndSheets`、`testMobileViewsUseNativeGroupedRowsAndSingleDateNavigation`、`testMobileTaskSheetsUseIOSNavigationBarAndNarrowForm`；`ToolbarCompositionTests` 新增 mobile convergence 测试 | [swift-test-summary.txt](logs/swift-test-summary.txt) |
+| 视觉夹具 | `WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes` 1/1；17 张 PNG（桌面对照、边界、Board/WorkList/Calendar/PeopleSchedule × Light/Dark/Accessibility 3、Settings、Management） | [visual-fixture.txt](logs/visual-fixture.txt)、[screenshots](screenshots/) |
+| macOS Debug build | `xcodebuild ... -scheme Kshift-macOS ...` exit 0 | [macos-build.txt](logs/macos-build.txt) |
+| iOS Simulator Debug build | `xcodebuild ... -scheme Kshift-iOS ... -destination 'platform=iOS Simulator,name=iPhone 18 Pro'` exit 0 | [ios-build.txt](logs/ios-build.txt) |
 | R0 | `R0 checks passed`，exit 0 | [r0-summary.txt](logs/r0-summary.txt) |
-| 真实窗口 trace | 启动 mobile 402x702 → desktop 1180x718；desktop 790 保持 desktop；768 进入 mobile 并 snap 402x702；settings mobile 768 snap 402；800 回 desktop 恢复 1180；settings 路由保持「更新」 | [window-trace.txt](logs/window-trace.txt)、[window-trace-settings.txt](logs/window-trace-settings.txt) |
-| 外部 AX audit（mobile board） | 280 elements / 34 interactive / **0 issue / 0 duplicate / 0 missing** | [mobile-board-ax.json](ax/mobile-board-ax.json) |
-| 外部 AX audit（desktop board） | 291 elements / 34 interactive / **0 issue / 0 duplicate / 0 missing** | [desktop-board-ax.json](ax/desktop-board-ax.json) |
-| 路由与草稿契约 | `KshiftAdaptiveLayoutTests` 覆盖 768/769-799/800 与系统 compact override；`WorkspaceModelTests` 覆盖 Tab/Model 身份、搜索文本与 `editorDraft` 跨模式不被替换；Settings `selection`/`compactPath` 在真实 App 中保持「更新」 | [KshiftAdaptiveLayoutTests.swift](../../../Tests/KshiftCoreTests/KshiftAdaptiveLayoutTests.swift)、[WorkspaceModelTests.swift](../../../Tests/KshiftCoreTests/WorkspaceModelTests.swift) |
-| 关系审计 | Feature #644、Task #645、Acceptance #646 原生父子与 blocked_by 通过 | 见 PR / Issue 记录 |
+| 真实窗口 trace | 402 初始 mobile → 1180 desktop；790 保持 desktop（滞回）；768 进入 mobile 并 snap 402×735；800 回 desktop 恢复 1180×719；再 768 回 mobile 402×735；路由在 desktop/mobile 间保留 | [window-trace.txt](logs/window-trace.txt)、[window-sizes.txt](logs/window-sizes.txt) |
+| 外部 AX audit（主壳层） | Launcher / Board / Todos / Calendar（日 / 三日 / 周 / 月 / 列表）/ Schedule / Search：全部 **0 issue / 0 duplicate / 0 missing** | [ax/](ax/) |
+| 外部 AX audit（sheet 流程） | Context / Filter / Settings / Workspace Management / Task Editor / Task Detail：全部 **0 issue / 0 duplicate / 0 missing** | [ax/](ax/) |
+| 视觉与状态检测 | mobile 各视图无桌面 `ProjectTabBar` / sidebar / SummaryStrip；Board 单列、Todo 分组、Schedule 单日期导航 + 7 日条、Calendar 固定 gutter；TaskEditor/Detail 为移动 sheet；主创建入口只有 FAB | [MobileShellView.swift](../../../Sources/KshiftUI/Mobile/MobileShellView.swift)、[MobileComponents.swift](../../../Sources/KshiftUI/Mobile/MobileComponents.swift) |
+| 关系审计 | Feature #644、Task #645、Acceptance #646 原生父子与 blocked_by 通过 | PR / Issue 记录 |
 
 ## 验证命令
 
@@ -115,21 +125,22 @@ swift test --filter WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileView
 ./scripts/check-r0.sh
 ```
 
-真实 App 使用 `KSHIFT_ADAPTIVE_WINDOW_TRACE=1` 启动 Debug App，并用外部 AX size setter 按 `1180 → 790 → 768 → 800` 走查；窗口坐标、尺寸与模式事件见 [window-trace.txt](logs/window-trace.txt) 与 [window-trace-settings.txt](logs/window-trace-settings.txt)。
+真实 App 以 `KSHIFT_DEMO_MODE=1 KSHIFT_USE_FFI=0 KSHIFT_ADAPTIVE_WINDOW_TRACE=1` 启动 Debug App，外部 AX size setter 按 `1180 → 790 → 768 → 800 → 768` 走查；窗口尺寸与模式事件见 [window-trace.txt](logs/window-trace.txt) 与 [window-sizes.txt](logs/window-sizes.txt)。各页面与 sheet 的 AX 结果由 `scripts/audit-macos-accessibility.swift` 采集，结果全部为 0 issue / 0 duplicate / 0 missing。
 
 ## 验收边界与未覆盖
 
-已由桌面缩窗覆盖：断点与滞回、标准移动视口与窗口锁定、导航/工具栏折叠、文本换行、组件溢出、跨模式路由/Tab/草稿/滚动契约、Light/Dark/Accessibility 3 视觉夹具、外部 AX audit。
+**已由桌面缩窗 + 源码/视觉夹具覆盖**：`≤768 / ≥800` 断点与 `769...799` 滞回、402pt 标准移动视口锁定、独立 iOS 壳层、四 Tab 路由、inline 搜索、Overflow、上下文/设置/管理/新建工作区/筛选/任务编辑/详情 sheet、单列 Board、分组 Todo、日期条 Schedule、固定 gutter Calendar、Light / Dark / Accessibility 3、44pt 关键热区、跨模式路由与状态保留、外部 AX audit。
 
-**未运行 / 必须真机验证**（不得以桌面缩窗替代）：
+**未运行 / 必须真机验证**（不得以桌面缩窗或 iOS Simulator build 替代）：
 
 - iOS 真机安全区（刘海 / Home 条）与圆角避让。
 - 真机软键盘弹出、输入遮挡与键盘避让。
 - 真实触控手势、边缘返回与系统分享/权限弹窗。
 - 真机 DPR / GPU 合成路径与性能。
 - iOS 后台 / 弱网 / App Lifecycle。
+- 本次只完成 iOS Simulator Debug build，未在真机运行；桌面缩窗只验证布局与状态保留。
 
-本次未运行真机 iOS 验收，也未发布或替换 `/Users/wyz/Applications/Kshift.app`；当前证据仅覆盖 macOS Debug App 与 iOS Simulator Debug build。
+本次未发布、未替换 `/Users/wyz/Applications/Kshift.app`；真实本地验收使用当前 worktree 的 Debug App。
 
 ## Worktree
 

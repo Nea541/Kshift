@@ -188,17 +188,21 @@ public enum PlannerCalendarProjection {
 enum PlannerCalendarMetrics {
     static func minimumColumnWidth(
         for presentation: CalendarPresentation,
-        accessibility: Bool
+        accessibility: Bool,
+        compact: Bool = false
     ) -> CGFloat {
         switch presentation {
         case .day:
-            accessibility ? 440 : 360
+            if compact { return accessibility ? 440 : 0 }
+            return accessibility ? 440 : 360
         case .threeDay:
-            accessibility ? 960 : 3 * 224
+            if compact { return accessibility ? 3 * 160 + 60 : 0 }
+            return accessibility ? 960 : 3 * 224
         case .week:
-            accessibility ? 7 * 132 : 7 * 128
+            if compact { return accessibility ? 7 * 132 + 60 : 7 * 96 + 50 }
+            return accessibility ? 7 * 132 : 7 * 128
         case .month, .list:
-            accessibility ? 760 : 700
+            return accessibility ? 760 : 700
         }
     }
 

@@ -210,6 +210,7 @@ struct ProjectLauncherView: View {
     @ObservedObject var launcherState: ProjectLauncherState
     @ObservedObject private var gitHubImport: GitHubImportFlowModel
     let context: ProjectLauncherContext
+    let showsWorkspaceSwitcher: Bool
     var onFinished: (() -> Void)? = nil
     @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
 
@@ -217,12 +218,14 @@ struct ProjectLauncherView: View {
         workspace: WorkspaceModel,
         launcherState: ProjectLauncherState,
         context: ProjectLauncherContext,
+        showsWorkspaceSwitcher: Bool = true,
         onFinished: (() -> Void)? = nil
     ) {
         self.workspace = workspace
         _launcherState = ObservedObject(wrappedValue: launcherState)
         _gitHubImport = ObservedObject(wrappedValue: workspace.gitHubImportFlow)
         self.context = context
+        self.showsWorkspaceSwitcher = showsWorkspaceSwitcher
         self.onFinished = onFinished
     }
 
@@ -647,7 +650,8 @@ struct ProjectLauncherView: View {
 
     private var compactHeader: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if workspace.platform.platform == .iOS || adaptiveLayoutMode == .mobile {
+            if showsWorkspaceSwitcher,
+               workspace.platform.platform == .iOS || adaptiveLayoutMode == .mobile {
                 WorkspaceSwitcherButton(workspace: workspace, style: .compact)
             }
 
