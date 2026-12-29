@@ -1030,7 +1030,7 @@ test('release workflows cache build inputs while preserving release gates', () =
   assert.match(ios, cachePin)
   assert.doesNotMatch(macos, /brew install xcodegen/)
   assert.doesNotMatch(ios, /brew install xcodegen/)
-  assert.match(macos, /cargo-ffi-release-v2-/)
+  assert.match(macos, /cargo-ffi-release-v3-/)
   assert.match(macos, /MACOSX_DEPLOYMENT_TARGET: "26\.0"/)
   assert.match(macos, /KSHIFT_MACOS_DERIVED_DATA:/)
   assert.match(macos, /build\/macos-release/)
@@ -1042,7 +1042,7 @@ test('release workflows cache build inputs while preserving release gates', () =
   assert.match(macos, /Attest macOS artifacts/)
   assert.match(macos, /Upload macOS fragment/)
 
-  assert.match(server, /cargo-server-release-v2-/)
+  assert.match(server, /cargo-server-release-v3-/)
   assert.match(server, /target\/aarch64-apple-darwin\/release/)
   assert.match(server, /hashFiles\('Cargo\.lock', 'Cargo\.toml', 'crates\/\*\*\/Cargo\.toml', 'rust-toolchain\.toml'\)/)
   assert.match(server, /Verify server runtime evidence/)
@@ -1051,7 +1051,7 @@ test('release workflows cache build inputs while preserving release gates', () =
 
   assert.match(ios, /targets: aarch64-apple-ios\n/)
   assert.doesNotMatch(ios, /aarch64-apple-ios-sim/)
-  assert.match(ios, /cargo-ios-release-v2-/)
+  assert.match(ios, /cargo-ios-release-v3-/)
   assert.match(ios, /KSHIFT_IOS_DERIVED_DATA:/)
   assert.match(ios, /build\/ios-release/)
   assert.match(ios, /KSHIFT_IOS_CAS_PATH:/)
@@ -1069,6 +1069,7 @@ test('release workflows cache build inputs while preserving release gates', () =
   for (const workflow of [macos, server, ios]) {
     assert.match(workflow, /~\/\.cargo\/registry\/index/)
     assert.match(workflow, /~\/\.cargo\/registry\/cache/)
+    assert.match(workflow, /target\/(?:aarch64-apple-darwin|aarch64-apple-ios)\/release\n\s+target\/release\n\s+~\/\.cargo\/registry\/index/)
     assert.doesNotMatch(workflow, /\.cargo\/registry\/src/)
     for (const match of workflow.matchAll(/path:\s*\|\n((?:\s{12}.+\n)+)/g)) {
       const cachedPaths = match[1]
