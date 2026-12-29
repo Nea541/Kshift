@@ -886,6 +886,12 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "case schedule",
             "private var topNavigationBar",
             "private var mobileTabBar",
+            "private var mobileTabBarSurface",
+            "GlassEffectContainer",
+            ".glassEffect(",
+            "Capsule(style: .continuous)",
+            "frame(maxWidth: 348)",
+            "reduceTransparency",
             "mobile-context-button",
             "mobile-search-button",
             "mobile-overflow-menu",
@@ -920,7 +926,6 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "NavigationSplitView",
             "macWorkspaceToolbar",
             "taskEditorPopover",
-            "GlassEffectContainer",
             "ultraThinMaterial",
         ] {
             XCTAssertFalse(
@@ -1072,7 +1077,25 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         for marker in [
             "private var mobileSheetBody",
             "private var mobileEditorNavigationBar",
+            "private var mobileEditorContent",
+            "private var mobileInputSection",
+            "private var mobilePropertySection",
+            "private var mobileScheduleSection",
+            "private var mobileKeyboardAccessoryBar",
+            "private var mobileTitleKeyboardToolbar",
+            "safeAreaInset(edge: .bottom",
+            "showsToolbar: false",
+            "pendingMobileMarkdownCommand",
+            "MobileMarkdownKeyboardToolbar(",
+            "mobile-keyboard-task-toolbar",
+            "mobile-input-priority-menu",
+            "mobile-input-status-menu",
+            "mobile-input-schedule-menu",
+            "mobile-input-assignee-menu",
+            "mobile-keyboard-more-menu",
             "adaptiveLayoutMode == .mobile",
+            "content.sheet(item: $draft)",
+            "if adaptiveLayoutMode == .mobile",
             "maxWidth: isCompactWidth ? 402 : nil",
             "idealHeight: isCompactWidth ? 680 : nil",
             "mobileEditorNavigationBar",
@@ -1091,9 +1114,38 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             .first ?? ""
         XCTAssertTrue(mobileBody.contains("NavigationStack"))
         XCTAssertTrue(mobileBody.contains("mobileEditorNavigationBar"))
+        XCTAssertTrue(mobileBody.contains("mobileEditorContent"))
+        XCTAssertTrue(mobileBody.contains("safeAreaInset(edge: .bottom"))
+        XCTAssertFalse(mobileBody.contains("compactSheetContent"))
         XCTAssertFalse(mobileBody.contains(".navigationTitle(titleText)"))
         XCTAssertFalse(mobileBody.contains("sheetFooter"))
         XCTAssertFalse(mobileBody.contains("ToolbarItem"))
+        XCTAssertFalse(editor.contains("TaskEditorView(model: model, initialDraft: draft, presentation: .popover)"))
+        XCTAssertFalse(editor.contains(".popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top)"))
+
+        for relativePath in [
+            "Sources/KshiftUI/PeopleSchedule/PeopleScheduleView.swift",
+            "Sources/KshiftUI/PeopleSchedule/PeopleScheduleCalendarView.swift",
+        ] {
+            let source = try read(relativePath)
+            XCTAssertFalse(source.contains("presentation: .popover"))
+            XCTAssertFalse(source.contains(".popover(item: $draft"))
+            XCTAssertTrue(source.contains(".taskEditorPopover("))
+        }
+
+        let markdown = try read("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
+        for marker in [
+            "struct MobileMarkdownKeyboardToolbar",
+            "activeFormatsBinding",
+            "formatCommandBinding",
+            "onFocusChange",
+            "mobile-keyboard-markdown-toolbar",
+            "mobile-keyboard-more-menu",
+            "mobile-markdown-mode-source",
+            "MarkdownViewMode.allCases",
+        ] {
+            XCTAssertTrue(markdown.contains(marker), "Missing mobile markdown input marker: \(marker)")
+        }
 
         let filter = try read("Sources/KshiftUI/FilterPopover.swift")
         for marker in [

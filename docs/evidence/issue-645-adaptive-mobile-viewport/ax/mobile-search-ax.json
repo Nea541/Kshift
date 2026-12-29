@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 244,
+  "element_count" : 252,
   "exemptions" : {
     "native-window-chrome" : 3
   },
@@ -11,12 +11,13 @@
     "mobile-search-cancel",
     "mobile-search-clear",
     "mobile-search-field",
+    "mobile-tab-bar",
     "mobile-tab-board",
     "mobile-tab-calendar",
     "mobile-tab-schedule",
     "mobile-tab-todos"
   ],
-  "interactive_element_count" : 18,
+  "interactive_element_count" : 26,
   "issue_count" : 0,
   "issues" : [
 
@@ -26,16 +27,14 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 12,
-    "AXGroup" : 7,
+    "AXButton" : 24,
+    "AXGroup" : 8,
     "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 1,
     "AXMenuItem" : 190,
     "AXOpaqueProviderGroup" : 1,
-    "AXRadioButton" : 4,
-    "AXRadioGroup" : 1,
     "AXScrollArea" : 1,
     "AXTextField" : 1,
     "AXWindow" : 1

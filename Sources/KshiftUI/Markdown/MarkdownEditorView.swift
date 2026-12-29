@@ -64,6 +64,9 @@ struct MarkdownEditorView: View {
     var modeControlStyle: MarkdownModeControlStyle = .segmented
     var toolbarMetrics: MarkdownToolbarMetrics = .pointer
     var headerLeadingInset: CGFloat = 12
+    private let activeFormatsBinding: Binding<Set<MarkdownFormattingCommand>>?
+    private let formatCommandBinding: Binding<MarkdownFormattingCommand?>?
+    private let onFocusChange: ((Bool) -> Void)?
 
     @State private var liveText: AttributedString
     @State private var liveSelection = AttributedTextSelection()
@@ -87,7 +90,10 @@ struct MarkdownEditorView: View {
         showsBackground: Bool = true,
         modeControlStyle: MarkdownModeControlStyle = .segmented,
         toolbarMetrics: MarkdownToolbarMetrics = .pointer,
-        headerLeadingInset: CGFloat = 12
+        headerLeadingInset: CGFloat = 12,
+        activeFormatsBinding: Binding<Set<MarkdownFormattingCommand>>? = nil,
+        formatCommandBinding: Binding<MarkdownFormattingCommand?>? = nil,
+        onFocusChange: ((Bool) -> Void)? = nil
     ) {
         _text = text
         _mode = mode
@@ -99,6 +105,9 @@ struct MarkdownEditorView: View {
         self.modeControlStyle = modeControlStyle
         self.toolbarMetrics = toolbarMetrics
         self.headerLeadingInset = headerLeadingInset
+        self.activeFormatsBinding = activeFormatsBinding
+        self.formatCommandBinding = formatCommandBinding
+        self.onFocusChange = onFocusChange
         _liveText = State(
             initialValue: MarkdownLivePreviewStyler.style(
                 text.wrappedValue,
@@ -109,6 +118,28 @@ struct MarkdownEditorView: View {
     }
 
     var body: some View {
+        editorBody
+            .onChange(of: activeFormats) { _, formats in
+                activeFormatsBinding?.wrappedValue = formats
+            }
+            .onChange(of: formatCommandBinding?.wrappedValue) { _, command in
+                guard let command else { return }
+                formatCommandBinding?.wrappedValue = nil
+                applyFormat(command)
+            }
+            .onChange(of: isLiveFocused) { _, _ in
+                onFocusChange?(isLiveFocused || isSourceFocused)
+            }
+            .onChange(of: isSourceFocused) { _, _ in
+                onFocusChange?(isLiveFocused || isSourceFocused)
+            }
+            .onAppear {
+                activeFormatsBinding?.wrappedValue = activeFormats
+                onFocusChange?(isLiveFocused || isSourceFocused)
+            }
+    }
+
+    private var editorBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             if showsHeader {
                 header
@@ -660,6 +691,108 @@ struct MarkdownFormattingToolbar: View {
                 }
             }
         }
+    }
+}
+
+struct MobileMarkdownKeyboardToolbar: View {
+    let activeFormats: Set<MarkdownFormattingCommand>
+    let mode: MarkdownViewMode
+    let onCommand: (MarkdownFormattingCommand) -> Void
+    let onModeChange: (MarkdownViewMode) -> Void
+
+    private static let primaryCommands: [MarkdownFormattingCommand] = [
+        .bold, .italic, .todoList, .bulletList, .numberedList, .heading
+    ]
+    private static let secondaryCommands: [MarkdownFormattingCommand] = [
+        .strikethrough, .inlineCode, .orderedTodoList, .quote, .link
+    ]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 2) {
+                    ForEach(Self.primaryCommands) { command in
+                        MarkdownFormatButton(
+                            command: command,
+                            isActive: activeFormats.contains(command),
+                            metrics: .touch,
+                            onCommand: onCommand
+                        )
+                    }
+                }
+                .padding(.leading, 4)
+            }
+
+            Menu {
+                ForEach(Self.secondaryCommands) { command in
+                    Button {
+                        onCommand(command)
+                    } label: {
+                        Label(
+                            "\(command.title)\(activeFormats.contains(command) ? " ✓" : "")",
+                            systemImage: command.symbol
+                        )
+                    }
+                    .accessibilityIdentifier("mobile-markdown-secondary-\(command.rawValue)")
+                }
+
+                Divider()
+
+                Menu("编辑模式") {
+                    Button {
+                        onModeChange(.livePreview)
+                    } label: {
+                        Label(
+                            "实时预览\(mode == .livePreview ? " ✓" : "")",
+                            systemImage: MarkdownViewMode.livePreview.symbol
+                        )
+                    }
+                    .accessibilityIdentifier("mobile-markdown-mode-live")
+
+                    Button {
+                        onModeChange(.source)
+                    } label: {
+                        Label(
+                            "源码\(mode == .source ? " ✓" : "")",
+                            systemImage: MarkdownViewMode.source.symbol
+                        )
+                    }
+                    .accessibilityIdentifier("mobile-markdown-mode-source")
+                }
+            } label: {
+                Image(
+                    systemName: activeFormats.isDisjoint(with: Self.secondaryCommands)
+                        ? "ellipsis.circle"
+                        : "ellipsis.circle.fill"
+                )
+                .font(.title3)
+                .foregroundStyle(
+                    activeFormats.isDisjoint(with: Self.secondaryCommands)
+                        ? Color.primary
+                        : Color.accentColor
+                )
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .accessibilityLabel("更多输入菜单")
+            .accessibilityValue(
+                activeFormats.isDisjoint(with: Self.secondaryCommands) ? "未使用扩展格式" : "已使用扩展格式"
+            )
+            .accessibilityIdentifier("mobile-keyboard-more-menu")
+        }
+        .padding(.horizontal, 8)
+        .frame(minHeight: 52)
+        .background(.bar)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(.separator.opacity(0.55))
+                .frame(height: 0.5)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mobile-keyboard-markdown-toolbar")
     }
 }
 

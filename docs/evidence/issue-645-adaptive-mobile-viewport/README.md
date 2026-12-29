@@ -14,7 +14,7 @@ keywords:
   - TickTick Reference
   - Apple HIG
   - State Preservation
-description: 移动模式不再复用桌面投影壳层，改为独立的 iOS 导航栏、底部四 Tab、原生 grouped 行、sheet 流程与单入口创建；桌面缩窗继续锁定 402pt 标准视口并保留路由状态。
+description: 移动模式不再复用桌面投影壳层，改为独立的 iOS 导航栏、悬浮 Liquid Glass 底部四 Tab、原生 grouped 行、键盘上方移动任务编辑工具栏、sheet 流程与单入口创建；桌面缩窗继续锁定 402pt 标准视口并保留路由状态。
 ---
 
 # Issue #645 — iOS 原生移动壳层与桌面缩窗移动到标准移动视口
@@ -25,12 +25,23 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 
 本轮返工针对上一版“把桌面壳层缩小后的移动端投影”做完整重构：mobile 现在是独立 iOS 壳层，与 desktop 只复用 `WorkspaceModel` / `AppModel` / `ProjectTabSession` / `WorkListSession` 和数据投影，不复制业务状态机。
 
+### 2026-12-29 追加迭代 — 移动任务编辑键盘工具栏与 Liquid Glass 悬浮 Tab Bar
+
+- **底部导航**：从全宽 `.bar` Tab Bar 改为 iOS 26 风格紧凑悬浮 Liquid Glass 胶囊（`GlassEffectContainer` + 原生 `.glassEffect(.regular.interactive(), in: Capsule())`，最大 348pt、水平 20pt 边距、底部 8pt 间距、56pt 高、系统 accent 内胶囊选中态；开启 Reduce Transparency 时回退系统实底 + 高对比边框）。
+- **移动任务编辑**：`TaskEditorView` 在 mobile 下不再直接使用桌面 `Form` + 静态内嵌 Markdown 工具条，改为独立单栈移动编辑面：标题 / Markdown 描述一级输入卡 + 属性 / 日程 second-level grouped 菜单卡。
+- **键盘上方 toolbar**：通过 `.safeAreaInset(edge: .bottom)` 在键盘上方（macOS 缩窗无键盘时位于 sheet 底部）显示上下文输入工具栏：
+  - 标题聚焦：优先级 / 状态 / 日程 / 负责人一级快捷菜单 + `…` 二级菜单（重复 / 行程时间 / 提醒 / 简约 ↔ 详情 / 收起键盘）。
+  - 描述聚焦：一级 Markdown 格式（B / I / 待办 / 无序 / 有序 / 标题）+ `…` 二级菜单（删除线 / 行内代码 / 有序待办 / 引用 / 链接 / 实时预览 ↔ 源码）；命令通过现有 Live Preview 编辑引擎实际执行，活动格式同步回高亮。
+- **Popup 收敛**：`TaskEditorPopoverModifier` 在 mobile 自动改为 `.sheet`；`PeopleSchedule` / `PeopleScheduleCalendarView` 的直连 anchored popover 全部迁移到该共享 modifier，保证移动端所有任务编辑入口进入移动编辑面。
+- **属性密度**：保留用户此前要求的优先级/状态平铺选择器与重复/行程/提醒一行紧凑菜单；mobile 日程卡开始/结束标签改为顶部基线对齐，菜单目标保持 44pt。
+
 ## Before / After
 
 ### Before — 上一版移动端投影
 
 - 桌面 `ProjectTabBar`、Workspace/Project 双 Switcher、视图 Popover、日期胶囊、SummaryStrip 与多排玻璃控件同时存在，移动端视觉与交互像“缩小的 Web 桌面”。
 - 上一版移动端截图为 [before-ios-shell-refactor-402.png](screenshots/before-ios-shell-refactor-402.png)，更早一版的 SummaryStrip/五项视图切换投影为 [before-mobile-pass1-402.png](screenshots/before-mobile-pass1-402.png)。
+- 本轮追加迭代 Before：全宽底栏为 [before-liquid-glass-tabbar-402.png](screenshots/before-liquid-glass-tabbar-402.png)；桌面式任务编辑表单与内嵌静态 Markdown 工具条为 [before-mobile-keyboard-toolbar-editor-402.png](screenshots/before-mobile-keyboard-toolbar-editor-402.png)。
 
 ### After — 独立 iOS 壳层（真实 macOS Debug App 缩窗）
 
@@ -41,8 +52,9 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 - 日历五模式验证：[日](screenshots/real-mobile-calendar-day-402.png)、[三日](screenshots/real-mobile-calendar-three-day-402.png)、[周](screenshots/real-mobile-calendar-402.png)、[月](screenshots/real-mobile-calendar-month-402.png)、[列表](screenshots/real-mobile-calendar-list-402.png)
 - 人员排期（单日期导航 + 7 日日期条 + 单列人员分组）：[real-mobile-people-schedule-402.png](screenshots/real-mobile-people-schedule-402.png)
 - 顶部 inline 搜索：[real-mobile-search-402.png](screenshots/real-mobile-search-402.png)
-- 移动任务编辑 sheet（Cancel / 标题 / 更多 / Save；简约 / 详情）：[real-mobile-task-editor-402.png](screenshots/real-mobile-task-editor-402.png)
-- 任务详情 sheet（已有任务显示更多菜单）：[real-mobile-task-detail-402.png](screenshots/real-mobile-task-detail-402.png)
+- 移动任务编辑 sheet（标题聚焦时的键盘上方一级快捷菜单 + 二级 `…`）：[real-mobile-task-editor-402.png](screenshots/real-mobile-task-editor-402.png)
+- 描述聚焦时的 Markdown 键盘工具栏 + 二级菜单：[real-mobile-task-editor-markdown-402.png](screenshots/real-mobile-task-editor-markdown-402.png)
+- 任务详情 sheet（已有任务显示更多菜单与详情编辑）：[real-mobile-task-detail-402.png](screenshots/real-mobile-task-detail-402.png)
 - 筛选与排序 sheet：[real-mobile-filter-sheet-402.png](screenshots/real-mobile-filter-sheet-402.png)
 - 工作区与项目上下文 sheet：[real-mobile-context-sheet-402.png](screenshots/real-mobile-context-sheet-402.png)
 - 个人设置 sheet：[real-mobile-settings-402.png](screenshots/real-mobile-settings-402.png)
@@ -58,6 +70,7 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 - Calendar： [Light](screenshots/visual-402-calendar.png)、[Dark](screenshots/visual-402-calendar-dark.png)、[Accessibility 3](screenshots/visual-402-calendar-accessibility3.png)
 - People Schedule： [Light](screenshots/visual-402-people-schedule.png)、[Dark](screenshots/visual-402-people-schedule-dark.png)、[Accessibility 3](screenshots/visual-402-people-schedule-accessibility3.png)
 - Settings / Management： [Settings](screenshots/visual-402-settings.png)、[Workspace Management](screenshots/visual-402-workspace-management.png)
+- Mobile Task Editor： [简约 + 键盘工具栏](screenshots/visual-402-task-editor.png)、[详情 + 大 Markdown 区](screenshots/visual-402-task-editor-detail.png)
 
 ## 本轮实现摘要
 
@@ -67,7 +80,8 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
   - 底部固定四 Tab：待办 / 日历 / 看板 / 排期，唯一承载 `PlannerViewMode` 页面级切换；无项目时隐藏 Tab Bar 并显示移动项目列表。
   - 搜索为顶部 inline 模式：magnifyingglass、输入框、clear、取消；筛选/排序、刷新、操作指南、设置、管理工作区全部进入 Overflow 或上下文 sheet。
   - 使用单一 `.sheet(item:)` 路由承载上下文、筛选、设置、管理工作区、操作指南、新建工作区、任务编辑与任务详情，避免多 sheet 竞态。
-  - 单一主创建入口为底部 FAB；任务编辑器与详情使用移动 modal sheet，不再出现桌面 anchored popover 作为主编辑器。
+  - 底部四 Tab 使用 `GlassEffectContainer` + 原生 `.glassEffect(.regular.interactive(), in: Capsule())` 的 348pt 居中悬浮 Liquid Glass 胶囊；FAB 抬高到胶囊上方；单一主创建入口为底部 FAB。
+  - 任务编辑器与详情使用移动 modal sheet，不再出现桌面 anchored popover 作为主编辑器；`MobileModelChangeObserver` 保证 AppModel 的搜索、编辑器、冲突与删除状态及时驱动移动壳层。
 - `Sources/KshiftUI/Mobile/MobileComponents.swift`
   - 新增 `MobileInsetSection`（12pt grouped 基线 + 0.5pt inset 分隔线）、`MobileInsetDivider`、`MobileTaskRow`、`MobileFloatingAddButton`、`MobileRangeDatePickerButton`。
   - 任务行使用 56pt 最小高度、44pt 状态/热区、3pt 优先级条、系统状态 SF Symbol、标题 16pt medium、元数据 13pt footnote；没有重复状态胶囊或优先级胶囊。
@@ -87,6 +101,10 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 - `Sources/KshiftUI/TaskEditorView.swift`
   - `isCompactWidth` 同时识别 `.kshiftAdaptiveLayoutMode == .mobile`，在 macOS 缩窗 mobile 中也能进入 mobile sheet 表单。
   - `mobileSheetBody` 使用自定义 `mobileEditorNavigationBar`（Cancel / 标题 / ellipsis / Save）与宽度 402pt 约束；简约 / 详情模式、Markdown Live Preview、优先级/状态分段、日期/全天/时间/提醒/重复/行程全部沿用原有业务表单，不复制状态机。
+- `Sources/KshiftUI/TaskEditorView.swift` / `Sources/KshiftUI/Markdown/MarkdownEditorView.swift`
+  - 新增移动单栈编辑面 `mobileEditorContent`（`MobileInsetSection` 输入卡 + 属性卡 + 日程卡）与 `safeAreaInset` 键盘工具栏；标题/描述聚焦自动切换上下文工具栏。
+  - `MarkdownEditorView` 增加外部格式化命令/活动格式/焦点回调，支持键盘工具栏的真实 Markdown 命令与 Live Preview / 源码二级菜单；桌面静态工具条不在 mobile 重复出现。
+  - `TaskEditorPopoverModifier` 在 mobile 分支转为 `.sheet`，所有日历/排期/看板入口共享同一个移动编辑面；日程开始/结束标签与数值采用顶部基线对齐。
 - `Sources/KshiftUI/FilterPopover.swift`
   - 新增 `adaptsToSheet` 模式：sheet 场景填充宽度、44pt chip 与 44pt reset/完成按钮、系统背景；保留桌面 Popover 原尺寸与交互。
   - 以 `.accessibilityElement(children: .contain)` 隔离容器标识，避免 `filter-popover` 传播到所有子节点造成 AX duplicate。
@@ -101,13 +119,13 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 | --- | --- | --- |
 | 全量 Swift tests | `KshiftCoreTests` 424（25 skipped，0 failures）+ `KshiftFFITests` 5 + `KshiftAdapterBoundaryTests` 21（0 failures） | [swift-test-summary.txt](logs/swift-test-summary.txt)、[swift-test-full.txt](logs/swift-test-full.txt) |
 | 新增源码契约 | `WorkspaceSwiftUISourceTests` 20/20；新增 `testMobileShellUsesDedicatedIOSNavigationTabsAndSheets`、`testMobileViewsUseNativeGroupedRowsAndSingleDateNavigation`、`testMobileTaskSheetsUseIOSNavigationBarAndNarrowForm`；`ToolbarCompositionTests` 新增 mobile convergence 测试 | [swift-test-summary.txt](logs/swift-test-summary.txt) |
-| 视觉夹具 | `WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes` 1/1；17 张 PNG（桌面对照、边界、Board/WorkList/Calendar/PeopleSchedule × Light/Dark/Accessibility 3、Settings、Management） | [visual-fixture.txt](logs/visual-fixture.txt)、[screenshots](screenshots/) |
+| 视觉夹具 | `WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes` 1/1；19 张 PNG（桌面对照、边界、Board/WorkList/Calendar/PeopleSchedule × Light/Dark/Accessibility 3、Settings、Management、Mobile Task Editor 简约/详情） | [visual-fixture.txt](logs/visual-fixture.txt)、[screenshots](screenshots/) |
 | macOS Debug build | `xcodebuild ... -scheme Kshift-macOS ...` exit 0 | [macos-build.txt](logs/macos-build.txt) |
 | iOS Simulator Debug build | `xcodebuild ... -scheme Kshift-iOS ... -destination 'platform=iOS Simulator,name=iPhone 18 Pro'` exit 0 | [ios-build.txt](logs/ios-build.txt) |
 | R0 | `R0 checks passed`，exit 0 | [r0-summary.txt](logs/r0-summary.txt) |
 | 真实窗口 trace | 402 初始 mobile → 1180 desktop；790 保持 desktop（滞回）；768 进入 mobile 并 snap 402×735；800 回 desktop 恢复 1180×719；再 768 回 mobile 402×735；路由在 desktop/mobile 间保留 | [window-trace.txt](logs/window-trace.txt)、[window-sizes.txt](logs/window-sizes.txt) |
-| 外部 AX audit（主壳层） | Launcher / Board / Todos / Calendar（日 / 三日 / 周 / 月 / 列表）/ Schedule / Search：全部 **0 issue / 0 duplicate / 0 missing** | [ax/](ax/) |
-| 外部 AX audit（sheet 流程） | Context / Filter / Settings / Workspace Management / Task Editor / Task Detail：全部 **0 issue / 0 duplicate / 0 missing** | [ax/](ax/) |
+| 外部 AX audit（主壳层） | Launcher / Board / Todos / Calendar（日 / 三日 / 周 / 月 / 列表）/ Schedule / Search / Liquid Glass Tab Bar：全部 **0 issue / 0 duplicate / 0 missing** | [ax/](ax/) |
+| 外部 AX audit（sheet 流程） | Context / Filter / Settings / Workspace Management / Task Detail / Task Editor（标题工具栏 / 描述 Markdown 工具栏）：全部 **0 issue / 0 duplicate / 0 missing** | [ax/](ax/) |
 | 视觉与状态检测 | mobile 各视图无桌面 `ProjectTabBar` / sidebar / SummaryStrip；Board 单列、Todo 分组、Schedule 单日期导航 + 7 日条、Calendar 固定 gutter；TaskEditor/Detail 为移动 sheet；主创建入口只有 FAB | [MobileShellView.swift](../../../Sources/KshiftUI/Mobile/MobileShellView.swift)、[MobileComponents.swift](../../../Sources/KshiftUI/Mobile/MobileComponents.swift) |
 | 关系审计 | Feature #644、Task #645、Acceptance #646 原生父子与 blocked_by 通过 | PR / Issue 记录 |
 
@@ -125,7 +143,7 @@ swift test --filter WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileView
 ./scripts/check-r0.sh
 ```
 
-真实 App 以 `KSHIFT_DEMO_MODE=1 KSHIFT_USE_FFI=0 KSHIFT_ADAPTIVE_WINDOW_TRACE=1` 启动 Debug App，外部 AX size setter 按 `1180 → 790 → 768 → 800 → 768` 走查；窗口尺寸与模式事件见 [window-trace.txt](logs/window-trace.txt) 与 [window-sizes.txt](logs/window-sizes.txt)。各页面与 sheet 的 AX 结果由 `scripts/audit-macos-accessibility.swift` 采集，结果全部为 0 issue / 0 duplicate / 0 missing。
+真实 App 以 `KSHIFT_DEMO_MODE=1 KSHIFT_USE_FFI=0 KSHIFT_ADAPTIVE_WINDOW_TRACE=1` 启动 Debug App，外部 AX size setter 按 `1180 → 790 → 768 → 800 → 768` 走查；窗口尺寸与模式事件见 [window-trace.txt](logs/window-trace.txt) 与 [window-sizes.txt](logs/window-sizes.txt)。各页面与 sheet 的 AX 结果由 `scripts/audit-macos-accessibility.swift` 采集，结果全部为 0 issue / 0 duplicate / 0 missing。移动编辑器另外在真实 App 中验证了标题工具栏菜单选择更新 P2→P0、描述工具栏 B 命令实际应用 Markdown、`…` 二级菜单展示删除线/行内代码/有序待办/引用/链接/实时预览/源码，以及移动日历/Schedule 编辑入口转为 sheet。
 
 ## 验收边界与未覆盖
 

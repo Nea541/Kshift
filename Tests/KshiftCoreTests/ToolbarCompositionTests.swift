@@ -81,7 +81,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "TapGesture(count: 2)",
       "model.openScheduleDay(day.date)",
       "model.openScheduleMonth(monthStart)",
-      "TaskEditorView(model: model, initialDraft: draft, presentation: .popover)",
+      ".taskEditorPopover(",
       "model.moveTask(",
       "model.moveScheduleTask(",
       ".dropDestination(for: String.self)",
@@ -1851,6 +1851,10 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(shell.contains("private var mobileTabBar"))
     XCTAssertTrue(shell.contains("mobile-overflow-menu"))
     XCTAssertTrue(shell.contains("mobile-search-button"))
+    XCTAssertTrue(shell.contains("GlassEffectContainer"))
+    XCTAssertTrue(shell.contains(".glassEffect("))
+    XCTAssertTrue(shell.contains("Capsule(style: .continuous)"))
+    XCTAssertTrue(shell.contains("frame(maxWidth: 348)"))
     XCTAssertFalse(shell.contains("ProjectTabBar"))
     XCTAssertFalse(shell.contains("SummaryStrip"))
     XCTAssertFalse(shell.contains("macWorkspaceToolbar"))
@@ -1866,6 +1870,12 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(calendar.contains("mobile-calendar-presentation"))
     XCTAssertFalse(calendar.contains("PlannerViewMode"))
     XCTAssertFalse(calendar.contains("SummaryStrip"))
+
+    let editor = try source("Sources/KshiftUI/TaskEditorView.swift")
+    XCTAssertTrue(editor.contains("mobile-keyboard-task-toolbar"))
+    XCTAssertTrue(editor.contains("MobileMarkdownKeyboardToolbar("))
+    XCTAssertTrue(editor.contains("safeAreaInset(edge: .bottom"))
+    XCTAssertTrue(editor.contains("showsToolbar: false"))
   }
 
   private func source(_ relativePath: String) throws -> String {

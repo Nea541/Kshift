@@ -11,11 +11,14 @@
   },
   "expected_identifiers" : [
     "mobile-add-task",
-    "mobile-calendar-presentation",
     "mobile-context-button",
     "mobile-overflow-menu",
     "mobile-search-button",
-    "mobile-tab-calendar"
+    "mobile-tab-bar",
+    "mobile-tab-board",
+    "mobile-tab-calendar",
+    "mobile-tab-schedule",
+    "mobile-tab-todos"
   ],
   "interactive_element_count" : 46,
   "issue_count" : 0,

@@ -1,0 +1,197 @@
+AXMenuItem id=mobile-markdown-secondary-strikethrough title=删除线
+AXMenuItem id=mobile-markdown-secondary-inlineCode title=行内代码
+AXMenuItem id=mobile-markdown-secondary-orderedTodoList title=有序待办
+AXMenuItem id=mobile-markdown-secondary-quote title=引用
+AXMenuItem id=mobile-markdown-secondary-link title=链接
+AXMenuItem id= title=
+AXMenuItem id=ID(id: 2046) title=编辑模式
+AXMenuItem id=menuAction: title=实时预览 ✓
+AXMenuItem id=menuAction: title=源码
+AXMenuItem id=_aboutThisMacRequested: title=About This Mac
+AXMenuItem id=_systemInformationRequested: title=System Information
+AXMenuItem id= title=
+AXMenuItem id=_systemSettingsRequested: title=System Settings…, 1 update
+AXMenuItem id=_appStoreRequested: title=App Store
+AXMenuItem id= title=
+AXMenuItem id=_recentsRequested: title=Recent Items
+AXMenuItem id= title=Applications
+AXMenuItem id=_recentItemRequested: title=CC Switch.app
+AXMenuItem id=_recentItemRequested: title=Show “CC Switch.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Covio.app
+AXMenuItem id=_recentItemRequested: title=Show “Covio.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Covio.app
+AXMenuItem id=_recentItemRequested: title=Show “Covio.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kite GPUI HIG Dark QA.app
+AXMenuItem id=_recentItemRequested: title=Show “Kite GPUI HIG Dark QA.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kite GPUI HIG QA.app
+AXMenuItem id=_recentItemRequested: title=Show “Kite GPUI HIG QA.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kite GPUI Palette QA.app
+AXMenuItem id=_recentItemRequested: title=Show “Kite GPUI Palette QA.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kocus GPUI.app
+AXMenuItem id=_recentItemRequested: title=Show “Kocus GPUI.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kocus.app
+AXMenuItem id=_recentItemRequested: title=Show “Kocus.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kocus.app
+AXMenuItem id=_recentItemRequested: title=Show “Kocus.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kocus.app
+AXMenuItem id=_recentItemRequested: title=Show “Kocus.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kshift-macOS.app
+AXMenuItem id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kshift-macOS.app
+AXMenuItem id=_recentItemRequested: title=Show “Kshift-macOS.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Kshift.app
+AXMenuItem id=_recentItemRequested: title=Show “Kshift.app” in Finder
+AXMenuItem id=_recentItemRequested: title=Remio Host.app
+AXMenuItem id=_recentItemRequested: title=Show “Remio Host.app” in Finder
+AXMenuItem id=_recentItemRequested: title=System Settings.app
+AXMenuItem id=_recentItemRequested: title=Show “System Settings.app” in Finder
+AXMenuItem id= title=
+AXMenuItem id= title=Documents
+AXMenuItem id=_recentItemRequested: title=CODEOWNERS
+AXMenuItem id=_recentItemRequested: title=Show “CODEOWNERS” in Finder
+AXMenuItem id=_recentItemRequested: title=EditorNavigatorModel.swift
+AXMenuItem id=_recentItemRequested: title=Show “EditorNavigatorModel.swift” in Finder
+AXMenuItem id=_recentItemRequested: title=kite_coreFFI.modulemap
+AXMenuItem id=_recentItemRequested: title=Show “kite_coreFFI.modulemap” in Finder
+AXMenuItem id=_recentItemRequested: title=kite-icon-master.png
+AXMenuItem id=_recentItemRequested: title=Show “kite-icon-master.png” in Finder
+AXMenuItem id=_recentItemRequested: title=Kocus
+AXMenuItem id=_recentItemRequested: title=Show “Kocus” in Finder
+AXMenuItem id=_recentItemRequested: title=ObsidianVault
+AXMenuItem id=_recentItemRequested: title=Show “ObsidianVault” in Finder
+AXMenuItem id=_recentItemRequested: title=PARA方法.md
+AXMenuItem id=_recentItemRequested: title=Show “PARA方法.md” in Finder
+AXMenuItem id=_recentItemRequested: title=runtime-matrix-100x-report.md
+AXMenuItem id=_recentItemRequested: title=Show “runtime-matrix-100x-report.md” in Finder
+AXMenuItem id=_recentItemRequested: title=Stats-3.0.21-逆向工程报告.xmind
+AXMenuItem id=_recentItemRequested: title=Show “Stats-3.0.21-逆向工程报告.xmind” in Finder
+AXMenuItem id=_recentItemRequested: title=TextEditorWindow.swift
+AXMenuItem id=_recentItemRequested: title=Show “TextEditorWindow.swift” in Finder
+AXMenuItem id=_recentItemRequested: title=ToolbarPreview
+AXMenuItem id=_recentItemRequested: title=Show “ToolbarPreview” in Finder
+AXMenuItem id=_recentItemRequested: title=Untitled.workflow
+AXMenuItem id=_recentItemRequested: title=Show “Untitled.workflow” in Finder
+AXMenuItem id=_recentItemRequested: title=Usage.swift
+AXMenuItem id=_recentItemRequested: title=Show “Usage.swift” in Finder
+AXMenuItem id=_recentItemRequested: title=世界与纪元结构.md
+AXMenuItem id=_recentItemRequested: title=Show “世界与纪元结构.md” in Finder
+AXMenuItem id=_recentItemRequested: title=概览与金句.md
+AXMenuItem id=_recentItemRequested: title=Show “概览与金句.md” in Finder
+AXMenuItem id= title=
+AXMenuItem id= title=Servers
+AXMenuItem id=_recentItemRequested: title=OrbStack
+AXMenuItem id= title=
+AXMenuItem id=_clearRecentItemsRequested: title=Clear Menu
+AXMenuItem id= title=
+AXMenuItem id=_forceQuitPanelRequested: title=Force Quit…
+AXMenuItem id=_forceQuitRequested: title=Force Quit Kshift-macOS
+AXMenuItem id= title=
+AXMenuItem id=_sleepRequested: title=Sleep
+AXMenuItem id=_restartRequested: title=Restart…
+AXMenuItem id=_restartNowRequested: title=Restart
+AXMenuItem id=_shutDownRequested: title=Shut Down…
+AXMenuItem id=_shutDownNowRequested: title=Shut Down
+AXMenuItem id= title=
+AXMenuItem id=_lockScreenRequested: title=Lock Screen
+AXMenuItem id=_logOutRequested: title=Log Out wyz…
+AXMenuItem id=_logOutNowRequested: title=Log Out wyz
+AXMenuItem id= title=
+AXMenuItem id=orderFrontStandardAboutPanel: title=About Kshift Dev
+AXMenuItem id= title=
+AXMenuItem id= title=Services
+AXMenuItem id=_processRequest: title=Activity Monitor
+AXMenuItem id=_processRequest: title=Allocations & Leaks
+AXMenuItem id=_processRequest: title=File Activity
+AXMenuItem id=_processRequest: title=System Trace
+AXMenuItem id=_processRequest: title=Time Profile Active Application
+AXMenuItem id=_processRequest: title=Time Profile App Under Mouse
+AXMenuItem id=_processRequest: title=Time Profile Entire System
+AXMenuItem id=_processRequest: title=Toggle Instruments Recording
+AXMenuItem id=_configureServicesMenu: title=Services Settings…
+AXMenuItem id= title=
+AXMenuItem id=hide: title=Hide Kshift Dev
+AXMenuItem id=hideOtherApplications: title=Hide Others
+AXMenuItem id=unhideAllApplications: title=Show All
+AXMenuItem id= title=
+AXMenuItem id=terminate: title=Quit Kshift Dev
+AXMenuItem id=menuAction: title=新建任务
+AXMenuItem id=menuAction: title=新建项目 Tab
+AXMenuItem id= title=
+AXMenuItem id= title=
+AXMenuItem id=performClose: title=Close
+AXMenuItem id=closeAll: title=Close All
+AXMenuItem id=undo: title=Undo
+AXMenuItem id=redo: title=Redo
+AXMenuItem id= title=
+AXMenuItem id=cut: title=Cut
+AXMenuItem id=copy: title=Copy
+AXMenuItem id=paste: title=Paste
+AXMenuItem id=delete: title=Delete
+AXMenuItem id=selectAll: title=Select All
+AXMenuItem id= title=
+AXMenuItem id=_NSMenuItemAutoFillIdentifier title=AutoFill
+AXMenuItem id=_handleInsertFromContactsCommand: title=Contact…
+AXMenuItem id=_handleInsertFromPasswordsCommand: title=Passwords…
+AXMenuItem id=_handleInsertFromCreditCardsCommand: title=Credit Card…
+AXMenuItem id=startDictation: title=Start Dictation…
+AXMenuItem id=orderFrontCharacterPalette: title=Emoji & Symbols
+AXMenuItem id=toggleTabBar: title=Show Tab Bar
+AXMenuItem id=toggleTabOverview: title=Show All Tabs
+AXMenuItem id= title=
+AXMenuItem id=toggleFullScreen: title=Enter Full Screen
+AXMenuItem id=menuAction: title=刷新共享快照
+AXMenuItem id= title=
+AXMenuItem id=menuAction: title=人员排期
+AXMenuItem id=menuAction: title=工作列表
+AXMenuItem id=menuAction: title=看板
+AXMenuItem id=menuAction: title=日历
+AXMenuItem id=menuAction: title=打开/聚焦原文窗口
+AXMenuItem id=menuAction: title=复制原文窗口
+AXMenuItem id=performMiniaturize: title=Minimize
+AXMenuItem id=miniaturizeAll: title=Minimize All
+AXMenuItem id=performZoom: title=Zoom
+AXMenuItem id=zoomAll: title=Zoom All
+AXMenuItem id=_zoomFill: title=Fill
+AXMenuItem id=_zoomCenter: title=Center
+AXMenuItem id= title=
+AXMenuItem id= title=Move & Resize
+AXMenuItem id= title=Halves
+AXMenuItem id=_zoomLeft: title=Left
+AXMenuItem id=_zoomRight: title=Right
+AXMenuItem id=_zoomTop: title=Top
+AXMenuItem id=_zoomBottom: title=Bottom
+AXMenuItem id= title=
+AXMenuItem id= title=Quarters
+AXMenuItem id=_zoomTopLeft: title=Top Left
+AXMenuItem id=_zoomTopRight: title=Top Right
+AXMenuItem id=_zoomBottomLeft: title=Bottom Left
+AXMenuItem id=_zoomBottomRight: title=Bottom Right
+AXMenuItem id= title=
+AXMenuItem id= title=Arrange
+AXMenuItem id=_zoomLeftAndRight: title=Left & Right
+AXMenuItem id=_zoomLeftThreeUp: title=Left & Quarters
+AXMenuItem id=_zoomRightAndLeft: title=Right & Left
+AXMenuItem id=_zoomRightThreeUp: title=Right & Quarters
+AXMenuItem id=_zoomTopAndBottom: title=Top & Bottom
+AXMenuItem id=_zoomTopThreeUp: title=Top & Quarters
+AXMenuItem id=_zoomBottomAndTop: title=Bottom & Top
+AXMenuItem id=_zoomBottomThreeUp: title=Bottom & Quarters
+AXMenuItem id=_zoomQuarters: title=Quarters
+AXMenuItem id= title=
+AXMenuItem id=_zoomUntile: title=Return to Previous Size
+AXMenuItem id= title=Full Screen Tile
+AXMenuItem id= title=
+AXMenuItem id=menuAction: title=工作流命令确认
+AXMenuItem id= title=
+AXMenuItem id=selectPreviousTab: title=Show Previous Tab
+AXMenuItem id=selectNextTab: title=Show Next Tab
+AXMenuItem id=moveTabToNewWindow: title=Move Tab to New Window
+AXMenuItem id=mergeAllWindows: title=Merge All Windows
+AXMenuItem id= title=
+AXMenuItem id= title=
+AXMenuItem id=arrangeInFront: title=Bring All to Front
+AXMenuItem id=alternateArrangeInFront: title=Arrange in Front
+AXMenuItem id=_removeWindowFromStageManagerSet: title=Remove Window from Set
+AXMenuItem id= title=
+AXMenuItem id=makeKeyAndOrderFront: title=Kshift Dev
+AXMenuItem id=showHelp: title=Kshift Dev Help

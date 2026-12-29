@@ -1276,9 +1276,7 @@ private struct PeopleScheduleMatrixCell: View {
         .overlay(alignment: .bottom) {
             Rectangle().fill(.separator.opacity(0.35)).frame(height: 0.5)
         }
-        .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-            TaskEditorView(model: model, initialDraft: draft, presentation: .popover)
-        }
+        .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
         .dropDestination(for: String.self) { taskIDs, _ in
             guard !model.isReadOnlyAggregate,
                   let taskID = taskIDs.first
@@ -2183,13 +2181,7 @@ private struct PeopleScheduleBlankDayCell: View {
                 }
                 return true
             }
-            .popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top) { draft in
-                TaskEditorView(
-                    model: model,
-                    initialDraft: draft,
-                    presentation: .popover
-                )
-            }
+            .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
             .accessibilityHidden(true)
     }
 

@@ -209,6 +209,39 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             output: output
         )
 
+        let mobileEditorDraft = try XCTUnwrap(
+            activeModel.newTaskDraftForCurrentView(assigneeIDs: [])
+        )
+        let mobileEditor = try await capture(
+            TaskEditorView(
+                model: activeModel,
+                initialDraft: mobileEditorDraft,
+                presentation: .sheet
+            )
+            .environment(\.kshiftAdaptiveLayoutMode, .mobile)
+            .environment(\.horizontalSizeClass, .compact)
+            .preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 735),
+            name: "adaptive-402-task-editor",
+            appearance: .aqua,
+            output: output
+        )
+        let mobileEditorDetail = try await capture(
+            TaskEditorView(
+                model: activeModel,
+                initialDraft: mobileEditorDraft,
+                presentation: .sheet,
+                layoutMode: .detail
+            )
+            .environment(\.kshiftAdaptiveLayoutMode, .mobile)
+            .environment(\.horizontalSizeClass, .compact)
+            .preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 735),
+            name: "adaptive-402-task-editor-detail",
+            appearance: .aqua,
+            output: output
+        )
+
         workspace.openUtilityTab(.workspaceManagement)
         let mobileManagement = try await capture(
             KshiftRootView(model: workspace).preferredColorScheme(.light),
@@ -236,6 +269,8 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
             mobileSchedule,
             mobileScheduleDark,
             mobileScheduleAccessibility,
+            mobileEditor,
+            mobileEditorDetail,
         ] {
             XCTAssertGreaterThan(png.count, 20_000)
         }

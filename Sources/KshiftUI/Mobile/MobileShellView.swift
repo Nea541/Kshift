@@ -80,9 +80,14 @@ struct MobileShellView: View {
     @StateObject private var launcherState: ProjectLauncherState
     @State private var activePanel: MobilePanel?
     @State private var isSearchPresented = false
+    @State private var searchQuery = ""
+    @State private var modelRevision = 0
     @FocusState private var isSearchFieldFocused: Bool
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     init(workspace: WorkspaceModel) {
         self.workspace = workspace
@@ -131,31 +136,42 @@ struct MobileShellView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let activeUtilityKind {
-                utilityNavigationBar(activeUtilityKind)
-            } else {
-                topNavigationBar
-            }
-
-            ZStack(alignment: .bottomTrailing) {
-                mainContent
-
-                if showsFloatingAddButton {
-                    MobileFloatingAddButton {
-                        contentModel?.presentNewTaskForCurrentView(assigneeIDs: [])
-                    }
-                    .padding(.trailing, 16)
-                    .padding(.bottom, showsTabBar ? 16 : 20)
+        let _ = modelRevision
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                if let activeUtilityKind {
+                    utilityNavigationBar(activeUtilityKind)
+                } else {
+                    topNavigationBar
                 }
+
+                ZStack(alignment: .bottomTrailing) {
+                    mainContent
+
+                    if showsFloatingAddButton {
+                        MobileFloatingAddButton {
+                            contentModel?.presentNewTaskForCurrentView(assigneeIDs: [])
+                        }
+                        .padding(.trailing, 16)
+                        .padding(.bottom, showsTabBar ? 78 : 20)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if showsTabBar {
                 mobileTabBar
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .background(Color.primary.opacity(0.035).background(.background))
+        .background {
+            if let model = contentModel {
+                MobileModelChangeObserver(model: model) {
+                    modelRevision &+= 1
+                }
+            }
+        }
         .sheet(item: presentedSheetBinding) { sheet in
             sheetContent(sheet)
         }
@@ -301,16 +317,20 @@ struct MobileShellView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
 
-                TextField("搜索任务", text: searchBinding)
+                TextField("搜索任务", text: $searchQuery)
                     .textFieldStyle(.plain)
                     .font(.callout)
                     .focused($isSearchFieldFocused)
                     .submitLabel(.search)
+                    .onChange(of: searchQuery) { _, value in
+                        contentModel?.searchText = value
+                    }
                     .accessibilityLabel("搜索任务")
                     .accessibilityIdentifier("mobile-search-field")
 
-                if !(contentModel?.searchText.isEmpty ?? true) {
+                if !searchQuery.isEmpty {
                     Button {
+                        searchQuery = ""
                         contentModel?.searchText = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
@@ -332,6 +352,7 @@ struct MobileShellView: View {
             )
 
             Button {
+                searchQuery = ""
                 contentModel?.searchText = ""
                 isSearchFieldFocused = false
                 isSearchPresented = false
@@ -444,25 +465,83 @@ struct MobileShellView: View {
     }
 
     private var mobileTabBar: some View {
-        HStack(spacing: 0) {
+        mobileTabBarSurface
+            .frame(maxWidth: 348)
+            .frame(minHeight: 56)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("mobile-tab-bar")
+    }
+
+    @ViewBuilder
+    private var mobileTabBarSurface: some View {
+        if reduceTransparency {
+            mobileTabBarItems
+                .background(Capsule(style: .continuous).fill(.background))
+                .overlay {
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            Color.primary.opacity(colorSchemeContrast == .increased ? 1 : 0.18),
+                            lineWidth: colorSchemeContrast == .increased ? 1.5 : 0.6
+                        )
+                }
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
+        } else {
+            GlassEffectContainer(spacing: 0) {
+                mobileTabBarItems
+                    .glassEffect(
+                        .regular.interactive(),
+                        in: Capsule(style: .continuous)
+                    )
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .strokeBorder(
+                                Color.white.opacity(colorScheme == .dark ? 0.16 : 0.48),
+                                lineWidth: 0.6
+                            )
+                            .allowsHitTesting(false)
+                    }
+                    .shadow(
+                        color: .black.opacity(colorScheme == .dark ? 0.34 : 0.14),
+                        radius: 14,
+                        y: 7
+                    )
+            }
+        }
+    }
+
+    private var mobileTabBarItems: some View {
+        HStack(spacing: 2) {
             ForEach(MobileDestination.allCases) { destination in
                 let isSelected = selectedDestination == destination
                 Button {
                     selectDestination(destination)
                 } label: {
-                    VStack(spacing: 3) {
+                    VStack(spacing: 2) {
                         Image(systemName: destination.symbol)
-                            .font(.title3.weight(isSelected ? .semibold : .regular))
+                            .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
                             .frame(height: 22)
                             .accessibilityHidden(true)
 
                         Text(destination.title)
                             .font(.caption2.weight(isSelected ? .semibold : .medium))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
                     .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
+                    .background {
+                        if isSelected {
+                            Capsule(style: .continuous)
+                                .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.24 : 0.13))
+                                .overlay {
+                                    Capsule(style: .continuous)
+                                        .strokeBorder(Color.accentColor.opacity(0.16), lineWidth: 0.5)
+                                }
+                        }
+                    }
+                    .contentShape(Capsule(style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(destination.title)
@@ -471,21 +550,7 @@ struct MobileShellView: View {
                 .accessibilityIdentifier(tabIdentifier(destination))
             }
         }
-        .padding(.top, 1)
-        .padding(.bottom, horizontalSizeClass == .compact ? 1 : 0)
-        .background {
-            Rectangle()
-                .fill(.bar)
-                .ignoresSafeArea(edges: .bottom)
-        }
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(.separator.opacity(0.55))
-                .frame(height: 0.5)
-                .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-tab-bar")
+        .padding(4)
     }
 
     private func tabIdentifier(_ destination: MobileDestination) -> String {
@@ -653,13 +718,6 @@ struct MobileShellView: View {
 
     // MARK: - Actions
 
-    private var searchBinding: Binding<String> {
-        Binding(
-            get: { contentModel?.searchText ?? "" },
-            set: { contentModel?.searchText = $0 }
-        )
-    }
-
     private var currentWorkspaceColorHex: String {
         let raw = workspace.currentWorkspace?.colorHex ?? "#8E8E93"
         return WorkspaceInputValidation.normalizedColorHex(raw) ?? "#8E8E93"
@@ -698,7 +756,8 @@ struct MobileShellView: View {
     }
 
     private func beginSearch() {
-        guard contentModel != nil else { return }
+        guard let model = contentModel else { return }
+        searchQuery = model.searchText
         isSearchPresented = true
         Swift.Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(100))
@@ -1111,5 +1170,18 @@ private struct MobileContextSheet: View {
 
     private func normalizedColor(_ raw: String) -> String {
         WorkspaceInputValidation.normalizedColorHex(raw) ?? "#8E8E93"
+    }
+}
+
+private struct MobileModelChangeObserver: View {
+    @ObservedObject var model: AppModel
+    let onChange: () -> Void
+
+    var body: some View {
+        Color.clear
+            .onReceive(model.objectWillChange) { _ in
+                onChange()
+            }
+            .accessibilityHidden(true)
     }
 }

@@ -1,50 +1,50 @@
-Test Suite 'SourceReaderTests' passed at 2026-12-29 11:03:08.292.
+Test Suite 'SourceReaderTests' passed at 2026-12-29 12:16:02.572.
 	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
-Test Suite 'TableViewRemovalTests' passed at 2026-12-29 11:03:08.301.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.009 (0.010) seconds
-Test Suite 'TaskEditorPriorityLayoutVisualTests' passed at 2026-12-29 11:03:08.302.
-Test Suite 'TaskReminderTests' passed at 2026-12-29 11:03:08.306.
-	 Executed 11 tests, with 0 failures (0 unexpected) in 0.003 (0.004) seconds
-Test Suite 'TaskTagTests' passed at 2026-12-29 11:03:08.306.
+Test Suite 'TableViewRemovalTests' passed at 2026-12-29 12:16:02.582.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.010 (0.010) seconds
+Test Suite 'TaskEditorPriorityLayoutVisualTests' passed at 2026-12-29 12:16:02.582.
+Test Suite 'TaskReminderTests' passed at 2026-12-29 12:16:02.586.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'TaskTagTests' passed at 2026-12-29 12:16:02.586.
 	 Executed 3 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
-Test Suite 'ToolbarCompositionTests' passed at 2026-12-29 11:03:09.100.
-	 Executed 37 tests, with 0 failures (0 unexpected) in 0.790 (0.793) seconds
-Test Suite 'WorkItemProjectionTests' passed at 2026-12-29 11:03:09.103.
+Test Suite 'ToolbarCompositionTests' passed at 2026-12-29 12:16:03.482.
+	 Executed 37 tests, with 0 failures (0 unexpected) in 0.892 (0.896) seconds
+Test Suite 'WorkItemProjectionTests' passed at 2026-12-29 12:16:03.485.
 	 Executed 8 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
-Test Suite 'WorkListMatrixPerformanceTests' passed at 2026-12-29 11:03:09.989.
-	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.887 (0.887) seconds
-Test Suite 'WorkListSessionTests' passed at 2026-12-29 11:03:12.153.
-	 Executed 15 tests, with 0 failures (0 unexpected) in 2.162 (2.164) seconds
-Test Suite 'WorkTimelineProjectionTests' passed at 2026-12-29 11:03:12.195.
-	 Executed 5 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.039 (0.042) seconds
-Test Suite 'WorkflowBindingVisualTests' passed at 2026-12-29 11:03:13.451.
-	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 1.256 (1.256) seconds
-Test Suite 'WorkflowCockpitLiveTests' passed at 2026-12-29 11:03:13.452.
-Test Suite 'WorkflowS3HandoffTests' passed at 2026-12-29 11:03:13.462.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 0.008 (0.010) seconds
-Test Suite 'WorkspaceContractMappingTests' passed at 2026-12-29 11:03:13.468.
-	 Executed 6 tests, with 0 failures (0 unexpected) in 0.006 (0.006) seconds
-Test Suite 'WorkspaceDemoClientTests' passed at 2026-12-29 11:03:13.478.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 0.008 (0.010) seconds
-Test Suite 'WorkspaceIsolationTests' passed at 2026-12-29 11:03:13.925.
-	 Executed 38 tests, with 0 failures (0 unexpected) in 0.439 (0.446) seconds
-Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-29 11:03:13.930.
-	 Executed 9 tests, with 9 tests skipped and 0 failures (0 unexpected) in 0.004 (0.006) seconds
-Test Suite 'WorkspaceModelTests' passed at 2026-12-29 11:03:14.111.
-	 Executed 16 tests, with 0 failures (0 unexpected) in 0.178 (0.181) seconds
-Test Suite 'WorkspaceSnapshotToolbarTests' passed at 2026-12-29 11:03:14.121.
-	 Executed 2 tests, with 0 failures (0 unexpected) in 0.010 (0.010) seconds
-Test Suite 'WorkspaceSwiftUISourceTests' passed at 2026-12-29 11:03:14.402.
-	 Executed 20 tests, with 0 failures (0 unexpected) in 0.279 (0.281) seconds
-Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-29 11:03:14.402.
-	 Executed 424 tests, with 25 tests skipped and 0 failures (0 unexpected) in 12.394 (12.444) seconds
-Test Suite 'All tests' passed at 2026-12-29 11:03:14.403.
-	 Executed 424 tests, with 25 tests skipped and 0 failures (0 unexpected) in 12.394 (12.445) seconds
-Test Suite 'KshiftAdapterBoundaryTests' passed at 2026-12-29 11:03:21.667.
-	 Executed 18 tests, with 0 failures (0 unexpected) in 6.794 (6.838) seconds
-Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-29 11:03:22.800.
-	 Executed 3 tests, with 0 failures (0 unexpected) in 1.131 (1.132) seconds
-Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-29 11:03:22.800.
-	 Executed 21 tests, with 0 failures (0 unexpected) in 7.925 (7.971) seconds
-Test Suite 'All tests' passed at 2026-12-29 11:03:22.800.
-	 Executed 21 tests, with 0 failures (0 unexpected) in 7.925 (7.972) seconds
+Test Suite 'WorkListMatrixPerformanceTests' passed at 2026-12-29 12:16:04.389.
+	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.904 (0.904) seconds
+Test Suite 'WorkListSessionTests' passed at 2026-12-29 12:16:06.296.
+	 Executed 15 tests, with 0 failures (0 unexpected) in 1.905 (1.907) seconds
+Test Suite 'WorkTimelineProjectionTests' passed at 2026-12-29 12:16:06.310.
+	 Executed 5 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.013 (0.014) seconds
+Test Suite 'WorkflowBindingVisualTests' passed at 2026-12-29 12:16:06.914.
+	 Executed 2 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.604 (0.604) seconds
+Test Suite 'WorkflowCockpitLiveTests' passed at 2026-12-29 12:16:06.915.
+Test Suite 'WorkflowS3HandoffTests' passed at 2026-12-29 12:16:06.917.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'WorkspaceContractMappingTests' passed at 2026-12-29 12:16:06.920.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'WorkspaceDemoClientTests' passed at 2026-12-29 12:16:06.923.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'WorkspaceIsolationTests' passed at 2026-12-29 12:16:07.131.
+	 Executed 38 tests, with 0 failures (0 unexpected) in 0.204 (0.207) seconds
+Test Suite 'WorkspaceLauncherVisualTests' passed at 2026-12-29 12:16:07.134.
+	 Executed 9 tests, with 9 tests skipped and 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'WorkspaceModelTests' passed at 2026-12-29 12:16:07.223.
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.087 (0.089) seconds
+Test Suite 'WorkspaceSnapshotToolbarTests' passed at 2026-12-29 12:16:07.232.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.009 (0.009) seconds
+Test Suite 'WorkspaceSwiftUISourceTests' passed at 2026-12-29 12:16:07.521.
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.288 (0.289) seconds
+Test Suite 'KshiftCoreTests.xctest' passed at 2026-12-29 12:16:07.521.
+	 Executed 424 tests, with 25 tests skipped and 0 failures (0 unexpected) in 11.674 (11.714) seconds
+Test Suite 'All tests' passed at 2026-12-29 12:16:07.521.
+	 Executed 424 tests, with 25 tests skipped and 0 failures (0 unexpected) in 11.674 (11.715) seconds
+Test Suite 'KshiftAdapterBoundaryTests' passed at 2026-12-29 12:16:12.575.
+	 Executed 18 tests, with 0 failures (0 unexpected) in 4.934 (4.936) seconds
+Test Suite 'KshiftPlatformIsolationTests' passed at 2026-12-29 12:16:13.224.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.648 (0.648) seconds
+Test Suite 'KshiftAdapterBoundaryTests.xctest' passed at 2026-12-29 12:16:13.224.
+	 Executed 21 tests, with 0 failures (0 unexpected) in 5.582 (5.584) seconds
+Test Suite 'All tests' passed at 2026-12-29 12:16:13.224.
+	 Executed 21 tests, with 0 failures (0 unexpected) in 5.582 (5.585) seconds
