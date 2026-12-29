@@ -29,53 +29,51 @@ struct MobilePeopleScheduleView: View {
     }
 
     private var navigationRow: some View {
-        HStack(spacing: 0) {
-            MobileRangeDatePickerButton(
-                title: model.scheduleRangeTitle,
-                selection: Binding(
-                    get: { model.selectedDate },
-                    set: { model.selectDate($0) }
-                ),
-                calendar: calendar,
-                identifier: "mobile-schedule-date-picker"
-            )
-            .layoutPriority(0)
+        MobileGlassToolbar(identifier: "mobile-schedule-toolbar") {
+            HStack(spacing: 0) {
+                MobileRangeDatePickerButton(
+                    title: model.scheduleRangeTitle,
+                    selection: Binding(
+                        get: { model.selectedDate },
+                        set: { model.selectDate($0) }
+                    ),
+                    calendar: calendar,
+                    identifier: "mobile-schedule-date-picker"
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer(minLength: 4)
+                stepButton(
+                    systemImage: "chevron.left",
+                    label: "上一周期",
+                    identifier: "mobile-schedule-previous"
+                ) {
+                    model.moveSchedulePeriod(-1)
+                }
 
-            stepButton(
-                systemImage: "chevron.left",
-                label: "上一周期",
-                identifier: "mobile-schedule-previous"
-            ) {
-                model.moveSchedulePeriod(-1)
+                Button {
+                    model.selectScheduleToday()
+                } label: {
+                    Text("今天")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("今天")
+                .accessibilityIdentifier("mobile-schedule-today")
+
+                stepButton(
+                    systemImage: "chevron.right",
+                    label: "下一周期",
+                    identifier: "mobile-schedule-next"
+                ) {
+                    model.moveSchedulePeriod(1)
+                }
+
+                presentationMenu
             }
-
-            Button {
-                model.selectScheduleToday()
-            } label: {
-                Text("今天")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("今天")
-            .accessibilityIdentifier("mobile-schedule-today")
-
-            stepButton(
-                systemImage: "chevron.right",
-                label: "下一周期",
-                identifier: "mobile-schedule-next"
-            ) {
-                model.moveSchedulePeriod(1)
-            }
-
-            presentationMenu
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 48)
     }
 
     private func stepButton(
@@ -132,12 +130,13 @@ struct MobilePeopleScheduleView: View {
                 Text(model.schedulePresentation.title)
                     .font(.footnote.weight(.semibold))
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 6)
-            .frame(minWidth: 54, minHeight: 44)
+            .frame(minWidth: 68, minHeight: 44)
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("排期形式")
@@ -145,6 +144,8 @@ struct MobilePeopleScheduleView: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
         .help("排期形式")
         .accessibilityLabel("排期形式")
         .accessibilityValue(model.schedulePresentation.title)

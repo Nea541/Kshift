@@ -9,7 +9,6 @@ struct MobileCalendarView: View {
     var body: some View {
         VStack(spacing: 0) {
             navigationRow
-            Divider().opacity(0.45)
             Group {
                 if model.calendarPresentation == .list {
                     mobileAgendaList
@@ -114,53 +113,51 @@ struct MobileCalendarView: View {
     }
 
     private var navigationRow: some View {
-        HStack(spacing: 0) {
-            MobileRangeDatePickerButton(
-                title: model.calendarRangeTitle,
-                selection: Binding(
-                    get: { model.selectedDate },
-                    set: { model.selectDate($0) }
-                ),
-                calendar: calendar,
-                identifier: "mobile-calendar-date-picker"
-            )
-            .layoutPriority(0)
+        MobileGlassToolbar(identifier: "mobile-calendar-toolbar") {
+            HStack(spacing: 0) {
+                MobileRangeDatePickerButton(
+                    title: model.calendarRangeTitle,
+                    selection: Binding(
+                        get: { model.selectedDate },
+                        set: { model.selectDate($0) }
+                    ),
+                    calendar: calendar,
+                    identifier: "mobile-calendar-date-picker"
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            Spacer(minLength: 4)
+                stepButton(
+                    systemImage: "chevron.left",
+                    label: "上一范围",
+                    identifier: "mobile-calendar-previous"
+                ) {
+                    model.shiftCalendarRange(-1)
+                }
 
-            stepButton(
-                systemImage: "chevron.left",
-                label: "上一范围",
-                identifier: "mobile-calendar-previous"
-            ) {
-                model.shiftCalendarRange(-1)
+                Button {
+                    model.selectCalendarToday()
+                } label: {
+                    Text("今天")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("今天")
+                .accessibilityIdentifier("mobile-calendar-today")
+
+                stepButton(
+                    systemImage: "chevron.right",
+                    label: "下一范围",
+                    identifier: "mobile-calendar-next"
+                ) {
+                    model.shiftCalendarRange(1)
+                }
+
+                presentationMenu
             }
-
-            Button {
-                model.selectCalendarToday()
-            } label: {
-                Text("今天")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("今天")
-            .accessibilityIdentifier("mobile-calendar-today")
-
-            stepButton(
-                systemImage: "chevron.right",
-                label: "下一范围",
-                identifier: "mobile-calendar-next"
-            ) {
-                model.shiftCalendarRange(1)
-            }
-
-            presentationMenu
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 48)
     }
 
     private func stepButton(
@@ -201,12 +198,13 @@ struct MobileCalendarView: View {
                 Text(model.calendarPresentation.title)
                     .font(.footnote.weight(.semibold))
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 6)
-            .frame(minWidth: 54, minHeight: 44)
+            .frame(minWidth: 62, minHeight: 44)
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("日历视图")
@@ -214,6 +212,8 @@ struct MobileCalendarView: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
         .help("日历视图")
         .accessibilityLabel("日历视图")
         .accessibilityValue(model.calendarPresentation.title)

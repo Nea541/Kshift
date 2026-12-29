@@ -86,18 +86,12 @@ struct MobileShellView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     init(workspace: WorkspaceModel) {
         self.workspace = workspace
         _launcherState = StateObject(
             wrappedValue: ProjectLauncherState(workspace: workspace)
         )
-    }
-
-    private var isMacOSWindow: Bool {
-        workspace.platform.platform == .macOS
     }
 
     private var contentModel: AppModel? {
@@ -231,42 +225,40 @@ struct MobileShellView: View {
                 standardNavigationBar
             }
         }
-        .background(.bar)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(.separator.opacity(0.55))
-                .frame(height: 0.5)
-                .accessibilityHidden(true)
-        }
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 6)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-navigation-bar")
     }
 
     private var standardNavigationBar: some View {
-        HStack(spacing: 4) {
-            contextButton
-                .frame(maxWidth: .infinity, alignment: .leading)
+        MobileGlassCapsule(minHeight: 52, horizontalPadding: 2) {
+            HStack(spacing: 2) {
+                contextButton
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-            Button {
-                beginSearch()
-            } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.headline)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                searchButton
+                overflowMenu
             }
-            .buttonStyle(.plain)
-            .disabled(contentModel == nil)
-            .foregroundStyle(contentModel == nil ? .tertiary : .primary)
-            .help("搜索任务")
-            .accessibilityLabel("搜索任务")
-            .accessibilityIdentifier("mobile-search-button")
-
-            overflowMenu
         }
-        .padding(.leading, isMacOSWindow ? 72 : 12)
-        .padding(.trailing, 6)
-        .frame(minHeight: 52)
+    }
+
+    private var searchButton: some View {
+        Button {
+            beginSearch()
+        } label: {
+            Image(systemName: "magnifyingglass")
+                .font(.headline)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(contentModel == nil)
+        .foregroundStyle(contentModel == nil ? .tertiary : .primary)
+        .help("搜索任务")
+        .accessibilityLabel("搜索任务")
+        .accessibilityIdentifier("mobile-search-button")
     }
 
     private var contextButton: some View {
@@ -310,11 +302,12 @@ struct MobileShellView: View {
     }
 
     private var inlineSearchBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 7) {
+        MobileGlassCapsule(minHeight: 52, horizontalPadding: 2) {
+            HStack(spacing: 2) {
                 Image(systemName: "magnifyingglass")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
+                    .padding(.leading, 8)
                     .accessibilityHidden(true)
 
                 TextField("搜索任务", text: $searchQuery)
@@ -343,31 +336,23 @@ struct MobileShellView: View {
                     .accessibilityLabel("清除搜索")
                     .accessibilityIdentifier("mobile-search-clear")
                 }
-            }
-            .padding(.horizontal, 10)
-            .frame(height: 44)
-            .background(
-                Color.primary.opacity(0.07),
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
-            )
 
-            Button {
-                searchQuery = ""
-                contentModel?.searchText = ""
-                isSearchFieldFocused = false
-                isSearchPresented = false
-            } label: {
-                Text("取消")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.accentColor)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+                Button {
+                    searchQuery = ""
+                    contentModel?.searchText = ""
+                    isSearchFieldFocused = false
+                    isSearchPresented = false
+                } label: {
+                    Text("取消")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.accentColor)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("mobile-search-cancel")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("mobile-search-cancel")
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 56)
     }
 
     private var overflowMenu: some View {
@@ -428,38 +413,31 @@ struct MobileShellView: View {
     }
 
     private func utilityNavigationBar(_ kind: WorkspaceUtilityTabKind) -> some View {
-        HStack(spacing: 8) {
-            Button("完成") {
-                guard let activeTab = workspace.activeTab else { return }
-                Swift.Task { await workspace.closeTab(activeTab.id) }
+        MobileGlassCapsule(minHeight: 52, horizontalPadding: 2) {
+            HStack(spacing: 4) {
+                Button("完成") {
+                    guard let activeTab = workspace.activeTab else { return }
+                    Swift.Task { await workspace.closeTab(activeTab.id) }
+                }
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .frame(minWidth: 44, minHeight: 44)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("mobile-utility-done")
+
+                Text(kind.title(for: workspace.currentWorkspace?.kind))
+                    .font(.headline)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+
+                Color.clear
+                    .frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
             }
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(Color.accentColor)
-            .frame(minWidth: 44, minHeight: 44)
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("mobile-utility-done")
-
-            Spacer(minLength: 8)
-
-            Text(kind.title(for: workspace.currentWorkspace?.kind))
-                .font(.headline)
-                .lineLimit(1)
-
-            Spacer(minLength: 8)
-
-            Color.clear
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
         }
-        .padding(.horizontal, 8)
-        .frame(minHeight: 52)
-        .background(.bar)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(.separator.opacity(0.55))
-                .frame(height: 0.5)
-                .accessibilityHidden(true)
-        }
+        .padding(.horizontal, 12)
+        .padding(.top, 6)
+        .padding(.bottom, 6)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-utility-navigation-bar")
     }
@@ -476,38 +454,8 @@ struct MobileShellView: View {
 
     @ViewBuilder
     private var mobileTabBarSurface: some View {
-        if reduceTransparency {
+        MobileGlassCapsule(minHeight: 56, horizontalPadding: 0) {
             mobileTabBarItems
-                .background(Capsule(style: .continuous).fill(.background))
-                .overlay {
-                    Capsule(style: .continuous)
-                        .strokeBorder(
-                            Color.primary.opacity(colorSchemeContrast == .increased ? 1 : 0.18),
-                            lineWidth: colorSchemeContrast == .increased ? 1.5 : 0.6
-                        )
-                }
-                .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
-        } else {
-            GlassEffectContainer(spacing: 0) {
-                mobileTabBarItems
-                    .glassEffect(
-                        .regular.interactive(),
-                        in: Capsule(style: .continuous)
-                    )
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .strokeBorder(
-                                Color.white.opacity(colorScheme == .dark ? 0.16 : 0.48),
-                                lineWidth: 0.6
-                            )
-                            .allowsHitTesting(false)
-                    }
-                    .shadow(
-                        color: .black.opacity(colorScheme == .dark ? 0.34 : 0.14),
-                        radius: 14,
-                        y: 7
-                    )
-            }
         }
     }
 

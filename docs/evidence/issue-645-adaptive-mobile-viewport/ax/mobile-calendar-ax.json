@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 308,
+  "element_count" : 294,
   "exemptions" : {
     "native-scroll-chrome" : 4,
     "native-stepper" : 4,
@@ -11,6 +11,12 @@
   },
   "expected_identifiers" : [
     "mobile-add-task",
+    "mobile-calendar-date-picker",
+    "mobile-calendar-next",
+    "mobile-calendar-presentation",
+    "mobile-calendar-previous",
+    "mobile-calendar-today",
+    "mobile-calendar-toolbar",
     "mobile-context-button",
     "mobile-overflow-menu",
     "mobile-search-button",
@@ -31,12 +37,12 @@
   "role_counts" : {
     "AXApplication" : 1,
     "AXButton" : 44,
-    "AXGroup" : 14,
+    "AXGroup" : 15,
     "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 2,
-    "AXMenuItem" : 190,
+    "AXMenuItem" : 175,
     "AXScrollArea" : 2,
     "AXScrollBar" : 2,
     "AXStaticText" : 26,

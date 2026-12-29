@@ -887,11 +887,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "private var topNavigationBar",
             "private var mobileTabBar",
             "private var mobileTabBarSurface",
-            "GlassEffectContainer",
-            ".glassEffect(",
-            "Capsule(style: .continuous)",
+            "MobileGlassCapsule",
+            "mobile-navigation-bar",
+            "mobile-utility-navigation-bar",
             "frame(maxWidth: 348)",
-            "reduceTransparency",
             "mobile-context-button",
             "mobile-search-button",
             "mobile-overflow-menu",
@@ -918,6 +917,20 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(shell.contains(marker), "Missing mobile shell marker: \(marker)")
         }
+        let glassChrome = try read("Sources/KshiftUI/Mobile/MobileGlassChrome.swift")
+        for marker in [
+            "struct MobileGlassCapsule",
+            "struct MobileGlassToolbar",
+            "GlassEffectContainer",
+            ".glassEffect(",
+            ".regular.interactive()",
+            "Capsule(style: .continuous)",
+            "reduceTransparency",
+            "colorSchemeContrast",
+        ] {
+            XCTAssertTrue(glassChrome.contains(marker), "Missing mobile glass chrome marker: \(marker)")
+        }
+        XCTAssertFalse(shell.contains("background(.bar)"))
         for forbidden in [
             "ProjectTabBar",
             "MacWorkspaceShell",
@@ -951,9 +964,13 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let schedule = try read("Sources/KshiftUI/Mobile/MobilePeopleScheduleView.swift")
         for marker in [
             "mobile-schedule-date-picker",
+            "mobile-schedule-toolbar",
             "mobile-schedule-date-strip",
             "mobile-schedule-presentation",
             "mobile-schedule-today",
+            "MobileGlassToolbar",
+            "Text(model.schedulePresentation.title)",
+            ".fixedSize(horizontal: true, vertical: false)",
             "private var stripDays",
             "ForEach(days, id: \\.self)",
             "dateCell",
@@ -980,9 +997,12 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
 
         let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
         for marker in [
-            "Picker(\"状态\"",
+            "statusToolbar",
+            "MobileGlassToolbar",
+            "mobile-board-status-picker",
             "TaskStatus.allCases",
-            ".pickerStyle(.segmented)",
+            ".accessibilityAddTraits(isSelected ? .isSelected : [])",
+            "Capsule(style: .continuous)",
             "MobileInsetSection",
             "MobileTaskRow(",
             "showsTrailingMenu: true",
@@ -1050,6 +1070,9 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let calendar = try read("Sources/KshiftUI/Mobile/MobileCalendarView.swift")
         for marker in [
             "MobileRangeDatePickerButton",
+            "MobileGlassToolbar",
+            "mobile-calendar-toolbar",
+            ".fixedSize(horizontal: true, vertical: false)",
             "CalendarView(model: model)",
             "mobileAgendaList",
             "MobileTaskRow(",
