@@ -1,0 +1,187 @@
+{
+  "schema_version": "1",
+  "kind": "release-evidence",
+  "generated_at": "2026-12-29T11:08:18.433Z",
+  "product": "Kshift",
+  "version": "0.8.0",
+  "channel": "stable",
+  "tag": "v0.8.0",
+  "source_commit": "a5399b23171c298526663a4c220267bc868d0c73",
+  "manifest_sha256": "bf9ade1a4c1a03f32505787f690a6dc726e90249745c998d2723a6bd8ca4e272",
+  "release_url": "https://github.com/Nea541/Kshift/releases/tag/v0.8.0",
+  "workflow_run": {
+    "run_id": "52507267029",
+    "run_attempt": 1
+  },
+  "assets": [
+    {
+      "name": "kshift-0.8.0-macos-arm64.dmg",
+      "platform": "macos",
+      "architecture": "arm64",
+      "role": "application",
+      "size_bytes": 18769981,
+      "sha256": "62b14308244cf0561713b22f6dcf6a050715ea07a1dd11600c1d93ba166ad611",
+      "signing_status": "ad-hoc"
+    },
+    {
+      "name": "kshift-0.8.0-macos-arm64.zip",
+      "platform": "macos",
+      "architecture": "arm64",
+      "role": "application",
+      "size_bytes": 15520605,
+      "sha256": "79ac8efb7acf591d48ae513770854bcc85991ce2f636aad163fc07fa5adf803d",
+      "signing_status": "ad-hoc"
+    },
+    {
+      "name": "kshift-0.8.0-macos-runtime-evidence.json",
+      "platform": "macos",
+      "architecture": "arm64",
+      "role": "evidence",
+      "size_bytes": 3270,
+      "sha256": "30207a07f9e5a535da29aa09f761a1b44b4e447e837e5c4e41948b5c1f834260",
+      "signing_status": "not-applicable"
+    },
+    {
+      "name": "kshift-0.8.0-server-macos-arm64.tar.gz",
+      "platform": "server",
+      "architecture": "arm64",
+      "role": "server-bundle",
+      "size_bytes": 10295860,
+      "sha256": "027c116f50a7b2505b0b656ac4b083d14a2dc37f842efe99ea53081816f8c178",
+      "signing_status": "not-applicable"
+    },
+    {
+      "name": "kshift-0.8.0-server-runtime-evidence.json",
+      "platform": "server",
+      "architecture": "arm64",
+      "role": "evidence",
+      "size_bytes": 2744,
+      "sha256": "a578b0d8d02f021f44d66a946b02a04db22caf4bafc89930bec21cb30afce67a",
+      "signing_status": "not-applicable"
+    },
+    {
+      "name": "kshift-0.8.0-source.tar.gz",
+      "platform": "source",
+      "architecture": "all",
+      "role": "source",
+      "size_bytes": 425653310,
+      "sha256": "2f2d5db7d4d4ddd77f23167b6a41714adf7bebba4acd9802f6664ed49761cafc",
+      "signing_status": "not-applicable"
+    },
+    {
+      "name": "sbom.spdx.json",
+      "platform": "source",
+      "architecture": "all",
+      "role": "sbom",
+      "size_bytes": 234352,
+      "sha256": "a504137f072031015fa52eea8c6dda570eb2b40c8608a8cade399156dde70fb4",
+      "signing_status": "not-applicable"
+    },
+    {
+      "name": "release-notes.md",
+      "platform": "source",
+      "architecture": "all",
+      "role": "notes",
+      "size_bytes": 6305,
+      "sha256": "9cf955447cf9e1a532594438e0d4c84732a79e1923220bf27d7867d56ff3ac00",
+      "signing_status": "not-applicable"
+    }
+  ],
+  "signing": {
+    "status": "ad-hoc",
+    "identity": null,
+    "notarization": "not-requested"
+  },
+  "promotion": {
+    "approved_by": "Nea541",
+    "approved_at": "2026-12-29T11:13:44Z",
+    "run_id": "52507988700"
+  },
+  "gates": [
+    {
+      "name": "macos:build",
+      "status": "passed",
+      "evidence": "xcodebuild completed"
+    },
+    {
+      "name": "macos:signature",
+      "status": "passed",
+      "evidence": "codesign verification"
+    },
+    {
+      "name": "macos:install",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 1ece348bffde, gate install)"
+    },
+    {
+      "name": "macos:upgrade",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 1ece348bffde, gate upgrade)"
+    },
+    {
+      "name": "macos:uninstall",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 1ece348bffde, gate uninstall)"
+    },
+    {
+      "name": "macos:rollback",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 1ece348bffde, gate rollback)"
+    },
+    {
+      "name": "macos:liquid-glass",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 1ece348bffde, gate liquid-glass)"
+    },
+    {
+      "name": "macos:accessibility",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 1ece348bffde, gate accessibility)"
+    },
+    {
+      "name": "macos:performance",
+      "status": "passed",
+      "evidence": "release evidence macos-runtime.json (inputs 1ece348bffde, gate performance)"
+    },
+    {
+      "name": "server:build",
+      "status": "passed",
+      "evidence": "cargo build and archive creation"
+    },
+    {
+      "name": "server:health",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate health)"
+    },
+    {
+      "name": "server:migration",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate migration)"
+    },
+    {
+      "name": "server:backup-restore",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate backup-restore)"
+    },
+    {
+      "name": "server:startup-recovery",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate startup-recovery)"
+    },
+    {
+      "name": "server:logs",
+      "status": "passed",
+      "evidence": "release evidence server-runtime.json (inputs 7915a8a8af90, gate logs)"
+    },
+    {
+      "name": "source:source-archive",
+      "status": "passed",
+      "evidence": "git archive from the candidate source commit"
+    }
+  ],
+  "limitations": [
+    "Internal network only.",
+    "External platform import is not supported.",
+    "Ad-hoc builds are intended for internal distribution and may be blocked by Gatekeeper outside the managed environment."
+  ]
+}

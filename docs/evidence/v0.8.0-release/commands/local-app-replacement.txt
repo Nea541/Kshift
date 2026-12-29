@@ -1,0 +1,4 @@
+installed=/Users/wyz/Applications/Kshift.app
+backup=/Users/wyz/repo/Kshift/build/local-app-backups/Kshift-0.7.0-20261229-191950.app
+version=0.8.0
+bundle_id=com.wyz541.kshift.mac
