@@ -72,10 +72,11 @@ jobs:
         with:
           path: |
             target/aarch64-apple-ios/release
-            ~/.cargo/registry
-          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ios-release-v1-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/**/Cargo.toml', 'rust-toolchain.toml') }}
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ios-release-v2-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/**/Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-cargo-ios-release-v1-
+            ${{ runner.os }}-${{ runner.arch }}-cargo-ios-release-v2-
       - name: Restore Xcode compilation cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
