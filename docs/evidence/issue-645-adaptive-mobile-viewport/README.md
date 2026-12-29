@@ -127,12 +127,12 @@ PASS（源码合同、全量 Swift tests、视觉夹具、macOS / iOS Debug buil
 
 | 检查 | 实际结果 | 证据 |
 | --- | --- | --- |
-| 全量 Swift tests | `KshiftCoreTests` 424（25 skipped，0 failures）+ `KshiftFFITests` 5 + `KshiftAdapterBoundaryTests` 21（0 failures） | [swift-test-summary.txt](logs/swift-test-summary.txt)、[swift-test-full.txt](logs/swift-test-full.txt) |
+| 全量 Swift tests | `KshiftCoreTests` 424（25 skipped，0 failures）+ `KshiftFFITests` 5（0 failures）+ `KshiftAdapterBoundaryTests` 21（0 failures） | [mobile-glass-chrome-swift-test.txt](logs/mobile-glass-chrome-swift-test.txt) |
 | 新增源码契约 | `WorkspaceSwiftUISourceTests` 20/20；`ToolbarCompositionTests` 37/37；覆盖 `MobileGlassCapsule` / `MobileGlassToolbar`、顶部 Navigation Bar、inline search、utility 完成栏、Calendar / Schedule / Board 顶部工具栏、presentation Menu 防截断与 44pt 热区 | [mobile-glass-chrome-targeted-tests.txt](logs/mobile-glass-chrome-targeted-tests.txt) |
 | 视觉夹具 | `WorkspaceLauncherVisualTests/testAdaptiveDesktopToMobileViewportRendersAcrossBreakpointsAndThemes` 1/1；19 张 PNG（桌面对照、边界、Board/WorkList/Calendar/PeopleSchedule × Light/Dark/Accessibility 3、Settings、Management、Mobile Task Editor 简约/详情）；顶部与页内工具栏胶囊在 402pt Light/Dark/Accessibility 3 均无裁切、无横向溢出 | [mobile-glass-chrome-visual-fixture.txt](logs/mobile-glass-chrome-visual-fixture.txt)、[screenshots](screenshots/) |
 | macOS Debug build | `xcodebuild ... -scheme Kshift-macOS ...` exit 0 | [mobile-glass-chrome-builds.txt](logs/mobile-glass-chrome-builds.txt) |
 | iOS Simulator Debug build | `xcodebuild ... -scheme Kshift-iOS ... -destination 'platform=iOS Simulator,name=iPhone 18 Pro'` exit 0 | [mobile-glass-chrome-builds.txt](logs/mobile-glass-chrome-builds.txt) |
-| R0 | `R0 checks passed`，exit 0 | [r0-summary.txt](logs/r0-summary.txt) |
+| R0 / R4-R5 | `./scripts/check-r0.sh` 与 `./scripts/check-r4-r5.sh` 通过，exit 0 | [r0-summary.txt](logs/r0-summary.txt)、[mobile-glass-chrome-checks.txt](logs/mobile-glass-chrome-checks.txt) |
 | 真实窗口 trace | 402 初始 mobile → 1180 desktop；790 保持 desktop（滞回）；768 进入 mobile 并 snap 402×735；800 回 desktop 恢复 1180×719；再 768 回 mobile 402×735；路由在 desktop/mobile 间保留 | [window-trace.txt](logs/window-trace.txt)、[window-sizes.txt](logs/window-sizes.txt) |
 | 外部 AX audit（主壳层） | 2026-12-29 顶部/工具栏整改后重跑 Todos / Board / Calendar / Schedule / Search：全部 **0 issue / 0 duplicate / 0 missing**；旧有 Launcher / Calendar 五模式 / sheet 审计保持通过 | [ax/](ax/)、[mobile-glass-chrome-builds.txt](logs/mobile-glass-chrome-builds.txt) |
 | 外部 AX audit（sheet 流程） | Context / Filter / Settings / Workspace Management / Task Detail / Task Editor（标题工具栏 / 描述 Markdown 工具栏）：全部 **0 issue / 0 duplicate / 0 missing** | [ax/](ax/) |
