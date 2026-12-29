@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 270,
+  "element_count" : 271,
   "exemptions" : {
     "native-scroll-chrome" : 2,
     "native-stepper" : 2,
@@ -12,6 +12,7 @@
   "expected_identifiers" : [
     "mobile-add-task",
     "mobile-context-button",
+    "mobile-navigation-actions",
     "mobile-overflow-menu",
     "mobile-schedule-date-picker",
     "mobile-schedule-next",
@@ -37,7 +38,7 @@
   "role_counts" : {
     "AXApplication" : 1,
     "AXButton" : 39,
-    "AXGroup" : 9,
+    "AXGroup" : 10,
     "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,

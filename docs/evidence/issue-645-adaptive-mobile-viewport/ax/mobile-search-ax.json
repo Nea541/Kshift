@@ -3,10 +3,8 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 268,
+  "element_count" : 258,
   "exemptions" : {
-    "native-scroll-chrome" : 2,
-    "native-stepper" : 2,
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
@@ -18,7 +16,7 @@
     "mobile-tab-schedule",
     "mobile-tab-todos"
   ],
-  "interactive_element_count" : 40,
+  "interactive_element_count" : 22,
   "issue_count" : 0,
   "issues" : [
 
@@ -28,18 +26,16 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 38,
-    "AXGroup" : 8,
+    "AXButton" : 21,
+    "AXGroup" : 10,
     "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
-    "AXMenuButton" : 1,
     "AXMenuItem" : 190,
     "AXOpaqueProviderGroup" : 1,
     "AXScrollArea" : 1,
-    "AXScrollBar" : 1,
+    "AXStaticText" : 8,
     "AXTextField" : 1,
-    "AXValueIndicator" : 1,
     "AXWindow" : 1
   },
   "scope" : "external-ax-tree",

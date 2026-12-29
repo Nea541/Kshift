@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 247,
+  "element_count" : 248,
   "exemptions" : {
     "native-window-chrome" : 3
   },
@@ -15,6 +15,7 @@
     "mobile-board-status-picker",
     "mobile-board-status-todo",
     "mobile-context-button",
+    "mobile-navigation-actions",
     "mobile-overflow-menu",
     "mobile-search-button",
     "mobile-tab-bar",
@@ -39,7 +40,7 @@
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
     "AXMenuButton" : 3,
-    "AXMenuItem" : 190,
+    "AXMenuItem" : 191,
     "AXOpaqueProviderGroup" : 1,
     "AXScrollArea" : 1,
     "AXWindow" : 1

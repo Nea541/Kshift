@@ -3,13 +3,14 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 258,
+  "element_count" : 260,
   "exemptions" : {
     "native-window-chrome" : 3
   },
   "expected_identifiers" : [
     "mobile-add-task",
     "mobile-context-button",
+    "mobile-navigation-actions",
     "mobile-overflow-menu",
     "mobile-search-button",
     "mobile-tab-bar",
@@ -29,7 +30,7 @@
   "role_counts" : {
     "AXApplication" : 1,
     "AXButton" : 22,
-    "AXGroup" : 9,
+    "AXGroup" : 11,
     "AXMenu" : 14,
     "AXMenuBar" : 1,
     "AXMenuBarItem" : 9,
