@@ -3,7 +3,9 @@ import SwiftUI
 
 struct MobilePeopleScheduleView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var focusDay = false
 
     @ScaledMetric(relativeTo: .body) private var dayDiameter: CGFloat = 32
 
@@ -24,6 +26,8 @@ struct MobilePeopleScheduleView: View {
             content
         }
         .background(MobileGroupedPageBackground())
+        .onChange(of: model.schedulePeriod) { focusDay = false }
+        .onChange(of: model.schedulePresentation) { focusDay = false }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-people-schedule")
         .accessibilityLabel("人员排期，\(model.scheduleRangeTitle)")
@@ -31,7 +35,9 @@ struct MobilePeopleScheduleView: View {
 
     private var navigationRow: some View {
         MobileDateNavigation(
-            title: model.scheduleRangeTitle,
+            title: model.schedulePresentation == .month
+                ? model.selectedDate.formatted(Date.FormatStyle(locale: locale, timeZone: calendar.timeZone).year().month(.wide))
+                : model.scheduleRangeTitle,
             range: model.scheduleDays,
             selection: Binding(get: { model.selectedDate }, set: { model.selectDate($0) }),
             calendar: calendar,
@@ -46,37 +52,38 @@ struct MobilePeopleScheduleView: View {
     private var presentationMenu: some View {
         Menu {
             Section("排期形式") {
-                ForEach(PeopleSchedulePresentation.allCases) { presentation in
-                    Button {
-                        model.setSchedulePresentation(presentation)
-                    } label: {
-                        Label(
-                            "\(presentation.title)\(model.schedulePresentation == presentation ? " ✓" : "")",
-                            systemImage: presentation.symbol
-                        )
+                Picker("排期形式", selection: Binding(
+                    get: { model.schedulePresentation },
+                    set: { model.setSchedulePresentation($0) }
+                )) {
+                    ForEach(PeopleSchedulePresentation.allCases) { presentation in
+                        Label(presentation.title, systemImage: presentation.symbol)
+                            .tag(presentation)
+                            .accessibilityIdentifier("mobile-schedule-presentation-\(presentation.rawValue)")
                     }
-                    .accessibilityIdentifier("mobile-schedule-presentation-\(presentation.rawValue)")
                 }
+                .pickerStyle(.inline)
             }
 
             if model.schedulePresentation.usesSchedulePeriod {
                 Section("周期") {
-                    ForEach(SchedulePeriod.allCases) { period in
-                        Button {
-                            model.setSchedulePeriod(period)
-                        } label: {
-                            Label(
-                                "\(period.title)\(model.schedulePeriod == period ? " ✓" : "")",
-                                systemImage: period == .week ? "calendar" : "calendar.circle"
-                            )
+                    Picker("周期", selection: Binding(
+                        get: { model.schedulePeriod },
+                        set: { model.setSchedulePeriod($0) }
+                    )) {
+                        ForEach(SchedulePeriod.allCases) { period in
+                            Label(period.title, systemImage: period == .week ? "calendar" : "calendar.circle")
+                                .tag(period)
+                                .accessibilityIdentifier("mobile-schedule-period-\(period.rawValue)")
                         }
-                        .accessibilityIdentifier("mobile-schedule-period-\(period.rawValue)")
                     }
+                    .pickerStyle(.inline)
                 }
             }
         } label: {
             Image(systemName: model.schedulePresentation.symbol)
                 .font(.body.weight(.medium))
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -90,21 +97,28 @@ struct MobilePeopleScheduleView: View {
 
     private var dateStrip: some View {
         let days = stripDays
+        let counts = MobileDayMarkers.counts(for: model.filteredTasks, days: days, calendar: calendar)
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 4) {
-                        ForEach(days, id: \.self) { day in
-                            dateCell(day)
-                                .frame(minWidth: max(dayDiameter, 60))
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 4) {
+                            ForEach(days, id: \.self) { day in
+                                dateCell(day, hasTasks: counts[day] != nil)
+                                    .frame(minWidth: max(dayDiameter, 60))
+                                    .id(day)
+                            }
                         }
+                        .padding(.horizontal, 8)
                     }
-                    .padding(.horizontal, 8)
+                    .onChange(of: model.selectedDate, initial: true) {
+                        proxy.scrollTo(calendar.startOfDay(for: model.selectedDate), anchor: .center)
+                    }
                 }
             } else {
                 HStack(spacing: 0) {
                     ForEach(days, id: \.self) { day in
-                        dateCell(day)
+                        dateCell(day, hasTasks: counts[day] != nil)
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -129,22 +143,18 @@ struct MobilePeopleScheduleView: View {
         }
     }
 
-    private func dateCell(_ day: Date) -> some View {
+    private func dateCell(_ day: Date, hasTasks: Bool) -> some View {
         let isSelected = calendar.isDate(day, inSameDayAs: model.selectedDate)
         let isToday = calendar.isDate(day, inSameDayAs: model.projectToday)
-        let hasTasks = !PlannerCalendarTimeLayout.occurrences(
-            on: day,
-            from: model.filteredTasks,
-            calendar: calendar
-        ).isEmpty
         let weekday = day.formatted(
-            Date.FormatStyle(timeZone: model.projectTimeZone).weekday(.short)
+            Date.FormatStyle(locale: locale, timeZone: model.projectTimeZone).weekday(.short)
         )
         let dayNumber = calendar.component(.day, from: day)
         let weekdayColor: Color = isToday ? .accentColor : .secondary
-        let numberColor: Color = isSelected ? .white : (isToday ? .accentColor : .primary)
+        let numberColor: Color = isToday && !isSelected ? .accentColor : .primary
 
         return Button {
+            focusDay = !(isSelected && focusDay)
             model.selectDate(day)
         } label: {
             VStack(spacing: 3) {
@@ -157,7 +167,8 @@ struct MobilePeopleScheduleView: View {
                     .font(.body.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(numberColor)
                     .frame(width: dayDiameter, height: dayDiameter)
-                    .background(isSelected ? Color.accentColor : Color.clear, in: Circle())
+                    .background(isSelected ? Color.accentColor.opacity(0.17) : Color.clear, in: Circle())
+                    .overlay { if isSelected { Circle().strokeBorder(Color.accentColor, lineWidth: 2) } }
                 Circle()
                     .fill(hasTasks ? (isToday ? Color.accentColor : Color.secondary.opacity(0.55)) : Color.clear)
                     .frame(width: 4, height: 4)
@@ -168,38 +179,101 @@ struct MobilePeopleScheduleView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(weekday)，\(dayNumber)日\(isToday ? "，今天" : "")\(hasTasks ? "，有任务" : "")")
         .accessibilityValue(isSelected ? "已选择" : "未选择")
+        .accessibilityHint(isSelected && focusDay ? "再次轻点显示整周" : "显示这一天的人员排期")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("mobile-schedule-day-\(KshiftDate.isoString(from: day, calendar: calendar))")
     }
 
     @ViewBuilder
     private var content: some View {
-        if model.schedulePresentation.isCalendarStyle {
+        switch model.schedulePresentation {
+        case .month:
+            MobileMonthAgenda(model: model, calendar: model.scheduleCalendar, prefix: "schedule") {
+                model.openScheduleDay(model.selectedDate)
+            }
+        case .week, .multiDay, .multiWeek, .agenda:
+            dateGroups
+        case .year, .day:
             PeopleScheduleCalendarContentView(model: model, showsContextHeader: false)
-        } else {
+        case .timeline, .matrix:
             timelineList
         }
     }
 
-    private var timelineList: some View {
-        let rows = model.runtimeScheduleRows()
+    private var dateGroups: some View {
+        let sections = PeopleScheduleCalendarLayout.agendaSections(
+            for: model.filteredTasks, days: model.scheduleDays, calendar: calendar
+        )
         return List {
-            ForEach(rows) { row in
-                personSection(row)
+            ForEach(sections) { section in
+                let key = KshiftDate.isoString(from: section.date, calendar: calendar)
+                Section {
+                    Button {
+                        model.openScheduleDay(section.date)
+                    } label: {
+                        HStack {
+                            Text(section.date.formatted(
+                                Date.FormatStyle(locale: locale, timeZone: model.projectTimeZone).month().day().weekday()
+                            ))
+                            .font(.headline)
+                            Spacer()
+                            Text("\(section.tasks.count) 项").foregroundStyle(.secondary)
+                            Image(systemName: "chevron.forward").font(.footnote)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("打开当日时间轴")
+                    .accessibilityIdentifier("mobile-schedule-open-\(key)")
+                    ForEach(section.tasks) { task in
+                        MobileTaskRow(model: model, task: task, metadataStyle: .board, sectionID: key)
+                    }
+                }
             }
         }
+        .accessibilityIdentifier("schedule-\(model.schedulePresentation.rawValue)-view")
+        .overlay {
+            if sections.isEmpty {
+                MobileEmptyState(model: model, title: "本期暂无排期", symbol: "calendar.badge.checkmark")
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await model.refresh() }
+    }
+
+    private var timelineList: some View {
+        let rows = model.runtimeScheduleRows()
+        let dayIndex = focusDay && usesDateStrip
+            ? stripDays.firstIndex { calendar.isDate($0, inSameDayAs: model.selectedDate) } : nil
+        return List {
+            if dayIndex != nil {
+                Button {
+                    focusDay = false
+                } label: {
+                    Label("显示整周", systemImage: "calendar")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("mobile-schedule-show-week")
+            }
+            ForEach(rows) { row in
+                personSection(row, tasks: dayIndex.map { row.tasks(onDayIndex: $0) } ?? row.tasks)
+            }
+        }
+        .accessibilityIdentifier("mobile-schedule-content-scroll")
         .overlay {
             if rows.isEmpty {
                 MobileEmptyState(model: model, title: "本期暂无排期", symbol: "calendar.badge.checkmark")
             }
         }
-        .accessibilityIdentifier("mobile-schedule-content-scroll")
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await model.refresh() }
     }
 
-    private func personSection(_ row: RuntimeScheduleRow) -> some View {
+    private func personSection(_ row: RuntimeScheduleRow, tasks: [TaskItem]) -> some View {
         let isCollapsed = model.collapsedSchedulePersonIDs.contains(row.id)
         let personName = row.person?.name ?? "未分配"
-        let subtitle = personSubtitle(row)
+        let subtitle = personSubtitle(row, taskCount: tasks.count)
 
         return Section {
             Button {
@@ -246,12 +320,12 @@ struct MobilePeopleScheduleView: View {
             .accessibilityIdentifier("mobile-schedule-person-\(row.id)")
 
             if !isCollapsed {
-                if row.tasks.isEmpty {
+                if tasks.isEmpty {
                     Text("暂无任务")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(row.tasks) { task in
+                    ForEach(tasks) { task in
                         MobileTaskRow(model: model, task: task, metadataStyle: .schedule, sectionID: row.id)
                     }
                 }
@@ -259,8 +333,7 @@ struct MobilePeopleScheduleView: View {
         }
     }
 
-    private func personSubtitle(_ row: RuntimeScheduleRow) -> String {
-        let taskCount = row.tasks.count
+    private func personSubtitle(_ row: RuntimeScheduleRow, taskCount: Int) -> String {
         if let role = row.person?.role.title {
             return "\(role) · \(taskCount) 项任务"
         }

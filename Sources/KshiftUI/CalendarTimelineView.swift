@@ -286,7 +286,7 @@ struct PlannerCalendarTimelineView: View {
         )
 
         return ZStack(alignment: .topLeading) {
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
@@ -359,7 +359,7 @@ struct PlannerCalendarTimelineView: View {
         }
         .contentShape(Rectangle())
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
@@ -506,7 +506,7 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) {
-        guard !model.isReadOnlyAggregate, !days.isEmpty else { return }
+        guard !model.isTaskReadOnly, !days.isEmpty else { return }
         let dayIndex = min(
             max(Int(location.x / max(columnWidth, 1)), 0),
             days.count - 1
@@ -526,7 +526,7 @@ struct PlannerCalendarTimelineView: View {
     }
 
     private func createAllDayDraft(for day: Date) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard let draft = model.newCalendarEventDraft(
             assigneeIDs: [],
             date: day,
@@ -784,13 +784,13 @@ struct PlannerCalendarTimelineView: View {
                 .accessibilityHidden(true)
             Text("暂无已排期任务")
                 .font(.headline.weight(.semibold))
-            Text(model.isReadOnlyAggregate
-                ? "当前个人项目的时间块会汇总显示在这里。"
-                : "双击空白时段新建时间块，双击全天区域新建全天事件；拖拽可改期或调整时长。")
+            Text(model.isTaskReadOnly
+                ? "当前视图为只读，已安排的时间块会显示在这里。"
+                : (horizontalSizeClass == .compact ? "轻点右上角的加号新建任务。" : "双击空白时段新建时间块，双击全天区域新建全天事件；拖拽可改期或调整时长。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly && horizontalSizeClass != .compact {
                 TaskCreationButton(
                     model: model,
                     assigneeIDs: [],
@@ -820,7 +820,7 @@ struct PlannerCalendarTimelineView: View {
         dayCount: Int,
         columnWidth: CGFloat
     ) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard !segment.isContinuation else { return }
         let target = targetPosition(
             segment: segment,
@@ -846,7 +846,7 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard !segment.isContinuation else {
             manipulation = nil
             return
@@ -895,7 +895,7 @@ struct PlannerCalendarTimelineView: View {
         edge: PlannerTimelineResizeEdge,
         translation: CGSize
     ) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard !segment.isContinuation else { return }
         let values = resizedValues(segment: segment, edge: edge, translation: translation)
         manipulation = PlannerTimelineManipulation(
@@ -914,7 +914,7 @@ struct PlannerCalendarTimelineView: View {
         edge: PlannerTimelineResizeEdge,
         translation: CGSize
     ) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard !segment.isContinuation else {
             manipulation = nil
             return
@@ -953,7 +953,7 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) -> Bool {
-        guard !model.isReadOnlyAggregate,
+        guard !model.isTaskReadOnly,
               let taskID = taskIDs.first,
               let task = model.task(withID: taskID),
               !days.isEmpty
@@ -1216,6 +1216,7 @@ private struct PlannerCalendarDraftTimeBlock: View {
 }
 
 private struct PlannerCalendarAllDayChip: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var model: AppModel
     let task: TaskItem
     let dayKey: String
@@ -1251,7 +1252,7 @@ private struct PlannerCalendarAllDayChip: View {
     var body: some View {
         Button {
             onSelected()
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly || horizontalSizeClass == .compact {
                 model.presentDetails(task)
             } else if opensDetailsOnTap {
                 editDraft = model.editDraft(for: task)
@@ -1301,12 +1302,12 @@ private struct PlannerCalendarAllDayChip: View {
                 if !opensDetailsOnTap { model.presentDetails(task) }
             }
         )
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button("编辑任务") {
                     editDraft = model.editDraft(for: task)
                 }
@@ -1314,7 +1315,7 @@ private struct PlannerCalendarAllDayChip: View {
         }
         .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))\(travelAccessibilitySuffix)")
         .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(travelAccessibilitySuffix)")
-        .accessibilityHint(model.isReadOnlyAggregate
+        .accessibilityHint(model.isTaskReadOnly
             ? "只读任务；打开任务详情。"
             : (opensDetailsOnTap
                 ? "打开任务快速编辑浮层。拖拽到其他日期或时间轴时段可改期。"
@@ -1449,6 +1450,7 @@ private struct PlannerTravelTimeHatch: View {
 }
 
 private struct PlannerCalendarTimeBlock: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var model: AppModel
     let segment: PlannerTimedSegment
     let blockWidth: CGFloat
@@ -1560,16 +1562,16 @@ private struct PlannerCalendarTimeBlock: View {
             .gesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { value in
-                        guard !model.isReadOnlyAggregate, !segment.isContinuation else { return }
+                        guard !model.isTaskReadOnly, !segment.isContinuation else { return }
                         onMoveChanged(value.translation)
                     }
                     .onEnded { value in
-                        guard !model.isReadOnlyAggregate, !segment.isContinuation else { return }
+                        guard !model.isTaskReadOnly, !segment.isContinuation else { return }
                         onMoveEnded(value.translation)
                     }
             )
             .overlay {
-                if !model.isReadOnlyAggregate, !segment.isContinuation {
+                if !model.isTaskReadOnly, !segment.isContinuation {
                     resizeHandles
                 }
             }
@@ -1598,7 +1600,7 @@ private struct PlannerCalendarTimeBlock: View {
                 Button("打开详情") {
                     model.presentDetails(task)
                 }
-                if !model.isReadOnlyAggregate {
+                if !model.isTaskReadOnly {
                     Button("编辑时间块") {
                         openEditor()
                     }
@@ -1612,7 +1614,7 @@ private struct PlannerCalendarTimeBlock: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityLabel(accessibilityText)
-            .accessibilityHint(model.isReadOnlyAggregate
+            .accessibilityHint(model.isTaskReadOnly
                 ? "只读任务；打开任务详情。"
                 : (opensDetailsOnTap
                     ? "打开任务快速编辑浮层。拖拽移动时间块，拖动上下边缘调整时长。"
@@ -1630,23 +1632,23 @@ private struct PlannerCalendarTimeBlock: View {
             }
             .kshiftAccessibilityAction(
                 named: "编辑时间块",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { openEditor() }
             .kshiftAccessibilityAction(
                 named: "提前 15 分钟",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { moveBy(-15) }
             .kshiftAccessibilityAction(
                 named: "延后 15 分钟",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { moveBy(15) }
             .kshiftAccessibilityAction(
                 named: "延长 15 分钟",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { resizeBy(15) }
             .kshiftAccessibilityAction(
                 named: "缩短 15 分钟",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { resizeBy(-15) }
             .taskEditorPopover(
                 model: model,
@@ -1660,7 +1662,7 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func openEditor() {
-        if model.isReadOnlyAggregate {
+        if model.isTaskReadOnly || horizontalSizeClass == .compact {
             openDetails()
             return
         }
@@ -1798,7 +1800,7 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func moveBy(_ minutes: Int) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         let baseStart = segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute
         let target = PlannerCalendarTimeLayout.snapStartMinute(
             Double(baseStart + minutes)
@@ -1815,7 +1817,7 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func resizeBy(_ delta: Int) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         let start = segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute
         let duration = min(
             max(segment.fullDurationMinutes + delta, 15),

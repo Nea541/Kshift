@@ -72,10 +72,18 @@ private enum MobilePresentedSheet: Identifiable {
     }
 }
 
+private enum MobileContextAction {
+    case workspace(String)
+    case project(String)
+    case launcher
+    case panel(MobilePanel)
+}
+
 struct MobileShellView: View {
     @ObservedObject var workspace: WorkspaceModel
     @StateObject private var launcherState: ProjectLauncherState
     @State private var activePanel: MobilePanel?
+    @State private var pendingContextAction: MobileContextAction?
     @State private var isSearchPresented = false
     @State private var modelRevision = 0
     @FocusState private var isSearchFieldFocused: Bool
@@ -121,7 +129,7 @@ struct MobileShellView: View {
         VStack(spacing: 0) {
             if let activeUtilityKind {
                 utilityNavigationBar(activeUtilityKind)
-            } else if workspace.platform.platform == .macOS || contentModel == nil {
+            } else if workspace.platform.platform == .macOS || contentModel == nil || isSearchPresented {
                 topNavigationBar
             }
             if let model = contentModel, let conflict = model.conflict {
@@ -148,8 +156,18 @@ struct MobileShellView: View {
                 .environment(\.mobileTaskWorkspace, workspace.currentWorkspace)
             }
         }
+        .onChange(of: composer != nil) { _, presented in
+            if presented { isSearchFieldFocused = false }
+        }
         .onChange(of: contentModel.map(ObjectIdentifier.init)) {
+            isSearchFieldFocused = false
             isSearchPresented = false
+        }
+        .onChange(of: workspace.currentWorkspaceID) {
+            pendingContextAction = nil
+            isSearchPresented = false
+            isSearchFieldFocused = false
+            activePanel = nil
         }
         .background {
             if let model = contentModel {
@@ -158,7 +176,7 @@ struct MobileShellView: View {
                 }
             }
         }
-        .sheet(item: presentedSheetBinding) { sheet in
+        .sheet(item: presentedSheetBinding, onDismiss: finishContextAction) { sheet in
             sheetContent(sheet)
                 .environment(\.horizontalSizeClass, .compact)
                 .environment(\.kshiftAdaptiveLayoutMode, .mobile)
@@ -166,7 +184,7 @@ struct MobileShellView: View {
                 .frame(idealWidth: 402, idealHeight: 680)
                 .presentationDetents([.large])
         }
-        .confirmationDialog(
+        .alert(
             "删除任务？",
             isPresented: Binding(
                 get: { contentModel?.taskPendingDeletion != nil },
@@ -174,14 +192,14 @@ struct MobileShellView: View {
             ),
             presenting: contentModel?.taskPendingDeletion
         ) { task in
-            Button("删除“\(task.title)”", role: .destructive) {
+            Button("删除", role: .destructive) {
                 Swift.Task { _ = await contentModel?.deleteTask(task) }
             }
             Button("取消", role: .cancel) {
                 contentModel?.cancelDelete()
             }
-        } message: { _ in
-            Text("删除会写入项目审计记录，且不能静默撤销。")
+        } message: { task in
+            Text("删除“\(task.title)”后无法撤销。")
         }
         .alert("操作失败", isPresented: Binding(
             get: { contentModel?.errorMessage != nil },
@@ -234,7 +252,7 @@ struct MobileShellView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mobile-navigation-actions")
 
-            if let model = contentModel, !model.isReadOnlyAggregate {
+            if let model = contentModel, !model.isTaskReadOnly {
                 addTaskButton(model)
             }
         }
@@ -245,7 +263,7 @@ struct MobileShellView: View {
         Button {
             isSearchPresented = true
         } label: {
-            Image(systemName: "magnifyingglass")
+            Image(systemName: contentModel?.searchText.isEmpty == false ? "magnifyingglass.circle.fill" : "magnifyingglass")
                 .font(.body.weight(.medium))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
@@ -253,6 +271,7 @@ struct MobileShellView: View {
         .buttonStyle(.plain)
         .help("搜索任务")
         .accessibilityLabel("搜索任务")
+        .accessibilityValue(contentModel?.searchText ?? "")
         .accessibilityIdentifier("mobile-search-button")
     }
 
@@ -319,9 +338,12 @@ struct MobileShellView: View {
 
                 TextField("搜索任务", text: Binding(get: { model.searchText }, set: { model.searchText = $0 }))
                     .textFieldStyle(.plain)
-                    .font(.callout)
+                    .font(.body)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .disableAutocorrection(true)
                     .focused($isSearchFieldFocused)
                     .submitLabel(.search)
+                    .onSubmit { isSearchFieldFocused = false }
                     .onAppear { isSearchFieldFocused = true }
                     .accessibilityLabel("搜索任务")
                     .accessibilityIdentifier("mobile-search-field")
@@ -329,6 +351,7 @@ struct MobileShellView: View {
                 if !model.searchText.isEmpty {
                     Button {
                         model.searchText = ""
+                        isSearchFieldFocused = true
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.subheadline)
@@ -348,6 +371,7 @@ struct MobileShellView: View {
                 } label: {
                     Text("取消")
                         .font(.subheadline)
+                        .fixedSize()
                         .foregroundStyle(Color.accentColor)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
@@ -358,35 +382,48 @@ struct MobileShellView: View {
         }
     }
 
+    private var hasActiveFilters: Bool {
+        guard let model = contentModel else { return false }
+        return model.filter.isActive || model.sortOption != .manual
+    }
+
     private var overflowMenu: some View {
         Menu {
             if let model = contentModel {
                 Button {
-                    schedulePanel(.filters)
+                    presentPanel(.filters)
                 } label: {
                     Label("筛选与排序…", systemImage: "line.3.horizontal.decrease.circle")
                 }
                 .accessibilityIdentifier("mobile-overflow-filters")
 
+                if hasActiveFilters {
+                    Button("重置筛选与排序", systemImage: "arrow.uturn.backward") {
+                        model.filter.reset()
+                        model.sortOption = .manual
+                    }
+                    .accessibilityIdentifier("mobile-overflow-reset-filters")
+                }
                 Button {
                     Swift.Task { await model.refresh() }
                 } label: {
                     Label("刷新", systemImage: "arrow.clockwise")
                 }
+                .disabled(model.isLoading)
                 .accessibilityIdentifier("mobile-overflow-refresh")
 
                 Divider()
             }
 
             Button {
-                schedulePanel(.guide)
+                presentPanel(.guide)
             } label: {
                 Label("操作指南", systemImage: "questionmark.circle")
             }
             .accessibilityIdentifier("mobile-overflow-guide")
 
             Button {
-                schedulePanel(.settings)
+                presentPanel(.settings)
             } label: {
                 Label(
                     WorkspaceUtilityTabKind.settings.title(for: workspace.currentWorkspace?.kind),
@@ -396,7 +433,7 @@ struct MobileShellView: View {
             .accessibilityIdentifier("mobile-overflow-settings")
 
             Button {
-                schedulePanel(.management)
+                presentPanel(.management)
             } label: {
                 Label("管理工作区", systemImage: "slider.horizontal.3")
             }
@@ -406,12 +443,22 @@ struct MobileShellView: View {
             Image(systemName: "ellipsis")
                 .font(.body.weight(.medium))
                 .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if hasActiveFilters {
+                        Image(systemName: "line.3.horizontal.decrease.circle.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.accentColor)
+                            .padding(2)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .help("更多操作")
         .accessibilityLabel("更多操作")
+        .accessibilityValue(hasActiveFilters ? "已筛选或排序" : "")
         .accessibilityIdentifier("mobile-overflow-menu")
     }
 
@@ -535,6 +582,7 @@ struct MobileShellView: View {
                             }
                             .navigationTitle(destination.title)
                             .toolbar { projectToolbar(model) }
+                            .toolbarVisibility(isSearchPresented ? .hidden : .automatic, for: .automatic)
                         }
                     }
                     .accessibilityIdentifier(tabIdentifier(destination))
@@ -549,12 +597,7 @@ struct MobileShellView: View {
 
     @ToolbarContentBuilder
     private func projectToolbar(_ model: AppModel) -> some ToolbarContent {
-        if isSearchPresented {
-            ToolbarItem(placement: .principal) {
-                inlineSearchBar(model)
-            }
-            .sharedBackgroundVisibility(.hidden)
-        } else {
+        if !isSearchPresented {
             ToolbarItem(placement: .navigation) {
                 contextButton.fixedSize(horizontal: true, vertical: false)
             }
@@ -564,7 +607,7 @@ struct MobileShellView: View {
                 searchButton
                 overflowMenu
             }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
                 ToolbarItem(placement: .primaryAction) {
                     addTaskButton(model)
@@ -576,6 +619,9 @@ struct MobileShellView: View {
     private func addTaskButton(_ model: AppModel) -> some View {
         Button {
             model.presentNewTaskForCurrentView(assigneeIDs: [])
+            if model.viewMode == .board, model.mobileBoardStatus != .done {
+                model.editorDraft?.status = model.mobileBoardStatus
+            }
         } label: {
             Label("新建任务", systemImage: "plus")
                 .labelStyle(.iconOnly)
@@ -590,6 +636,22 @@ struct MobileShellView: View {
 
     @ViewBuilder
     private func page(_ destination: MobileDestination, model: AppModel) -> some View {
+        VStack(spacing: 0) {
+            if model.isTaskReadOnly {
+                Label(model.isReadOnlyAggregate ? "个人项目汇总 · 只读" : "此项目仅可查看", systemImage: "lock")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .accessibilityIdentifier("mobile-project-readonly")
+            }
+            destinationContent(destination, model: model)
+        }
+    }
+
+    @ViewBuilder
+    private func destinationContent(_ destination: MobileDestination, model: AppModel) -> some View {
         switch destination.viewMode {
         case .workList:
             MobileTaskListView(model: model)
@@ -649,9 +711,7 @@ struct MobileShellView: View {
                 Swift.Task { await workspace.retry(tab) }
             }
         case let .unavailable(message):
-            mobileProjectUnavailable(title: "项目不可用", message: message) {
-                workspace.openLauncherInNewTab()
-            }
+            mobileProjectUnavailable(title: "项目不可用", message: message)
         case let .failed(message):
             mobileProjectUnavailable(title: "项目加载失败", message: message) {
                 Swift.Task { await workspace.retry(tab) }
@@ -662,8 +722,10 @@ struct MobileShellView: View {
             } else {
                 mobileProjectUnavailable(
                     title: "项目不可用",
-                    message: "项目已标记为就绪，但缺少工作区状态。"
-                ) { }
+                    message: "请重新加载这个项目，或返回列表选择其他项目。"
+                ) {
+                    Swift.Task { await workspace.retry(tab) }
+                }
             }
         }
     }
@@ -672,38 +734,43 @@ struct MobileShellView: View {
         title: String,
         message: String,
         retryID: String = "project-retry",
-        action: @escaping () -> Void
+        retry: (() -> Void)? = nil
     ) -> some View {
         ContentUnavailableView {
             Label(title, systemImage: "exclamationmark.triangle")
         } description: {
             Text(message)
         } actions: {
-            if title != "项目不可用" {
-                Button("重试", action: action)
+            if let retry {
+                Button("重试", action: retry)
                     .accessibilityIdentifier(retryID)
             }
-            Button("打开项目列表") {
-                workspace.openLauncherInNewTab()
-            }
-            .accessibilityIdentifier("open-project-launcher")
+            openProjectListButton
         }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("project-access-unavailable")
+    }
+
+    private var openProjectListButton: some View {
+        Button("打开项目列表") { workspace.openLauncherInNewTab() }
+            .accessibilityIdentifier("open-project-launcher")
     }
 
     private var mobileEmptyWorkspace: some View {
         ContentUnavailableView {
             Label("当前工作区没有打开的项目", systemImage: "rectangle.stack.badge.plus")
         } description: {
-            Text("从工作区上下文打开或创建一个项目。")
+            Text(workspace.canCreateProject ? "从列表中选择项目，或创建新项目。" : "从列表中选择你有权查看的项目。")
         } actions: {
-            Button("打开项目列表") {
-                workspace.openLauncherInNewTab()
-            }
-            .accessibilityIdentifier("open-project-launcher")
+            openProjectListButton
         }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-empty-workspace")
     }
 
@@ -711,14 +778,17 @@ struct MobileShellView: View {
         ContentUnavailableView {
             Label("没有可访问的工作区", systemImage: "person.2.slash")
         } description: {
-            Text(workspace.errorMessage ?? "服务端没有返回可访问的工作区。请重新加载，或联系工作区所有者。")
+            Text(workspace.errorMessage ?? "请重新加载，或联系工作区所有者确认你的访问权限。")
         } actions: {
             Button("重新加载工作区") {
                 Swift.Task { await workspace.refreshWorkspaces() }
             }
             .accessibilityIdentifier("workspace-reload")
         }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workspace-access-recovery")
     }
 
@@ -802,42 +872,19 @@ struct MobileShellView: View {
         activePanel = panel
     }
 
-    private func schedulePanel(_ panel: MobilePanel) {
-        Swift.Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(170))
+    private func finishContextAction() {
+        guard let action = pendingContextAction else { return }
+        pendingContextAction = nil
+        switch action {
+        case let .panel(panel):
             presentPanel(panel)
-        }
-    }
-
-    private func transitionFromContext(to panel: MobilePanel) {
-        activePanel = nil
-        Swift.Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(280))
-            presentPanel(panel)
-        }
-    }
-
-    private func selectWorkspaceFromContext(_ id: String) {
-        activePanel = nil
-        guard id != workspace.currentWorkspaceID else { return }
-        Swift.Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(260))
-            _ = await workspace.selectWorkspace(id)
-        }
-    }
-
-    private func openProjectFromContext(_ project: ProjectSummary) {
-        activePanel = nil
-        Swift.Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(260))
-            await workspace.openProject(project, behavior: .currentTab)
-        }
-    }
-
-    private func openLauncherFromContext() {
-        activePanel = nil
-        Swift.Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(260))
+        case let .workspace(id):
+            guard id != workspace.currentWorkspaceID else { return }
+            Swift.Task { _ = await workspace.selectWorkspace(id) }
+        case let .project(id):
+            guard let project = workspace.project(withID: id), !workspace.isProjectRestricted(project) else { return }
+            Swift.Task { await workspace.openProject(project, behavior: .currentTab) }
+        case .launcher:
             workspace.openLauncherInNewTab()
         }
     }
@@ -853,7 +900,7 @@ struct MobileShellView: View {
     }
 
     private var quickDraft: TaskDraft? {
-        guard activePanel == nil, let model = sheetModel, !model.isReadOnlyAggregate else { return nil }
+        guard activePanel == nil, let model = sheetModel, !model.isTaskReadOnly else { return nil }
         if let draft = model.editorDraft { return draft }
         guard let task = model.task(withID: model.detailTaskID) else { return nil }
         return model.editDraft(for: task)
@@ -863,7 +910,7 @@ struct MobileShellView: View {
         if let activePanel {
             return .panel(activePanel)
         }
-        guard let model = sheetModel, model.isReadOnlyAggregate else { return nil }
+        guard let model = sheetModel, model.isTaskReadOnly else { return nil }
         if let task = model.task(withID: model.detailTaskID) {
             return .detail(task.id)
         }
@@ -907,10 +954,10 @@ struct MobileShellView: View {
         case .context:
             MobileContextSheet(
                 workspace: workspace,
-                onSelectWorkspace: selectWorkspaceFromContext,
-                onOpenProject: openProjectFromContext,
-                onOpenLauncher: openLauncherFromContext,
-                onPresentPanel: transitionFromContext
+                onSelectWorkspace: { pendingContextAction = .workspace($0) },
+                onOpenProject: { pendingContextAction = .project($0.id) },
+                onOpenLauncher: { pendingContextAction = .launcher },
+                onPresentPanel: { pendingContextAction = .panel($0) }
             )
         case .filters:
             if let model = sheetModel {
@@ -957,8 +1004,20 @@ private struct MobileContextSheet: View {
     let onPresentPanel: (MobilePanel) -> Void
     @Environment(\.dismiss) private var dismiss
 
+    @State private var query = ""
+    private var keyword: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var matchingWorkspaces: [Workspace] {
+        workspace.workspaces.filter { keyword.isEmpty || $0.name.localizedStandardContains(keyword) }
+    }
+
     private var accessibleProjects: [ProjectSummary] {
         workspace.projects.filter { !workspace.isProjectRestricted($0) }
+    }
+
+    private var matchingProjects: [ProjectSummary] {
+        accessibleProjects.filter {
+            keyword.isEmpty || $0.name.localizedStandardContains(keyword) || $0.code.localizedStandardContains(keyword)
+        }
     }
 
     var body: some View {
@@ -969,13 +1028,39 @@ private struct MobileContextSheet: View {
         ) {
             Form {
                 Group {
-                    workspacesSection
-                    projectsSection
-                    actionsSection
+                    if workspace.workspaces.count + accessibleProjects.count > 6 || !query.isEmpty {
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                            TextField("搜索工作区或当前空间的项目", text: $query)
+                                .textFieldStyle(.plain)
+                                .disableAutocorrection(true)
+                                .submitLabel(.search)
+                                .accessibilityIdentifier("mobile-context-search")
+                            if !query.isEmpty {
+                                Button { query = "" } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("清除搜索")
+                                .accessibilityIdentifier("mobile-context-clear")
+                            }
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    if !keyword.isEmpty && matchingWorkspaces.isEmpty && matchingProjects.isEmpty {
+                        Text("没有匹配的工作区或项目").foregroundStyle(.secondary)
+                    }
+                    if keyword.isEmpty || !matchingWorkspaces.isEmpty { workspacesSection }
+                    if keyword.isEmpty || !matchingProjects.isEmpty { projectsSection }
+                    if keyword.isEmpty { actionsSection }
                 }
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
             }
             .formStyle(.grouped)
+            .scrollDismissesKeyboard(.interactively)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mobile-context-sheet")
         }
@@ -988,7 +1073,7 @@ private struct MobileContextSheet: View {
                 Text("暂无可访问的工作区")
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(workspace.workspaces) { item in
+                ForEach(matchingWorkspaces) { item in
                     Button {
                         onSelectWorkspace(item.id)
                         dismiss()
@@ -1031,7 +1116,7 @@ private struct MobileContextSheet: View {
                 Text("当前工作区暂无可用项目")
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(accessibleProjects) { project in
+                ForEach(matchingProjects) { project in
                     Button {
                         onOpenProject(project)
                         dismiss()

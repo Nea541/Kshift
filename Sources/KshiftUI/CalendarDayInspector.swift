@@ -5,19 +5,24 @@ import SwiftUI
 /// People Schedule `.day`: hour timeline on the leading side, mini-month and
 /// selected-event inspector on the trailing side.
 struct PlannerCalendarDayWorkspace: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var model: AppModel
     @State private var selectedTaskID: String?
 
     var body: some View {
         GeometryReader { proxy in
-            let showsInspector = proxy.size.width >= 860
+            let showsInspector = horizontalSizeClass != .compact && proxy.size.width >= 860
             HStack(spacing: 0) {
                 PlannerCalendarTimelineView(
                     model: model,
                     presentation: .day,
                     opensDetailsOnTap: false,
                     onSelectTask: { task in
-                        selectedTaskID = task.id
+                        if horizontalSizeClass == .compact {
+                            model.presentDetails(task)
+                        } else {
+                            selectedTaskID = task.id
+                        }
                     }
                 )
 
@@ -326,7 +331,8 @@ struct PlannerCalendarDayInspector: View {
         .onHover { hovering in
             isHoveringDescription = hovering
         }
-        .accessibilityLabel("编辑 Markdown 描述")
+        .disabled(model.isTaskReadOnly)
+        .accessibilityLabel(model.isTaskReadOnly ? "Markdown 描述" : "编辑 Markdown 描述")
         .accessibilityValue(isEmpty ? "暂无描述" : notes)
         .accessibilityHint("打开任务编辑器")
         .accessibilityIdentifier("calendar-day-inspector-details")
@@ -392,6 +398,7 @@ struct PlannerCalendarDayInspector: View {
         }
         .buttonStyle(.bordered)
         .controlSize(.small)
+        .disabled(model.isTaskReadOnly)
         .accessibilityIdentifier("calendar-day-inspector-edit")
         .taskEditorPopover(
             model: model,

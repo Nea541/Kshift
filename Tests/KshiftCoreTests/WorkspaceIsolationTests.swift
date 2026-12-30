@@ -6,6 +6,26 @@ import XCTest
 
 @MainActor
 final class WorkspaceIsolationTests: XCTestCase {
+    func testViewerCanInspectProjectWithoutTaskWriteActions() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let switched = await workspace.selectWorkspace(context.client.readOnlyWorkspaceID)
+        XCTAssertTrue(switched)
+        await workspace.openProject(try XCTUnwrap(workspace.projects.first), behavior: .newTab)
+        let model = try XCTUnwrap(workspace.activeModel)
+        XCTAssertFalse(model.isReadOnlyAggregate)
+        XCTAssertTrue(model.isTaskReadOnly)
+        XCTAssertNil(model.newTaskDraft(assigneeIDs: []))
+        let task = try XCTUnwrap(model.tasks.first)
+        model.requestDelete(task)
+        XCTAssertNil(model.taskPendingDeletion)
+        let deleted = await model.deleteTask(task)
+        XCTAssertFalse(deleted)
+        XCTAssertEqual(model.tasks.first?.id, task.id)
+    }
+
     func testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects() async throws {
         let context = makeContext()
         defer { context.cleanup() }
@@ -497,6 +517,12 @@ final class WorkspaceIsolationTests: XCTestCase {
             behavior: .newTab
         )
         let teamModel = try XCTUnwrap(workspace.activeModel)
+        let personalDraft = try XCTUnwrap(personalModel.newTaskDraft(assigneeIDs: []))
+        let savedInDifferentProject = await teamModel.saveTask(personalDraft)
+        XCTAssertFalse(savedInDifferentProject)
+        XCTAssertEqual(teamModel.tasks.map(\.id), ["task-team-2"])
+        XCTAssertNotNil(teamModel.errorMessage)
+        teamModel.clearError()
         teamModel.searchText = "team-query"
         teamModel.filter.statuses = [.done]
 

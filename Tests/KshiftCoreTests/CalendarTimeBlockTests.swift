@@ -533,6 +533,21 @@ final class CalendarTimeBlockTests: XCTestCase {
         )
     }
 
+    func testMobileDayMarkersAgreeWithTheAgendaIncludingOvernightContinuations() throws {
+        let days = try ["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"].map(date)
+        let tasks = [
+            makeTask(id: "span", startsOn: "2026-12-17", dueDate: "2026-12-20"),
+            makeTask(id: "overnight", startsOn: "2026-12-18", dueDate: "2026-12-21",
+                     plannedOn: "2026-12-19", timeBlock: TaskTimeBlock(startMinute: 1410, durationMinutes: 90)),
+            makeTask(id: "midnight", timeBlock: TaskTimeBlock(startMinute: 1380, durationMinutes: 60)),
+        ]
+        let markers = MobileDayMarkers.counts(for: tasks, days: days, calendar: calendar)
+        for day in days {
+            XCTAssertEqual(markers[day, default: 0],
+                           PlannerCalendarTimeLayout.occurrences(on: day, from: tasks, calendar: calendar).count)
+        }
+    }
+
     private func makeTask(
         id: String,
         dateValue: String = "2026-12-19",

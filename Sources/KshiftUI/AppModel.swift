@@ -255,6 +255,8 @@ public final class AppModel: ObservableObject {
             persistCurrentPreferences()
         }
     }
+    // The board and the other destinations share one project session.
+    @Published var mobileBoardStatus: TaskStatus = .todo
     @Published public var viewMode: PlannerViewMode = .peopleSchedule {
         didSet { persistCurrentPreferences() }
     }
@@ -405,6 +407,11 @@ public final class AppModel: ObservableObject {
     /// personal projects. All project-scoped writes are blocked in this mode.
     public var isReadOnlyAggregate: Bool {
         isWorkspaceAggregateModel
+    }
+
+    /// Missing roles are normal for legacy snapshots. The service remains authoritative.
+    var isTaskReadOnly: Bool {
+        isReadOnlyAggregate || selectedProject?.role == .viewer
     }
 
     func applyWorkspaceAggregate(
@@ -850,7 +857,7 @@ public final class AppModel: ObservableObject {
         date: Date? = nil,
         timeBlock: TaskTimeBlock? = nil
     ) -> TaskDraft? {
-        guard !isReadOnlyAggregate,
+        guard !isTaskReadOnly,
               let projectID = selectedProject?.id
         else { return nil }
         let targetDate = KshiftDate.startOfDay(date ?? selectedDate, calendar: projectCalendar)
@@ -879,7 +886,7 @@ public final class AppModel: ObservableObject {
         date: Date? = nil,
         timeBlock: TaskTimeBlock? = nil
     ) {
-        guard !isReadOnlyAggregate else { return }
+        guard !isTaskReadOnly else { return }
         editorDraft = newTaskDraft(
             assigneeIDs: assigneeIDs,
             date: date,
@@ -1073,7 +1080,11 @@ public final class AppModel: ObservableObject {
 
     @discardableResult
     public func saveTask(_ draft: TaskDraft) async -> Bool {
-        guard !isReadOnlyAggregate else { return false }
+        guard !isTaskReadOnly else { return false }
+        guard draft.projectID == snapshot?.project.id else {
+            errorMessage = "项目已切换，请返回原项目保存这份草稿。"
+            return false
+        }
         let dueDate = KshiftDate.isoString(from: draft.dueDate, calendar: projectCalendar)
         let startDate = draft.startDate.map {
             KshiftDate.isoString(from: $0, calendar: projectCalendar)
@@ -1148,7 +1159,7 @@ public final class AppModel: ObservableObject {
     }
 
     public func requestDelete(_ task: TaskItem) {
-        guard !isReadOnlyAggregate else { return }
+        guard !isTaskReadOnly else { return }
         taskPendingDeletion = task
     }
 
@@ -1157,7 +1168,7 @@ public final class AppModel: ObservableObject {
     }
 
     public func deleteTask(_ task: TaskItem) async -> Bool {
-        guard !isReadOnlyAggregate else { return false }
+        guard !isTaskReadOnly else { return false }
         guard let response = await send(
             .delete(taskID: task.id, expectedTaskVersion: task.version)
         ) else { return false }
@@ -1541,7 +1552,7 @@ public final class AppModel: ObservableObject {
         _ command: TaskCommand,
         refreshNotifications: Bool = true
     ) async -> CommandResponse? {
-        guard !isReadOnlyAggregate else { return nil }
+        guard !isTaskReadOnly else { return nil }
         guard let projectID = snapshot?.project.id, let revision = snapshot?.project.revision else {
             errorMessage = "项目尚未加载。"
             return nil

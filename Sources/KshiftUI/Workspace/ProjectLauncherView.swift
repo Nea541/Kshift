@@ -155,6 +155,7 @@ final class ProjectLauncherState: ObservableObject {
         selectedProjectID = nil
         searchText = ""
         projectName = ""
+        timeZone = TimeZone.current.identifier
         openInNewTab = false
         section = .existing
         ensureSelection()
@@ -228,6 +229,9 @@ struct ProjectLauncherView: View {
         self.showsWorkspaceSwitcher = showsWorkspaceSwitcher
         self.onFinished = onFinished
     }
+
+    @FocusState private var projectNameFocused: Bool
+    @FocusState private var searchFocused: Bool
 
     private var usesMacProjectBrowser: Bool {
         workspace.platform.platform == .macOS
@@ -532,12 +536,22 @@ struct ProjectLauncherView: View {
         Form {
             Section("项目信息") {
                 TextField("项目名称", text: $launcherState.projectName)
+                    .focused($projectNameFocused)
+                    .frame(minHeight: usesMacProjectBrowser ? nil : 44)
                     .accessibilityLabel("项目名称")
                     .accessibilityIdentifier("create-project-name")
 
-                TextField("IANA 时区，例如 Asia/Shanghai", text: $launcherState.timeZone)
-                    .accessibilityLabel("IANA 时区")
-                    .accessibilityIdentifier("create-project-timezone")
+                if usesMacProjectBrowser {
+                    TextField("IANA 时区，例如 Asia/Shanghai", text: $launcherState.timeZone)
+                        .accessibilityLabel("IANA 时区")
+                        .accessibilityIdentifier("create-project-timezone")
+                } else {
+                    MobileProjectTimeZonePicker(
+                        value: $launcherState.timeZone,
+                        isMac: workspace.platform.platform == .macOS,
+                        identifier: "create-project-timezone"
+                    )
+                }
             }
 
             if usesMacProjectBrowser {
@@ -549,11 +563,12 @@ struct ProjectLauncherView: View {
                 }
             } else {
                 Section {
-                    Toggle("在新 Tab 打开", isOn: $launcherState.openInNewTab)
+                    LabeledContent("工作区", value: launcherState.workspaceContextText)
+                    Toggle("在新标签页打开", isOn: $launcherState.openInNewTab)
                         .accessibilityLabel("在新 Tab 打开")
                         .accessibilityIdentifier("create-project-open-in-new-tab")
                 } footer: {
-                    Text("项目将创建在当前工作区：\(launcherState.workspaceContextText)。")
+                    Text("项目的日期与日程按所选时区计算。")
                 }
             }
 
@@ -593,6 +608,10 @@ struct ProjectLauncherView: View {
                 ProgressView().controlSize(.small)
             } else {
                 Label("创建项目", systemImage: "plus")
+                    .frame(
+                        maxWidth: usesMacProjectBrowser ? nil : .infinity,
+                        minHeight: usesMacProjectBrowser ? nil : 44
+                    )
             }
         }
         .buttonStyle(.borderedProminent)
@@ -620,21 +639,25 @@ struct ProjectLauncherView: View {
             case .create:
                 compactBackButton
                 createProjectForm
+                    .scrollDismissesKeyboard(.interactively)
+                    .disabled(workspace.isCreatingProject)
+                    .onAppear { projectNameFocused = true }
                     .safeAreaInset(edge: .bottom) {
                         createProjectSubmitButton
-                            .controlSize(.large)
+                            .disabled(TimeZone(identifier: launcherState.timeZone) == nil)
+                            .padding(.horizontal, 20)
                             .padding(.vertical, 8)
+                            .background(.background)
                     }
             case .github:
                 compactBackButton
-                ScrollView {
-                    GitHubImportFlowView(
-                        flow: gitHubImport,
-                        projects: workspace.projects,
-                        onFinished: onFinished
-                    )
-                    .padding(16)
-                }
+                GitHubImportFlowView(
+                    flow: gitHubImport,
+                    projects: workspace.projects,
+                    onFinished: onFinished,
+                    compact: true,
+                    isMac: workspace.platform.platform == .macOS
+                )
             }
         }
         .background(MobileGroupedPageBackground())
@@ -646,13 +669,30 @@ struct ProjectLauncherView: View {
     }
 
     private var compactBackButton: some View {
-        Button(action: launcherState.showExistingProjects) {
-            Label("项目", systemImage: "chevron.backward")
-                .frame(minHeight: 44)
+        HStack(spacing: 8) {
+            Button {
+                projectNameFocused = false
+                launcherState.showExistingProjects()
+            } label: {
+                Image(systemName: "chevron.backward")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.accentColor)
+            .disabled(
+                workspace.isCreatingProject
+                    || (launcherState.section == .github && gitHubImport.phase == .importing && !gitHubImport.importCompleted)
+            )
+            .accessibilityLabel("返回项目列表")
+            .accessibilityIdentifier("launcher-back-to-projects")
+            Text(launcherState.section.title)
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.isHeader)
+            Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .accessibilityIdentifier("launcher-back-to-projects")
+        .padding(.horizontal, 8)
     }
 
     private var compactExistingProjects: some View {
@@ -665,10 +705,15 @@ struct ProjectLauncherView: View {
                         .accessibilityHidden(true)
                     TextField("搜索项目", text: $launcherState.searchText)
                         .textFieldStyle(.plain)
+                        .focused($searchFocused)
+                        .disableAutocorrection(true)
+                        .submitLabel(.search)
+                        .onSubmit { searchFocused = false }
                         .accessibilityIdentifier("project-search")
                     if !launcherState.searchText.isEmpty {
                         Button {
                             launcherState.searchText = ""
+                            searchFocused = true
                         } label: {
                             Image(systemName: "xmark.circle.fill")
                                 .frame(width: 44, height: 44)
@@ -692,35 +737,54 @@ struct ProjectLauncherView: View {
                     )
             }
 
+            if workspace.canCreateProject || launcherState.canImportGitHub {
+                Section {
+                    if workspace.canCreateProject {
+                        Button {
+                            searchFocused = false
+                            launcherState.showCreateProject()
+                        } label: {
+                            Label("创建项目", systemImage: "plus")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("launcher-create-project")
+                    }
+                    if launcherState.canImportGitHub {
+                        Button {
+                            searchFocused = false
+                            launcherState.showGitHubImport()
+                        } label: {
+                            Label("从 GitHub 导入", systemImage: "square.and.arrow.down")
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("launcher-import-github")
+                        .accessibilityHint("GitHub 是当前唯一的外部导入来源")
+                    }
+                }
+                .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
+            }
+
             Section {
                 if projects.isEmpty {
                     if launcherState.searchText.isEmpty {
                         ContentUnavailableView("暂无项目", systemImage: "folder")
                     } else {
-                        ContentUnavailableView("没有匹配的项目", systemImage: "magnifyingglass")
+                        ContentUnavailableView {
+                            Label("没有匹配的项目", systemImage: "magnifyingglass")
+                        } actions: {
+                            Button("显示全部项目") {
+                                searchFocused = false
+                                launcherState.searchText = ""
+                            }
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("launcher-show-all-projects")
+                        }
                     }
                 } else {
                     ForEach(projects) { project in
                         compactProjectRow(project)
-                    }
-                }
-            }
-
-            if workspace.canCreateProject || launcherState.canImportGitHub {
-                Section {
-                    if workspace.canCreateProject {
-                        Button(action: launcherState.showCreateProject) {
-                            Label("创建项目", systemImage: "plus")
-                                .frame(minHeight: 44)
-                        }
-                        .accessibilityIdentifier("launcher-create-project")
-                    }
-                    if launcherState.canImportGitHub {
-                        Button(action: launcherState.showGitHubImport) {
-                            Label("从 GitHub 导入", systemImage: "square.and.arrow.down")
-                                .frame(minHeight: 44)
-                        }
-                        .accessibilityIdentifier("launcher-import-github")
                     }
                 }
             }
@@ -793,5 +857,125 @@ struct ProjectLauncherView: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/// Keep IANA identifiers as the stored value, while letting people search
+/// both the local name and the identifier without typing an exact match.
+struct MobileProjectTimeZonePicker: View {
+    @Binding var value: String
+    let isMac: Bool
+    let identifier: String
+    @State private var isPresented = false
+    @State private var query = ""
+
+    private static let zones = TimeZone.knownTimeZoneIdentifiers.sorted()
+    private var matchingZones: [String] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return Self.zones }
+        return Self.zones.filter { zone in
+            zone.replacingOccurrences(of: "_", with: " ").localizedStandardContains(text)
+                || zone.localizedStandardContains(text)
+                || TimeZone(identifier: zone)?.localizedName(for: .generic, locale: .current)?
+                    .localizedStandardContains(text) == true
+        }
+    }
+
+    var body: some View {
+        Button {
+            query = ""
+            isPresented = true
+        } label: {
+            HStack(spacing: 8) {
+                Label("时区", systemImage: "globe").labelStyle(.titleAndIcon).fixedSize()
+                Spacer(minLength: 0)
+                Text(value).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("项目时区")
+        .accessibilityValue(value)
+        .accessibilityIdentifier(identifier)
+        .sheet(isPresented: $isPresented) {
+            MobileUtilityPage(
+                title: "选择时区",
+                isMac: isMac,
+                trailing: MobileBarAction(title: "取消", identifier: "\(identifier)-cancel") {
+                    isPresented = false
+                }
+            ) {
+                let results = matchingZones
+                List {
+                    Section {
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass")
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                            TextField("搜索城市或时区", text: $query)
+                                .textFieldStyle(.plain)
+                                .disableAutocorrection(true)
+                                .submitLabel(.search)
+                                .frame(minHeight: 44)
+                                .accessibilityIdentifier("\(identifier)-search")
+                            if !query.isEmpty {
+                                Button { query = "" } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("清除搜索")
+                                .accessibilityIdentifier("\(identifier)-clear")
+                            }
+                        }
+                        if query.isEmpty {
+                            zoneButton(TimeZone.current.identifier, device: true)
+                        }
+                    }
+                    Section {
+                        if results.isEmpty {
+                            Button("没有匹配的时区，清除搜索") { query = "" }
+                                .frame(minHeight: 44)
+                        } else {
+                            ForEach(results, id: \.self) { zone in
+                                zoneButton(zone, device: false)
+                            }
+                        }
+                    }
+                }
+                .scrollDismissesKeyboard(.interactively)
+            }
+        }
+    }
+
+    private func zoneButton(_ zone: String, device: Bool) -> some View {
+        Button {
+            value = zone
+            isPresented = false
+        } label: {
+            HStack {
+                Text(device ? "设备时区 · \(zone)" : zone)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                if zone == value {
+                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                }
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(zone == value ? .isSelected : [])
+        .accessibilityIdentifier("\(identifier)-\(device ? "device" : zone)")
     }
 }

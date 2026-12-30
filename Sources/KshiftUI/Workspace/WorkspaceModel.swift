@@ -1079,7 +1079,7 @@ public final class WorkspaceModel: ObservableObject {
         case .openProject:
             openProjectLauncherFromGuide()
         case .createTodo:
-            if let model = activeModel, !model.isReadOnlyAggregate {
+            if let model = activeModel, !model.isTaskReadOnly {
                 model.presentNewTaskForCurrentView(assigneeIDs: [])
             } else {
                 openProjectLauncherFromGuide()

@@ -85,7 +85,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "model.moveTask(",
       "model.moveScheduleTask(",
       ".dropDestination(for: String.self)",
-      ".kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)",
+      ".kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)",
       "ScheduleCalendarMetrics.visibleTaskLimit",
       "ScheduleTaskHoverPreviewModifier",
       "RuntimeTaskOrdering.sorted(",
@@ -1133,7 +1133,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "model.presentDetails(task)",
       "model.moveCalendarTask(",
       ".dropDestination(for: String.self)",
-      ".kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)",
+      ".kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)",
     ] {
       XCTAssertTrue(calendar.contains(marker), "Missing calendar view marker: \(marker)")
     }

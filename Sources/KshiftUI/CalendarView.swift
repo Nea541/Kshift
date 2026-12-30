@@ -276,7 +276,7 @@ private struct PlannerCalendarMonthView: View {
         .contentShape(Rectangle())
         .onTapGesture { model.selectDate(day.date) }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
@@ -376,7 +376,7 @@ private struct PlannerCalendarMonthView: View {
         .contentShape(Rectangle())
         .onTapGesture { model.selectDate(day.date) }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
@@ -400,7 +400,7 @@ private struct PlannerCalendarMonthView: View {
         let timeLabel = monthTimeLabel(occurrence)
 
         return Button {
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly {
                 model.presentDetails(task)
             } else {
                 editOccurrenceKey = occurrenceKey
@@ -458,12 +458,12 @@ private struct PlannerCalendarMonthView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button("编辑任务") {
                     editOccurrenceKey = occurrenceKey
                     editDraft = model.editDraft(for: task)
@@ -473,7 +473,7 @@ private struct PlannerCalendarMonthView: View {
         .accessibilityLabel(
             "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(calendarTravelAccessibilitySuffix(for: task))"
         )
-        .accessibilityHint(model.isReadOnlyAggregate
+        .accessibilityHint(model.isTaskReadOnly
             ? "只读任务；打开任务详情。"
             : "打开任务快速编辑浮层。拖拽到其他日期可改期。")
         .help("\(task.title) · \(timeLabel) · \(task.status.title)\(calendarTravelAccessibilitySuffix(for: task))")
@@ -628,11 +628,11 @@ private struct PlannerCalendarListView: View {
         ContentUnavailableView {
             Label("此范围没有任务", systemImage: "calendar")
         } description: {
-            Text(model.isReadOnlyAggregate
+            Text(model.isTaskReadOnly
                 ? "\(model.calendarRangeTitle)。可以切换上一范围或下一范围查看汇总。"
                 : "\(model.calendarRangeTitle)。可以切换上一范围、下一范围，或新建任务。")
         } actions: {
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 TaskCreationButton(
                     model: model,
                     assigneeIDs: [],
@@ -686,7 +686,7 @@ private struct PlannerCalendarListView: View {
                 .strokeBorder(.separator.opacity(0.55), lineWidth: 0.5)
         }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
@@ -708,7 +708,7 @@ private struct PlannerCalendarListView: View {
         let timeLabel = listTimeLabel(entry)
 
         return Button {
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly {
                 model.presentDetails(task)
             } else {
                 editOccurrenceKey = occurrenceKey
@@ -755,12 +755,12 @@ private struct PlannerCalendarListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button("编辑任务") {
                     editOccurrenceKey = occurrenceKey
                     editDraft = model.editDraft(for: task)
@@ -770,7 +770,7 @@ private struct PlannerCalendarListView: View {
         .accessibilityLabel(
             "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(calendarTravelAccessibilitySuffix(for: task))"
         )
-        .accessibilityHint(model.isReadOnlyAggregate
+        .accessibilityHint(model.isTaskReadOnly
             ? "只读任务；打开任务详情。"
             : "打开任务快速编辑浮层。拖拽到其他日期分组可改期。")
         .accessibilityIdentifier("calendar-list-task-\(dayKey)-\(task.id)")

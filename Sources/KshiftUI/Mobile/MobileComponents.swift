@@ -19,23 +19,41 @@ struct MobileEmptyState: View {
     let symbol: String
 
     var body: some View {
-        if !model.searchText.isEmpty {
-            ContentUnavailableView("没有匹配的任务", systemImage: "magnifyingglass", description: Text("换个关键词试试"))
+        if model.isLoading {
+            ProgressView("正在刷新…")
+        } else if !model.searchText.isEmpty {
+            ContentUnavailableView {
+                Label("没有匹配的任务", systemImage: "magnifyingglass")
+            } description: {
+                Text(model.filter.isActive ? "当前还应用了筛选条件。" : "试试其他关键词。")
+            } actions: {
+                Button { model.searchText = "" } label: {
+                    Text("清除搜索").frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("mobile-empty-clear-search")
+                if model.filter.isActive { clearFilterButton }
+            }
         } else if model.filter.isActive {
             ContentUnavailableView {
                 Label("没有符合筛选条件的任务", systemImage: "line.3.horizontal.decrease")
             } actions: {
-                Button("清除筛选") { model.filter.reset() }
+                clearFilterButton
             }
         } else {
             ContentUnavailableView {
                 Label(title, systemImage: symbol)
             } description: {
-                if !model.isReadOnlyAggregate {
+                if !model.isTaskReadOnly {
                     Text("轻点右上角的加号新建任务")
                 }
             }
         }
+    }
+    private var clearFilterButton: some View {
+        Button { model.filter.reset() } label: {
+            Text("清除筛选").frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("mobile-empty-clear-filters")
     }
 }
 
@@ -52,10 +70,23 @@ struct MobileTaskRow: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.locale) private var locale
 
+    @State private var changingStatus = false
     private var isDone: Bool { task.status == .done }
+    private var completionTitle: String { isDone ? "恢复待处理" : "完成" }
+
+    private func toggleCompletion() {
+        guard !model.isTaskReadOnly, !changingStatus else { return }
+        changingStatus = true
+        Swift.Task {
+            defer { changingStatus = false }
+            await model.toggleDone(task)
+        }
+    }
 
     var body: some View {
+        let metadata = metadataLine
         HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 1.5)
                 .fill(task.priority.tint)
@@ -74,9 +105,9 @@ struct MobileTaskRow: View {
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if !metadataLine.isEmpty || hasNotes {
+                    if !metadata.isEmpty || hasNotes {
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
-                            Text(metadataLine)
+                            Text(metadata)
                                 .fixedSize(horizontal: false, vertical: true)
                             if hasNotes {
                                 Image(systemName: "note.text")
@@ -96,7 +127,7 @@ struct MobileTaskRow: View {
             .accessibilityHint("打开任务详情")
             .accessibilityIdentifier("mobile-task-row-\(rowID)")
 
-            if showsTrailingMenu {
+            if showsTrailingMenu, !model.isTaskReadOnly {
                 taskMenu
             }
         }
@@ -106,41 +137,76 @@ struct MobileTaskRow: View {
         .frame(minHeight: 56)
         .listRowInsets(EdgeInsets())
         .contentShape(Rectangle())
-        .contextMenu {
-            Button("打开详情") {
-                model.presentDetails(task)
-            }
-            if !model.isReadOnlyAggregate {
-                Button(isDone ? "标记为待处理" : "标记为已完成") {
-                    Swift.Task { await model.toggleDone(task) }
+        .contextMenu { rowActions }
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            if !model.isTaskReadOnly {
+                Button(completionTitle, systemImage: isDone ? "arrow.uturn.backward" : "checkmark") {
+                    toggleCompletion()
                 }
-                Divider()
-                Button("删除", role: .destructive) {
+                .tint(isDone ? .orange : .green)
+                .disabled(changingStatus)
+                .accessibilityIdentifier("mobile-swipe-complete-\(rowID)")
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !model.isTaskReadOnly {
+                Button("删除", systemImage: "trash", role: .destructive) {
                     model.requestDelete(task)
                 }
+                .tint(.red)
+                .accessibilityIdentifier("mobile-swipe-delete-\(rowID)")
+                Button("编辑", systemImage: "pencil") { model.presentDetails(task) }
+                    .tint(.accentColor)
+                    .accessibilityIdentifier("mobile-swipe-edit-\(rowID)")
             }
         }
     }
 
     @ViewBuilder
+    private var rowActions: some View {
+        Button("打开详情", systemImage: "doc.text") { model.presentDetails(task) }
+        if !model.isTaskReadOnly {
+            Section("更改状态") {
+                ForEach(TaskStatus.allCases) { status in
+                    Button {
+                        Swift.Task { await model.setStatus(task, to: status) }
+                    } label: {
+                        Label(status.title, systemImage: status == task.status ? "checkmark" : status.symbol)
+                    }
+                    .disabled(status == task.status || changingStatus)
+                    .accessibilityIdentifier("mobile-set-\(rowID)-\(status.rawValue)")
+                }
+            }
+            Divider()
+            Button("删除", systemImage: "trash", role: .destructive) { model.requestDelete(task) }
+        }
+    }
+
+    @ViewBuilder
     private var statusControl: some View {
-        if model.isReadOnlyAggregate {
+        if model.isTaskReadOnly {
             Image(systemName: task.status.symbol)
                 .font(.body)
                 .foregroundStyle(task.status.tint)
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
         } else {
-            Button {
-                Swift.Task { await model.toggleDone(task) }
-            } label: {
-                Image(systemName: task.status.symbol)
-                    .font(.body)
-                    .foregroundStyle(task.status.tint)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+            Button(action: toggleCompletion) {
+                Group {
+                    if changingStatus {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: task.status.symbol)
+                            .font(.title3)
+                            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                            .foregroundStyle(task.status.tint)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(changingStatus)
             .help(isDone ? "标记为待处理" : "标记为已完成")
             .accessibilityLabel(isDone ? "标记为待处理" : "标记为已完成")
             .accessibilityValue("\(task.title)，\(task.status.title)")
@@ -151,26 +217,7 @@ struct MobileTaskRow: View {
 
     private var taskMenu: some View {
         Menu {
-            Button("打开详情") {
-                model.presentDetails(task)
-            }
-            if !model.isReadOnlyAggregate {
-                ForEach(TaskStatus.allCases) { status in
-                    Button {
-                        Swift.Task { await model.setStatus(task, to: status) }
-                    } label: {
-                        Label(
-                            "\(status.title)\(task.status == status ? " ✓" : "")",
-                            systemImage: status.symbol
-                        )
-                    }
-                    .disabled(task.status == status)
-                }
-                Divider()
-                Button("删除", role: .destructive) {
-                    model.requestDelete(task)
-                }
-            }
+            rowActions
         } label: {
             Image(systemName: "ellipsis")
                 .font(.subheadline.weight(.semibold))
@@ -180,7 +227,7 @@ struct MobileTaskRow: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .accessibilityLabel("更多操作")
+        .accessibilityLabel("更多操作，\(task.title)")
         .accessibilityIdentifier("mobile-task-more-\(rowID)")
     }
 
@@ -191,33 +238,19 @@ struct MobileTaskRow: View {
     private var metadataLine: String {
         var parts: [String] = []
         let dateLabel = scheduleDateLabel
-        if !dateLabel.isEmpty {
-            switch metadataStyle {
-            case .schedule, .board:
-                parts.append(dateLabel)
-            case .list:
-                if let timeLabel {
-                    parts.append(timeLabel)
-                } else {
-                    parts.append(dateLabel)
-                }
-            }
+        let whenText = timeLabel
+        if metadataStyle != .list || whenText == nil || (sectionID == nil &&
+            task.timeBlockDate != KshiftDate.isoString(from: model.projectToday, calendar: model.projectCalendar)) {
+            if !dateLabel.isEmpty { parts.append(dateLabel) }
         }
+        if let whenText { parts.append(whenText) }
 
-        if metadataStyle == .board, !task.assigneeIDs.isEmpty {
-            let names = task.assigneeIDs.map { model.actorName(for: $0) }
-            if names.count <= 2 {
-                parts.append(names.joined(separator: "、"))
-            } else {
-                parts.append("\(names[0]) 等 \(names.count) 人")
-            }
+        if model.isReadOnlyAggregate, let project = model.aggregateProjectLookup[task.projectID] {
+            parts.append(project.name)
         }
-
-        if metadataStyle == .list, !task.assigneeIDs.isEmpty {
-            let names = task.assigneeIDs.map { model.actorName(for: $0) }
-            if names.count == 1 {
-                parts.append(names[0])
-            }
+        if metadataStyle != .schedule, model.people.count > 1, let first = task.assigneeIDs.first {
+            let name = model.actorName(for: first)
+            parts.append(task.assigneeIDs.count == 1 ? name : "\(name) 等 \(task.assigneeIDs.count) 人")
         }
 
         return parts.joined(separator: " · ")
@@ -225,7 +258,7 @@ struct MobileTaskRow: View {
 
     private var scheduleDateLabel: String {
         let calendar = model.projectCalendar
-        let style = Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()
+        let style = Date.FormatStyle(locale: locale, timeZone: model.projectTimeZone).month(.abbreviated).day()
         guard let start = KshiftDate.date(from: task.scheduleStartDate, calendar: calendar) else {
             return task.scheduleStartDate
         }
@@ -244,8 +277,11 @@ struct MobileTaskRow: View {
     private var timeLabel: String? {
         guard let block = task.timeBlock else { return nil }
         let start = block.startMinute
-        let end = min(start + block.durationMinutes, 24 * 60)
-        return "\(PlannerCalendarTimeLayout.clockLabel(start))–\(PlannerCalendarTimeLayout.clockLabel(end))"
+        let end = start + block.durationMinutes
+        let endLabel = end > 1440
+            ? "次日 " + PlannerCalendarTimeLayout.clockLabel(end - 1440)
+            : PlannerCalendarTimeLayout.clockLabel(end)
+        return "\(PlannerCalendarTimeLayout.clockLabel(start))–\(endLabel)"
     }
 
     private var accessibilityLabel: String {
@@ -285,9 +321,12 @@ struct MobileDateNavigation<MenuContent: View>: View {
         .accessibilityIdentifier("\(identifier)-toolbar")
     }
 
+    @Environment(\.locale) private var locale
+
     private var compactTitle: String {
+        let style = Date.FormatStyle(locale: locale, timeZone: calendar.timeZone).month(.abbreviated).day()
+        if range.count == 1 { return selection.formatted(style.weekday(.abbreviated)) }
         guard (2...14).contains(range.count), let first = range.first, let last = range.last else { return title }
-        let style = Date.FormatStyle(timeZone: calendar.timeZone).month(.abbreviated).day()
         return "\(first.formatted(style)) – \(last.formatted(style))"
     }
 

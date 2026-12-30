@@ -78,6 +78,7 @@ struct TaskEditorView: View {
         }
     }
     @State private var expandedEditor = false
+    @State private var quickDate: Date?
     @State private var confirmDiscard = false
     @State private var originalDraft: TaskDraft
     @ScaledMetric(relativeTo: .body) private var quickNotesHeight: CGFloat = 48
@@ -106,7 +107,10 @@ struct TaskEditorView: View {
     @State private var mobileMarkdownActiveFormats: Set<MarkdownFormattingCommand> = []
     @State private var pendingMobileMarkdownCommand: MarkdownFormattingCommand?
     private let presentation: TaskEditorPresentation
-    private let isReadOnly: Bool
+    private let explicitlyReadOnly: Bool
+    private var isReadOnly: Bool {
+        explicitlyReadOnly || (isCompactWidth && model.isTaskReadOnly)
+    }
 
     init(
         model: AppModel,
@@ -120,7 +124,7 @@ struct TaskEditorView: View {
         self.onQuickDismiss = onQuickDismiss
         _originalDraft = State(initialValue: initialDraft)
         self.presentation = presentation
-        self.isReadOnly = isReadOnly
+        self.explicitlyReadOnly = isReadOnly
         _draft = State(initialValue: initialDraft)
         _markdownMode = State(initialValue: .livePreview)
         _layoutMode = State(initialValue: layoutMode)
@@ -1229,8 +1233,13 @@ struct TaskEditorView: View {
                 Text("任务历史")
                     .font(.headline.weight(.semibold))
                 Spacer()
-                Button("关闭") { isShowingHistory = false }
-                    .buttonStyle(.bordered)
+                Button { isShowingHistory = false } label: {
+                    Text("关闭")
+                        .frame(minWidth: isCompactWidth ? 44 : nil, minHeight: isCompactWidth ? 44 : nil)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("task-history-close")
             }
 
             Divider()
@@ -1264,7 +1273,15 @@ struct TaskEditorView: View {
             }
         }
         .padding(16)
-        .frame(minWidth: 380, maxWidth: 380, minHeight: 220, maxHeight: 420)
+        .frame(
+            minWidth: isCompactWidth ? nil : 380,
+            idealWidth: 380,
+            maxWidth: isCompactWidth ? .infinity : 380,
+            minHeight: 220,
+            idealHeight: 420,
+            maxHeight: isCompactWidth ? .infinity : 420,
+            alignment: .top
+        )
     }
 
     private var currentTask: TaskItem? {
@@ -1348,7 +1365,7 @@ struct TaskEditorView: View {
         }
     }
 
-    private var isQuickEntry: Bool { onQuickDismiss != nil && !expandedEditor }
+    private var isQuickEntry: Bool { onQuickDismiss != nil && !expandedEditor && !isReadOnly }
 
     private var mobileEditorSurface: some View {
         Group {
@@ -1366,17 +1383,20 @@ struct TaskEditorView: View {
             }
             .disabled(TaskTagValues.normalized(newMobileTag).isEmpty)
         }
-        .popover(
-            item: $customCalendarOption,
-            attachmentAnchor: .rect(.bounds),
-            arrowEdge: .bottom
-        ) { kind in
+        .sheet(item: $customCalendarOption) { kind in
             TaskCalendarOptionCustomEditorView(
                 kind: kind,
                 draft: $draft,
-                onClose: { customCalendarOption = nil }
+                onClose: { customCalendarOption = nil },
+                compact: true
             )
-            .presentationCompactAdaptation(.popover)
+            .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: Binding(
+            get: { quickDate != nil },
+            set: { if !$0 { quickDate = nil } }
+        )) {
+            quickDatePicker
         }
         .confirmationDialog("放弃未保存的更改？", isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("放弃更改", role: .destructive) { dismiss() }
@@ -1386,7 +1406,8 @@ struct TaskEditorView: View {
     }
 
     private func cancelQuickEntry() {
-        if draft == originalDraft {
+        guard !isSaving && !isDuplicating else { return }
+        if isReadOnly || draft == originalDraft {
             dismiss()
         } else {
             confirmDiscard = true
@@ -1445,6 +1466,7 @@ struct TaskEditorView: View {
                             }
                         }
                         .buttonStyle(.plain)
+                        .keyboardShortcut("s", modifiers: .command)
                         .accessibilityLabel("保存任务")
                         .accessibilityIdentifier("save-task")
                     }
@@ -1513,9 +1535,10 @@ struct TaskEditorView: View {
                     }
                 }
                 .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: mobileInputContext)
-                .interactiveDismissDisabled(isSaving)
-                .popover(isPresented: $isShowingHistory, arrowEdge: .bottom) {
+                .interactiveDismissDisabled(isSaving || isDuplicating || (!isReadOnly && draft != originalDraft))
+                .sheet(isPresented: $isShowingHistory) {
                     taskHistoryPopover
+                        .presentationDetents([.medium, .large])
                 }
                 .onAppear {
                     if onQuickDismiss == nil { focusNewTaskTitleIfNeeded() }
@@ -1537,12 +1560,13 @@ struct TaskEditorView: View {
     }
 
     private var mobileCancel: some View {
-        Button { dismiss() } label: {
+        Button { cancelQuickEntry() } label: {
             Text(isReadOnly ? "关闭" : "取消")
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .disabled(isSaving)
+        .disabled(isSaving || isDuplicating)
+        .keyboardShortcut(.cancelAction)
         .accessibilityIdentifier(isReadOnly ? "close-task-editor" : "cancel-task-editor")
     }
 
@@ -1572,6 +1596,8 @@ struct TaskEditorView: View {
             }
         } label: {
             Label("更多操作", systemImage: "ellipsis")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityIdentifier("task-editor-more")
     }
@@ -1586,7 +1612,8 @@ struct TaskEditorView: View {
                     .contentShape(Rectangle())
             }
         }
-        .disabled(isSaving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .disabled(isSaving || isDuplicating || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .keyboardShortcut("s", modifiers: .command)
         .accessibilityIdentifier("save-task")
     }
 
@@ -1672,6 +1699,19 @@ struct TaskEditorView: View {
                     .accessibilityIdentifier("mobile-task-project")
                 }
                 Spacer(minLength: 0)
+                if onQuickDismiss != nil && !isReadOnly {
+                    Button {
+                        endMobileInput()
+                        expandedEditor = false
+                    } label: {
+                        Image(systemName: "rectangle.compress.vertical")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("返回快速编辑")
+                    .accessibilityIdentifier("mobile-input-collapse")
+                }
                 Button {
                     layoutModeBinding.wrappedValue = layoutMode == .compact ? .detail : .compact
                 } label: {
@@ -1825,35 +1865,39 @@ struct TaskEditorView: View {
 
     private var mobileScheduleQuickMenu: some View {
         Menu {
-            Button("今天") {
-                setMobileQuickScheduleDate(model.projectToday)
+            Section(mobileQuickScheduleSummary) {
+                Button("今天") {
+                    setMobileQuickScheduleDate(model.projectToday)
+                }
+                .accessibilityIdentifier("mobile-input-schedule-today")
+                Button("明天") {
+                    setMobileQuickScheduleDate(
+                        calendar.date(byAdding: .day, value: 1, to: model.projectToday)
+                            ?? model.projectToday
+                    )
+                }
+                .accessibilityIdentifier("mobile-input-schedule-tomorrow")
+                Button("一周后") {
+                    setMobileQuickScheduleDate(
+                        calendar.date(byAdding: .day, value: 7, to: model.projectToday)
+                            ?? model.projectToday
+                    )
+                }
+                .accessibilityIdentifier("mobile-input-schedule-next-week")
+                Button("选择日期…", systemImage: "calendar") {
+                    quickDate = quickScheduleDay
+                }
+                .accessibilityIdentifier("mobile-input-schedule-date")
             }
-            .accessibilityIdentifier("mobile-input-schedule-today")
-            Button("明天") {
-                setMobileQuickScheduleDate(
-                    calendar.date(byAdding: .day, value: 1, to: model.projectToday)
-                        ?? model.projectToday
-                )
-            }
-            .accessibilityIdentifier("mobile-input-schedule-tomorrow")
-            Button("一周后") {
-                setMobileQuickScheduleDate(
-                    calendar.date(byAdding: .day, value: 7, to: model.projectToday)
-                        ?? model.projectToday
-                )
-            }
-            .accessibilityIdentifier("mobile-input-schedule-next-week")
-
-            Divider()
 
             if draft.timeBlock == nil {
                 Button("添加时间块") {
-                    makeMobileQuickTimed()
+                    allDayBinding.wrappedValue = false
                 }
                 .accessibilityIdentifier("mobile-input-schedule-timed")
             } else {
                 Button("改为全天") {
-                    draft.timeBlock = nil
+                    allDayBinding.wrappedValue = true
                 }
                 .accessibilityIdentifier("mobile-input-schedule-all-day")
             }
@@ -1997,22 +2041,50 @@ struct TaskEditorView: View {
             .accessibilityValue(accessibilityValue)
     }
 
+    private var quickScheduleDay: Date {
+        draft.timeBlock == nil ? draft.dueDate : (draft.plannedDate ?? draft.startDate ?? draft.dueDate)
+    }
+
     private var mobileQuickScheduleSummary: String {
-        if let block = draft.timeBlock {
-            let start = block.startMinute
-            let end = min(start + block.durationMinutes, 24 * 60)
-            return "\(PlannerCalendarTimeLayout.clockLabel(start))–\(PlannerCalendarTimeLayout.clockLabel(end))"
+        let day = quickScheduleDay
+        let date: String
+        if calendar.isDate(day, inSameDayAs: model.projectToday) {
+            date = "今天"
+        } else if let tomorrow = calendar.date(byAdding: .day, value: 1, to: model.projectToday),
+                  calendar.isDate(day, inSameDayAs: tomorrow) {
+            date = "明天"
+        } else {
+            date = TaskEventSchedulePolicy.projectDateLabel(day, calendar: calendar)
         }
-        if calendar.isDate(draft.dueDate, inSameDayAs: model.projectToday) {
-            return "今天"
+        guard let block = draft.timeBlock else { return date }
+        let end = block.startMinute + block.durationMinutes
+        let nextDay = end >= 1_440 ? "次日 " : ""
+        return "\(date) \(PlannerCalendarTimeLayout.clockLabel(block.startMinute))–\(nextDay)\(PlannerCalendarTimeLayout.clockLabel(end % 1_440))"
+    }
+
+    private var quickDatePicker: some View {
+        MobileUtilityPage(
+            title: "选择日期", isMac: model.platformCapabilities.platform == .macOS,
+            leading: MobileBarAction(title: "取消", identifier: "mobile-date-cancel") { quickDate = nil },
+            trailing: MobileBarAction(title: "完成", identifier: "mobile-date-apply") {
+                if let day = quickDate { setMobileQuickScheduleDate(day) }
+                quickDate = nil
+            }
+        ) {
+            ScrollView {
+                DatePicker("日程日期", selection: Binding(
+                    get: { quickDate ?? quickScheduleDay },
+                    set: { quickDate = $0 }
+                ), displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .environment(\.calendar, calendar)
+                .environment(\.timeZone, model.projectTimeZone)
+                .padding(.horizontal, 12)
+                .accessibilityIdentifier("mobile-date-calendar")
+            }
         }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: model.projectToday),
-           calendar.isDate(draft.dueDate, inSameDayAs: tomorrow) {
-            return "明天"
-        }
-        return draft.dueDate.formatted(
-            Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()
-        )
+        .presentationDetents([.medium, .large])
     }
 
     private var mobileQuickAssigneeSummary: String {
@@ -2024,34 +2096,8 @@ struct TaskEditorView: View {
     }
 
     private func setMobileQuickScheduleDate(_ date: Date) {
-        let day = calendar.startOfDay(for: date)
-        if draft.timeBlock != nil {
-            draft.startDate = day
-            draft.plannedDate = day
-            draft.dueDate = day
-            ensureDueDateCoversEventEnd()
-        } else {
-            let currentStart = draft.startDate.map { calendar.startOfDay(for: $0) }
-            let target = max(day, currentStart ?? day)
-            draft.dueDate = target
-            if let currentStart, currentStart > target {
-                draft.startDate = target
-            }
-            draft.plannedDate = draft.startDate ?? target
-        }
-    }
-
-    private func makeMobileQuickTimed() {
-        guard draft.timeBlock == nil else { return }
-        let startDay = calendar.startOfDay(for: draft.startDate ?? draft.plannedDate ?? draft.dueDate)
-        draft.startDate = startDay
-        draft.plannedDate = startDay
-        draft.dueDate = max(draft.dueDate, startDay)
-        draft.timeBlock = rememberedTimeBlock
-            ?? TaskEventSchedulePolicy.defaultTimedBlock(
-                containingMinute: model.currentProjectMinuteOfDay
-            )
-        ensureDueDateCoversEventEnd()
+        draft.moveMobileSchedule(to: date, calendar: calendar)
+        if draft.timeBlock != nil { ensureDueDateCoversEventEnd() }
     }
 
     private func focusNewTaskTitleIfNeeded() {
@@ -2189,7 +2235,7 @@ struct TaskEditorView: View {
     }
 
     private func save() {
-        guard !isReadOnly else { return }
+        guard !isReadOnly, !isSaving, !isDuplicating else { return }
         let trimmedTitle = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else {
             validationMessage = "任务标题不能为空。"
@@ -2236,6 +2282,9 @@ struct TaskEditorView: View {
             isSaving = false
             if saved {
                 if createsTask {
+                    if onQuickDismiss != nil, model.viewMode == .board {
+                        model.mobileBoardStatus = submitted.status
+                    }
                     guideRecorder?(.createTodo)
                 }
                 draft = submitted
@@ -2260,8 +2309,26 @@ struct TaskEditorView: View {
     }
 }
 
+extension TaskDraft {
+    /// Move the entire span in project-local calendar days. A one-day task can
+    /// move either way, even when its previous start was later than the choice.
+    mutating func moveMobileSchedule(to date: Date, calendar: Calendar) {
+        let anchor = timeBlock == nil ? dueDate : (plannedDate ?? startDate ?? dueDate)
+        let target = calendar.startOfDay(for: date)
+        let delta = calendar.dateComponents([.day], from: calendar.startOfDay(for: anchor), to: target).day ?? 0
+        guard delta != 0 else { return }
+        func shifted(_ day: Date) -> Date {
+            calendar.date(byAdding: .day, value: delta, to: calendar.startOfDay(for: day)) ?? target
+        }
+        startDate = startDate.map(shifted)
+        dueDate = shifted(dueDate)
+        plannedDate = plannedDate.map(shifted) ?? startDate ?? target
+    }
+}
+
 private struct TaskCalendarOptionCustomEditorView: View {
     let kind: TaskCalendarOptionCustomKind
+    let compact: Bool
     @Binding var draft: TaskDraft
     let onClose: () -> Void
 
@@ -2273,8 +2340,10 @@ private struct TaskCalendarOptionCustomEditorView: View {
     init(
         kind: TaskCalendarOptionCustomKind,
         draft: Binding<TaskDraft>,
-        onClose: @escaping () -> Void
+        onClose: @escaping () -> Void,
+        compact: Bool = false
     ) {
+        self.compact = compact
         self.kind = kind
         self._draft = draft
         self.onClose = onClose
@@ -2332,18 +2401,23 @@ private struct TaskCalendarOptionCustomEditorView: View {
             Divider()
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                Button("取消", action: onClose)
-                    .keyboardShortcut(.cancelAction)
-                Button("设置", action: save)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!isValid)
-                    .accessibilityIdentifier("task-calendar-option-custom-save")
+                Button(action: onClose) {
+                    Text("取消").frame(minWidth: compact ? 44 : nil, minHeight: compact ? 44 : nil)
+                }
+                .keyboardShortcut(.cancelAction)
+                Button(action: save) {
+                    Text("设置").frame(minWidth: compact ? 44 : nil, minHeight: compact ? 44 : nil)
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!isValid)
+                .accessibilityIdentifier("task-calendar-option-custom-save")
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
         }
-        .frame(width: 300, height: kind == .repeatRule ? 250 : 200)
+        .frame(width: compact ? nil : 300, height: compact ? nil : (kind == .repeatRule ? 250 : 200))
+        .frame(idealWidth: compact ? 380 : nil, idealHeight: compact ? 350 : nil)
         .background(.background)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("task-calendar-option-custom-editor")

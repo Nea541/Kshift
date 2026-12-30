@@ -66,9 +66,20 @@ struct FilterPopover: View {
                 .accessibilityIdentifier("mobile-filter-sort")
             } header: {
                 Text("\(model.filteredTasks.count) 项匹配 · \(activeFilterCount) 个筛选条件")
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("mobile-filter-summary")
+            } footer: {
+                if !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("正在筛选“\(model.searchText)”的搜索结果。重置会保留搜索词。")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("mobile-filter-search-context")
+                } else if model.filteredTasks.isEmpty && model.filter.isActive {
+                    Text("没有匹配的任务。取消部分条件，或轻点“重置”查看全部。")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("mobile-filter-no-matches")
+                }
             }
-            mobileGroup("负责人") {
+            mobileGroup("负责人", selection: $model.filter.assigneeIDs, identifier: "assignees") {
                 ForEach(model.people) { person in
                     mobileOption(person.name, selection: assigneeBinding(person.id))
                         .accessibilityIdentifier("filter-assignee-\(person.id)")
@@ -76,20 +87,20 @@ struct FilterPopover: View {
                 mobileOption("未分配", selection: assigneeBinding("unassigned"))
                     .accessibilityIdentifier("filter-assignee-unassigned")
             }
-            mobileGroup("状态") {
+            mobileGroup("状态", selection: $model.filter.statuses, identifier: "statuses") {
                 ForEach(TaskStatus.allCases) { status in
                     mobileOption(status.title, selection: statusBinding(status))
                         .accessibilityIdentifier("filter-status-\(status.rawValue)")
                 }
             }
-            mobileGroup("优先级") {
+            mobileGroup("优先级", selection: $model.filter.priorities, identifier: "priorities") {
                 ForEach(priorityOrder) { priority in
                     mobileOption("\(priority.code) \(priority.title)", selection: priorityBinding(priority))
                         .accessibilityIdentifier("filter-priority-\(priority.rawValue)")
                 }
             }
             if !model.availableTags.isEmpty {
-                mobileGroup("标签") {
+                mobileGroup("标签", selection: $model.filter.tags, identifier: "tags") {
                     ForEach(model.availableTags, id: \.self) { tag in
                         mobileOption("#\(tag)", selection: tagBinding(tag))
                             .accessibilityIdentifier("filter-tag-\(tag)")
@@ -100,14 +111,42 @@ struct FilterPopover: View {
         .formStyle(.grouped)
     }
 
-    private func mobileGroup<Options: View>(_ title: String, @ViewBuilder options: () -> Options) -> some View {
-        Section(title) {
+    private func mobileGroup<Value: Hashable, Options: View>(
+        _ title: String,
+        selection: Binding<Set<Value>>,
+        identifier: String,
+        @ViewBuilder options: () -> Options
+    ) -> some View {
+        Section {
             LazyVGrid(
                 columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2),
                 alignment: .leading, spacing: 4
             ) {
                 options()
             }
+        } header: {
+            HStack(spacing: 8) {
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !selection.wrappedValue.isEmpty {
+                    Text("\(selection.wrappedValue.count)")
+                        .monospacedDigit()
+                        .accessibilityLabel("已选择 \(selection.wrappedValue.count) 项")
+                    Spacer(minLength: 4)
+                    Button {
+                        selection.wrappedValue = []
+                    } label: {
+                        Text("清除")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityLabel("清除\(title)筛选")
+                    .accessibilityIdentifier("mobile-filter-clear-\(identifier)")
+                }
+            }
+            .frame(minHeight: 44)
         }
     }
 

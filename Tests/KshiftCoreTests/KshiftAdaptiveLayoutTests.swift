@@ -1,7 +1,46 @@
+import KshiftCore
+@testable import KshiftUI
 import KshiftPresentation
 import XCTest
 
 final class KshiftAdaptiveLayoutTests: XCTestCase {
+  func testMobileBucketsUseDeadlineForOverdueAndRespectTheProjectWeek() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Asia/Shanghai"))
+    calendar.firstWeekday = 2
+    let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 30)))
+    let days = MobileTaskBucket.Boundaries(now: now, calendar: calendar)
+    XCTAssertEqual(days.bucket(start: "2026-12-28", due: "2026-12-29", status: .todo), .overdue)
+    XCTAssertEqual(days.bucket(start: "2026-12-28", due: "2027-01-03", status: .todo), .today)
+    XCTAssertEqual(days.bucket(start: "", due: "2026-12-31", status: .todo), .tomorrow)
+    XCTAssertEqual(days.bucket(start: "2027-01-03", due: "2027-01-03", status: .todo), .thisWeek)
+    XCTAssertEqual(days.bucket(start: "2027-01-04", due: "2027-01-04", status: .todo), .later)
+    XCTAssertEqual(days.bucket(start: "", due: "", status: .todo), .later)
+    XCTAssertEqual(days.bucket(start: "2026-12-01", due: "2026-12-01", status: .done), .completed)
+  }
+
+  func testQuickDateMovesTheWholeRangeAcrossDaylightSavingTime() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+    func march(_ day: Int) throws -> Date {
+      try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 3, day: day)))
+    }
+    var draft = TaskDraft(projectID: "a", assigneeIDs: [], startDate: try march(9),
+                          dueDate: try march(11), plannedDate: try march(10))
+    draft.moveMobileSchedule(to: try march(8), calendar: calendar)
+    XCTAssertEqual(draft.startDate, try march(6))
+    XCTAssertEqual(draft.plannedDate, try march(7))
+    XCTAssertEqual(draft.dueDate, try march(8))
+
+    let block = TaskTimeBlock(startMinute: 720, durationMinutes: 45)
+    draft.timeBlock = block
+    draft.moveMobileSchedule(to: try march(10), calendar: calendar)
+    XCTAssertEqual(draft.startDate, try march(9))
+    XCTAssertEqual(draft.plannedDate, try march(10))
+    XCTAssertEqual(draft.dueDate, try march(11))
+    XCTAssertEqual(draft.timeBlock, block)
+  }
+
   func testModeIsDesktopByDefault() {
     let state = KshiftAdaptiveLayoutState()
 

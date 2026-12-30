@@ -638,7 +638,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "aggregateProjectLookup",
             "aggregateRefreshHandler",
             "guard !isReadOnlyAggregate",
-            "guard !isReadOnlyAggregate else { return false }",
+            "guard !isTaskReadOnly else { return false }",
         ] {
             XCTAssertTrue(appModel.contains(marker), "Missing read-only aggregate guard: \(marker)")
         }
@@ -931,7 +931,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             ".presentationDetents([.large])",
             "WorkspaceGuidePopover",
             "NewWorkspaceSheet",
-            ".sheet(item: presentedSheetBinding)",
+            ".sheet(item: presentedSheetBinding, onDismiss: finishContextAction)",
         ] {
             XCTAssertTrue(shell.contains(marker), "Missing mobile shell marker: \(marker)")
         }
@@ -1079,7 +1079,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "struct MobileEmptyState",
             "struct MobileDateNavigation",
             "ViewThatFits(in: .horizontal)",
-            "if !model.isReadOnlyAggregate",
+            "if !model.isTaskReadOnly",
             "model.filter.reset()",
             "struct MobileTaskRow",
             "task.priority.tint",
