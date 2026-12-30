@@ -1,0 +1,1537 @@
+{
+  "mobile": {
+    "window": [
+      0.0,
+      0.0,
+      360.0,
+      738.0
+    ],
+    "controls": {
+      "mobile-board-quadrant-urgent": {
+        "label": "",
+        "value": "",
+        "frame": [
+          16.0,
+          94.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-priority-urgent": {
+        "label": "P0 重要且紧急",
+        "value": "1 项",
+        "frame": [
+          16.0,
+          94.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-high": {
+        "label": "",
+        "value": "",
+        "frame": [
+          185.0,
+          94.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-priority-high": {
+        "label": "P1 重要不紧急",
+        "value": "2 项",
+        "frame": [
+          185.0,
+          94.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-medium": {
+        "label": "",
+        "value": "",
+        "frame": [
+          16.0,
+          384.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-priority-medium": {
+        "label": "P2 不重要但紧急",
+        "value": "3 项",
+        "frame": [
+          16.0,
+          384.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-low": {
+        "label": "",
+        "value": "",
+        "frame": [
+          185.0,
+          384.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-priority-low": {
+        "label": "P3 不重要不紧急",
+        "value": "0 项",
+        "frame": [
+          185.0,
+          384.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-add-task": {
+        "label": "新建任务",
+        "value": "",
+        "frame": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ]
+      },
+      "mobile-task-row-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级，Dec 30–Jan 2 · 23:00–次日 01:30",
+        "value": "",
+        "frame": [
+          60.0,
+          138.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级，Dec 30 · 09:00–10:30，有备注",
+        "value": "",
+        "frame": [
+          229.0,
+          138.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-review-window": {
+        "label": "Review window，进行中，高优先级，Dec 27–29",
+        "value": "",
+        "frame": [
+          229.0,
+          182.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级，Dec 31",
+        "value": "",
+        "frame": [
+          60.0,
+          428.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级，Dec 30 · 10:15–11:30",
+        "value": "",
+        "frame": [
+          60.0,
+          472.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-done": {
+        "label": "Done item，已完成，中优先级，Dec 30 · 14:00–15:00",
+        "value": "",
+        "frame": [
+          60.0,
+          516.0,
+          115.0,
+          44.0
+        ]
+      }
+    },
+    "audit": {
+      "audit_passed": true,
+      "element_count": 257,
+      "issue_count": 0,
+      "missing_identifiers": [],
+      "duplicate_identifiers": []
+    }
+  },
+  "menu": {
+    "window": [
+      0.0,
+      0.0,
+      360.0,
+      738.0
+    ],
+    "controls": {
+      "board-grouping-priority": {
+        "label": "按优先级",
+        "value": "",
+        "frame": [
+          18.0,
+          289.0,
+          324.0,
+          44.0
+        ]
+      },
+      "board-grouping-status": {
+        "label": "按状态",
+        "value": "",
+        "frame": [
+          18.0,
+          333.0,
+          324.0,
+          44.0
+        ]
+      }
+    },
+    "audit": {
+      "audit_passed": true,
+      "element_count": 235,
+      "issue_count": 0,
+      "missing_identifiers": [],
+      "duplicate_identifiers": []
+    }
+  },
+  "states": {
+    "window": [
+      0.0,
+      0.0,
+      360.0,
+      738.0
+    ],
+    "controls": {
+      "mobile-board-quadrant-todo": {
+        "label": "",
+        "value": "",
+        "frame": [
+          16.0,
+          94.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-status-todo": {
+        "label": "待处理",
+        "value": "2 项",
+        "frame": [
+          16.0,
+          94.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-in_progress": {
+        "label": "",
+        "value": "",
+        "frame": [
+          185.0,
+          94.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-status-in_progress": {
+        "label": "进行中",
+        "value": "2 项",
+        "frame": [
+          185.0,
+          94.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-blocked": {
+        "label": "",
+        "value": "",
+        "frame": [
+          16.0,
+          384.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-status-blocked": {
+        "label": "受阻",
+        "value": "1 项",
+        "frame": [
+          16.0,
+          384.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-done": {
+        "label": "",
+        "value": "",
+        "frame": [
+          185.0,
+          384.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-status-done": {
+        "label": "已完成",
+        "value": "1 项",
+        "frame": [
+          185.0,
+          384.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-add-task": {
+        "label": "新建任务",
+        "value": "",
+        "frame": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ]
+      },
+      "mobile-task-row-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级，Dec 30 · 09:00–10:30，有备注",
+        "value": "",
+        "frame": [
+          60.0,
+          138.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级，Dec 31",
+        "value": "",
+        "frame": [
+          60.0,
+          182.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级，Dec 30–Jan 2 · 23:00–次日 01:30",
+        "value": "",
+        "frame": [
+          229.0,
+          138.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-review-window": {
+        "label": "Review window，进行中，高优先级，Dec 27–29",
+        "value": "",
+        "frame": [
+          229.0,
+          182.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级，Dec 30 · 10:15–11:30",
+        "value": "",
+        "frame": [
+          60.0,
+          428.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-done": {
+        "label": "Done item，已完成，中优先级，Dec 30 · 14:00–15:00",
+        "value": "",
+        "frame": [
+          229.0,
+          428.0,
+          115.0,
+          44.0
+        ]
+      }
+    },
+    "audit": {
+      "audit_passed": true,
+      "element_count": 254,
+      "issue_count": 0,
+      "missing_identifiers": [],
+      "duplicate_identifiers": []
+    }
+  },
+  "done": {
+    "window": [
+      0.0,
+      0.0,
+      360.0,
+      738.0
+    ],
+    "controls": {
+      "mobile-board-quadrant-todo": {
+        "label": "",
+        "value": "",
+        "frame": [
+          16.0,
+          94.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-status-todo": {
+        "label": "待处理",
+        "value": "1 项",
+        "frame": [
+          16.0,
+          94.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-in_progress": {
+        "label": "",
+        "value": "",
+        "frame": [
+          185.0,
+          94.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-status-in_progress": {
+        "label": "进行中",
+        "value": "2 项",
+        "frame": [
+          185.0,
+          94.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-blocked": {
+        "label": "",
+        "value": "",
+        "frame": [
+          16.0,
+          384.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-status-blocked": {
+        "label": "受阻",
+        "value": "1 项",
+        "frame": [
+          16.0,
+          384.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-done": {
+        "label": "",
+        "value": "",
+        "frame": [
+          185.0,
+          384.0,
+          159.0,
+          280.0
+        ]
+      },
+      "mobile-board-status-done": {
+        "label": "已完成",
+        "value": "2 项",
+        "frame": [
+          185.0,
+          384.0,
+          159.0,
+          44.0
+        ]
+      },
+      "mobile-add-task": {
+        "label": "新建任务",
+        "value": "",
+        "frame": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ]
+      },
+      "mobile-task-row-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级，Dec 31",
+        "value": "",
+        "frame": [
+          60.0,
+          138.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级，Dec 30–Jan 2 · 23:00–次日 01:30",
+        "value": "",
+        "frame": [
+          229.0,
+          138.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-review-window": {
+        "label": "Review window，进行中，高优先级，Dec 27–29",
+        "value": "",
+        "frame": [
+          229.0,
+          182.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级，Dec 30 · 10:15–11:30",
+        "value": "",
+        "frame": [
+          60.0,
+          428.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-launch-brief": {
+        "label": "Ship brief，已完成，高优先级，Dec 30 · 09:00–10:30，有备注",
+        "value": "",
+        "frame": [
+          229.0,
+          428.0,
+          115.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-done": {
+        "label": "Done item，已完成，中优先级，Dec 30 · 14:00–15:00",
+        "value": "",
+        "frame": [
+          229.0,
+          472.0,
+          115.0,
+          44.0
+        ]
+      }
+    }
+  },
+  "list": {
+    "window": [
+      0.0,
+      0.0,
+      360.0,
+      738.0
+    ],
+    "controls": {
+      "mobile-board-back": {
+        "label": "返回状态",
+        "value": "",
+        "frame": [
+          16.0,
+          38.0,
+          44.0,
+          44.0
+        ]
+      },
+      "mobile-board-status-picker": {
+        "label": "任务状态",
+        "value": "进行中",
+        "frame": [
+          287.0,
+          90.0,
+          48.0,
+          44.0
+        ]
+      },
+      "mobile-add-task": {
+        "label": "新建任务",
+        "value": "",
+        "frame": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ]
+      },
+      "mobile-task-row-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级，P0 · Dec 30–Jan 2 · 23:00–次日 01:30",
+        "value": "",
+        "frame": [
+          73.0,
+          142.0,
+          228.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-review-window": {
+        "label": "Review window，进行中，高优先级，P1 · Dec 27–29",
+        "value": "",
+        "frame": [
+          73.0,
+          198.0,
+          228.0,
+          44.0
+        ]
+      }
+    }
+  },
+  "desktop": {
+    "window": [
+      0.0,
+      0.0,
+      1480.0,
+      720.0
+    ],
+    "controls": {
+      "board-column-todo": {
+        "label": "",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-in_progress": {
+        "label": "",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "board-column-blocked": {
+        "label": "",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-done": {
+        "label": "",
+        "value": "",
+        "frame": [
+          1174.5,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "task-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          76.0
+        ]
+      },
+      "task-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          238.0,
+          276.0,
+          65.0
+        ]
+      },
+      "task-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          65.0
+        ]
+      },
+      "task-task-review-window": {
+        "label": "Review window，进行中，高优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          227.0,
+          275.5,
+          82.0
+        ]
+      },
+      "task-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          65.0
+        ]
+      },
+      "task-task-done": {
+        "label": "Done item，已完成，中优先级",
+        "value": "",
+        "frame": [
+          1174.5,
+          150.0,
+          275.5,
+          65.0
+        ]
+      }
+    },
+    "audit": {
+      "audit_passed": true,
+      "element_count": 288,
+      "issue_count": 0,
+      "missing_identifiers": [],
+      "duplicate_identifiers": []
+    }
+  },
+  "priority": {
+    "window": [
+      0.0,
+      0.0,
+      1480.0,
+      720.0
+    ],
+    "controls": {
+      "board-column-urgent": {
+        "label": "",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-high": {
+        "label": "",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "board-column-medium": {
+        "label": "",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-low": {
+        "label": "",
+        "value": "",
+        "frame": [
+          1174.5,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "task-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          57.0
+        ]
+      },
+      "task-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          76.0
+        ]
+      },
+      "task-task-review-window": {
+        "label": "Review window，进行中，高优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          238.0,
+          275.5,
+          74.0
+        ]
+      },
+      "task-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          57.0
+        ]
+      },
+      "task-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          219.0,
+          276.0,
+          57.0
+        ]
+      },
+      "task-task-done": {
+        "label": "Done item，已完成，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          288.0,
+          276.0,
+          57.0
+        ]
+      }
+    },
+    "audit": {
+      "audit_passed": true,
+      "element_count": 297,
+      "issue_count": 0,
+      "missing_identifiers": [],
+      "duplicate_identifiers": []
+    }
+  },
+  "compact": {
+    "window": [
+      0.0,
+      0.0,
+      1142.0,
+      700.0
+    ],
+    "controls": {
+      "board-column-urgent": {
+        "label": "",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          265.0,
+          526.0
+        ]
+      },
+      "board-column-high": {
+        "label": "",
+        "value": "",
+        "frame": [
+          552.0,
+          150.0,
+          265.0,
+          526.0
+        ]
+      },
+      "board-column-medium": {
+        "label": "",
+        "value": "",
+        "frame": [
+          847.0,
+          150.0,
+          265.0,
+          526.0
+        ]
+      },
+      "board-column-low": {
+        "label": "",
+        "value": "",
+        "frame": [
+          1142.0,
+          150.0,
+          265.0,
+          526.0
+        ]
+      },
+      "task-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          265.0,
+          57.0
+        ]
+      },
+      "task-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级",
+        "value": "",
+        "frame": [
+          552.0,
+          150.0,
+          265.0,
+          76.0
+        ]
+      },
+      "task-task-review-window": {
+        "label": "Review window，进行中，高优先级",
+        "value": "",
+        "frame": [
+          552.0,
+          238.0,
+          265.0,
+          74.0
+        ]
+      },
+      "task-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级",
+        "value": "",
+        "frame": [
+          847.0,
+          150.0,
+          265.0,
+          57.0
+        ]
+      },
+      "task-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级",
+        "value": "",
+        "frame": [
+          847.0,
+          219.0,
+          265.0,
+          57.0
+        ]
+      },
+      "task-task-done": {
+        "label": "Done item，已完成，中优先级",
+        "value": "",
+        "frame": [
+          847.0,
+          288.0,
+          265.0,
+          57.0
+        ]
+      }
+    }
+  },
+  "narrow": {
+    "window": [
+      0.0,
+      0.0,
+      940.0,
+      650.0
+    ],
+    "controls": {
+      "board-column-urgent": {
+        "label": "",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          311.5,
+          476.0
+        ]
+      },
+      "board-column-high": {
+        "label": "",
+        "value": "",
+        "frame": [
+          598.5,
+          150.0,
+          311.5,
+          476.0
+        ]
+      },
+      "board-column-medium": {
+        "label": "",
+        "value": "",
+        "frame": [
+          940.0,
+          150.0,
+          311.5,
+          476.0
+        ]
+      },
+      "board-column-low": {
+        "label": "",
+        "value": "",
+        "frame": [
+          1281.5,
+          150.0,
+          311.5,
+          476.0
+        ]
+      },
+      "task-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          311.5,
+          57.0
+        ]
+      },
+      "task-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级",
+        "value": "",
+        "frame": [
+          598.5,
+          150.0,
+          311.5,
+          76.0
+        ]
+      },
+      "task-task-review-window": {
+        "label": "Review window，进行中，高优先级",
+        "value": "",
+        "frame": [
+          598.5,
+          238.0,
+          311.5,
+          57.0
+        ]
+      },
+      "task-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级",
+        "value": "",
+        "frame": [
+          940.0,
+          150.0,
+          311.5,
+          57.0
+        ]
+      },
+      "task-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级",
+        "value": "",
+        "frame": [
+          940.0,
+          219.0,
+          311.5,
+          57.0
+        ]
+      },
+      "task-task-done": {
+        "label": "Done item，已完成，中优先级",
+        "value": "",
+        "frame": [
+          940.0,
+          288.0,
+          311.5,
+          57.0
+        ]
+      }
+    }
+  },
+  "returned": {
+    "window": [
+      0.0,
+      0.0,
+      402.0,
+      710.0
+    ],
+    "controls": {
+      "mobile-board-quadrant-urgent": {
+        "label": "",
+        "value": "",
+        "frame": [
+          16.0,
+          94.0,
+          180.0,
+          266.0
+        ]
+      },
+      "mobile-board-priority-urgent": {
+        "label": "P0 重要且紧急",
+        "value": "1 项",
+        "frame": [
+          16.0,
+          94.0,
+          180.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-high": {
+        "label": "",
+        "value": "",
+        "frame": [
+          206.0,
+          94.0,
+          180.0,
+          266.0
+        ]
+      },
+      "mobile-board-priority-high": {
+        "label": "P1 重要不紧急",
+        "value": "2 项",
+        "frame": [
+          206.0,
+          94.0,
+          180.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-medium": {
+        "label": "",
+        "value": "",
+        "frame": [
+          16.0,
+          370.0,
+          180.0,
+          266.0
+        ]
+      },
+      "mobile-board-priority-medium": {
+        "label": "P2 不重要但紧急",
+        "value": "3 项",
+        "frame": [
+          16.0,
+          370.0,
+          180.0,
+          44.0
+        ]
+      },
+      "mobile-board-quadrant-low": {
+        "label": "",
+        "value": "",
+        "frame": [
+          206.0,
+          370.0,
+          180.0,
+          266.0
+        ]
+      },
+      "mobile-board-priority-low": {
+        "label": "P3 不重要不紧急",
+        "value": "0 项",
+        "frame": [
+          206.0,
+          370.0,
+          180.0,
+          44.0
+        ]
+      },
+      "mobile-add-task": {
+        "label": "新建任务",
+        "value": "",
+        "frame": [
+          323.0,
+          572.0,
+          58.0,
+          58.0
+        ]
+      },
+      "mobile-task-row-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级，Dec 30–Jan 2 · 23:00–次日 01:30",
+        "value": "",
+        "frame": [
+          60.0,
+          138.0,
+          136.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级，Dec 30 · 09:00–10:30，有备注",
+        "value": "",
+        "frame": [
+          250.0,
+          138.0,
+          136.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-review-window": {
+        "label": "Review window，进行中，高优先级，Dec 27–29",
+        "value": "",
+        "frame": [
+          250.0,
+          182.0,
+          136.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级，Dec 31",
+        "value": "",
+        "frame": [
+          60.0,
+          414.0,
+          136.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级，Dec 30 · 10:15–11:30",
+        "value": "",
+        "frame": [
+          60.0,
+          458.0,
+          136.0,
+          44.0
+        ]
+      },
+      "mobile-task-row-task-done": {
+        "label": "Done item，已完成，中优先级，Dec 30 · 14:00–15:00",
+        "value": "",
+        "frame": [
+          60.0,
+          502.0,
+          136.0,
+          44.0
+        ]
+      }
+    }
+  },
+  "start": {
+    "window": [
+      0.0,
+      0.0,
+      1480.0,
+      720.0
+    ],
+    "controls": {
+      "board-column-todo": {
+        "label": "",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-in_progress": {
+        "label": "",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "board-column-blocked": {
+        "label": "",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-done": {
+        "label": "",
+        "value": "",
+        "frame": [
+          1174.5,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "task-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          76.0
+        ]
+      },
+      "task-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          238.0,
+          276.0,
+          65.0
+        ]
+      },
+      "task-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          65.0
+        ]
+      },
+      "task-task-review-window": {
+        "label": "Review window，进行中，高优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          227.0,
+          275.5,
+          82.0
+        ]
+      },
+      "task-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          65.0
+        ]
+      },
+      "task-task-done": {
+        "label": "Done item，已完成，中优先级",
+        "value": "",
+        "frame": [
+          1174.5,
+          150.0,
+          275.5,
+          65.0
+        ]
+      }
+    }
+  },
+  "firstpriority": {
+    "window": [
+      0.0,
+      0.0,
+      1480.0,
+      720.0
+    ],
+    "controls": {
+      "board-column-urgent": {
+        "label": "",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-high": {
+        "label": "",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "board-column-medium": {
+        "label": "",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-low": {
+        "label": "",
+        "value": "",
+        "frame": [
+          1174.5,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "task-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          57.0
+        ]
+      },
+      "task-task-launch-brief": {
+        "label": "Ship brief，待处理，高优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          76.0
+        ]
+      },
+      "task-task-review-window": {
+        "label": "Review window，进行中，高优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          238.0,
+          275.5,
+          74.0
+        ]
+      },
+      "task-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          57.0
+        ]
+      },
+      "task-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          219.0,
+          276.0,
+          57.0
+        ]
+      },
+      "task-task-done": {
+        "label": "Done item，已完成，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          288.0,
+          276.0,
+          57.0
+        ]
+      }
+    }
+  },
+  "end": {
+    "window": [
+      0.0,
+      0.0,
+      1480.0,
+      720.0
+    ],
+    "controls": {
+      "board-column-todo": {
+        "label": "",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-in_progress": {
+        "label": "",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "board-column-blocked": {
+        "label": "",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          546.0
+        ]
+      },
+      "board-column-done": {
+        "label": "",
+        "value": "",
+        "frame": [
+          1174.5,
+          150.0,
+          275.5,
+          546.0
+        ]
+      },
+      "task-task-tomorrow": {
+        "label": "Tomorrow，待处理，中优先级",
+        "value": "",
+        "frame": [
+          257.0,
+          150.0,
+          276.0,
+          65.0
+        ]
+      },
+      "task-task-schedule": {
+        "label": "Schedule launch window，进行中，紧急优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          150.0,
+          275.5,
+          65.0
+        ]
+      },
+      "task-task-review-window": {
+        "label": "Review window，进行中，高优先级",
+        "value": "",
+        "frame": [
+          563.0,
+          227.0,
+          275.5,
+          82.0
+        ]
+      },
+      "task-task-launch-brief": {
+        "label": "Ship brief，受阻，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          150.0,
+          276.0,
+          76.0
+        ]
+      },
+      "task-task-voiceover": {
+        "label": "VoiceOver，受阻，中优先级",
+        "value": "",
+        "frame": [
+          868.5,
+          238.0,
+          276.0,
+          65.0
+        ]
+      },
+      "task-task-done": {
+        "label": "Done item，已完成，中优先级",
+        "value": "",
+        "frame": [
+          1174.5,
+          150.0,
+          275.5,
+          65.0
+        ]
+      }
+    }
+  }
+}
