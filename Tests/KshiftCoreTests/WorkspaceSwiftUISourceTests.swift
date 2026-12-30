@@ -869,7 +869,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
     }
 
 
-    func testCompactMacUsesBoundedMobilePresentationsAndOnePrioritySurface() throws {
+    func testCompactMacUsesBoundedMobilePresentationsAndFourTaskLists() throws {
         let root = try read("Sources/KshiftUI/KshiftRootView.swift")
         XCTAssertTrue(root.contains(".mobileWindowHost(enabled: mode == .mobile && workspace.platform.platform == .macOS)"))
         let surface = try read("Sources/KshiftUI/Mobile/MobilePresentation.swift")
@@ -886,11 +886,16 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             }
         }
         let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
-        XCTAssertTrue(board.contains("columns: [column, column], spacing: 0"))
-        XCTAssertTrue(board.contains("Rectangle().fill(line).frame(height: 1)"))
-        XCTAssertTrue(board.contains("Rectangle().fill(line).frame(width: 1)"))
-        let cell = try XCTUnwrap(board.components(separatedBy: "private func quadrant(").last)
-        XCTAssertFalse(cell.components(separatedBy: "private func listHeading(")[0].contains("RoundedRectangle("))
+        XCTAssertTrue(board.contains("mobile-board-quadrant-"))
+        XCTAssertTrue(board.contains("metadataStyle: .quadrant"))
+        XCTAssertTrue(board.contains("mobile-board-items-"))
+        XCTAssertTrue(board.contains("mobile-board-empty-"))
+        XCTAssertFalse(board.contains("firstTitle"))
+        XCTAssertFalse(board.contains("summary.count"))
+        let shell = try read("Sources/KshiftUI/Mobile/MobileShellView.swift")
+        for marker in ["boardNavigationBar", "四象限", "mobile-board-list", "mobile-board-back"] {
+            XCTAssertTrue(shell.contains(marker), marker)
+        }
     }
 
     func testMobileShellUsesDedicatedIOSNavigationTabsAndSheets() throws {
@@ -1069,7 +1074,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "mobile-board-status-picker",
             "TaskStatus.allCases",
             ".pickerStyle(.inline)",
-            "typeSize.isAccessibilitySize",
+            "mobile-add-task",
             "List",
             "MobileTaskRow(",
             "showsTrailingMenu: true",

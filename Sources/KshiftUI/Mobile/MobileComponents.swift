@@ -5,6 +5,7 @@ enum MobileTaskMetadataStyle {
     case schedule
     case list
     case board
+    case quadrant
 }
 
 struct MobileGroupedPageBackground: View {
@@ -44,7 +45,7 @@ struct MobileEmptyState: View {
                 Label(title, systemImage: symbol)
             } description: {
                 if !model.isTaskReadOnly {
-                    Text("轻点右上角的加号新建任务")
+                    Text(model.viewMode == .board ? "轻点右下角的加号新建任务" : "轻点右上角的加号新建任务")
                 }
             }
         }
@@ -85,9 +86,88 @@ struct MobileTaskRow: View {
         }
     }
 
+    @ScaledMetric(relativeTo: .subheadline) private var quadrantFont: CGFloat = 14
+
     var body: some View {
+        if metadataStyle == .quadrant {
+            quadrantRow
+        } else {
+            fullRow
+        }
+    }
+
+    /// Only the checkbox changes completion. The title opens the existing editor.
+    private var quadrantRow: some View {
+        HStack(alignment: .top, spacing: 0) {
+            if model.isTaskReadOnly {
+                square
+                    .frame(width: 44, height: 44, alignment: .top)
+                    .accessibilityHidden(true)
+            } else {
+                Button(action: toggleCompletion) {
+                    if changingStatus {
+                        ProgressView().controlSize(.small).frame(width: 44, height: 44)
+                    } else {
+                        square
+                            .frame(width: 44, height: 44, alignment: .top)
+                            .contentShape(Rectangle())
+                    }
+                }
+                .buttonStyle(.plain)
+                .disabled(changingStatus)
+                .accessibilityLabel(isDone ? "标记为待处理" : "标记为已完成")
+                .accessibilityValue("\(task.title)，\(task.status.title)")
+                .accessibilityIdentifier("mobile-task-status-\(rowID)")
+            }
+            Button { model.presentDetails(task) } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(task.title)
+                        .font(.system(size: quadrantFont, weight: .medium))
+                        .foregroundStyle(isDone ? Color.secondary : Color.primary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !isDone, !task.dueDate.isEmpty,
+                       task.dueDate < KshiftDate.isoString(from: model.projectToday, calendar: model.projectCalendar),
+                       let due = KshiftDate.date(from: task.dueDate, calendar: model.projectCalendar) {
+                        Text(due.formatted(Date.FormatStyle(locale: locale, timeZone: model.projectTimeZone).month().day()))
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.red)
+                    }
+                }
+                .multilineTextAlignment(.leading)
+                .padding(.trailing, 8)
+                .padding(.vertical, 5)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(accessibilityLabel)
+            .accessibilityHint("打开任务详情")
+            .accessibilityIdentifier("mobile-task-row-\(rowID)")
+        }
+        .mobileContextMenu { rowActions }
+    }
+
+    private var square: some View {
+        let tint = task.priority == .low ? Color.secondary : task.priority.quadrant.tint
+        let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
+        return ZStack {
+            if isDone {
+                shape.fill(Color.secondary.opacity(0.35))
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+            } else {
+                shape.strokeBorder(tint, lineWidth: 1.5)
+            }
+        }
+        .frame(width: 15, height: 15)
+        .padding(.top, max(6, quadrantFont * 0.6 - 2))
+    }
+
+    private var fullRow: some View {
         let metadata = metadataLine
-        HStack(spacing: 4) {
+        return HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 1.5)
                 .fill(task.priority.tint)
                 .frame(width: 3, height: 30)

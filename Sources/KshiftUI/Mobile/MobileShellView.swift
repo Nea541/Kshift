@@ -23,7 +23,7 @@ private enum MobileDestination: String, CaseIterable, Identifiable {
         switch self {
         case .todos: "checklist"
         case .calendar: "calendar"
-        case .board: "rectangle.3.group"
+        case .board: "square.grid.2x2.fill"
         case .schedule: "person.3"
         }
     }
@@ -82,6 +82,7 @@ private enum MobileContextAction {
 struct MobileShellView: View {
     @ObservedObject var workspace: WorkspaceModel
     @StateObject private var launcherState: ProjectLauncherState
+    @ScaledMetric(relativeTo: .headline) private var boardTitleSize: CGFloat = 17
     @State private var activePanel: MobilePanel?
     @State private var pendingContextAction: MobileContextAction?
     @State private var isSearchPresented = false
@@ -129,6 +130,8 @@ struct MobileShellView: View {
         VStack(spacing: 0) {
             if let activeUtilityKind {
                 utilityNavigationBar(activeUtilityKind)
+            } else if let model = contentModel, model.viewMode == .board, !isSearchPresented {
+                boardNavigationBar(model)
             } else if workspace.platform.platform == .macOS || contentModel == nil || isSearchPresented {
                 topNavigationBar
             }
@@ -223,6 +226,58 @@ struct MobileShellView: View {
     }
 
     // MARK: - Navigation
+
+    private func boardNavigationBar(_ model: AppModel) -> some View {
+        let list = model.mobileBoardScope.showsList
+        return ZStack {
+            Text(list ? "任务列表" : "四象限")
+                .font(.system(size: boardTitleSize, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, 50)
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                if list {
+                    Button {
+                        model.mobileBoardScope = MobileBoardScope()
+                    } label: {
+                        Image(systemName: "chevron.backward")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("返回四象限")
+                    .accessibilityIdentifier("mobile-board-back")
+                }
+                Spacer()
+                MobileGlassActionGroup { overflowMenu }
+                    .frame(width: 44, height: 44)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(MobileBoardBackground())
+    }
+
+    @ViewBuilder
+    private func boardMenuActions(_ model: AppModel) -> some View {
+        if !model.mobileBoardScope.showsList {
+            MobileActionButton("任务列表", systemImage: "list.bullet") {
+                model.mobileBoardScope.mode = .list(nil)
+            }
+            .accessibilityIdentifier("mobile-board-list")
+        }
+        MobileActionButton("搜索任务", systemImage: "magnifyingglass") {
+            isSearchPresented = true
+        }
+        .accessibilityIdentifier("mobile-search-button")
+        MobileActionButton("切换项目 · \(contextPrimaryTitle)", systemImage: "square.stack.3d.up") {
+            presentPanel(.context)
+        }
+        .accessibilityIdentifier("mobile-context-button")
+        Divider()
+    }
 
     private var topNavigationBar: some View {
         Group {
@@ -391,6 +446,7 @@ struct MobileShellView: View {
     private var overflowMenu: some View {
         MobileMenu("更多操作") {
             if let model = contentModel {
+                if model.viewMode == .board { boardMenuActions(model) }
                 MobileActionButton {
                     presentPanel(.filters)
                 } label: {
@@ -585,7 +641,7 @@ struct MobileShellView: View {
                             .navigationTitle(compactTitle ? "" : destination.title)
                             .toolbarTitleDisplayMode(compactTitle ? .inline : .automatic)
                             .toolbar { projectToolbar(model) }
-                            .toolbarVisibility(isSearchPresented ? .hidden : .automatic, for: .automatic)
+                            .toolbarVisibility(isSearchPresented || destination == .board ? .hidden : .automatic, for: .automatic)
                         }
                     }
                     .accessibilityIdentifier(tabIdentifier(destination))
@@ -600,7 +656,7 @@ struct MobileShellView: View {
 
     @ToolbarContentBuilder
     private func projectToolbar(_ model: AppModel) -> some ToolbarContent {
-        if !isSearchPresented {
+        if !isSearchPresented && model.viewMode != .board {
             ToolbarItem(placement: .navigation) {
                 contextButton.fixedSize(horizontal: true, vertical: false)
             }
@@ -622,10 +678,6 @@ struct MobileShellView: View {
     private func addTaskButton(_ model: AppModel) -> some View {
         Button {
             model.presentNewTaskForCurrentView(assigneeIDs: [])
-            if model.viewMode == .board, var draft = model.editorDraft {
-                model.mobileBoardScope.apply(to: &draft)
-                model.editorDraft = draft
-            }
         } label: {
             Label("新建任务", systemImage: "plus")
                 .labelStyle(.iconOnly)

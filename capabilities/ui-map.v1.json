@@ -573,7 +573,7 @@
       "id": "swiftui.project.snapshot",
       "platform": "shared-swiftui",
       "capability": "project.snapshot",
-      "surface": "Planner, schedule, board and table shared snapshot refresh, including one compact priority grid with a central cross and task list alongside the other three mobile destinations",
+      "surface": "Planner, schedule, board and table shared snapshot refresh, including the four independently scrolling priority lists on the mobile board and the alternate full task list",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.snapshot(projectID: projectID)"
@@ -583,7 +583,7 @@
       "id": "swiftui.task.batch_update",
       "platform": "shared-swiftui",
       "capability": "task.batch_update",
-      "surface": "Single and multi-selection status updates including mobile completion, reopening and status menus",
+      "surface": "Single and multi-selection status updates including direct checkboxes in each mobile quadrant, reopening and status menus",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         ".setStatus("
@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task creation save from the primary toolbar action via a keyboard-attached mobile composer with the selected board priority and any active non-completed status, a two-level icon row and expandable project details or an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
+      "surface": "Task creation save from the primary toolbar action, mobile board floating add button or empty quadrant via a keyboard-attached mobile composer with the selected board priority and any active non-completed status, a two-level icon row and expandable project details or an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -653,7 +653,7 @@
       "id": "swiftui.task.search",
       "platform": "shared-swiftui",
       "capability": "task.search",
-      "surface": "Planner search and filter projection through the regular macOS toolbar and full-width inline mobile search, per-category filter reset, filtered day markers in calendar month and year views, collapsible task groups and priority quadrants with a status menu and scoped list recovery on the compact board",
+      "surface": "Planner search and filter projection through the regular macOS toolbar and full-width inline mobile search, per-category filter reset, filtered day markers in calendar month and year views, collapsible task groups and mobile quadrant task lists with search and scoped full-list recovery",
       "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"
