@@ -1,0 +1,1125 @@
+{
+  "states": {
+    "overview": {
+      "window": [
+        0.0,
+        0.0,
+        360.0,
+        738.0
+      ],
+      "window_count": 1,
+      "sheet_count": 0,
+      "controls": {
+        "mobile-overflow-menu": [
+          300.0,
+          38.0,
+          44.0,
+          44.0
+        ],
+        "mobile-board-priority-urgent": [
+          16.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-schedule": [
+          16.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-schedule": [
+          60.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-high": [
+          185.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-launch-brief": [
+          185.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-launch-brief": [
+          229.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-review-window": [
+          185.0,
+          182.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-review-window": [
+          229.0,
+          182.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-medium": [
+          16.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-tomorrow": [
+          16.0,
+          428.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-tomorrow": [
+          60.0,
+          428.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-voiceover": [
+          16.0,
+          472.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-voiceover": [
+          60.0,
+          472.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-done": [
+          16.0,
+          516.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-done": [
+          60.0,
+          516.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-low": [
+          185.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-board-empty-low": [
+          185.0,
+          524.0,
+          159.0,
+          44.0
+        ],
+        "mobile-add-task": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ],
+        "mobile-tab-todos": [
+          24.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-calendar": [
+          102.5,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-board": [
+          181.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-schedule": [
+          259.5,
+          678.0,
+          76.5,
+          48.0
+        ]
+      },
+      "horizontal_overflow": [],
+      "audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "duplicate_identifiers": [],
+        "missing_identifiers": []
+      },
+      "visible_ax_task_ids": [
+        "task-schedule",
+        "task-launch-brief",
+        "task-review-window",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done"
+      ],
+      "header_labels": {
+        "mobile-board-priority-urgent": [
+          "P0 重要且紧急",
+          "1 项"
+        ],
+        "mobile-board-priority-high": [
+          "P1 重要不紧急",
+          "2 项"
+        ],
+        "mobile-board-priority-medium": [
+          "P2 不重要但紧急",
+          "3 项"
+        ],
+        "mobile-board-priority-low": [
+          "P3 不重要不紧急",
+          "0 项"
+        ]
+      },
+      "brief_status": [
+        "标记为已完成",
+        "Ship brief，待处理"
+      ]
+    },
+    "checked": {
+      "window": [
+        0.0,
+        0.0,
+        360.0,
+        738.0
+      ],
+      "window_count": 1,
+      "sheet_count": 0,
+      "controls": {
+        "mobile-overflow-menu": [
+          300.0,
+          38.0,
+          44.0,
+          44.0
+        ],
+        "mobile-board-priority-urgent": [
+          16.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-schedule": [
+          16.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-schedule": [
+          60.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-high": [
+          185.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-review-window": [
+          185.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-review-window": [
+          229.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-launch-brief": [
+          185.0,
+          182.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-launch-brief": [
+          229.0,
+          182.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-medium": [
+          16.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-tomorrow": [
+          16.0,
+          428.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-tomorrow": [
+          60.0,
+          428.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-voiceover": [
+          16.0,
+          472.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-voiceover": [
+          60.0,
+          472.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-done": [
+          16.0,
+          516.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-done": [
+          60.0,
+          516.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-low": [
+          185.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-board-empty-low": [
+          185.0,
+          524.0,
+          159.0,
+          44.0
+        ],
+        "mobile-add-task": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ],
+        "mobile-tab-todos": [
+          24.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-calendar": [
+          102.5,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-board": [
+          181.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-schedule": [
+          259.5,
+          678.0,
+          76.5,
+          48.0
+        ]
+      },
+      "horizontal_overflow": [],
+      "audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "duplicate_identifiers": [],
+        "missing_identifiers": []
+      },
+      "visible_ax_task_ids": [
+        "task-schedule",
+        "task-review-window",
+        "task-launch-brief",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done"
+      ],
+      "header_labels": {
+        "mobile-board-priority-urgent": [
+          "P0 重要且紧急",
+          "1 项"
+        ],
+        "mobile-board-priority-high": [
+          "P1 重要不紧急",
+          "2 项"
+        ],
+        "mobile-board-priority-medium": [
+          "P2 不重要但紧急",
+          "3 项"
+        ],
+        "mobile-board-priority-low": [
+          "P3 不重要不紧急",
+          "0 项"
+        ]
+      },
+      "brief_status": [
+        "标记为待处理",
+        "Ship brief，已完成"
+      ]
+    },
+    "restored": {
+      "window": [
+        0.0,
+        0.0,
+        360.0,
+        738.0
+      ],
+      "window_count": 1,
+      "sheet_count": 0,
+      "controls": {
+        "mobile-overflow-menu": [
+          300.0,
+          38.0,
+          44.0,
+          44.0
+        ],
+        "mobile-board-priority-urgent": [
+          16.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-schedule": [
+          16.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-schedule": [
+          60.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-high": [
+          185.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-launch-brief": [
+          185.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-launch-brief": [
+          229.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-review-window": [
+          185.0,
+          182.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-review-window": [
+          229.0,
+          182.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-medium": [
+          16.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-tomorrow": [
+          16.0,
+          428.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-tomorrow": [
+          60.0,
+          428.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-voiceover": [
+          16.0,
+          472.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-voiceover": [
+          60.0,
+          472.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-done": [
+          16.0,
+          516.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-done": [
+          60.0,
+          516.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-low": [
+          185.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-board-empty-low": [
+          185.0,
+          524.0,
+          159.0,
+          44.0
+        ],
+        "mobile-add-task": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ],
+        "mobile-tab-todos": [
+          24.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-calendar": [
+          102.5,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-board": [
+          181.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-schedule": [
+          259.5,
+          678.0,
+          76.5,
+          48.0
+        ]
+      },
+      "horizontal_overflow": [],
+      "visible_ax_task_ids": [
+        "task-schedule",
+        "task-launch-brief",
+        "task-review-window",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done"
+      ],
+      "header_labels": {
+        "mobile-board-priority-urgent": [
+          "P0 重要且紧急",
+          "1 项"
+        ],
+        "mobile-board-priority-high": [
+          "P1 重要不紧急",
+          "2 项"
+        ],
+        "mobile-board-priority-medium": [
+          "P2 不重要但紧急",
+          "3 项"
+        ],
+        "mobile-board-priority-low": [
+          "P3 不重要不紧急",
+          "0 项"
+        ]
+      },
+      "brief_status": [
+        "标记为已完成",
+        "Ship brief，待处理"
+      ]
+    },
+    "high": {
+      "window": [
+        0.0,
+        0.0,
+        360.0,
+        738.0
+      ],
+      "window_count": 1,
+      "sheet_count": 0,
+      "controls": {
+        "mobile-board-back": [
+          16.0,
+          38.0,
+          44.0,
+          44.0
+        ],
+        "mobile-overflow-menu": [
+          300.0,
+          38.0,
+          44.0,
+          44.0
+        ],
+        "mobile-board-clear-priority": [
+          24.0,
+          90.0,
+          102.5,
+          44.0
+        ],
+        "mobile-board-status-picker": [
+          276.0,
+          90.0,
+          59.0,
+          44.0
+        ],
+        "mobile-task-status-task-launch-brief": [
+          25.0,
+          142.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-launch-brief": [
+          73.0,
+          142.0,
+          228.0,
+          44.0
+        ],
+        "mobile-task-more-task-launch-brief": [
+          305.0,
+          142.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-status-task-review-window": [
+          25.0,
+          198.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-review-window": [
+          73.0,
+          198.0,
+          228.0,
+          44.0
+        ],
+        "mobile-task-more-task-review-window": [
+          305.0,
+          198.0,
+          44.0,
+          44.0
+        ],
+        "mobile-add-task": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ],
+        "mobile-tab-todos": [
+          24.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-calendar": [
+          102.5,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-board": [
+          181.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-schedule": [
+          259.5,
+          678.0,
+          76.5,
+          48.0
+        ]
+      },
+      "horizontal_overflow": [],
+      "audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "duplicate_identifiers": [],
+        "missing_identifiers": []
+      },
+      "visible_ax_task_ids": [
+        "task-launch-brief",
+        "task-review-window"
+      ]
+    },
+    "returned": {
+      "window": [
+        0.0,
+        0.0,
+        360.0,
+        738.0
+      ],
+      "window_count": 1,
+      "sheet_count": 0,
+      "controls": {
+        "mobile-overflow-menu": [
+          300.0,
+          38.0,
+          44.0,
+          44.0
+        ],
+        "mobile-board-priority-urgent": [
+          16.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-schedule": [
+          16.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-schedule": [
+          60.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-high": [
+          185.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-launch-brief": [
+          185.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-launch-brief": [
+          229.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-review-window": [
+          185.0,
+          182.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-review-window": [
+          229.0,
+          182.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-medium": [
+          16.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-tomorrow": [
+          16.0,
+          428.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-tomorrow": [
+          60.0,
+          428.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-voiceover": [
+          16.0,
+          472.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-voiceover": [
+          60.0,
+          472.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-done": [
+          16.0,
+          516.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-done": [
+          60.0,
+          516.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-low": [
+          185.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-board-empty-low": [
+          185.0,
+          524.0,
+          159.0,
+          44.0
+        ],
+        "mobile-add-task": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ],
+        "mobile-tab-todos": [
+          24.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-calendar": [
+          102.5,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-board": [
+          181.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-schedule": [
+          259.5,
+          678.0,
+          76.5,
+          48.0
+        ]
+      },
+      "horizontal_overflow": [],
+      "visible_ax_task_ids": [
+        "task-schedule",
+        "task-launch-brief",
+        "task-review-window",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done"
+      ],
+      "header_labels": {
+        "mobile-board-priority-urgent": [
+          "P0 重要且紧急",
+          "1 项"
+        ],
+        "mobile-board-priority-high": [
+          "P1 重要不紧急",
+          "2 项"
+        ],
+        "mobile-board-priority-medium": [
+          "P2 不重要但紧急",
+          "3 项"
+        ],
+        "mobile-board-priority-low": [
+          "P3 不重要不紧急",
+          "0 项"
+        ]
+      },
+      "brief_status": [
+        "标记为已完成",
+        "Ship brief，待处理"
+      ]
+    },
+    "menu": {
+      "window": [
+        0.0,
+        0.0,
+        360.0,
+        738.0
+      ],
+      "window_count": 1,
+      "sheet_count": 0,
+      "controls": {
+        "mobile-menu-close": [
+          300.0,
+          323.0,
+          44.0,
+          44.0
+        ],
+        "mobile-board-list": [
+          18.0,
+          378.0,
+          324.0,
+          44.0
+        ],
+        "mobile-search-button": [
+          18.0,
+          422.0,
+          324.0,
+          44.0
+        ],
+        "mobile-context-button": [
+          18.0,
+          466.0,
+          324.0,
+          44.0
+        ],
+        "mobile-overflow-filters": [
+          18.0,
+          511.0,
+          324.0,
+          44.0
+        ],
+        "mobile-overflow-refresh": [
+          18.0,
+          555.0,
+          324.0,
+          44.0
+        ],
+        "mobile-overflow-guide": [
+          18.0,
+          600.0,
+          324.0,
+          44.0
+        ],
+        "mobile-overflow-settings": [
+          18.0,
+          644.0,
+          324.0,
+          44.0
+        ],
+        "mobile-overflow-management": [
+          18.0,
+          688.0,
+          324.0,
+          44.0
+        ]
+      },
+      "horizontal_overflow": [],
+      "audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "duplicate_identifiers": [],
+        "missing_identifiers": []
+      },
+      "menu_ids": [
+        "mobile-menu-close",
+        "mobile-board-list",
+        "mobile-search-button",
+        "mobile-context-button",
+        "mobile-overflow-filters",
+        "mobile-overflow-refresh",
+        "mobile-overflow-guide",
+        "mobile-overflow-settings",
+        "mobile-overflow-management"
+      ]
+    },
+    "closed": {
+      "window": [
+        0.0,
+        0.0,
+        360.0,
+        738.0
+      ],
+      "window_count": 1,
+      "sheet_count": 0,
+      "controls": {
+        "mobile-overflow-menu": [
+          300.0,
+          38.0,
+          44.0,
+          44.0
+        ],
+        "mobile-board-priority-urgent": [
+          16.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-schedule": [
+          16.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-schedule": [
+          60.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-high": [
+          185.0,
+          94.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-launch-brief": [
+          185.0,
+          138.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-launch-brief": [
+          229.0,
+          138.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-review-window": [
+          185.0,
+          182.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-review-window": [
+          229.0,
+          182.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-medium": [
+          16.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-task-status-task-tomorrow": [
+          16.0,
+          428.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-tomorrow": [
+          60.0,
+          428.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-voiceover": [
+          16.0,
+          472.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-voiceover": [
+          60.0,
+          472.0,
+          115.0,
+          44.0
+        ],
+        "mobile-task-status-task-done": [
+          16.0,
+          516.0,
+          44.0,
+          44.0
+        ],
+        "mobile-task-row-task-done": [
+          60.0,
+          516.0,
+          115.0,
+          44.0
+        ],
+        "mobile-board-priority-low": [
+          185.0,
+          384.0,
+          159.0,
+          44.0
+        ],
+        "mobile-board-empty-low": [
+          185.0,
+          524.0,
+          159.0,
+          44.0
+        ],
+        "mobile-add-task": [
+          281.0,
+          600.0,
+          58.0,
+          58.0
+        ],
+        "mobile-tab-todos": [
+          24.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-calendar": [
+          102.5,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-board": [
+          181.0,
+          678.0,
+          76.5,
+          48.0
+        ],
+        "mobile-tab-schedule": [
+          259.5,
+          678.0,
+          76.5,
+          48.0
+        ]
+      },
+      "horizontal_overflow": [],
+      "audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "duplicate_identifiers": [],
+        "missing_identifiers": []
+      },
+      "visible_ax_task_ids": [
+        "task-schedule",
+        "task-launch-brief",
+        "task-review-window",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done"
+      ],
+      "header_labels": {
+        "mobile-board-priority-urgent": [
+          "P0 重要且紧急",
+          "1 项"
+        ],
+        "mobile-board-priority-high": [
+          "P1 重要不紧急",
+          "2 项"
+        ],
+        "mobile-board-priority-medium": [
+          "P2 不重要但紧急",
+          "3 项"
+        ],
+        "mobile-board-priority-low": [
+          "P3 不重要不紧急",
+          "0 项"
+        ]
+      },
+      "brief_status": [
+        "标记为已完成",
+        "Ship brief，待处理"
+      ]
+    }
+  },
+  "errors": []
+}

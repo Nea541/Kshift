@@ -230,7 +230,7 @@ struct MobileShellView: View {
     private func boardNavigationBar(_ model: AppModel) -> some View {
         let list = model.mobileBoardScope.showsList
         return ZStack {
-            Text(list ? "任务列表" : "四象限")
+            Text(model.mobileBoardScope.navigationTitle)
                 .font(.system(size: boardTitleSize, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -247,7 +247,7 @@ struct MobileShellView: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("返回四象限")
+                    .accessibilityLabel("返回优先级")
                     .accessibilityIdentifier("mobile-board-back")
                 }
                 Spacer()

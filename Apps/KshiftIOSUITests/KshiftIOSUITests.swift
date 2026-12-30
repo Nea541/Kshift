@@ -2344,14 +2344,14 @@ final class MobileNavigationTests: XCTestCase {
     func testMobileBoardPriorities() {
         openProject()
         select("board", surface: "mobile-board-priority-urgent")
-        XCTAssertTrue(app.staticTexts["四象限"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["优先级"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(app.buttons["mobile-board-status-picker"].exists)
         XCTAssertFalse(app.buttons["mobile-context-button"].exists)
         XCTAssertFalse(app.buttons["mobile-search-button"].exists)
         verifyBoardAddButton()
 
         let headers = ["urgent", "high", "medium", "low"].map { app.buttons["mobile-board-priority-\($0)"].firstMatch }
-        let labels = ["重要且紧急", "重要不紧急", "不重要但紧急", "不重要不紧急"]
+        let labels = ["P0 重要且紧急", "P1 重要不紧急", "P2 不重要但紧急", "P3 不重要不紧急"]
         for (index, count) in [1, 2, 3, 0].enumerated() {
             let header = headers[index]
             XCTAssertTrue(header.isHittable, header.identifier)
@@ -2422,7 +2422,8 @@ final class MobileNavigationTests: XCTestCase {
         XCTAssertTrue(headers[1].waitForExistence(timeout: 5))
         headers[1].tap()
         verifyBoardStatus("全部状态")
-        XCTAssertTrue(app.buttons["mobile-board-clear-priority"].exists)
+        XCTAssertEqual(app.buttons["mobile-board-back"].firstMatch.label, "返回优先级")
+        XCTAssertEqual(app.buttons["mobile-board-clear-priority"].firstMatch.value as? String, labels[1])
         XCTAssertTrue(ship.exists)
         XCTAssertTrue(review.exists)
         XCTAssertFalse(schedule.exists)
