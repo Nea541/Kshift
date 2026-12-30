@@ -19,6 +19,33 @@ description: 用项目首页、四个工作页面和编辑器的模拟器截图�
 
 iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编辑任务时，标题、描述和图标紧贴键盘，原页面保持可见。Mac 窄窗使用相同的底部面板。
 
+## 窗口内操作与看板十字格
+
+### 桌面移动模式的窗口边界
+
+在 402 × 710pt 的同一窗口打开设置。旧版单独创建的面板宽 470pt，起点为 x = −34pt，「完成」按钮最右侧在 x = 420pt。新版面板在应用内容区内从 x = 0 开始，「完成」按钮最右侧在 x = 386pt，保留 16pt 边距。
+
+| 设置 | 调整前 | 调整后 |
+| --- | --- | --- |
+| 402pt 个人空间 | ![原设置超出应用窗口](viewport/before-settings.png) | ![新版设置位于窗口内](viewport/after-settings.png) |
+
+360pt 宽的 [Launch Team 设置](viewport/team-settings.png)和[工作区管理](viewport/team-management.png)沿用同一窗口。点击右上角的「完成」回到上一层。
+
+- [原设置窗口记录](viewport/before-402.json)与 [360pt](viewport/after-360.json)、[402pt](viewport/after-402.json) 实测记录分别来自隔离的 macOS Demo 进程。新版分别检查了看板、工作区选择、设置、外观、返回、管理、编辑、取消、退出管理和关闭设置。每一步只显示一个应用窗口，没有外置 AXSheet 或横向越界的具名操作控件。长列表中可滚动到的项目单独记录。
+- 「返回」回到上一级，「完成」关闭当前页面。打开[外观](viewport/appearance.png)、[工作区编辑](viewport/edit.png)、[权限](viewport/team-permissions.png)或[筛选](viewport/team-filter.png)时，底下的页面不会抢占操作。产品内选择器和确认框受当前视口约束。系统授权、输入法、外部应用及操作系统窗口装饰仍由各平台提供。
+- [编辑器检查记录](viewport/editor-steps.json)覆盖 33 个检查点。在 402 × 710pt 窗口依次测试[日程菜单](viewport/editor-schedule.png)、[日期](viewport/editor-date.png)、[完整编辑](viewport/editor-expanded.png)、[历史](viewport/editor-history.png)和[新建标签](viewport/tag.png)。取消选日、关闭历史、确认继续编辑后，当前草稿仍可操作。测试使用独立演示数据，未写入用户项目。
+- 360 × 480pt 的自动回归用例检查首层面板的实际尺寸、没有附加子窗口，以及从一层切换到另一层再关闭时，底层交互状态是否恢复。iPhone 模拟器保留[系统设置弹层](viewport/iphone-settings.png)、[日程日期选择](viewport/iphone-date.png)和[月视图](viewport/iphone-calendar.png)。实机键盘、VoiceOver 和系统手势仍需人工确认。
+
+### 优先级十字格
+
+| 原来的四个卡片 | 当前十字格 | 按状态和优先级筛选 |
+| --- | --- | --- |
+| ![旧版看板](viewport/before-board.png) | ![十字分隔线](viewport/after-board.png) | ![选择进行中和 P1](viewport/board-selected.png) |
+
+四个区域共用一个表面和十字分隔线。点一格筛选，再点恢复。下方列表、[任务状态菜单](viewport/board-status.png)和新建预填保持原有功能。[Roadmap](viewport/team-overview.png)和 [iPhone](viewport/iphone-board.png) 使用同一排布。[四个按钮的几何数据](viewport/board-checks.json)验证各边在中心相交、没有间隙。以下保留前序版本记录。
+
+本轮还检查了[深色设置](viewport/dark-settings.png)、[深色十字格](viewport/dark-board.png)、[辅助字号](viewport/large-board.png)和 [360pt Release 实窗](viewport/release-360.json)。iOS 快速编辑选择日期第一次自动点击时系统菜单尚在移动，未打开日期页。重新运行浅色和深色测试均通过。上述证据为本地测试，尚未完成实体 iPhone 的人工验收。
+
 ## 移动看板四象限
 
 移动看板先展示 P0 紧急、P1 高、P2 中、P3 低四个优先级，再列出匹配的任务。每格显示数量，常规字号下还预览按当前排序排在第一的任务。原来的状态选择器移到任务列表标题右侧。两部分一起滚动。
@@ -189,7 +216,7 @@ iPhone 17e 深色模式复测了[管理页](utilities/after/dark-management.png)
 
 | 检查 | 结果 |
 | --- | --- |
-| make swift-test | XCTest 共 466 项，452 通过、14 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
+| make swift-test | XCTest 共 468 项，454 通过、14 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
 | Kshift-iOS-PlannerTests | 2 项通过。需要真实服务器和多账户的 Live P0 场景跳过。 |
 | MobileNavigationTests | iPhone 17e 上分别复测七个场景，包括输入面板尺寸、展开、改动放弃确认、创建重开、键盘工具和大字号、导航、搜索与无障碍。深色模式另测展开和保存重开。 |
 | macOS 与 iOS | 两个平台的 Debug 构建均通过。Mac [待办](after/mac-dark-todos.png)、[日历](after/mac-dark-calendar.png)、[看板](after/mac-dark-board.png)和[排期](after/mac-dark-schedule.png)有深色窗口夹具。 |

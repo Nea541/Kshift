@@ -1,0 +1,608 @@
+{
+  "requested_width": 360,
+  "pages": {
+    "board": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-context-button": [
+          12.0,
+          42.0,
+          142.5,
+          44.0
+        ],
+        "mobile-board-priority-urgent": [
+          24.0,
+          104.0,
+          155.5,
+          68.0
+        ],
+        "mobile-board-priority-high": [
+          179.5,
+          104.0,
+          155.5,
+          68.0
+        ],
+        "mobile-board-priority-medium": [
+          24.0,
+          172.0,
+          155.5,
+          68.0
+        ],
+        "mobile-board-priority-low": [
+          179.5,
+          172.0,
+          155.5,
+          68.0
+        ],
+        "mobile-tab-board": [
+          181.0,
+          650.0,
+          76.5,
+          48.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "context": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [
+        "mobile-context-guide",
+        "mobile-context-settings",
+        "mobile-context-management"
+      ],
+      "key_controls": {
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          360.0,
+          666.0
+        ],
+        "mobile-context-close": [
+          300.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "mobile-context-settings": [
+          30.0,
+          806.0,
+          102.0,
+          52.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "settings": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          360.0,
+          666.0
+        ],
+        "close-settings": [
+          300.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "settings-manage-workspace": [
+          30.0,
+          126.0,
+          300.0,
+          60.0
+        ],
+        "settings-category-schedule": [
+          30.0,
+          262.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-appearance": [
+          30.0,
+          382.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-accessibility": [
+          30.0,
+          447.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-updates": [
+          30.0,
+          567.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-about": [
+          30.0,
+          632.0,
+          300.0,
+          44.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "appearance": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          360.0,
+          666.0
+        ],
+        "settings-compact-back": [
+          16.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "settings-language": [
+          30.0,
+          126.0,
+          300.0,
+          44.0
+        ],
+        "settings-theme-mode": [
+          30.0,
+          270.0,
+          300.0,
+          44.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "back": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          360.0,
+          666.0
+        ],
+        "close-settings": [
+          300.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "settings-manage-workspace": [
+          30.0,
+          126.0,
+          300.0,
+          60.0
+        ],
+        "settings-category-schedule": [
+          30.0,
+          262.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-appearance": [
+          30.0,
+          382.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-accessibility": [
+          30.0,
+          447.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-updates": [
+          30.0,
+          567.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-about": [
+          30.0,
+          632.0,
+          300.0,
+          44.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "management": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          360.0,
+          666.0
+        ],
+        "workspace-management-close": [
+          300.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "workspace-edit-general": [
+          286.0,
+          134.0,
+          44.0,
+          44.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "edit": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          360.0,
+          666.0
+        ],
+        "workspace-cancel-general": [
+          16.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "workspace-save-general": [
+          300.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "workspace-name-field": [
+          30.0,
+          166.0,
+          300.0,
+          16.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "cancel": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          360.0,
+          666.0
+        ],
+        "workspace-management-close": [
+          300.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "workspace-edit-general": [
+          286.0,
+          134.0,
+          44.0,
+          44.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "returned": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          360.0,
+          666.0
+        ],
+        "close-settings": [
+          300.0,
+          48.0,
+          44.0,
+          44.0
+        ],
+        "settings-manage-workspace": [
+          30.0,
+          126.0,
+          300.0,
+          60.0
+        ],
+        "settings-category-schedule": [
+          30.0,
+          262.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-appearance": [
+          30.0,
+          382.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-accessibility": [
+          30.0,
+          447.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-updates": [
+          30.0,
+          567.0,
+          300.0,
+          44.0
+        ],
+        "settings-category-about": [
+          30.0,
+          632.0,
+          300.0,
+          44.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    },
+    "closed": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          360.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-context-button": [
+          12.0,
+          42.0,
+          142.5,
+          44.0
+        ],
+        "mobile-board-priority-urgent": [
+          24.0,
+          104.0,
+          155.5,
+          68.0
+        ],
+        "mobile-board-priority-high": [
+          179.5,
+          104.0,
+          155.5,
+          68.0
+        ],
+        "mobile-board-priority-medium": [
+          24.0,
+          172.0,
+          155.5,
+          68.0
+        ],
+        "mobile-board-priority-low": [
+          179.5,
+          172.0,
+          155.5,
+          68.0
+        ],
+        "mobile-tab-board": [
+          181.0,
+          650.0,
+          76.5,
+          48.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        360.0,
+        710.0
+      ],
+      "ax_audit": {
+        "audit_passed": true,
+        "issue_count": 0,
+        "missing_identifiers": [],
+        "duplicate_identifiers": []
+      }
+    }
+  },
+  "errors": []
+}

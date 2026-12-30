@@ -1,0 +1,149 @@
+{
+  "Launch Room overview": {
+    "cells": {
+      "mobile-board-priority-urgent": {
+        "X": 24.0,
+        "Y": 104.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-high": {
+        "X": 200.5,
+        "Y": 104.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-medium": {
+        "X": 24.0,
+        "Y": 172.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-low": {
+        "X": 200.5,
+        "Y": 172.0,
+        "Width": 176.5,
+        "Height": 68.0
+      }
+    },
+    "cross": [
+      200.5,
+      172.0
+    ],
+    "tasks": [
+      "mobile-task-row-task-launch-brief",
+      "mobile-task-row-task-tomorrow",
+      "mobile-task-row-task-voiceover",
+      "mobile-task-row-task-done",
+      "mobile-task-row-task-schedule",
+      "mobile-task-row-task-review-window"
+    ]
+  },
+  "Launch Room selected": {
+    "cells": {
+      "mobile-board-priority-urgent": {
+        "X": 24.0,
+        "Y": 104.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-high": {
+        "X": 200.5,
+        "Y": 104.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-medium": {
+        "X": 24.0,
+        "Y": 172.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-low": {
+        "X": 200.5,
+        "Y": 172.0,
+        "Width": 176.5,
+        "Height": 68.0
+      }
+    },
+    "cross": [
+      200.5,
+      172.0
+    ],
+    "tasks": [
+      "mobile-task-row-task-review-window"
+    ]
+  },
+  "Launch Room deselected": {
+    "cells": {
+      "mobile-board-priority-urgent": {
+        "X": 24.0,
+        "Y": 104.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-high": {
+        "X": 200.5,
+        "Y": 104.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-medium": {
+        "X": 24.0,
+        "Y": 172.0,
+        "Width": 176.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-low": {
+        "X": 200.5,
+        "Y": 172.0,
+        "Width": 176.5,
+        "Height": 68.0
+      }
+    },
+    "cross": [
+      200.5,
+      172.0
+    ],
+    "tasks": [
+      "mobile-task-row-task-schedule",
+      "mobile-task-row-task-review-window"
+    ]
+  },
+  "Roadmap overview": {
+    "cells": {
+      "mobile-board-priority-urgent": {
+        "X": 24.0,
+        "Y": 104.0,
+        "Width": 155.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-high": {
+        "X": 179.5,
+        "Y": 104.0,
+        "Width": 155.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-medium": {
+        "X": 24.0,
+        "Y": 172.0,
+        "Width": 155.5,
+        "Height": 68.0
+      },
+      "mobile-board-priority-low": {
+        "X": 179.5,
+        "Y": 172.0,
+        "Width": 155.5,
+        "Height": 68.0
+      }
+    },
+    "cross": [
+      179.5,
+      172.0
+    ],
+    "tasks": [
+      "mobile-task-row-task-roadmap-plan",
+      "mobile-task-row-task-roadmap-review"
+    ]
+  }
+}

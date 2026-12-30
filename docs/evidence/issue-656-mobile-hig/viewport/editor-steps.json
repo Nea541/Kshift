@@ -1,0 +1,252 @@
+{
+  "window_size": [
+    402,
+    710
+  ],
+  "scenarios": {
+    "editor": {
+      "priority": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-bottom": [
+          0.0,
+          469.0,
+          402.0,
+          241.0
+        ]
+      },
+      "priorityclose": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "高",
+        "original_title_preserved": true
+      },
+      "historymenu": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-bottom": [
+          0.0,
+          512.0,
+          402.0,
+          198.0
+        ]
+      },
+      "tasks": {
+        "ax_window_count": 1,
+        "cg_window_count": 1
+      },
+      "cancel": {
+        "ax_window_count": 1,
+        "cg_window_count": 1
+      },
+      "schedule": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-bottom": [
+          0.0,
+          321.0,
+          402.0,
+          389.0
+        ]
+      },
+      "composer": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "高",
+        "original_title_preserved": true
+      },
+      "history": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          402.0,
+          666.0
+        ]
+      },
+      "date": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-page": [
+          0.0,
+          44.0,
+          402.0,
+          666.0
+        ]
+      },
+      "afterhistory": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "original_title_preserved": true
+      },
+      "datecancel": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "高",
+        "original_title_preserved": true
+      },
+      "expanded": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "original_title_preserved": true
+      },
+      "more": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "original_title_preserved": true
+      }
+    },
+    "priority": {
+      "discarding": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-alert": [
+          41.0,
+          287.5,
+          320.0,
+          167.0
+        ]
+      },
+      "priority": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-bottom": [
+          0.0,
+          469.0,
+          402.0,
+          241.0
+        ]
+      },
+      "chosen": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "紧急",
+        "original_title_preserved": true
+      },
+      "tasks": {
+        "ax_window_count": 1,
+        "cg_window_count": 1
+      },
+      "composer": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "高",
+        "original_title_preserved": true
+      },
+      "tasksagain": {
+        "ax_window_count": 1,
+        "cg_window_count": 1
+      }
+    },
+    "continue": {
+      "discarding": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-alert": [
+          41.0,
+          287.5,
+          320.0,
+          167.0
+        ]
+      },
+      "priority": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-bottom": [
+          0.0,
+          469.0,
+          402.0,
+          241.0
+        ]
+      },
+      "chosen": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "紧急",
+        "original_title_preserved": true
+      },
+      "continuing": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "紧急",
+        "original_title_preserved": true
+      },
+      "tasks": {
+        "ax_window_count": 1,
+        "cg_window_count": 1
+      },
+      "composer": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "高",
+        "original_title_preserved": true
+      }
+    },
+    "tag": {
+      "discarding": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-alert": [
+          41.0,
+          287.5,
+          320.0,
+          167.0
+        ]
+      },
+      "tagadded": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "高",
+        "original_title_preserved": true,
+        "new_tag_added": true
+      },
+      "taginput": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-alert": [
+          41.0,
+          274.5,
+          320.0,
+          193.0
+        ]
+      },
+      "tasks": {
+        "ax_window_count": 1,
+        "cg_window_count": 1
+      },
+      "tagmenu": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-bottom": [
+          0.0,
+          468.0,
+          402.0,
+          242.0
+        ]
+      },
+      "tagprompt": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "mobile-presentation-alert": [
+          41.0,
+          274.5,
+          320.0,
+          193.0
+        ]
+      },
+      "composer": {
+        "ax_window_count": 1,
+        "cg_window_count": 1,
+        "draft_priority": "高",
+        "original_title_preserved": true
+      },
+      "returned": {
+        "ax_window_count": 1,
+        "cg_window_count": 1
+      }
+    }
+  },
+  "snapshot_count": 33,
+  "debug_dylib_sha256": "7fa74c86949647e748b1fe3abf91373c951b8f789eb7387357eaaf6422162774"
+}
