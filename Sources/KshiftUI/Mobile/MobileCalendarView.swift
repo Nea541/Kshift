@@ -108,6 +108,7 @@ struct MobileCalendarView: View {
         MobileDateNavigation(
             title: rangeTitle,
             range: model.calendarPresentation == .year ? [] : model.calendarDays,
+            today: model.projectToday,
             selection: Binding(get: { model.selectedDate }, set: { model.selectDate($0) }),
             calendar: calendar,
             identifier: "mobile-calendar",
@@ -119,8 +120,8 @@ struct MobileCalendarView: View {
     }
 
     private var presentationMenu: some View {
-        Menu {
-            Picker("日历视图", selection: presentation) {
+        MobileMenu("日历视图") {
+            MobilePicker("日历视图", selection: presentation) {
                 ForEach(CalendarPresentation.allCases) { scale in
                     Label(scale.title, systemImage: scale.symbol)
                         .tag(scale)

@@ -363,9 +363,9 @@ struct PlannerCalendarTimelineView: View {
                     )
                 }
                 if !hidden.isEmpty {
-                    Menu {
+                    MobileMenu("全天任务") {
                         ForEach(hidden) { task in
-                            Button {
+                            MobileActionButton {
                                 model.presentDetails(task)
                             } label: {
                                 Label(task.title, systemImage: task.status.symbol)
@@ -1352,12 +1352,12 @@ private struct PlannerCalendarAllDayChip: View {
             }
         )
         .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
-        .contextMenu {
-            Button("打开详情") {
+        .mobileContextMenu {
+            MobileActionButton("打开详情") {
                 model.presentDetails(task)
             }
             if !model.isTaskReadOnly {
-                Button("编辑任务") {
+                MobileActionButton("编辑任务") {
                     editDraft = model.editDraft(for: task)
                 }
             }
@@ -1645,15 +1645,15 @@ private struct PlannerCalendarTimeBlock: View {
                 }
                 return .handled
             }
-            .contextMenu {
-                Button("打开详情") {
+            .mobileContextMenu {
+                MobileActionButton("打开详情") {
                     model.presentDetails(task)
                 }
                 if !model.isTaskReadOnly {
-                    Button("编辑时间块") {
+                    MobileActionButton("编辑时间块") {
                         openEditor()
                     }
-                    Button("设为全天") {
+                    MobileActionButton("设为全天") {
                         Swift.Task { _ = await model.clearTimeBlock(taskID: task.id) }
                     }
                 }

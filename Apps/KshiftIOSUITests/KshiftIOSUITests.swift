@@ -2328,8 +2328,14 @@ final class MobileNavigationTests: XCTestCase {
         XCTAssertEqual(frames[2].minY, frames[3].minY, accuracy: 1)
         XCTAssertEqual(frames[0].minX, frames[2].minX, accuracy: 1)
         XCTAssertEqual(frames[1].minX, frames[3].minX, accuracy: 1)
-        XCTAssertLessThanOrEqual(frames[0].maxX, frames[1].minX)
-        XCTAssertLessThanOrEqual(frames[0].maxY, frames[2].minY)
+        // Both dividing lines must meet at the same center. A gutter between
+        // the four buttons would recreate the previous four-card layout.
+        XCTAssertEqual(frames[0].maxX, frames[1].minX, accuracy: 1)
+        XCTAssertEqual(frames[2].maxX, frames[3].minX, accuracy: 1)
+        XCTAssertEqual(frames[0].maxY, frames[2].minY, accuracy: 1)
+        XCTAssertEqual(frames[1].maxY, frames[3].minY, accuracy: 1)
+        XCTAssertEqual(frames[0].width, frames[1].width, accuracy: 1)
+        XCTAssertEqual(frames[0].height, frames[2].height, accuracy: 1)
         XCTAssertLessThanOrEqual(frames[3].maxY, status.frame.minY + 1)
         XCTAssertLessThanOrEqual(status.frame.maxY, firstTask.frame.minY + 1)
         XCTAssertTrue(firstTask.isHittable)

@@ -39,6 +39,7 @@ struct MobilePeopleScheduleView: View {
                 ? model.selectedDate.formatted(Date.FormatStyle(locale: locale, timeZone: calendar.timeZone).year().month(.wide))
                 : model.scheduleRangeTitle,
             range: model.scheduleDays,
+            today: model.projectToday,
             selection: Binding(get: { model.selectedDate }, set: { model.selectDate($0) }),
             calendar: calendar,
             identifier: "mobile-schedule",
@@ -50,9 +51,9 @@ struct MobilePeopleScheduleView: View {
     }
 
     private var presentationMenu: some View {
-        Menu {
+        MobileMenu("排期形式") {
             Section("排期形式") {
-                Picker("排期形式", selection: Binding(
+                MobilePicker("排期形式", selection: Binding(
                     get: { model.schedulePresentation },
                     set: { model.setSchedulePresentation($0) }
                 )) {
@@ -67,7 +68,7 @@ struct MobilePeopleScheduleView: View {
 
             if model.schedulePresentation.usesSchedulePeriod {
                 Section("周期") {
-                    Picker("周期", selection: Binding(
+                    MobilePicker("周期", selection: Binding(
                         get: { model.schedulePeriod },
                         set: { model.setSchedulePeriod($0) }
                     )) {

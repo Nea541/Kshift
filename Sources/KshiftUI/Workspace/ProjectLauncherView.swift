@@ -904,7 +904,7 @@ struct MobileProjectTimeZonePicker: View {
         .accessibilityLabel("项目时区")
         .accessibilityValue(value)
         .accessibilityIdentifier(identifier)
-        .sheet(isPresented: $isPresented) {
+        .mobileSheet(isPresented: $isPresented) {
             MobileUtilityPage(
                 title: "选择时区",
                 isMac: isMac,

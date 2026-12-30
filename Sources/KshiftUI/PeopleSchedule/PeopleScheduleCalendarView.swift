@@ -308,10 +308,10 @@ private struct PeopleScheduleYearDayCell: View {
         .buttonStyle(.plain)
         .background(cellBackground)
         .contentShape(Rectangle())
-        .contextMenu {
-            Button("在日视图中打开") { model.openScheduleDay(day.date) }
+        .mobileContextMenu {
+            MobileActionButton("在日视图中打开") { model.openScheduleDay(day.date) }
             if !model.isTaskReadOnly {
-                Button("新建任务") { model.presentNewTask(assigneeIDs: [], date: day.date) }
+                MobileActionButton("新建任务") { model.presentNewTask(assigneeIDs: [], date: day.date) }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -650,12 +650,12 @@ private struct PeopleScheduleCalendarDayCell: View {
             return true
         }
         .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
-        .contextMenu {
+        .mobileContextMenu {
             if allowsDayDrilldown {
-                Button("在日视图中打开") { model.openScheduleDay(day.date) }
+                MobileActionButton("在日视图中打开") { model.openScheduleDay(day.date) }
             }
             if !model.isTaskReadOnly {
-                Button("新建任务") {
+                MobileActionButton("新建任务") {
                     draft = model.newTaskDraft(assigneeIDs: [], date: day.date)
                 }
             }
@@ -981,8 +981,8 @@ private struct PeopleScheduleDayColumn: View {
     }
 
     private var newTaskMenu: some View {
-        Menu {
-            Button {
+        MobileMenu("新建任务") {
+            MobileActionButton {
                 draft = model.newTaskDraft(assigneeIDs: [], date: day)
             } label: {
                 Label("未分配", systemImage: "tray")
@@ -993,7 +993,7 @@ private struct PeopleScheduleDayColumn: View {
             }
 
             ForEach(model.people) { person in
-                Button {
+                MobileActionButton {
                     draft = model.newTaskDraft(assigneeIDs: [person.id], date: day)
                 } label: {
                     Label(person.name, systemImage: "person")
@@ -1179,10 +1179,10 @@ private struct PeopleScheduleAgendaSectionView: View {
                 }
                 return true
             }
-            .contextMenu {
-                Button("在日视图中打开") { model.openScheduleDay(section.date) }
+            .mobileContextMenu {
+                MobileActionButton("在日视图中打开") { model.openScheduleDay(section.date) }
                 if !model.isTaskReadOnly {
-                    Button("新建任务") {
+                    MobileActionButton("新建任务") {
                         draft = model.newTaskDraft(assigneeIDs: [], date: section.date)
                     }
                 }
@@ -1299,8 +1299,8 @@ private struct PeopleScheduleAgendaTaskRow: View {
             isEditing: draft != nil
         ))
         .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
-        .contextMenu {
-            Button("查看历史和详情") { model.presentDetails(task) }
+        .mobileContextMenu {
+            MobileActionButton("查看历史和详情") { model.presentDetails(task) }
         }
         .accessibilityLabel(
             "\(task.title)，\(task.status.title)，\(task.priority.code)，\(metadata)"
@@ -1380,8 +1380,8 @@ private struct ScheduleCalendarTaskChip: View {
             isEditing: draft != nil
         ))
         .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
-        .contextMenu {
-            Button("查看历史和详情") { model.presentDetails(task) }
+        .mobileContextMenu {
+            MobileActionButton("查看历史和详情") { model.presentDetails(task) }
         }
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint("打开任务编辑。拖拽到其他日期或人员可改期改派。")
@@ -1438,9 +1438,9 @@ private struct ScheduleCalendarTaskOverflow: View {
     }
 
     var body: some View {
-        Menu {
+        MobileMenu("更多任务") {
             ForEach(tasks) { task in
-                Button {
+                MobileActionButton {
                     if model.isTaskReadOnly {
                         model.presentDetails(task)
                     } else {

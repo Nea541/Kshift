@@ -67,7 +67,8 @@ extension EnvironmentValues {
 struct TaskEditorView: View {
     @Environment(\.mobileTaskWorkspace) private var mobileTaskWorkspace
     @ObservedObject var model: AppModel
-    @Environment(\.dismiss) private var systemDismiss
+    @MobileDismiss private var systemDismiss
+    @Environment(\.mobilePageCovered) private var mobilePageCovered
     private let onQuickDismiss: (() -> Void)?
     private var dismiss: () -> Void {
         guard let onQuickDismiss else { return systemDismiss.callAsFunction }
@@ -80,6 +81,8 @@ struct TaskEditorView: View {
     @State private var expandedEditor = false
     @State private var quickDate: Date?
     @State private var confirmDiscard = false
+    @State private var pendingMobileDeletion: TaskItem?
+    @State private var isDeleting = false
     @State private var originalDraft: TaskDraft
     @ScaledMetric(relativeTo: .body) private var quickNotesHeight: CGFloat = 48
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -369,8 +372,8 @@ struct TaskEditorView: View {
 
     private var assigneeFormRow: some View {
         LabeledContent("负责人") {
-            Menu {
-                Button {
+            MobileMenu("负责人") {
+                MobileActionButton {
                     draft.assigneeIDs.removeAll()
                 } label: {
                     Label(
@@ -381,7 +384,7 @@ struct TaskEditorView: View {
                     )
                 }
                 ForEach(model.people) { person in
-                    Button {
+                    MobileActionButton {
                         toggleAssignee(person.id)
                     } label: {
                         Label(
@@ -467,7 +470,7 @@ struct TaskEditorView: View {
     private func repeatMenu(showsChevron: Bool) -> some View {
         let isActive = draft.repeatRule != nil
         let fullSummary = TaskRepeatPolicy.title(for: draft.repeatRule)
-        return Menu {
+        return MobileMenu("重复") {
             repeatOptions
         } label: {
             calendarOptionLabel(
@@ -505,7 +508,7 @@ struct TaskEditorView: View {
             ))
         }
         Divider()
-        Button {
+        MobileActionButton {
             customCalendarOption = .repeatRule
         } label: {
             Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
@@ -515,7 +518,7 @@ struct TaskEditorView: View {
     private func travelTimeMenu(showsChevron: Bool) -> some View {
         let isActive = draft.travelMinutesBefore != nil
         let fullSummary = TaskTravelPolicy.title(for: draft.travelMinutesBefore)
-        return Menu {
+        return MobileMenu("行程时间") {
             travelTimeOptions
         } label: {
             calendarOptionLabel(
@@ -555,7 +558,7 @@ struct TaskEditorView: View {
             ))
         }
         Divider()
-        Button {
+        MobileActionButton {
             customCalendarOption = .travelTime
         } label: {
             Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
@@ -568,7 +571,7 @@ struct TaskEditorView: View {
         let summary = compactSummary
             ? TaskReminderPolicy.compactTitle(for: draft.reminderMinutesBefore)
             : fullSummary
-        return Menu {
+        return MobileMenu("提醒") {
             reminderOptions
         } label: {
             calendarOptionLabel(
@@ -608,7 +611,7 @@ struct TaskEditorView: View {
             ))
         }
         Divider()
-        Button {
+        MobileActionButton {
             customCalendarOption = .reminder
         } label: {
             Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
@@ -914,7 +917,7 @@ struct TaskEditorView: View {
             }
         }
 
-        return Menu {
+        return MobileMenu(title) {
             ForEach(options) { option in
                 Toggle(option.title, isOn: Binding(
                     get: { option.id == selectedID },
@@ -1375,15 +1378,16 @@ struct TaskEditorView: View {
                 mobileSheetBody
             }
         }
-        .alert("新建标签", isPresented: $isAddingMobileTag) {
+        .disabled(isDeleting)
+        .mobileAlert("新建标签", isPresented: $isAddingMobileTag) {
             TextField("标签名称", text: $newMobileTag)
-            Button("取消", role: .cancel) {}
-            Button("添加") {
+            MobileActionButton("取消", role: .cancel) {}
+            MobileActionButton("添加") {
                 draft.tags = TaskTagValues.adding(newMobileTag, to: draft.tags)
             }
             .disabled(TaskTagValues.normalized(newMobileTag).isEmpty)
         }
-        .sheet(item: $customCalendarOption) { kind in
+        .mobileSheet(item: $customCalendarOption) { kind in
             TaskCalendarOptionCustomEditorView(
                 kind: kind,
                 draft: $draft,
@@ -1392,16 +1396,44 @@ struct TaskEditorView: View {
             )
             .presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: Binding(
+        .mobileSheet(isPresented: Binding(
             get: { quickDate != nil },
             set: { if !$0 { quickDate = nil } }
         )) {
             quickDatePicker
         }
-        .confirmationDialog("放弃未保存的更改？", isPresented: $confirmDiscard, titleVisibility: .visible) {
-            Button("放弃更改", role: .destructive) { dismiss() }
+        .mobileAlert(
+            "删除任务？",
+            isPresented: Binding(
+                get: { pendingMobileDeletion != nil },
+                set: { if !$0 { pendingMobileDeletion = nil } }
+            ),
+            presenting: pendingMobileDeletion
+        ) { task in
+            MobileActionButton("删除", role: .destructive) {
+                deleteMobileTask(task)
+            }
+            .accessibilityIdentifier("task-delete-confirm")
+            MobileActionButton("取消", role: .cancel) {}
+                .accessibilityIdentifier("task-delete-cancel")
+        } message: { task in
+            Text("删除“\(task.title)”后无法撤销。")
+        }
+        .mobileConfirmationDialog("放弃未保存的更改？", isPresented: $confirmDiscard, titleVisibility: .visible) {
+            MobileActionButton("放弃更改", role: .destructive) { dismiss() }
                 .accessibilityIdentifier("discard-task-changes")
-            Button("继续编辑", role: .cancel) {}
+            MobileActionButton("继续编辑", role: .cancel) {}
+        }
+    }
+
+    private func deleteMobileTask(_ task: TaskItem) {
+        guard !isReadOnly, !isDeleting, !isSaving, !isDuplicating else { return }
+        isDeleting = true
+        Swift.Task {
+            defer { isDeleting = false }
+            if await model.deleteTask(task) {
+                dismiss()
+            }
         }
     }
 
@@ -1433,7 +1465,7 @@ struct TaskEditorView: View {
             .disabled(isSaving)
             .accessibilityLabel("取消编辑")
             .accessibilityIdentifier("cancel-task-editor")
-            .keyboardShortcut(.cancelAction)
+            .keyboardShortcut(mobilePageCovered ? nil : .cancelAction)
 
             VStack(spacing: 0) {
                 TextField(dynamicTypeSize.isAccessibilitySize ? "任务标题" : "例如：今晚读一本好书", text: $draft.title, axis: .vertical)
@@ -1466,7 +1498,7 @@ struct TaskEditorView: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .keyboardShortcut("s", modifiers: .command)
+                        .keyboardShortcut(mobilePageCovered ? nil : KeyboardShortcut("s", modifiers: .command))
                         .accessibilityLabel("保存任务")
                         .accessibilityIdentifier("save-task")
                     }
@@ -1510,7 +1542,7 @@ struct TaskEditorView: View {
                     }
                 }
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    // A Mac sheet has no iOS navigation bar to host toolbar actions.
+                    // The in-window Mac editor provides its own navigation actions.
                     if model.platformCapabilities.platform == .macOS {
                         HStack(spacing: 8) {
                             mobileCancel
@@ -1535,8 +1567,8 @@ struct TaskEditorView: View {
                     }
                 }
                 .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: mobileInputContext)
-                .interactiveDismissDisabled(isSaving || isDuplicating || (!isReadOnly && draft != originalDraft))
-                .sheet(isPresented: $isShowingHistory) {
+                .interactiveDismissDisabled(isSaving || isDuplicating || isDeleting || (!isReadOnly && draft != originalDraft))
+                .mobileSheet(isPresented: $isShowingHistory) {
                     taskHistoryPopover
                         .presentationDetents([.medium, .large])
                 }
@@ -1566,7 +1598,7 @@ struct TaskEditorView: View {
                 .contentShape(Rectangle())
         }
         .disabled(isSaving || isDuplicating)
-        .keyboardShortcut(.cancelAction)
+        .keyboardShortcut(mobilePageCovered ? nil : .cancelAction)
         .accessibilityIdentifier(isReadOnly ? "close-task-editor" : "cancel-task-editor")
     }
 
@@ -1578,18 +1610,18 @@ struct TaskEditorView: View {
     }
 
     private var mobileMore: some View {
-        Menu {
-            Button("历史", systemImage: "clock.arrow.circlepath") { isShowingHistory = true }
+        MobileMenu("更多操作") {
+            MobileActionButton("历史", systemImage: "clock.arrow.circlepath") { isShowingHistory = true }
                 .accessibilityIdentifier("task-history-button")
             if !isReadOnly {
-                Button(isDuplicating ? "复制中…" : "复制", systemImage: "square.on.square") {
+                MobileActionButton(isDuplicating ? "复制中…" : "复制", systemImage: "square.on.square") {
                     duplicateTask()
                 }
                 .disabled(isSaving || isDuplicating)
                 .accessibilityIdentifier("duplicate-task")
                 Divider()
-                Button("删除", systemImage: "trash", role: .destructive) {
-                    deleteCurrentTask()
+                MobileActionButton("删除", systemImage: "trash", role: .destructive) {
+                    pendingMobileDeletion = currentTask
                 }
                 .disabled(isSaving || isDuplicating)
                 .accessibilityIdentifier("delete-task")
@@ -1613,7 +1645,7 @@ struct TaskEditorView: View {
             }
         }
         .disabled(isSaving || isDuplicating || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        .keyboardShortcut("s", modifiers: .command)
+        .keyboardShortcut(mobilePageCovered ? nil : KeyboardShortcut("s", modifiers: .command))
         .accessibilityIdentifier("save-task")
     }
 
@@ -1729,7 +1761,7 @@ struct TaskEditorView: View {
 
     private var mobilePropertySection: some View {
         Section {
-            Picker("优先级", selection: $draft.priority) {
+            MobilePicker("优先级", selection: $draft.priority) {
                 ForEach(orderedPriorities) { priority in
                     Label(priority.title, systemImage: "flag.fill").tag(priority)
                 }
@@ -1738,7 +1770,7 @@ struct TaskEditorView: View {
             .frame(minHeight: 44)
             .accessibilityIdentifier("task-priority")
 
-            Picker("状态", selection: $draft.status) {
+            MobilePicker("状态", selection: $draft.status) {
                 ForEach(orderedStatuses) { status in
                     Label(status.title, systemImage: status.symbol).tag(status)
                 }
@@ -1812,9 +1844,9 @@ struct TaskEditorView: View {
     }
 
     private var mobilePriorityQuickMenu: some View {
-        Menu {
+        MobileMenu("优先级") {
             ForEach(orderedPriorities) { priority in
-                Button {
+                MobileActionButton {
                     draft.priority = priority
                 } label: {
                     Label(
@@ -1838,9 +1870,9 @@ struct TaskEditorView: View {
     }
 
     private var mobileStatusQuickMenu: some View {
-        Menu {
+        MobileMenu("状态") {
             ForEach(orderedStatuses) { status in
-                Button {
+                MobileActionButton {
                     draft.status = status
                 } label: {
                     Label(
@@ -1864,46 +1896,46 @@ struct TaskEditorView: View {
     }
 
     private var mobileScheduleQuickMenu: some View {
-        Menu {
+        MobileMenu("日程") {
             Section(mobileQuickScheduleSummary) {
-                Button("今天") {
+                MobileActionButton("今天") {
                     setMobileQuickScheduleDate(model.projectToday)
                 }
                 .accessibilityIdentifier("mobile-input-schedule-today")
-                Button("明天") {
+                MobileActionButton("明天") {
                     setMobileQuickScheduleDate(
                         calendar.date(byAdding: .day, value: 1, to: model.projectToday)
                             ?? model.projectToday
                     )
                 }
                 .accessibilityIdentifier("mobile-input-schedule-tomorrow")
-                Button("一周后") {
+                MobileActionButton("一周后") {
                     setMobileQuickScheduleDate(
                         calendar.date(byAdding: .day, value: 7, to: model.projectToday)
                             ?? model.projectToday
                     )
                 }
                 .accessibilityIdentifier("mobile-input-schedule-next-week")
-                Button("选择日期…", systemImage: "calendar") {
+                MobileActionButton("选择日期…", systemImage: "calendar") {
                     quickDate = quickScheduleDay
                 }
                 .accessibilityIdentifier("mobile-input-schedule-date")
             }
 
             if draft.timeBlock == nil {
-                Button("添加时间块") {
+                MobileActionButton("添加时间块") {
                     allDayBinding.wrappedValue = false
                 }
                 .accessibilityIdentifier("mobile-input-schedule-timed")
             } else {
-                Button("改为全天") {
+                MobileActionButton("改为全天") {
                     allDayBinding.wrappedValue = true
                 }
                 .accessibilityIdentifier("mobile-input-schedule-all-day")
             }
             if isQuickEntry {
-                Menu("行程时间", systemImage: "car") { travelTimeOptions }
-                Button("完整日程…", systemImage: "calendar.badge.clock", action: expandEditor)
+                MobileMenu("行程时间", systemImage: "car") { travelTimeOptions }
+                MobileActionButton("完整日程…", systemImage: "calendar.badge.clock", action: expandEditor)
             }
         } label: {
             mobileAccessoryMenuLabel(
@@ -1919,8 +1951,8 @@ struct TaskEditorView: View {
     }
 
     private var mobileAssigneeQuickMenu: some View {
-        Menu {
-            Button {
+        MobileMenu("负责人") {
+            MobileActionButton {
                 draft.assigneeIDs.removeAll()
             } label: {
                 Label("未分配", systemImage: draft.assigneeIDs.isEmpty ? "checkmark" : "person.crop.circle")
@@ -1928,7 +1960,7 @@ struct TaskEditorView: View {
             .accessibilityIdentifier("mobile-input-assignee-unassigned")
 
             ForEach(model.people) { person in
-                Button {
+                MobileActionButton {
                     toggleAssignee(person.id)
                 } label: {
                     Label(
@@ -1953,7 +1985,7 @@ struct TaskEditorView: View {
 
     @ViewBuilder
     private var mobileSecondaryInputMenu: some View {
-        Menu {
+        MobileMenu("重复") {
             repeatOptions
         } label: {
             mobileAccessoryMenuLabel(
@@ -1964,7 +1996,7 @@ struct TaskEditorView: View {
         }
         .accessibilityIdentifier("mobile-input-repeat")
         mobileStatusQuickMenu
-        Menu {
+        MobileMenu("提醒") {
             reminderOptions
         } label: {
             mobileAccessoryMenuLabel(
@@ -1988,7 +2020,7 @@ struct TaskEditorView: View {
     }
 
     private var mobileTravelMenu: some View {
-        Menu {
+        MobileMenu("行程时间") {
             travelTimeOptions
         } label: {
             Label("行程时间", systemImage: "car").labelStyle(.iconOnly)
@@ -1999,8 +2031,8 @@ struct TaskEditorView: View {
     }
 
     private var mobileTagQuickMenu: some View {
-        Menu {
-            Button("新建标签…", systemImage: "plus") {
+        MobileMenu("标签") {
+            MobileActionButton("新建标签…", systemImage: "plus") {
                 newMobileTag = ""
                 isAddingMobileTag = true
             }
@@ -2072,16 +2104,24 @@ struct TaskEditorView: View {
             }
         ) {
             ScrollView {
-                DatePicker("日程日期", selection: Binding(
+                let selection = Binding<Date>(
                     get: { quickDate ?? quickScheduleDay },
                     set: { quickDate = $0 }
-                ), displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .environment(\.calendar, calendar)
-                .environment(\.timeZone, model.projectTimeZone)
-                .padding(.horizontal, 12)
-                .accessibilityIdentifier("mobile-date-calendar")
+                )
+                MobileDateGrid(
+                    selection: selection,
+                    calendar: calendar,
+                    identifier: "mobile-date-calendar",
+                    today: model.projectToday
+                ) {
+                    DatePicker("日程日期", selection: selection, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .labelsHidden()
+                        .environment(\.calendar, calendar)
+                        .environment(\.timeZone, model.projectTimeZone)
+                        .padding(.horizontal, 12)
+                        .accessibilityIdentifier("mobile-date-calendar")
+                }
             }
         }
         .presentationDetents([.medium, .large])
@@ -2832,25 +2872,34 @@ private struct TaskEventDateButton: View {
         .accessibilityValue(spokenDate)
         .accessibilityHint("打开日历")
         .accessibilityIdentifier(identifier)
-        .popover(
+        .mobilePopover(
             isPresented: $isPresentingCalendar,
+            title: title,
             attachmentAnchor: .rect(.bounds),
             arrowEdge: .bottom
         ) {
-            DatePicker(title, selection: $selection, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .modifier(ProjectDatePickerPresentation(
-                    date: selection,
-                    calendar: calendar,
-                    usesMacProjectCalendar: true,
-                    isPlaceholder: isPlaceholder
-                ))
-                .environment(\.calendar, calendar)
-                .environment(\.timeZone, calendar.timeZone)
-                .padding(12)
-                .accessibilityIdentifier("\(identifier)-calendar")
-                .presentationCompactAdaptation(.popover)
+            MobileDateGrid(
+                selection: $selection,
+                calendar: calendar,
+                identifier: "\(identifier)-calendar",
+                isPlaceholder: isPlaceholder,
+                onSelection: { isPresentingCalendar = false }
+            ) {
+                DatePicker(title, selection: $selection, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .modifier(ProjectDatePickerPresentation(
+                        date: selection,
+                        calendar: calendar,
+                        usesMacProjectCalendar: true,
+                        isPlaceholder: isPlaceholder
+                    ))
+                    .environment(\.calendar, calendar)
+                    .environment(\.timeZone, calendar.timeZone)
+                    .padding(12)
+                    .accessibilityIdentifier("\(identifier)-calendar")
+                    .presentationCompactAdaptation(.popover)
+            }
         }
         .onChange(of: selection) { _, _ in
             isPresentingCalendar = false
@@ -2869,7 +2918,7 @@ struct TaskEditorPopoverModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if adaptiveLayoutMode == .mobile {
-            content.sheet(item: $draft) { draft in
+            content.mobileSheet(item: $draft) { draft in
                 TaskEditorView(
                     model: model,
                     initialDraft: draft,

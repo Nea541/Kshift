@@ -176,7 +176,7 @@ struct MobileShellView: View {
                 }
             }
         }
-        .sheet(item: presentedSheetBinding, onDismiss: finishContextAction) { sheet in
+        .mobileSheet(item: presentedSheetBinding, onDismiss: finishContextAction) { sheet in
             sheetContent(sheet)
                 .environment(\.horizontalSizeClass, .compact)
                 .environment(\.kshiftAdaptiveLayoutMode, .mobile)
@@ -184,7 +184,7 @@ struct MobileShellView: View {
                 .frame(idealWidth: 402, idealHeight: 680)
                 .presentationDetents([.large])
         }
-        .alert(
+        .mobileAlert(
             "删除任务？",
             isPresented: Binding(
                 get: { contentModel?.taskPendingDeletion != nil },
@@ -192,20 +192,20 @@ struct MobileShellView: View {
             ),
             presenting: contentModel?.taskPendingDeletion
         ) { task in
-            Button("删除", role: .destructive) {
+            MobileActionButton("删除", role: .destructive) {
                 Swift.Task { _ = await contentModel?.deleteTask(task) }
             }
-            Button("取消", role: .cancel) {
+            MobileActionButton("取消", role: .cancel) {
                 contentModel?.cancelDelete()
             }
         } message: { task in
             Text("删除“\(task.title)”后无法撤销。")
         }
-        .alert("操作失败", isPresented: Binding(
+        .mobileAlert("操作失败", isPresented: Binding(
             get: { contentModel?.errorMessage != nil },
             set: { if !$0 { contentModel?.clearError() } }
         )) {
-            Button("关闭", role: .cancel) { contentModel?.clearError() }
+            MobileActionButton("关闭", role: .cancel) { contentModel?.clearError() }
         } message: {
             Text(contentModel?.errorMessage ?? "")
         }
@@ -216,6 +216,7 @@ struct MobileShellView: View {
             synchronizeGuidePresentation()
         }
         .accessibilityElement(children: .contain)
+        .focusedSceneValue(\.kshiftMobileEditorPresented, composer != nil)
         .accessibilityIdentifier("mobile-shell")
         .accessibilityLabel("Kshift iOS 移动界面")
         .accessibilityValue(selectedDestination?.title ?? "工作区")
@@ -247,7 +248,7 @@ struct MobileShellView: View {
 
             MobileGlassActionGroup {
                 if contentModel != nil { searchButton }
-                overflowMenu
+                overflowMenu.frame(width: 44, height: 44)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mobile-navigation-actions")
@@ -388,9 +389,9 @@ struct MobileShellView: View {
     }
 
     private var overflowMenu: some View {
-        Menu {
+        MobileMenu("更多操作") {
             if let model = contentModel {
-                Button {
+                MobileActionButton {
                     presentPanel(.filters)
                 } label: {
                     Label("筛选与排序…", systemImage: "line.3.horizontal.decrease.circle")
@@ -398,13 +399,13 @@ struct MobileShellView: View {
                 .accessibilityIdentifier("mobile-overflow-filters")
 
                 if hasActiveFilters {
-                    Button("重置筛选与排序", systemImage: "arrow.uturn.backward") {
+                    MobileActionButton("重置筛选与排序", systemImage: "arrow.uturn.backward") {
                         model.filter.reset()
                         model.sortOption = .manual
                     }
                     .accessibilityIdentifier("mobile-overflow-reset-filters")
                 }
-                Button {
+                MobileActionButton {
                     Swift.Task { await model.refresh() }
                 } label: {
                     Label("刷新", systemImage: "arrow.clockwise")
@@ -415,14 +416,14 @@ struct MobileShellView: View {
                 Divider()
             }
 
-            Button {
+            MobileActionButton {
                 presentPanel(.guide)
             } label: {
                 Label("操作指南", systemImage: "questionmark.circle")
             }
             .accessibilityIdentifier("mobile-overflow-guide")
 
-            Button {
+            MobileActionButton {
                 presentPanel(.settings)
             } label: {
                 Label(
@@ -432,7 +433,7 @@ struct MobileShellView: View {
             }
             .accessibilityIdentifier("mobile-overflow-settings")
 
-            Button {
+            MobileActionButton {
                 presentPanel(.management)
             } label: {
                 Label("管理工作区", systemImage: "slider.horizontal.3")
@@ -993,12 +994,14 @@ struct MobileShellView: View {
     }
 
     private func mobileSheetUnavailable(_ title: String) -> some View {
-        ContentUnavailableView(
-            title,
-            systemImage: "exclamationmark.triangle",
-            description: Text("请关闭此面板后重试。")
-        )
-        .frame(minWidth: 320, minHeight: 280)
+        ContentUnavailableView {
+            Label(title, systemImage: "exclamationmark.triangle")
+        } actions: {
+            Button { presentedSheetBinding.wrappedValue = nil } label: {
+                Text("关闭").frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityIdentifier("mobile-unavailable-close")
+        }
     }
 }
 
@@ -1008,7 +1011,7 @@ private struct MobileContextSheet: View {
     let onOpenProject: (ProjectSummary) -> Void
     let onOpenLauncher: () -> Void
     let onPresentPanel: (MobilePanel) -> Void
-    @Environment(\.dismiss) private var dismiss
+    @MobileDismiss private var dismiss
 
     @State private var query = ""
     private var keyword: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }

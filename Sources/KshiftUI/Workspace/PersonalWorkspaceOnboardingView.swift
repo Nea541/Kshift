@@ -10,6 +10,7 @@ private struct PersonalWorkspaceColorOption: Identifiable, Equatable {
 }
 
 struct PersonalWorkspaceOnboardingView: View {
+    @Environment(\.mobilePageCovered) private var mobilePageCovered
     @ObservedObject var workspace: WorkspaceModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
@@ -111,7 +112,7 @@ struct PersonalWorkspaceOnboardingView: View {
                                 .frame(width: 16, height: 16)
                                 .accessibilityHidden(true)
 
-                            Picker("个人空间标识颜色", selection: $colorHex) {
+                            MobilePicker("个人空间标识颜色", selection: $colorHex, hideLabel: true) {
                                 ForEach(colorOptions) { option in
                                     Text(option.title).tag(option.hex)
                                 }
@@ -127,7 +128,7 @@ struct PersonalWorkspaceOnboardingView: View {
                 }
 
                 Section {
-                    Picker("主题", selection: $themeModeRaw) {
+                    MobilePicker("主题", selection: $themeModeRaw) {
                         ForEach(KshiftThemeMode.allCases) { mode in
                             Text(mode.title).tag(mode.rawValue)
                         }
@@ -226,7 +227,7 @@ struct PersonalWorkspaceOnboardingView: View {
         .buttonStyle(.bordered)
         .frame(minHeight: minimumHitTarget)
         .disabled(isSubmitting)
-        .keyboardShortcut(.cancelAction)
+        .keyboardShortcut(mobilePageCovered ? nil : .cancelAction)
         .accessibilityHint("先进入个人空间主页，之后可在个人设置中修改")
         .accessibilityIdentifier("personal-onboarding-skip")
     }
@@ -248,7 +249,7 @@ struct PersonalWorkspaceOnboardingView: View {
         .tint(.accentColor)
         .frame(minHeight: minimumHitTarget)
         .disabled(isSubmitting || (!usesCenteredLayout && WorkspaceInputValidation.normalizedName(name) == nil))
-        .keyboardShortcut(.defaultAction)
+        .keyboardShortcut(mobilePageCovered ? nil : .defaultAction)
         .accessibilityIdentifier("personal-onboarding-submit")
     }
 

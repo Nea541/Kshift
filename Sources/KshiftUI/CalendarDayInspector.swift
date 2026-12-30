@@ -1,4 +1,5 @@
 import KshiftCore
+import KshiftPresentation
 import SwiftUI
 
 /// Shared Apple Calendar-style day workspace used by Calendar `.day` and
@@ -35,12 +36,15 @@ struct PlannerCalendarDayWorkspace: View {
                     .frame(width: inspectorWidth(for: proxy.size.width))
                 }
             }
-            .sheet(isPresented: compactInspectorBinding(isWide: showsInspector)) {
+            .mobileSheet(isPresented: compactInspectorBinding(isWide: showsInspector)) {
                 PlannerCalendarDayInspectorSheet(
                     model: model,
                     selectedTaskID: $selectedTaskID
                 )
-                .frame(minWidth: 320, minHeight: 520)
+                .frame(
+                    minWidth: horizontalSizeClass == .compact ? nil : 320,
+                    minHeight: horizontalSizeClass == .compact ? nil : 520
+                )
             }
         }
         .accessibilityElement(children: .contain)
@@ -574,20 +578,32 @@ private struct CalendarInspectorFormRowStyle: LabeledContentStyle {
 private struct PlannerCalendarDayInspectorSheet: View {
     @ObservedObject var model: AppModel
     @Binding var selectedTaskID: String?
-    @Environment(\.dismiss) private var dismiss
+    @MobileDismiss private var dismiss
+    @Environment(\.kshiftAdaptiveLayoutMode) private var layoutMode
 
     var body: some View {
-        NavigationStack {
-            PlannerCalendarDayInspector(
-                model: model,
-                selectedTaskID: $selectedTaskID
-            )
-            .navigationTitle("事项详情")
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
-                }
+        if layoutMode == .mobile && model.platformCapabilities.platform == .macOS {
+            MobileUtilityPage(
+                title: "事项详情",
+                isMac: true,
+                trailing: MobileBarAction(title: "完成", identifier: "calendar-day-inspector-close") { dismiss() }
+            ) {
+                inspector
+            }
+        } else {
+            NavigationStack {
+                inspector
+                    .navigationTitle("事项详情")
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("完成") { dismiss() }
+                        }
+                    }
             }
         }
+    }
+
+    private var inspector: some View {
+        PlannerCalendarDayInspector(model: model, selectedTaskID: $selectedTaskID)
     }
 }

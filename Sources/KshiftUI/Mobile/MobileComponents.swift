@@ -137,7 +137,7 @@ struct MobileTaskRow: View {
         .frame(minHeight: 56)
         .listRowInsets(EdgeInsets())
         .contentShape(Rectangle())
-        .contextMenu { rowActions }
+        .mobileContextMenu { rowActions }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             if !model.isTaskReadOnly {
                 Button(completionTitle, systemImage: isDone ? "arrow.uturn.backward" : "checkmark") {
@@ -164,11 +164,11 @@ struct MobileTaskRow: View {
 
     @ViewBuilder
     private var rowActions: some View {
-        Button("打开详情", systemImage: "doc.text") { model.presentDetails(task) }
+        MobileActionButton("打开详情", systemImage: "doc.text") { model.presentDetails(task) }
         if !model.isTaskReadOnly {
             Section("更改状态") {
                 ForEach(TaskStatus.allCases) { status in
-                    Button {
+                    MobileActionButton {
                         Swift.Task { await model.setStatus(task, to: status) }
                     } label: {
                         Label(status.title, systemImage: status == task.status ? "checkmark" : status.symbol)
@@ -178,7 +178,7 @@ struct MobileTaskRow: View {
                 }
             }
             Divider()
-            Button("删除", systemImage: "trash", role: .destructive) { model.requestDelete(task) }
+            MobileActionButton("删除", systemImage: "trash", role: .destructive) { model.requestDelete(task) }
         }
     }
 
@@ -216,7 +216,7 @@ struct MobileTaskRow: View {
     }
 
     private var taskMenu: some View {
-        Menu {
+        MobileMenu("任务操作") {
             rowActions
         } label: {
             Image(systemName: "ellipsis")
@@ -296,6 +296,7 @@ struct MobileTaskRow: View {
 struct MobileDateNavigation<MenuContent: View>: View {
     let title: String
     let range: [Date]
+    let today: Date
     @Binding var selection: Date
     let calendar: Calendar
     let identifier: String
@@ -333,7 +334,7 @@ struct MobileDateNavigation<MenuContent: View>: View {
 
     private var dateButton: some View {
         MobileRangeDatePickerButton(
-            title: compactTitle, selection: $selection, calendar: calendar, identifier: "\(identifier)-date-picker"
+            title: compactTitle, selection: $selection, calendar: calendar, today: today, identifier: "\(identifier)-date-picker"
         )
     }
 
@@ -371,6 +372,7 @@ struct MobileRangeDatePickerButton: View {
     let title: String
     @Binding var selection: Date
     let calendar: Calendar
+    let today: Date
     let identifier: String
     @Environment(\.locale) private var locale
     @State private var isPresentingCalendar = false
@@ -406,21 +408,29 @@ struct MobileRangeDatePickerButton: View {
         .accessibilityValue(spokenDate)
         .accessibilityHint("打开日历")
         .accessibilityIdentifier(identifier)
-        .popover(isPresented: $isPresentingCalendar, arrowEdge: .bottom) {
-            DatePicker(title, selection: $selection, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .modifier(ProjectDatePickerPresentation(
-                    date: selection,
-                    calendar: calendar,
-                    usesMacProjectCalendar: true,
-                    isPlaceholder: false
-                ))
-                .environment(\.calendar, calendar)
-                .environment(\.timeZone, calendar.timeZone)
-                .padding(12)
-                .accessibilityIdentifier("\(identifier)-calendar")
-                .presentationCompactAdaptation(.popover)
+        .mobilePopover(isPresented: $isPresentingCalendar, title: "选择日期", arrowEdge: .bottom) {
+            MobileDateGrid(
+                selection: $selection,
+                calendar: calendar,
+                identifier: "\(identifier)-calendar",
+                today: today,
+                onSelection: { isPresentingCalendar = false }
+            ) {
+                DatePicker(title, selection: $selection, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .modifier(ProjectDatePickerPresentation(
+                        date: selection,
+                        calendar: calendar,
+                        usesMacProjectCalendar: true,
+                        isPlaceholder: false
+                    ))
+                    .environment(\.calendar, calendar)
+                    .environment(\.timeZone, calendar.timeZone)
+                    .padding(12)
+                    .accessibilityIdentifier("\(identifier)-calendar")
+                    .presentationCompactAdaptation(.popover)
+            }
         }
         .onChange(of: selection) { _, _ in
             isPresentingCalendar = false
@@ -538,6 +548,7 @@ struct MobileUtilityBar: View {
                 .font(.headline)
                 .foregroundStyle(Color.primary)
                 .multilineTextAlignment(.center)
+                .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .accessibilityAddTraits(.isHeader)

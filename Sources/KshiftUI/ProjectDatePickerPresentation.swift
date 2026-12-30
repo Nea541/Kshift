@@ -79,24 +79,32 @@ struct KshiftProjectDatePickerButton: View {
         .accessibilityValue(spokenDate)
         .accessibilityHint("打开日历")
         .accessibilityIdentifier(identifier)
-        .popover(
+        .mobilePopover(
             isPresented: $isPresentingCalendar,
+            title: title,
             attachmentAnchor: .rect(.bounds),
             arrowEdge: .bottom
         ) {
-            DatePicker(title, selection: $selection, displayedComponents: .date)
-                .datePickerStyle(.graphical)
-                .labelsHidden()
-                .modifier(ProjectDatePickerPresentation(
-                    date: selection,
-                    calendar: calendar,
-                    usesMacProjectCalendar: true
-                ))
-                .environment(\.calendar, calendar)
-                .environment(\.timeZone, calendar.timeZone)
-                .padding(12)
-                .accessibilityIdentifier("\(identifier)-calendar")
-                .presentationCompactAdaptation(.popover)
+            MobileDateGrid(
+                selection: $selection,
+                calendar: calendar,
+                identifier: "\(identifier)-calendar",
+                onSelection: { isPresentingCalendar = false }
+            ) {
+                DatePicker(title, selection: $selection, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .modifier(ProjectDatePickerPresentation(
+                        date: selection,
+                        calendar: calendar,
+                        usesMacProjectCalendar: true
+                    ))
+                    .environment(\.calendar, calendar)
+                    .environment(\.timeZone, calendar.timeZone)
+                    .padding(12)
+                    .accessibilityIdentifier("\(identifier)-calendar")
+                    .presentationCompactAdaptation(.popover)
+            }
         }
         .onChange(of: selection) { _, _ in
             isPresentingCalendar = false

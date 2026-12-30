@@ -75,7 +75,7 @@ struct KshiftAppSettingsView: View {
     private let embeddedInTab: Bool
     private let onOpenWorkspaceManagement: (() -> Void)?
     @ObservedObject private var updateController: KshiftUpdateController
-    @Environment(\.dismiss) private var dismiss
+    @MobileDismiss private var dismiss
     @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
     @State private var selection: KshiftSettingsCategory
     @State private var compactPath: [KshiftSettingsCategory]
@@ -132,20 +132,20 @@ struct KshiftAppSettingsView: View {
             minHeight: embeddedInTab ? nil : (usesSplitLayout ? 560 : nil),
             idealHeight: embeddedInTab ? nil : (usesSplitLayout ? 680 : nil)
         )
-        .confirmationDialog(
+        .mobileConfirmationDialog(
             updateConfirmationTitle,
             isPresented: $isShowingUpdateConfirmation,
             titleVisibility: .visible
         ) {
-            Button(updateConfirmationActionTitle) {
+            MobileActionButton(updateConfirmationActionTitle) {
                 Swift.Task { await updateController.installAvailableUpdate() }
             }
             .accessibilityIdentifier("confirm-install-update")
-            Button("取消", role: .cancel) {}
+            MobileActionButton("取消", role: .cancel) {}
         } message: {
             Text(updateConfirmationMessage)
         }
-        .sheet(isPresented: $isShowingWorkspaceManagement) {
+        .mobileSheet(isPresented: $isShowingWorkspaceManagement) {
             if let workspace {
                 WorkspaceManagementView(workspace: workspace)
             }
@@ -246,31 +246,34 @@ struct KshiftAppSettingsView: View {
             VStack(spacing: 0) {
                 if !embeddedInTab {
                     MobileUtilityBar(
-                        title: title,
+                        title: compactPath.last?.title ?? title,
+                        leading: compactPath.isEmpty ? nil : compactBackAction,
                         trailing: MobileBarAction(title: "完成", identifier: "close-settings") { dismiss() }
                     )
                 }
                 if let category = compactPath.last {
-                    HStack {
-                        Button {
-                            compactPath.removeLast()
-                        } label: {
-                            Label("返回", systemImage: "chevron.backward")
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
+                    if embeddedInTab {
+                        HStack {
+                            compactBackAction
+                                .buttonStyle(.plain)
+                                .foregroundStyle(Color.accentColor)
+                            Text(category.title).font(.headline)
+                            Spacer()
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.accentColor)
-                        .accessibilityIdentifier("settings-compact-back")
-                        Text(category.title).font(.headline)
-                        Spacer()
+                        .padding(.horizontal, 16)
                     }
-                    .padding(.horizontal, 16)
                     settingsPage(for: category)
                 } else {
                     compactDirectory
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var compactBackAction: MobileBarAction {
+        MobileBarAction(title: "返回", identifier: "settings-compact-back") {
+            if !compactPath.isEmpty { compactPath.removeLast() }
         }
     }
 
@@ -987,7 +990,7 @@ struct KshiftAppearanceSettingsContent: View {
 
     var body: some View {
         Section {
-            Picker("语言", selection: $languageRaw) {
+            MobilePicker("语言", selection: $languageRaw) {
                 ForEach(KshiftAppLanguage.allCases) { language in
                     Text(language.title).tag(language.rawValue)
                 }
@@ -999,7 +1002,7 @@ struct KshiftAppearanceSettingsContent: View {
         }
 
         Section {
-            Picker("主题模式", selection: $themeModeRaw) {
+            MobilePicker("主题模式", selection: $themeModeRaw) {
                 ForEach(KshiftThemeMode.allCases) { mode in
                     Text(mode.title).tag(mode.rawValue)
                 }
@@ -1007,7 +1010,7 @@ struct KshiftAppearanceSettingsContent: View {
             .pickerStyle(.menu)
             .accessibilityIdentifier("settings-theme-mode")
 
-            Picker("强调色", selection: $accentColorRaw) {
+            MobilePicker("强调色", selection: $accentColorRaw) {
                 ForEach(KshiftAccentColor.allCases) { accent in
                     Text(accent.title).tag(accent.rawValue)
                 }
@@ -1172,7 +1175,7 @@ struct KshiftScheduleLayoutSettingsRows: View {
             identifier: "settings-date-column-width"
         )
 
-        let density = Picker("显示密度", selection: $model.scheduleDensity) {
+        let density = MobilePicker("显示密度", selection: $model.scheduleDensity) {
             ForEach(ScheduleDensity.allCases) { density in
                 Text(density.title).tag(density)
             }

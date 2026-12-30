@@ -869,6 +869,30 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
     }
 
 
+    func testCompactMacUsesBoundedMobilePresentationsAndOnePrioritySurface() throws {
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        XCTAssertTrue(root.contains(".mobileWindowHost(enabled: mode == .mobile && workspace.platform.platform == .macOS)"))
+        let surface = try read("Sources/KshiftUI/Mobile/MobilePresentation.swift")
+        for marker in ["MobileLayerHost", "usesMobileWindow", ".accessibilityHidden(", ".allowsHitTesting(",
+                       "source.sheet(", "source.alert(", "source.popover(", "mobilePageCovered, covered", "MobileMenu", "MobilePicker"] {
+            XCTAssertTrue(surface.contains(marker), marker)
+        }
+        for file in ["Mobile/MobileShellView", "Settings/KshiftAppSettingsView", "Workspace/WorkspaceManagementView",
+                     "Workspace/ProjectLauncherView", "Mobile/MobileComponents", "Mobile/MobileBoardView",
+                     "Mobile/MobileCalendarView", "Mobile/MobilePeopleScheduleView"] {
+            let view = try read("Sources/KshiftUI/\(file).swift")
+            for marker in [".sheet(", ".alert(", ".confirmationDialog("] {
+                XCTAssertFalse(view.contains(marker), "\(file) bypasses the window presentation host: \(marker)")
+            }
+        }
+        let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
+        XCTAssertTrue(board.contains("columns: [column, column], spacing: 0"))
+        XCTAssertTrue(board.contains("Rectangle().fill(line).frame(height: 1)"))
+        XCTAssertTrue(board.contains("Rectangle().fill(line).frame(width: 1)"))
+        let cell = try XCTUnwrap(board.components(separatedBy: "private func quadrant(").last)
+        XCTAssertFalse(cell.components(separatedBy: "private func listHeading(")[0].contains("RoundedRectangle("))
+    }
+
     func testMobileShellUsesDedicatedIOSNavigationTabsAndSheets() throws {
         let root = try read("Sources/KshiftUI/KshiftRootView.swift")
         for marker in [
@@ -931,7 +955,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             ".presentationDetents([.large])",
             "WorkspaceGuidePopover",
             "NewWorkspaceSheet",
-            ".sheet(item: presentedSheetBinding, onDismiss: finishContextAction)",
+            ".mobileSheet(item: presentedSheetBinding, onDismiss: finishContextAction)",
         ] {
             XCTAssertTrue(shell.contains(marker), "Missing mobile shell marker: \(marker)")
         }
@@ -1091,7 +1115,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             ".frame(width: 3, height: 30)",
             ".frame(minHeight: 56)",
             ".frame(width: 44, height: 44)",
-            ".contextMenu",
+            ".mobileContextMenu",
             "mobile-task-row-",
             "mobile-task-status-",
             "mobile-task-more-",
@@ -1178,7 +1202,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "mobile-input-tags",
             "mobile-task-project",
             "adaptiveLayoutMode == .mobile",
-            "content.sheet(item: $draft)",
+            "content.mobileSheet(item: $draft)",
             "if adaptiveLayoutMode == .mobile",
             "ToolbarItem(placement: .cancellationAction)",
             "ToolbarItem(placement: .confirmationAction)",

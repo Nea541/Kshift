@@ -481,7 +481,7 @@ struct WorkspaceManagementView: View {
     @StateObject private var model: WorkspaceManagementModel
     @State private var rolePickerMember: WorkspaceMemberSummary?
     @State private var isPresentingNewWorkspace = false
-    @Environment(\.dismiss) private var dismiss
+    @MobileDismiss private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private let embeddedInTab: Bool
 
@@ -514,15 +514,15 @@ struct WorkspaceManagementView: View {
             .onChange(of: workspace.currentWorkspaceID) { _, current in
                 if !embeddedInTab && current != model.workspaceID { dismiss() }
             }
-            .sheet(item: $page) { destination in
+            .mobileSheet(item: $page) { destination in
                 compactPage(destination)
                     .environment(\.horizontalSizeClass, .compact)
                     .environment(\.kshiftAdaptiveLayoutMode, .mobile)
             }
-            .alert("成员账号", isPresented: Binding(
+            .mobileAlert("成员账号", isPresented: Binding(
                 get: { account != nil }, set: { if !$0 { account = nil } }
             ), presenting: account) { _ in
-                Button("完成", role: .cancel) {}
+                MobileActionButton("完成", role: .cancel) {}
             } message: { member in
                 Text(verbatim: member.userID)
             }
@@ -532,7 +532,7 @@ struct WorkspaceManagementView: View {
                 guard !Task.isCancelled else { return }
                 await model.loadCandidates()
             }
-            .alert(
+            .mobileAlert(
                 "移除成员？",
                 isPresented: Binding(
                     get: { model.memberPendingRemoval != nil },
@@ -540,17 +540,17 @@ struct WorkspaceManagementView: View {
                 ),
                 presenting: model.memberPendingRemoval
             ) { member in
-                Button("移除 \(model.memberName(member))", role: .destructive) {
+                MobileActionButton("移除 \(model.memberName(member))", role: .destructive) {
                     Swift.Task { await model.confirmRemoval(member) }
                 }
-                Button("取消", role: .cancel) {
+                MobileActionButton("取消", role: .cancel) {
                     model.memberPendingRemoval = nil
                 }
                 .accessibilityIdentifier("workspace-cancel-removal")
             } message: { member in
                 Text("移除后，\(model.memberName(member)) 将失去此工作区及其中所有项目的访问权限。此操作不可撤销。")
             }
-            .alert(
+            .mobileAlert(
                 "更改角色？",
                 isPresented: Binding(
                     get: { model.pendingRoleChange != nil },
@@ -558,17 +558,17 @@ struct WorkspaceManagementView: View {
                 ),
                 presenting: model.pendingRoleChange
             ) { change in
-                Button("改为\(change.role.title)") {
+                MobileActionButton("改为\(change.role.title)") {
                     Swift.Task { await model.confirmRoleChange(change) }
                 }
-                Button("取消", role: .cancel) {
+                MobileActionButton("取消", role: .cancel) {
                     model.pendingRoleChange = nil
                 }
                 .accessibilityIdentifier("workspace-cancel-role-change")
             } message: { change in
                 Text("将 \(model.memberName(change.member)) 的角色从\(change.member.role.title)改为\(change.role.title)？")
             }
-            .sheet(isPresented: $isPresentingNewWorkspace) {
+            .mobileSheet(isPresented: $isPresentingNewWorkspace) {
                 NewWorkspaceSheet(workspace: workspace) { _ in
                     workspace.openUtilityTab(.workspaceManagement)
                 }
@@ -702,6 +702,7 @@ struct WorkspaceManagementView: View {
                 } else {
                     Section {
                         Label("只读", systemImage: "lock")
+                            .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("workspace-readonly-banner")
                         Text("仅所有者和管理员可查看成员。")
                             .foregroundStyle(.secondary)
@@ -730,9 +731,9 @@ struct WorkspaceManagementView: View {
                         openTeamWorkspaceForMembership(team)
                     }
                 } else {
-                    Menu {
+                    MobileMenu("选择团队") {
                         ForEach(model.manageableTeamWorkspaces) { item in
-                            Button(item.name) { openTeamWorkspaceForMembership(item) }
+                            MobileActionButton(item.name) { openTeamWorkspaceForMembership(item) }
                         }
                     } label: {
                         Label("选择团队并邀请成员", systemImage: "person.2")
@@ -844,13 +845,13 @@ struct WorkspaceManagementView: View {
         .contentShape(Rectangle())
 
         if canChange {
-            Menu {
-                Button("查看账号", systemImage: "person.text.rectangle") { account = member }
+            MobileMenu("成员操作") {
+                MobileActionButton("查看账号", systemImage: "person.text.rectangle") { account = member }
                     .accessibilityIdentifier("workspace-member-account-\(member.userID)")
                 if !roles.isEmpty {
                     Section("更改角色") {
                         ForEach(roles) { role in
-                            Button {
+                            MobileActionButton {
                                 model.requestRoleChange(member, to: role)
                             } label: {
                                 Label(role.title, systemImage: role == member.role ? "checkmark" : role.symbol)
@@ -862,7 +863,7 @@ struct WorkspaceManagementView: View {
                 }
                 if model.canRemove(member) {
                     Divider()
-                    Button("移除成员…", systemImage: "person.badge.minus", role: .destructive) {
+                    MobileActionButton("移除成员…", systemImage: "person.badge.minus", role: .destructive) {
                         model.requestRemoval(member)
                     }
                     .accessibilityIdentifier("workspace-member-remove-\(member.userID)")
@@ -1301,7 +1302,7 @@ struct WorkspaceManagementView: View {
             }
 
             if !model.addableRoles.isEmpty {
-                Picker("邀请角色", selection: $model.selectedCandidateRole) {
+                MobilePicker("邀请角色", selection: $model.selectedCandidateRole) {
                     ForEach(model.addableRoles) { role in
                         Text(role.title).tag(role)
                     }

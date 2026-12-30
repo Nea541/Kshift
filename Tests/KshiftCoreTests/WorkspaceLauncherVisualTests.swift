@@ -670,6 +670,45 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         XCTAssertNotEqual(light, dark)
     }
 
+    func testCompactPanelFitsWindowAndRestoresBaseAfterReplacingLayer() async throws {
+        _ = NSApplication.shared
+        let state = WindowLayerProbeState()
+        let size = CGSize(width: 360, height: 480)
+        let host = NSHostingView(rootView: WindowLayerProbe(state: state))
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.setContentSize(size)
+        window.orderFront(nil)
+        defer { window.close() }
+
+        func waitFor(_ condition: () -> Bool) async throws {
+            for _ in 0..<60 {
+                host.layoutSubtreeIfNeeded()
+                if condition() { return }
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            XCTFail("The compact presentation did not reach the expected state.")
+        }
+
+        try await waitFor { state.baseEnabled == true }
+        state.first = true
+        try await waitFor { state.pageSize.width == size.width && state.baseEnabled == false }
+        XCTAssertEqual(window.contentView?.bounds.size, size)
+        XCTAssertGreaterThan(state.pageSize.height, 0)
+        XCTAssertLessThanOrEqual(state.pageSize.height, size.height)
+        XCTAssertNil(window.attachedSheet)
+        state.first = false
+        state.second = true
+        try await waitFor { state.secondVisible }
+        XCTAssertNil(window.attachedSheet)
+        XCTAssertEqual(state.baseEnabled, false)
+        state.second = false
+        try await waitFor { state.baseEnabled == true && !state.secondVisible }
+        XCTAssertEqual(window.contentView?.bounds.size, size)
+    }
+
     func testCompactWorkspaceUtilities() async throws {
         guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
             throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for mobile workspace evidence.")
@@ -789,6 +828,45 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         defer { dlclose(handle) }
         let createImage = unsafeBitCast(symbol, to: WindowImageFunction.self)
         return createImage(.null, 8, UInt32(window.windowNumber), 9)?.takeRetainedValue()
+    }
+}
+
+@MainActor
+private final class WindowLayerProbeState: ObservableObject {
+    @Published var first = false
+    @Published var second = false
+    var baseEnabled: Bool?
+    var secondVisible = false
+    var pageSize = CGSize.zero
+}
+
+private struct WindowLayerProbe: View {
+    @ObservedObject var state: WindowLayerProbeState
+
+    var body: some View {
+        WindowLayerBaseProbe(state: state)
+            .mobileSheet(isPresented: $state.first) {
+                GeometryReader { proxy in
+                    Color.clear.onAppear { state.pageSize = proxy.size }
+                }
+                .frame(idealWidth: 520, idealHeight: 900)
+            }
+            .mobileSheet(isPresented: $state.second) {
+                Color.clear
+                    .onAppear { state.secondVisible = true }
+                    .onDisappear { state.secondVisible = false }
+            }
+            .mobileWindowHost(enabled: true)
+    }
+}
+
+private struct WindowLayerBaseProbe: View {
+    let state: WindowLayerProbeState
+    @Environment(\.mobilePageCovered) private var covered
+
+    var body: some View {
+        Color.clear
+            .onChange(of: covered, initial: true) { _, value in state.baseEnabled = !value }
     }
 }
 #endif

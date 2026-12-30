@@ -104,7 +104,7 @@ struct TaskTagPicker: View {
         Group {
             if horizontalSizeClass == .compact {
                 pickerButton
-                    .sheet(isPresented: $isShowingPicker) {
+                    .mobileSheet(isPresented: $isShowingPicker) {
                         pickerContent
                             .frame(idealWidth: 380, idealHeight: 460)
                             .presentationDetents([.medium, .large])

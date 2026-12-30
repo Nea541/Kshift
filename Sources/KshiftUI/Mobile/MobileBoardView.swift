@@ -88,11 +88,23 @@ struct MobileBoardView: View {
     }
 
     private func priorityGrid(_ board: MobileBoardProjection) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+        let line = Color.primary.opacity(contrast == .increased ? 0.48 : 0.23)
+        let column = GridItem(.flexible(minimum: 0), spacing: 0)
+        return LazyVGrid(columns: [column, column], spacing: 0) {
             ForEach(MobileBoardProjection.priorities) { priority in
                 quadrant(priority, summary: board.summaries[priority] ?? .init())
             }
         }
+        .background(.background)
+        .overlay {
+            ZStack {
+                Rectangle().fill(line).frame(height: 1)
+                Rectangle().fill(line).frame(width: 1)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-board-priorities")
     }
@@ -100,7 +112,6 @@ struct MobileBoardView: View {
     private func quadrant(_ priority: TaskPriority, summary: MobileBoardProjection.Summary) -> some View {
         let selected = model.mobileBoardScope.priority == priority
         let tint = priority.tint
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return Button {
             model.mobileBoardScope.toggle(priority)
         } label: {
@@ -136,15 +147,8 @@ struct MobileBoardView: View {
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background {
-                shape.fill(.background)
-                shape.fill(tint.opacity(selected ? 0.15 : 0.055))
-            }
-            .overlay {
-                shape.strokeBorder(selected ? tint : Color.primary.opacity(contrast == .increased ? 0.3 : 0.06),
-                                   lineWidth: selected ? 2 : 1)
-            }
-            .contentShape(shape)
+            .background(selected ? tint.opacity(0.16) : Color.clear)
+            .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(priority.code) \(priority.title)")
         }
@@ -197,8 +201,8 @@ struct MobileBoardView: View {
 
     private var statusMenu: some View {
         let title = model.mobileBoardScope.status?.title ?? "全部状态"
-        return Menu {
-            Picker("任务状态", selection: $model.mobileBoardScope.status) {
+        return MobileMenu("任务状态") {
+            MobilePicker("任务状态", selection: $model.mobileBoardScope.status) {
                 Text("全部状态").tag(Optional<TaskStatus>.none)
                 ForEach(TaskStatus.allCases) { status in
                     Label(status.title, systemImage: status.symbol)

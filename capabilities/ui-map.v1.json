@@ -573,7 +573,7 @@
       "id": "swiftui.project.snapshot",
       "platform": "shared-swiftui",
       "capability": "project.snapshot",
-      "surface": "Planner, schedule, board and table shared snapshot refresh, including the mobile priority quadrants and task list alongside the other three mobile destinations",
+      "surface": "Planner, schedule, board and table shared snapshot refresh, including one compact priority grid with a central cross and task list alongside the other three mobile destinations",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.snapshot(projectID: projectID)"
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task detail sheet and compact bottom composer (reversible expansion, draft-preserving date selection in project time, native priority/status menus and keyboard tools for scheduling, tags and Markdown) and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), shared Markdown workspace with Obsidian-style immediate Live Preview, rendered inactive TODO checkboxes, active-line raw marker reveal, indent-preserving list/todo/quote Return continuation, empty-item exit and Backspace prefix removal, semantic priority/status controls and authoritative task.update save",
+      "surface": "Task detail sheet and compact bottom composer (reversible expansion, draft-preserving date selection in project time, priority/status menus constrained to the mobile viewport and keyboard tools for scheduling, tags and Markdown) and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), shared Markdown workspace with Obsidian-style immediate Live Preview, rendered inactive TODO checkboxes, active-line raw marker reveal, indent-preserving list/todo/quote Return continuation, empty-item exit and Backspace prefix removal, semantic priority/status controls and authoritative task.update save",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("
@@ -1567,7 +1567,7 @@
       "id": "swiftui.workspace.list",
       "platform": "shared-swiftui",
       "capability": "workspace.list",
-      "surface": "Workspace Switcher, compact workspace and project chooser, and startup/reconnect Workspace list",
+      "surface": "Workspace Switcher, compact in-window workspace and project chooser, and startup/reconnect Workspace list",
       "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
       "markers": [
         "client.listWorkspaces()",
@@ -1617,7 +1617,7 @@
       "id": "swiftui.workspace.snapshot",
       "platform": "shared-swiftui",
       "capability": "workspace.snapshot",
-      "surface": "Workspace Management summary, member directory and separately accessible compact role and project permissions",
+      "surface": "Workspace Management summary, member directory and compact role and project permissions presented within the mobile viewport",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.loadWorkspaceSnapshot(workspaceID: workspaceID)",
