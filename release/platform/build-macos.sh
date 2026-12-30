@@ -109,7 +109,22 @@ codesign --verify --deep --strict --verbose=2 "$app"
 
 mkdir -p "$output_dir"
 dmg="$output_dir/kshift-$version-macos-arm64.dmg"
-hdiutil create -quiet -volname Kshift -srcfolder "$app" -ov -format UDZO "$dmg"
+image_tmp="$build_root/package-$$.dmg"
+# Avoid Spotlight contention while the temporary volume is being populated.
+# Keep hdiutil diagnostics visible and never publish a partial image.
+for attempt in 1 2 3; do
+  echo "Creating macOS disk image (attempt $attempt/3)"
+  if hdiutil create -fs HFS+ -nospotlight -volname Kshift -srcfolder "$app" -ov -format UDZO "$image_tmp"; then
+    break
+  else
+    result=$?
+    rm -f -- "$image_tmp"
+    if (( attempt == 3 )); then exit "$result"; fi
+    sleep $((attempt * 2))
+  fi
+done
+hdiutil verify "$image_tmp"
+mv "$image_tmp" "$dmg"
 zip="$output_dir/kshift-$version-macos-arm64.zip"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 shasum -a 256 "$dmg" "$zip" > "$output_dir/macos-sha256.txt"
