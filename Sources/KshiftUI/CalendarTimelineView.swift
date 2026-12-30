@@ -71,7 +71,22 @@ struct PlannerCalendarTimelineView: View {
     }
     private var hourHeight: CGFloat { dynamicTypeSize.isAccessibilitySize ? 64 : 52 }
     private var pointsPerMinute: CGFloat { hourHeight / 60 }
-    private var gutterWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 60 : 50 }
+    @ScaledMetric(relativeTo: .caption2) private var mobileGutter: CGFloat = 50
+    @ScaledMetric(relativeTo: .caption2) private var mobileHeader: CGFloat = 58
+    @ScaledMetric(relativeTo: .caption) private var mobileColumn: CGFloat = 110
+
+    /// A week is an overview on a phone. Reserve at least 44 points for each
+    /// date, and keep the scrollable wider columns at larger text sizes.
+    private var compactWeek: Bool {
+        horizontalSizeClass == .compact && presentation == .week && dynamicTypeSize <= .xLarge
+    }
+
+    private var gutterWidth: CGFloat {
+        horizontalSizeClass == .compact ? max(50, mobileGutter) : (dynamicTypeSize.isAccessibilitySize ? 60 : 50)
+    }
+    private var headerHeight: CGFloat {
+        horizontalSizeClass == .compact ? max(58, mobileHeader) : 58
+    }
     private var allDayHeight: CGFloat {
         let base: CGFloat = dynamicTypeSize.isAccessibilitySize ? 76 : 58
         return newAllDayDraft == nil ? base : base + 28
@@ -87,7 +102,11 @@ struct PlannerCalendarTimelineView: View {
                 accessibility: dynamicTypeSize.isAccessibilitySize,
                 compact: horizontalSizeClass == .compact
             )
-            let contentWidth = max(proxy.size.width, minimumWidth)
+            let mobileWidth = horizontalSizeClass == .compact && presentation != .day
+                ? gutterWidth + mobileColumn * CGFloat(days.count) : 0
+            let contentWidth = compactWeek
+                ? max(proxy.size.width, gutterWidth + 44 * CGFloat(days.count))
+                : max(proxy.size.width, minimumWidth, mobileWidth)
             let daysWidth = max(contentWidth - gutterWidth, 1)
             let columnWidth = daysWidth / CGFloat(max(days.count, 1))
 
@@ -167,7 +186,8 @@ struct PlannerCalendarTimelineView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: gutterWidth, height: 58, alignment: .center)
+                .frame(width: gutterWidth, height: headerHeight, alignment: .center)
+                .modifier(PinnedMobileGutter())
 
             ForEach(days, id: \.self) { day in
                 dayHeader(day, columnWidth: columnWidth)
@@ -175,7 +195,7 @@ struct PlannerCalendarTimelineView: View {
                     .id("timeline-day-\(dayKey(day))")
             }
         }
-        .frame(width: gutterWidth + daysWidth, height: 58, alignment: .leading)
+        .frame(width: gutterWidth + daysWidth, height: headerHeight, alignment: .leading)
     }
 
     private func dayHeader(_ day: Date, columnWidth: CGFloat) -> some View {
@@ -189,29 +209,44 @@ struct PlannerCalendarTimelineView: View {
 
         return Button {
             model.selectDate(day)
+            if compactWeek { model.setCalendarPresentation(.day) }
         } label: {
             VStack(spacing: 2) {
                 Text(day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).weekday(.abbreviated)))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
                     .lineLimit(1)
-                HStack(spacing: 4) {
-                    Text(day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()))
-                        .font(.callout.monospacedDigit().weight(isSelected || isToday ? .bold : .medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                    if isToday {
-                        Text("今天")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
+                if compactWeek {
+                    Text("\(calendar.component(.day, from: day))")
+                        .font(.body.monospacedDigit().weight(isSelected || isToday ? .bold : .regular))
+                        .foregroundStyle(isToday ? Color.white : .primary)
+                        .frame(width: 30, height: 30)
+                        .background(isToday ? Color.accentColor : .clear, in: Circle())
+                        .overlay {
+                            if isSelected && !isToday { Circle().strokeBorder(Color.accentColor, lineWidth: 2) }
+                        }
+                    Circle()
+                        .fill(occurrences.isEmpty ? Color.clear : .secondary)
+                        .frame(width: 4, height: 4)
+                } else {
+                    HStack(spacing: 4) {
+                        Text(day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()))
+                            .font(.callout.monospacedDigit().weight(isSelected || isToday ? .bold : .medium))
+                            .foregroundStyle(.primary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                        if isToday {
+                            Text("今天")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Color.accentColor)
+                                .lineLimit(1)
+                        }
                     }
+                    Text(occurrences.isEmpty ? "暂无任务" : "\(occurrences.count) 项")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                Text(occurrences.isEmpty ? "暂无任务" : "\(occurrences.count) 项")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .center)
             .padding(.horizontal, 4)
@@ -219,6 +254,7 @@ struct PlannerCalendarTimelineView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(dayAccessibilityLabel(day, occurrences: occurrences, isToday: isToday, isSelected: isSelected))
+        .accessibilityHint(compactWeek ? "打开这一天的日视图" : "选择日期")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("calendar-day-\(dayKey(day))")
     }
@@ -233,6 +269,7 @@ struct PlannerCalendarTimelineView: View {
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .frame(width: gutterWidth, height: allDayHeight, alignment: .center)
+                .modifier(PinnedMobileGutter())
 
             ForEach(days.indices, id: \.self) { index in
                 allDayColumn(
@@ -259,7 +296,8 @@ struct PlannerCalendarTimelineView: View {
             calendar: calendar
         )
         let draft = allDayDraft(for: day)
-        let limit = draft == nil ? 2 : 1
+        let narrow = compactWeek && columnWidth < 90
+        let limit = narrow && (tasks.count > 1 || draft != nil) ? 0 : (draft == nil ? 2 : 1)
         let visible = Array(tasks.prefix(limit))
         let hidden = Array(tasks.dropFirst(limit))
         let key = dayKey(day)
@@ -273,7 +311,7 @@ struct PlannerCalendarTimelineView: View {
         )
 
         return ZStack(alignment: .topLeading) {
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
@@ -304,6 +342,7 @@ struct PlannerCalendarTimelineView: View {
                         model: model,
                         task: task,
                         dayKey: key,
+                        narrow: narrow,
                         isSelected: selectedSegmentID == "all-day-\(task.id)",
                         opensDetailsOnTap: opensDetailsOnTap,
                         onSelected: {
@@ -322,11 +361,11 @@ struct PlannerCalendarTimelineView: View {
                             }
                         }
                     } label: {
-                        Text("+\(hidden.count)")
+                        Text(narrow ? "\(hidden.count) 项" : "+\(hidden.count)")
                             .font(.caption2.weight(.semibold).monospacedDigit())
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 5)
-                            .frame(minWidth: 28, minHeight: 24, alignment: .leading)
+                            .frame(minWidth: narrow ? 44 : 28, minHeight: narrow && draft == nil ? 44 : 24)
                             .contentShape(Rectangle())
                     }
                     .menuStyle(.button)
@@ -338,7 +377,7 @@ struct PlannerCalendarTimelineView: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, narrow ? 0 : 4)
         .padding(.vertical, 4)
         .background(Color.primary.opacity(0.015))
         .overlay(alignment: .trailing) {
@@ -346,7 +385,7 @@ struct PlannerCalendarTimelineView: View {
         }
         .contentShape(Rectangle())
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
@@ -368,6 +407,7 @@ struct PlannerCalendarTimelineView: View {
             ScrollView(.vertical) {
                 HStack(spacing: 0) {
                     hourGutter
+                        .modifier(PinnedMobileGutter())
                     daysGrid(days: days, daysWidth: daysWidth, columnWidth: columnWidth)
                         .frame(width: daysWidth, height: totalHeight)
                 }
@@ -492,7 +532,7 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) {
-        guard !model.isReadOnlyAggregate, !days.isEmpty else { return }
+        guard !model.isTaskReadOnly, !days.isEmpty else { return }
         let dayIndex = min(
             max(Int(location.x / max(columnWidth, 1)), 0),
             days.count - 1
@@ -512,7 +552,7 @@ struct PlannerCalendarTimelineView: View {
     }
 
     private func createAllDayDraft(for day: Date) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard let draft = model.newCalendarEventDraft(
             assigneeIDs: [],
             date: day,
@@ -604,7 +644,7 @@ struct PlannerCalendarTimelineView: View {
     ) -> some View {
         if let travel = PlannerCalendarTravelLayout.block(for: item.layout.segment) {
             let laneWidth = columnWidth / CGFloat(max(item.layout.laneCount, 1))
-            let blockWidth = max(laneWidth - 4, 20)
+            let blockWidth = max(laneWidth - 4, compactWeek ? 1 : 20)
             let rawHeight = CGFloat(travel.visibleEndMinute - travel.visibleStartMinute) * pointsPerMinute - 2
             let blockHeight = max(rawHeight, 18)
             let eventStartY = CGFloat(travel.visibleEndMinute) * pointsPerMinute
@@ -629,7 +669,7 @@ struct PlannerCalendarTimelineView: View {
     ) -> some View {
         let segment = item.layout.segment
         let laneWidth = columnWidth / CGFloat(max(item.layout.laneCount, 1))
-        let blockWidth = max(laneWidth - 4, 20)
+        let blockWidth = max(laneWidth - 4, compactWeek ? 1 : 20)
         let blockHeight = max(
             CGFloat(segment.visibleEndMinute - segment.visibleStartMinute) * pointsPerMinute - 2,
             22
@@ -770,13 +810,13 @@ struct PlannerCalendarTimelineView: View {
                 .accessibilityHidden(true)
             Text("暂无已排期任务")
                 .font(.headline.weight(.semibold))
-            Text(model.isReadOnlyAggregate
-                ? "当前个人项目的时间块会汇总显示在这里。"
-                : "双击空白时段新建时间块，双击全天区域新建全天事件；拖拽可改期或调整时长。")
+            Text(model.isTaskReadOnly
+                ? "当前视图为只读，已安排的时间块会显示在这里。"
+                : (horizontalSizeClass == .compact ? "轻点右上角的加号新建任务。" : "双击空白时段新建时间块，双击全天区域新建全天事件；拖拽可改期或调整时长。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly && horizontalSizeClass != .compact {
                 TaskCreationButton(
                     model: model,
                     assigneeIDs: [],
@@ -806,7 +846,7 @@ struct PlannerCalendarTimelineView: View {
         dayCount: Int,
         columnWidth: CGFloat
     ) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard !segment.isContinuation else { return }
         let target = targetPosition(
             segment: segment,
@@ -832,7 +872,7 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard !segment.isContinuation else {
             manipulation = nil
             return
@@ -881,7 +921,7 @@ struct PlannerCalendarTimelineView: View {
         edge: PlannerTimelineResizeEdge,
         translation: CGSize
     ) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard !segment.isContinuation else { return }
         let values = resizedValues(segment: segment, edge: edge, translation: translation)
         manipulation = PlannerTimelineManipulation(
@@ -900,7 +940,7 @@ struct PlannerCalendarTimelineView: View {
         edge: PlannerTimelineResizeEdge,
         translation: CGSize
     ) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         guard !segment.isContinuation else {
             manipulation = nil
             return
@@ -939,7 +979,7 @@ struct PlannerCalendarTimelineView: View {
         days: [Date],
         columnWidth: CGFloat
     ) -> Bool {
-        guard !model.isReadOnlyAggregate,
+        guard !model.isTaskReadOnly,
               let taskID = taskIDs.first,
               let task = model.task(withID: taskID),
               !days.isEmpty
@@ -979,7 +1019,7 @@ struct PlannerCalendarTimelineView: View {
         viewportWidth: CGFloat,
         columnWidth: CGFloat
     ) {
-        guard horizontalSizeClass == .regular, !days.isEmpty else { return }
+        guard !days.isEmpty else { return }
         let key = dayKey(model.selectedDate)
         let selectedIndex = days.firstIndex(where: { dayKey($0) == key }) ?? 0
         let visibleDaysWidth = max(viewportWidth - gutterWidth, 1)
@@ -987,12 +1027,12 @@ struct PlannerCalendarTimelineView: View {
             1,
             Int(floor(visibleDaysWidth / max(columnWidth, 1)))
         )
-        // The gutter is part of the horizontally scrolling content. Auto-
-        // centering an already-visible selected day shifts the gutter off the
-        // leading edge and clips every hour label, so only scroll when the
-        // selection is outside the initial viewport.
+        // Keep the initial columns visible if they already include the selection.
+        // In compact layouts the fixed gutter takes up part of the viewport.
         guard selectedIndex >= initialVisibleDayCount else { return }
-        proxy.scrollTo("timeline-day-\(key)", anchor: UnitPoint(x: 0.5, y: 0))
+        let anchor = horizontalSizeClass == .compact
+            ? min(1, 0.5 + gutterWidth / (2 * max(1, viewportWidth - columnWidth))) : 0.5
+        proxy.scrollTo("timeline-day-\(key)", anchor: UnitPoint(x: anchor, y: 0))
     }
 
     private func dayKey(_ date: Date) -> String {
@@ -1016,6 +1056,24 @@ struct PlannerCalendarTimelineView: View {
         if isToday { parts.append("今天") }
         if isSelected { parts.append("已选择") }
         return parts.joined(separator: "，")
+    }
+}
+
+/// Counter the outer scroll only. The hour labels still move with their rows vertically.
+private struct PinnedMobileGutter: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    func body(content: Content) -> some View {
+        if horizontalSizeClass == .compact {
+            content
+                .background(.background)
+                .visualEffect { view, geometry in
+                    view.offset(x: -geometry.frame(in: .scrollView(axis: .horizontal)).minX)
+                }
+                .zIndex(1)
+        } else {
+            content
+        }
     }
 }
 
@@ -1184,9 +1242,11 @@ private struct PlannerCalendarDraftTimeBlock: View {
 }
 
 private struct PlannerCalendarAllDayChip: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var model: AppModel
     let task: TaskItem
     let dayKey: String
+    let narrow: Bool
     let isSelected: Bool
     let opensDetailsOnTap: Bool
     let onSelected: () -> Void
@@ -1219,31 +1279,42 @@ private struct PlannerCalendarAllDayChip: View {
     var body: some View {
         Button {
             onSelected()
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly || horizontalSizeClass == .compact {
                 model.presentDetails(task)
             } else if opensDetailsOnTap {
                 editDraft = model.editDraft(for: task)
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: task.status.symbol)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(task.status.tint)
-                    .accessibilityHidden(true)
-                Text(task.title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if let travel = task.travelMinutesBefore {
-                    PlannerCalendarTravelBadge(minutes: travel, compact: true)
+            Group {
+                if narrow {
+                    Text(task.title)
+                        .font(.caption2.weight(.medium))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                } else {
+                    HStack(spacing: 4) {
+                        Image(systemName: task.status.symbol)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(task.status.tint)
+                            .accessibilityHidden(true)
+                        Text(task.title)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        if let travel = task.travelMinutesBefore {
+                            PlannerCalendarTravelBadge(minutes: travel, compact: true)
+                        }
+                        Text(task.priority.code)
+                            .font(.caption2.monospaced().weight(.semibold))
+                            .foregroundStyle(task.priority.tint)
+                    }
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                 }
-                Text(task.priority.code)
-                    .font(.caption2.monospaced().weight(.semibold))
-                    .foregroundStyle(task.priority.tint)
             }
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
             .background(
                 task.priority.tint.opacity(fillOpacity),
                 in: RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -1269,12 +1340,12 @@ private struct PlannerCalendarAllDayChip: View {
                 if !opensDetailsOnTap { model.presentDetails(task) }
             }
         )
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button("编辑任务") {
                     editDraft = model.editDraft(for: task)
                 }
@@ -1282,7 +1353,7 @@ private struct PlannerCalendarAllDayChip: View {
         }
         .help("\(task.title) · 全天 · \(task.status.title) · \(model.assigneeNames(for: task))\(travelAccessibilitySuffix)")
         .accessibilityLabel("\(task.title)，全天，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(travelAccessibilitySuffix)")
-        .accessibilityHint(model.isReadOnlyAggregate
+        .accessibilityHint(model.isTaskReadOnly
             ? "只读任务；打开任务详情。"
             : (opensDetailsOnTap
                 ? "打开任务快速编辑浮层。拖拽到其他日期或时间轴时段可改期。"
@@ -1417,6 +1488,7 @@ private struct PlannerTravelTimeHatch: View {
 }
 
 private struct PlannerCalendarTimeBlock: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var model: AppModel
     let segment: PlannerTimedSegment
     let blockWidth: CGFloat
@@ -1528,16 +1600,16 @@ private struct PlannerCalendarTimeBlock: View {
             .gesture(
                 DragGesture(minimumDistance: 6)
                     .onChanged { value in
-                        guard !model.isReadOnlyAggregate, !segment.isContinuation else { return }
+                        guard !model.isTaskReadOnly, !segment.isContinuation else { return }
                         onMoveChanged(value.translation)
                     }
                     .onEnded { value in
-                        guard !model.isReadOnlyAggregate, !segment.isContinuation else { return }
+                        guard !model.isTaskReadOnly, !segment.isContinuation else { return }
                         onMoveEnded(value.translation)
                     }
             )
             .overlay {
-                if !model.isReadOnlyAggregate, !segment.isContinuation {
+                if !model.isTaskReadOnly, !segment.isContinuation {
                     resizeHandles
                 }
             }
@@ -1566,7 +1638,7 @@ private struct PlannerCalendarTimeBlock: View {
                 Button("打开详情") {
                     model.presentDetails(task)
                 }
-                if !model.isReadOnlyAggregate {
+                if !model.isTaskReadOnly {
                     Button("编辑时间块") {
                         openEditor()
                     }
@@ -1580,7 +1652,7 @@ private struct PlannerCalendarTimeBlock: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityLabel(accessibilityText)
-            .accessibilityHint(model.isReadOnlyAggregate
+            .accessibilityHint(model.isTaskReadOnly
                 ? "只读任务；打开任务详情。"
                 : (opensDetailsOnTap
                     ? "打开任务快速编辑浮层。拖拽移动时间块，拖动上下边缘调整时长。"
@@ -1598,23 +1670,23 @@ private struct PlannerCalendarTimeBlock: View {
             }
             .kshiftAccessibilityAction(
                 named: "编辑时间块",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { openEditor() }
             .kshiftAccessibilityAction(
                 named: "提前 15 分钟",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { moveBy(-15) }
             .kshiftAccessibilityAction(
                 named: "延后 15 分钟",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { moveBy(15) }
             .kshiftAccessibilityAction(
                 named: "延长 15 分钟",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { resizeBy(15) }
             .kshiftAccessibilityAction(
                 named: "缩短 15 分钟",
-                enabled: !model.isReadOnlyAggregate
+                enabled: !model.isTaskReadOnly
             ) { resizeBy(-15) }
             .taskEditorPopover(
                 model: model,
@@ -1628,7 +1700,7 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func openEditor() {
-        if model.isReadOnlyAggregate {
+        if model.isTaskReadOnly || horizontalSizeClass == .compact {
             openDetails()
             return
         }
@@ -1643,23 +1715,38 @@ private struct PlannerCalendarTimeBlock: View {
 
     @ViewBuilder
     private var blockLabel: some View {
-        ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 1) {
-                titleRow
-                timeLabelView
-                    .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundStyle(
-                        isSelectedOrFocused
-                            ? Color.primary.opacity(0.82)
-                            : Color.secondary
-                    )
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+        Group {
+            if horizontalSizeClass == .compact && blockWidth < 72 {
+                if blockWidth < 18 {
+                    Color.clear
+                } else if blockWidth < 29 {
+                    titleIcon
+                } else {
+                    Text(task.title)
+                        .font(.caption2.weight(.semibold))
+                        .lineLimit(max(1, min(3, Int(blockHeight / 15))))
+                        .multilineTextAlignment(.leading)
+                }
+            } else {
+                ViewThatFits(in: .vertical) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        titleRow
+                        timeLabelView
+                            .font(.caption2.monospacedDigit().weight(.medium))
+                            .foregroundStyle(
+                                isSelectedOrFocused
+                                    ? Color.primary.opacity(0.82)
+                                    : Color.secondary
+                            )
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    titleRow
+                    titleText
+                }
             }
-            titleRow
-            titleText
         }
-        .padding(.horizontal, 5)
+        .padding(.horizontal, horizontalSizeClass == .compact && blockWidth < 72 ? 3 : 5)
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
@@ -1766,7 +1853,7 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func moveBy(_ minutes: Int) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         let baseStart = segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute
         let target = PlannerCalendarTimeLayout.snapStartMinute(
             Double(baseStart + minutes)
@@ -1783,7 +1870,7 @@ private struct PlannerCalendarTimeBlock: View {
     }
 
     private func resizeBy(_ delta: Int) {
-        guard !model.isReadOnlyAggregate else { return }
+        guard !model.isTaskReadOnly else { return }
         let start = segment.task.timeBlock?.startMinute ?? segment.visibleStartMinute
         let duration = min(
             max(segment.fullDurationMinutes + delta, 15),

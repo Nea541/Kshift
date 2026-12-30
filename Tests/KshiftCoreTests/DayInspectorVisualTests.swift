@@ -96,6 +96,30 @@ final class DayInspectorVisualTests: XCTestCase {
             name: "calendar-travel-month-light",
             appearance: .aqua
         )
+        model.setCalendarPresentation(.year)
+        let yearLight = try await capture(
+            CalendarView(model: model).preferredColorScheme(.light),
+            size: CGSize(width: 1_142, height: 720),
+            name: "calendar-year-light",
+            appearance: .aqua
+        )
+        let yearDark = try await capture(
+            MobileCalendarView(model: model)
+                .environment(\.horizontalSizeClass, .compact)
+                .preferredColorScheme(.dark),
+            size: CGSize(width: 402, height: 720),
+            name: "calendar-year-compact-dark",
+            appearance: .darkAqua
+        )
+        let yearAccessibility = try await capture(
+            MobileCalendarView(model: model)
+                .environment(\.horizontalSizeClass, .compact)
+                .dynamicTypeSize(.accessibility3)
+                .preferredColorScheme(.light),
+            size: CGSize(width: 402, height: 720),
+            name: "calendar-year-compact-accessibility3",
+            appearance: .aqua
+        )
         model.setCalendarPresentation(.list)
         let listTravelLight = try await capture(
             CalendarView(model: model)
@@ -109,7 +133,7 @@ final class DayInspectorVisualTests: XCTestCase {
             inspectorLight, inspectorDark, inspectorAccessibility,
             editorLight, editorDark, editorAccessibility,
             weekTravelLight, weekTravelDark, weekTravelAccessibility,
-            monthTravelLight, listTravelLight,
+            monthTravelLight, listTravelLight, yearLight, yearDark, yearAccessibility,
         ] {
             XCTAssertGreaterThan(image.count, 20_000)
         }

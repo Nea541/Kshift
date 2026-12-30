@@ -6,6 +6,26 @@ import XCTest
 
 @MainActor
 final class WorkspaceIsolationTests: XCTestCase {
+    func testViewerCanInspectProjectWithoutTaskWriteActions() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        let switched = await workspace.selectWorkspace(context.client.readOnlyWorkspaceID)
+        XCTAssertTrue(switched)
+        await workspace.openProject(try XCTUnwrap(workspace.projects.first), behavior: .newTab)
+        let model = try XCTUnwrap(workspace.activeModel)
+        XCTAssertFalse(model.isReadOnlyAggregate)
+        XCTAssertTrue(model.isTaskReadOnly)
+        XCTAssertNil(model.newTaskDraft(assigneeIDs: []))
+        let task = try XCTUnwrap(model.tasks.first)
+        model.requestDelete(task)
+        XCTAssertNil(model.taskPendingDeletion)
+        let deleted = await model.deleteTask(task)
+        XCTAssertFalse(deleted)
+        XCTAssertEqual(model.tasks.first?.id, task.id)
+    }
+
     func testBootstrapStartsInPersonalHomeAndLoadsOnlyItsProjects() async throws {
         let context = makeContext()
         defer { context.cleanup() }
@@ -497,6 +517,12 @@ final class WorkspaceIsolationTests: XCTestCase {
             behavior: .newTab
         )
         let teamModel = try XCTUnwrap(workspace.activeModel)
+        let personalDraft = try XCTUnwrap(personalModel.newTaskDraft(assigneeIDs: []))
+        let savedInDifferentProject = await teamModel.saveTask(personalDraft)
+        XCTAssertFalse(savedInDifferentProject)
+        XCTAssertEqual(teamModel.tasks.map(\.id), ["task-team-2"])
+        XCTAssertNotNil(teamModel.errorMessage)
+        teamModel.clearError()
         teamModel.searchText = "team-query"
         teamModel.filter.statuses = [.done]
 
@@ -1015,6 +1041,67 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertEqual(model.projects.map(\.id), ["personal-1", "personal-2"])
         XCTAssertEqual(model.activeTab?.projectID, "personal-1")
         XCTAssertEqual(model.activeModel?.tasks.map(\.id), ["task-personal-1"])
+    }
+
+    func testCompactWorkspaceShowsCurrentMemberAndProtectsTheOnlyOwner() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        await workspace.switchWorkspaceForManagement(context.client.teamWorkspaceID)
+        let management = WorkspaceManagementModel(workspace: workspace)
+        await management.load(includeCandidates: false)
+        XCTAssertTrue(management.candidates.isEmpty)
+        let owner = try XCTUnwrap(management.snapshot?.memberSummaries.first { $0.role == .owner })
+        XCTAssertEqual(management.memberName(owner), "Mia Chen（我）")
+        let missing = WorkspaceMemberSummary(userID: owner.userID, displayName: "用户 \(owner.userID)", role: .owner)
+        XCTAssertEqual(management.memberName(missing), "我")
+        XCTAssertTrue(management.isSoleOwner(owner))
+        XCTAssertTrue(management.selectableMemberRoles(owner).isEmpty)
+        XCTAssertFalse(management.canRemove(owner))
+        management.requestRoleChange(owner, to: .guest)
+        management.requestRemoval(owner)
+        XCTAssertNil(management.pendingRoleChange)
+        XCTAssertNil(management.memberPendingRemoval)
+        let other = try XCTUnwrap(management.snapshot?.memberSummaries.first { $0.role == .admin })
+        XCTAssertTrue(management.canRemove(other))
+        management.requestRoleChange(other, to: .owner)
+        await management.confirmRoleChange()
+        XCTAssertFalse(management.isSoleOwner(owner))
+        XCTAssertTrue(management.canRemove(owner))
+    }
+
+    func testCompactWorkspaceEditsAreExplicitAndInvitesResetOnOpen() async throws {
+        let context = makeContext()
+        defer { context.cleanup() }
+        let workspace = context.workspace()
+        await workspace.bootstrap()
+        await workspace.switchWorkspaceForManagement(context.client.teamWorkspaceID)
+        let management = WorkspaceManagementModel(workspace: workspace)
+        await management.load(includeCandidates: false)
+        XCTAssertFalse(management.canSaveGeneral)
+        management.nameDraft = "  "
+        XCTAssertFalse(management.canSaveGeneral)
+        management.nameDraft = "Release Team"
+        XCTAssertTrue(management.canSaveGeneral)
+        management.cancelGeneralEdits()
+        XCTAssertFalse(management.canSaveGeneral)
+        management.colorDraft = "#FF9F0A"
+        XCTAssertTrue(management.canSaveGeneral)
+        await management.saveGeneral()
+        XCTAssertEqual(management.snapshot?.workspace.colorHex, "#FF9F0A")
+        XCTAssertFalse(management.canSaveGeneral)
+        management.prepareInvitation()
+        await management.loadCandidates()
+        let candidate = try XCTUnwrap(management.candidates.first)
+        management.selectCandidate(candidate)
+        management.selectedCandidateRole = .admin
+        management.candidateQuery = candidate.displayName
+        management.prepareInvitation()
+        XCTAssertNil(management.selectedCandidateID)
+        XCTAssertEqual(management.selectedCandidateRole, .member)
+        XCTAssertTrue(management.candidateQuery.isEmpty)
+        XCTAssertTrue(management.candidates.isEmpty)
     }
 
     func testManagementGeneralDraftStateTracksAuthoritativeSnapshotAndResets() async throws {

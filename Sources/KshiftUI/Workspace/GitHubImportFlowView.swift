@@ -5,10 +5,31 @@ struct GitHubImportFlowView: View {
     @ObservedObject var flow: GitHubImportFlowModel
     let projects: [ProjectSummary]
     var onFinished: (() -> Void)?
+    var compact = false
+    var isMac = false
+    @State private var configuring = false
 
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        Group {
+            if compact {
+                mobileImport
+            } else {
+                regularImport
+            }
+        }
+        .onAppear {
+            guard flow.phase == .loading, flow.connections.isEmpty else { return }
+            Swift.Task { await flow.start(projects: projects) }
+        }
+        .onChange(of: flow.workspaceID) { _, _ in configuring = false }
+        .onChange(of: flow.importCompleted) { _, completed in
+            if completed { onFinished?() }
+        }
+    }
+
+    private var regularImport: some View {
         VStack(alignment: .leading, spacing: 14) {
             Label("GitHub 是当前唯一外部导入源", systemImage: "github")
                 .font(.body.weight(.semibold))
@@ -30,12 +51,231 @@ struct GitHubImportFlowView: View {
                 errorView
             }
         }
-        .onAppear {
-            guard flow.phase == .loading, flow.connections.isEmpty else { return }
-            Swift.Task { await flow.start(projects: projects) }
+    }
+
+    @ViewBuilder
+    private var mobileImport: some View {
+        switch flow.phase {
+        case .loading:
+            ProgressView("正在检查 GitHub 授权…")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("github-import-loading")
+        case .authorization:
+            Form {
+                Section {
+                    Label(authorizationTitle, systemImage: authorizationSymbol).font(.headline)
+                    if let login = flow.authorization?.login {
+                        Text("@\(login)").foregroundStyle(.secondary)
+                    }
+                    if let message = flow.errorMessage ?? flow.authorization?.message {
+                        Text(message).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Section {
+                    if let url = flow.authorization?.actionURL {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            Label("前往 GitHub 授权", systemImage: "arrow.up.right.square")
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("github-import-open-authorization")
+                    }
+                    Button {
+                        Swift.Task { await flow.recheckAuthorization() }
+                    } label: {
+                        Label("重新检查授权", systemImage: "arrow.clockwise")
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("github-import-recheck-authorization")
+                } footer: {
+                    Text("授权完成后返回这里，重新检查可访问的仓库。")
+                }
+            }
+            .formStyle(.grouped)
+        case .repositorySelection:
+            mobileRepositories
+        case .importing:
+            ProgressView("正在关联仓库并开始同步…")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("github-import-progress")
+        case .error:
+            ContentUnavailableView {
+                Label("导入失败", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(flow.errorMessage ?? "暂时无法导入，请稍后重试。")
+            } actions: {
+                Button("重新检查仓库") {
+                    configuring = false
+                    Swift.Task { await flow.start(projects: projects) }
+                }
+                .controlSize(.large)
+                .accessibilityIdentifier("github-import-retry")
+                if let url = flow.authorization?.actionURL {
+                    Button("检查 GitHub 授权") { openURL(url) }
+                        .frame(minHeight: 44)
+                }
+            }
         }
-        .onChange(of: flow.importCompleted) { _, completed in
-            if completed { onFinished?() }
+    }
+
+    @ViewBuilder
+    private var mobileRepositories: some View {
+        if configuring, let selected = flow.selectedRepository,
+           flow.repositories.contains(where: { $0.repositoryID == selected.repositoryID }) {
+            Form {
+                Section("来源仓库") {
+                    Button {
+                        configuring = false
+                    } label: {
+                        HStack {
+                            Text(selected.fullName)
+                                .foregroundStyle(.primary)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
+                            Text("更换").fixedSize()
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("github-import-change-repository")
+                }
+
+                Section {
+                    Picker("导入目标", selection: $flow.target) {
+                        ForEach(GitHubImportFlowModel.Target.allCases) { target in
+                            Text(target.title).tag(target)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("github-import-target")
+
+                    switch flow.target {
+                    case .newProject:
+                        TextField("项目名称", text: $flow.projectName)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("github-import-project-name")
+                        MobileProjectTimeZonePicker(
+                            value: $flow.timeZone,
+                            isMac: isMac,
+                            identifier: "github-import-timezone"
+                        )
+                    case .existingProject:
+                        if projects.isEmpty {
+                            Text("暂无可选项目。请先创建项目。")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Picker("目标项目", selection: $flow.targetProjectID) {
+                                ForEach(projects) { project in
+                                    Text(project.name).tag(Optional(project.id))
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("github-import-target-project")
+                        }
+                    }
+                } footer: {
+                    Text("关联后将开始首次同步，完成时间取决于仓库大小。")
+                }
+                if let message = flow.errorMessage {
+                    Text(message).foregroundStyle(.red)
+                }
+            }
+            .formStyle(.grouped)
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    Swift.Task { await flow.importSelectedRepository() }
+                } label: {
+                    Text("开始导入")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(
+                    !flow.canImport || (flow.target == .existingProject
+                        && !projects.contains { $0.id == flow.targetProjectID })
+                )
+                .accessibilityIdentifier("github-import-submit")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+                .background(.background)
+            }
+        } else {
+            let results = flow.filteredRepositories
+            List {
+                Section {
+                    HStack(spacing: 6) {
+                        TextField("搜索仓库名称或编号", text: $flow.searchText)
+                            .textFieldStyle(.plain)
+                            .disableAutocorrection(true)
+                            .submitLabel(.search)
+                            .accessibilityIdentifier("github-import-repository-search")
+                        if !flow.searchText.isEmpty {
+                            Button {
+                                flow.searchText = ""
+                            } label: {
+                                Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("清除搜索")
+                            .accessibilityIdentifier("github-import-search-clear")
+                        }
+                        Button {
+                            Swift.Task { await flow.recheckAuthorization() }
+                        } label: {
+                            Image(systemName: "arrow.clockwise").frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("刷新仓库列表")
+                        .accessibilityIdentifier("github-import-refresh")
+                    }
+                }
+                Section("选择仓库 · \(results.count)") {
+                    if flow.repositories.isEmpty {
+                        ContentUnavailableView(
+                            "没有可访问的仓库", systemImage: "shippingbox",
+                            description: Text("请检查 GitHub App 的安装范围和你的仓库权限。")
+                        )
+                    } else if results.isEmpty {
+                        Button("没有匹配的仓库，清除搜索") { flow.searchText = "" }
+                            .frame(minHeight: 44)
+                    }
+                    ForEach(results) { repository in
+                        Button {
+                            let suggested = flow.selectedRepository?.fullName.split(separator: "/").last.map(String.init)
+                            if flow.projectName == suggested { flow.projectName = "" }
+                            flow.selectRepository(repository)
+                            configuring = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: repository.archived ? "archivebox" : "folder")
+                                    .foregroundStyle(.secondary)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(repository.fullName).font(.body.weight(.medium))
+                                    Text(mobileRepositorySubtitle(repository))
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.forward")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("github-repository-\(repository.repositoryID)")
+                    }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
         }
     }
 
@@ -305,6 +545,21 @@ struct GitHubImportFlowView: View {
 
     private var authorizationColor: Color {
         flow.authorization?.state == .active ? .green : .orange
+    }
+
+    private func mobileRepositorySubtitle(_ repository: GitHubRepositorySummary) -> String {
+        let visibility = switch repository.visibility {
+        case "public": "公开"
+        case "private": "私有"
+        case "internal": "内部"
+        default: repository.visibility
+        }
+        var parts = [visibility, repository.defaultBranch]
+        if repository.archived { parts.insert("已归档", at: 0) }
+        if let date = repository.externalUpdatedAt {
+            parts.append(date.formatted(date: .numeric, time: .omitted))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func repositorySubtitle(_ repository: GitHubRepositorySummary) -> String {

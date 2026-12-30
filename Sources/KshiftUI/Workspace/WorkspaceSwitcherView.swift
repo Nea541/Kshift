@@ -218,7 +218,40 @@ struct NewWorkspaceSheet: View {
         workspace.platform.platform == .iOS || horizontalSizeClass == .compact ? 44 : 32
     }
 
+    private var isCompact: Bool { horizontalSizeClass == .compact }
+
     var body: some View {
+        if isCompact {
+            MobileUtilityPage(
+                title: "新建团队工作区",
+                isMac: workspace.platform.platform == .macOS,
+                leading: MobileBarAction(
+                    title: "取消", identifier: "workspace-create-cancel", disabled: isSubmitting
+                ) { dismiss() },
+                trailing: MobileBarAction(
+                    title: isSubmitting ? "创建中" : "创建", identifier: "workspace-create-submit",
+                    disabled: isSubmitting || WorkspaceInputValidation.normalizedName(name) == nil
+                ) { submit() }
+            ) {
+                Form {
+                    MobileWorkspaceFields(name: $name, color: $colorHex, creating: true)
+                    if let errorMessage {
+                        Label(errorMessage, systemImage: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                            .accessibilityIdentifier("workspace-create-error")
+                    }
+                }
+                .formStyle(.grouped)
+                .disabled(isSubmitting)
+            }
+            .interactiveDismissDisabled(isSubmitting)
+            .presentationDetents([.medium, .large])
+        } else {
+            regularSheet
+        }
+    }
+
+    private var regularSheet: some View {
         NavigationStack {
             Form {
                 Section("团队工作区") {
@@ -316,6 +349,73 @@ struct NewWorkspaceSheet: View {
                 isSubmitting = false
                 errorMessage = error.localizedDescription
             }
+        }
+    }
+}
+
+struct MobileWorkspaceFields: View {
+    @Binding var name: String
+    @Binding var color: String
+    var creating = false
+    @State private var originalColor: String?
+
+    private var options: [WorkspaceColorOption] {
+        WorkspaceColorOption.options(including: originalColor ?? color)
+    }
+
+    var body: some View {
+        Section("工作区名称") {
+            TextField("输入工作区名称", text: $name, axis: .vertical)
+                .lineLimit(1...3)
+                .textFieldStyle(.plain)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .accessibilityLabel("工作区名称")
+                .accessibilityIdentifier(creating ? "workspace-create-name" : "workspace-name-field")
+            if !name.isEmpty && WorkspaceInputValidation.normalizedName(name) == nil {
+                Text("名称需要包含 1 到 120 个字符，不能全是空格。")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+        }
+
+        Section("标识颜色") {
+            VStack(alignment: .leading, spacing: 6) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 4)], spacing: 4) {
+                    ForEach(options) { option in
+                        let selected = color.uppercased() == option.hex.uppercased()
+                        Button {
+                            color = option.hex
+                        } label: {
+                            Circle()
+                                .fill(Color(hex: option.hex))
+                                .frame(width: 30, height: 30)
+                                .overlay {
+                                    if selected {
+                                        Image(systemName: "checkmark")
+                                            .font(.system(size: 15, weight: .bold))
+                                            .foregroundStyle(.white)
+                                            .shadow(color: .black.opacity(0.4), radius: 1)
+                                    }
+                                }
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(option.title)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .accessibilityIdentifier("workspace-swatch-\(option.hex.dropFirst())")
+                    }
+                }
+                Text(options.first(where: { $0.hex == color.uppercased() })?.title ?? "当前颜色")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(creating ? "workspace-create-color" : "workspace-color-picker")
+        }
+        .onAppear {
+            if originalColor == nil { originalColor = color }
         }
     }
 }

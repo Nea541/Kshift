@@ -12,7 +12,6 @@ struct MobileGlassCapsule<Content: View>: View {
     private let interactive: Bool
     private let content: Content
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -69,7 +68,6 @@ struct MobileGlassCapsule<Content: View>: View {
                         lineWidth: colorSchemeContrast == .increased ? 1.5 : 0.6
                     )
             }
-            .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
     }
 
     private var glassSurface: some View {
@@ -78,19 +76,6 @@ struct MobileGlassCapsule<Content: View>: View {
                 .glassEffect(
                     interactive ? .regular.interactive() : .regular,
                     in: Capsule(style: .continuous)
-                )
-                .overlay {
-                    Capsule(style: .continuous)
-                        .strokeBorder(
-                            Color.white.opacity(colorScheme == .dark ? 0.16 : 0.48),
-                            lineWidth: 0.6
-                        )
-                        .allowsHitTesting(false)
-                }
-                .shadow(
-                    color: .black.opacity(colorScheme == .dark ? 0.34 : 0.14),
-                    radius: 14,
-                    y: 7
                 )
         }
     }
@@ -124,28 +109,5 @@ struct MobileGlassActionGroup<Content: View>: View {
             }
         }
         .fixedSize(horizontal: true, vertical: false)
-    }
-}
-
-/// A floating command toolbar used inside a mobile page, inset from the
-/// viewport edges so it reads as a separate Liquid Glass layer.
-struct MobileGlassToolbar<Content: View>: View {
-    private let identifier: String
-    private let content: Content
-
-    init(identifier: String, @ViewBuilder content: () -> Content) {
-        self.identifier = identifier
-        self.content = content()
-    }
-
-    var body: some View {
-        MobileGlassCapsule(minHeight: 52, horizontalPadding: 2) {
-            content
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
-        .padding(.bottom, 6)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(identifier)
     }
 }

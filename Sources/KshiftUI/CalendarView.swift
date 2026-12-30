@@ -61,7 +61,7 @@ enum PlannerCalendarLayout {
                 return nil
             }
             return PlannerCalendarGridDay(
-                date: day,
+                date: calendar.startOfDay(for: day),
                 belongsToDisplayedMonth: calendar.component(.month, from: day) == displayedMonth
             )
         }
@@ -107,6 +107,8 @@ struct CalendarView: View {
                 )
             case .month:
                 PlannerCalendarMonthView(model: model)
+            case .year:
+                PlannerCalendarYearView(model: model)
             case .list:
                 PlannerCalendarListView(model: model)
             }
@@ -116,6 +118,137 @@ struct CalendarView: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("calendar-view")
         .accessibilityLabel("日历，\(model.calendarPresentation.title)，\(model.calendarRangeTitle)")
+    }
+}
+
+/// Each month is one target. Individual days are a preview, not tiny tap targets.
+private struct PlannerCalendarYearView: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.locale) private var locale
+    @ScaledMetric(relativeTo: .caption) private var minimumWidth: CGFloat = 103
+
+    var body: some View {
+        let calendar = model.projectCalendar
+        let months = PeopleScheduleCalendarLayout.monthStarts(inYearContaining: model.selectedDate, calendar: calendar)
+        let counts = PlannerCalendarDayMarkers.counts(for: model.filteredTasks, days: model.calendarDays, calendar: calendar)
+        let selected = calendar.startOfDay(for: model.selectedDate)
+        let today = model.projectToday
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let columns = typeSize.isAccessibilitySize ? 1 : max(1, min(4, Int((width - 20) / (minimumWidth + 12))))
+            let cellWidth = max(1, (width - 32 - CGFloat(columns - 1) * 12) / CGFloat(columns))
+            ScrollViewReader { scroll in
+                ScrollView {
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(minimum: 0), spacing: 12), count: columns),
+                        spacing: typeSize.isAccessibilitySize ? 0 : 12
+                    ) {
+                        ForEach(months, id: \.self) { month in
+                            let dates = PlannerCalendarLayout.displayedDays(for: month, calendar: calendar)
+                            let marked = dates.filter { $0.belongsToDisplayedMonth && counts[$0.date, default: 0] > 0 }
+                            let isSelected = calendar.isDate(month, equalTo: selected, toGranularity: .month)
+                            let number = calendar.component(.month, from: month)
+                            Button {
+                                model.openCalendarMonth(month)
+                            } label: {
+                                monthLabel(
+                                    month, calendar: calendar, dates: dates, marked: Set(marked.map(\.date)),
+                                    today: today, selected: selected, isSelected: isSelected, width: cellWidth
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(month.formatted(Date.FormatStyle(
+                                locale: locale, calendar: calendar, timeZone: calendar.timeZone
+                            ).year().month(.wide)))
+                            .accessibilityValue(marked.isEmpty ? "本月暂无任务" : "\(marked.count) 天有任务")
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                            .accessibilityHint("打开月视图")
+                            .accessibilityIdentifier("calendar-year-month-\(number)")
+                            .id(month)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                }
+                .onReceive(model.$selectedDate) { date in
+                    scroll.scrollTo(PlannerCalendarLayout.monthStart(for: date, calendar: calendar), anchor: .center)
+                }
+                .scrollDismissesKeyboard(.interactively)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("年视图，\(model.calendarRangeTitle)")
+        .accessibilityIdentifier("calendar-year-view")
+    }
+
+    @ViewBuilder
+    private func monthLabel(
+        _ month: Date, calendar: Calendar, dates: [PlannerCalendarGridDay], marked: Set<Date>,
+        today: Date, selected: Date, isSelected: Bool, width: CGFloat
+    ) -> some View {
+        let format = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 0) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(month.formatted(format.month(.wide))).font(.headline)
+                        Text(marked.isEmpty ? "本月暂无任务" : "\(marked.count) 天有任务")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    if isSelected { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+                    Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.secondary)
+                }
+                .frame(minHeight: 44)
+                .padding(.vertical, 12)
+                Divider()
+            }
+            .contentShape(Rectangle())
+        } else {
+            let pitch = min(26, width / 7)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(month.formatted(format.month(width < 155 ? .abbreviated : .wide)))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isSelected ? Color.accentColor : .primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Canvas { context, size in
+                    let step = size.width / 7
+                    let diameter = min(step, pitch) - 1
+                    for (index, day) in dates.enumerated() where day.belongsToDisplayedMonth {
+                        let x = step * (CGFloat(index % 7) + 0.5)
+                        let y = pitch * (CGFloat(index / 7) + 0.5)
+                        let circle = Path(ellipseIn: CGRect(
+                            x: x - diameter / 2, y: y - diameter / 2, width: diameter, height: diameter
+                        ))
+                        let isToday = day.date == today
+                        let isSelection = day.date == selected
+                        let hasTasks = marked.contains(day.date)
+                        if isToday {
+                            context.fill(circle, with: .color(.accentColor))
+                        } else if isSelection {
+                            context.stroke(circle, with: .color(.accentColor), lineWidth: 1)
+                        } else if hasTasks {
+                            context.fill(circle, with: .color(.accentColor.opacity(0.16)))
+                        }
+                        let number = calendar.component(.day, from: day.date)
+                        let color: Color = isToday ? .white : (calendar.isDateInWeekend(day.date) ? .secondary : .primary)
+                        let text = Text(verbatim: String(number))
+                            .font(.system(size: pitch * 0.62, weight: hasTasks || isSelection ? .bold : .regular))
+                            .foregroundColor(color)
+                        context.draw(text, at: CGPoint(x: x, y: y))
+                    }
+                }
+                .frame(height: pitch * 6)
+                .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
     }
 }
 
@@ -276,7 +409,7 @@ private struct PlannerCalendarMonthView: View {
         .contentShape(Rectangle())
         .onTapGesture { model.selectDate(day.date) }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
@@ -376,7 +509,7 @@ private struct PlannerCalendarMonthView: View {
         .contentShape(Rectangle())
         .onTapGesture { model.selectDate(day.date) }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
@@ -400,7 +533,7 @@ private struct PlannerCalendarMonthView: View {
         let timeLabel = monthTimeLabel(occurrence)
 
         return Button {
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly {
                 model.presentDetails(task)
             } else {
                 editOccurrenceKey = occurrenceKey
@@ -458,12 +591,12 @@ private struct PlannerCalendarMonthView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button("编辑任务") {
                     editOccurrenceKey = occurrenceKey
                     editDraft = model.editDraft(for: task)
@@ -473,7 +606,7 @@ private struct PlannerCalendarMonthView: View {
         .accessibilityLabel(
             "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(calendarTravelAccessibilitySuffix(for: task))"
         )
-        .accessibilityHint(model.isReadOnlyAggregate
+        .accessibilityHint(model.isTaskReadOnly
             ? "只读任务；打开任务详情。"
             : "打开任务快速编辑浮层。拖拽到其他日期可改期。")
         .help("\(task.title) · \(timeLabel) · \(task.status.title)\(calendarTravelAccessibilitySuffix(for: task))")
@@ -628,11 +761,11 @@ private struct PlannerCalendarListView: View {
         ContentUnavailableView {
             Label("此范围没有任务", systemImage: "calendar")
         } description: {
-            Text(model.isReadOnlyAggregate
+            Text(model.isTaskReadOnly
                 ? "\(model.calendarRangeTitle)。可以切换上一范围或下一范围查看汇总。"
                 : "\(model.calendarRangeTitle)。可以切换上一范围、下一范围，或新建任务。")
         } actions: {
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 TaskCreationButton(
                     model: model,
                     assigneeIDs: [],
@@ -686,7 +819,7 @@ private struct PlannerCalendarListView: View {
                 .strokeBorder(.separator.opacity(0.55), lineWidth: 0.5)
         }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   model.task(withID: taskID) != nil
             else { return false }
@@ -708,7 +841,7 @@ private struct PlannerCalendarListView: View {
         let timeLabel = listTimeLabel(entry)
 
         return Button {
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly {
                 model.presentDetails(task)
             } else {
                 editOccurrenceKey = occurrenceKey
@@ -755,12 +888,12 @@ private struct PlannerCalendarListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .contextMenu {
             Button("打开详情") {
                 model.presentDetails(task)
             }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button("编辑任务") {
                     editOccurrenceKey = occurrenceKey
                     editDraft = model.editDraft(for: task)
@@ -770,7 +903,7 @@ private struct PlannerCalendarListView: View {
         .accessibilityLabel(
             "\(task.title)，\(timeLabel)，\(task.status.title)，\(task.priority.code)，\(model.assigneeNames(for: task))\(calendarTravelAccessibilitySuffix(for: task))"
         )
-        .accessibilityHint(model.isReadOnlyAggregate
+        .accessibilityHint(model.isTaskReadOnly
             ? "只读任务；打开任务详情。"
             : "打开任务快速编辑浮层。拖拽到其他日期分组可改期。")
         .accessibilityIdentifier("calendar-list-task-\(dayKey)-\(task.id)")

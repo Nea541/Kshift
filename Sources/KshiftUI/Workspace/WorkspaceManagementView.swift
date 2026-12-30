@@ -1,4 +1,5 @@
 import KshiftCore
+import KshiftPresentation
 import SwiftUI
 
 @MainActor
@@ -27,7 +28,13 @@ final class WorkspaceManagementModel: ObservableObject {
     @Published private(set) var feedbackScope: FeedbackScope = .workspace
     @Published var nameDraft = ""
     @Published var colorDraft = ""
-    @Published var candidateQuery = ""
+    @Published var candidateQuery = "" {
+        didSet {
+            guard candidateQuery != oldValue else { return }
+            selectedCandidateID = nil
+            candidates = []
+        }
+    }
     @Published var selectedCandidateID: String?
     @Published var selectedCandidateRole: WorkspaceRole = .member
     @Published var memberPendingRemoval: WorkspaceMemberSummary?
@@ -105,8 +112,40 @@ final class WorkspaceManagementModel: ObservableObject {
         }
     }
 
+    var canSaveGeneral: Bool {
+        canEditGeneral && hasUnsavedGeneralChanges && !isSavingGeneral
+            && WorkspaceInputValidation.normalizedName(nameDraft) != nil
+            && WorkspaceInputValidation.normalizedColorHex(colorDraft) != nil
+    }
+
+    func memberName(_ member: WorkspaceMemberSummary) -> String {
+        let isSelf = member.userID == workspace.client.actorID
+        if member.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || member.displayName == "用户 \(member.userID)" || member.displayName == member.userID {
+            return isSelf ? "我" : "用户 · \(member.userID.suffix(8))"
+        }
+        return isSelf ? "\(member.displayName)（我）" : member.displayName
+    }
+
+    func isSoleOwner(_ member: WorkspaceMemberSummary) -> Bool {
+        member.role == .owner && snapshot?.members.contains {
+            $0.role == .owner && $0.userID != member.userID
+        } == false
+    }
+
+    func prepareInvitation() {
+        selectedCandidateID = nil
+        candidateQuery = ""
+        selectedCandidateRole = .member
+        candidates = []
+        feedbackScope = .members
+        successMessage = nil
+        errorMessage = nil
+    }
+
     func selectableMemberRoles(_ member: WorkspaceMemberSummary) -> [WorkspaceRole] {
-        switch actorRole {
+        guard canManageMembers, !isSoleOwner(member) else { return [] }
+        return switch actorRole {
         case .owner:
             WorkspaceRole.allCases
         case .admin where member.role == .member || member.role == .guest:
@@ -117,7 +156,8 @@ final class WorkspaceManagementModel: ObservableObject {
     }
 
     func canRemove(_ member: WorkspaceMemberSummary) -> Bool {
-        switch actorRole {
+        guard canManageMembers, !isSoleOwner(member) else { return false }
+        return switch actorRole {
         case .owner:
             true
         case .admin:
@@ -149,7 +189,7 @@ final class WorkspaceManagementModel: ObservableObject {
         successMessage = nil
     }
 
-    func load(preserveDraft: Bool = false, clearErrorMessage: Bool = true) async {
+    func load(preserveDraft: Bool = false, clearErrorMessage: Bool = true, includeCandidates: Bool = true) async {
         guard !workspaceID.isEmpty else {
             errorMessage = "尚未选择工作区。"
             return
@@ -168,7 +208,7 @@ final class WorkspaceManagementModel: ObservableObject {
                 errorMessage = nil
             }
             successMessage = nil
-            if canManageMembers {
+            if canManageMembers && includeCandidates {
                 await loadCandidates()
             }
         } catch {
@@ -180,22 +220,29 @@ final class WorkspaceManagementModel: ObservableObject {
         }
     }
 
+    private var searchGeneration = 0
+
     func loadCandidates() async {
-        guard canManageMembers, !isSearchingCandidates else { return }
+        guard canManageMembers else { return }
+        searchGeneration += 1
+        let generation = searchGeneration
+        let query = candidateQuery
         isSearchingCandidates = true
-        defer { isSearchingCandidates = false }
+        defer { if generation == searchGeneration { isSearchingCandidates = false } }
         do {
             let loaded = try await workspace.searchWorkspaceMemberCandidates(
                 workspaceID: workspaceID,
-                query: candidateQuery,
+                query: query,
                 limit: 20
             )
+            guard !Task.isCancelled, generation == searchGeneration, query == candidateQuery else { return }
             candidates = loaded
             if let selectedCandidateID,
                !loaded.contains(where: { $0.id == selectedCandidateID }) {
                 self.selectedCandidateID = nil
             }
         } catch {
+            guard !Task.isCancelled, generation == searchGeneration, query == candidateQuery else { return }
             feedbackScope = .members
             errorMessage = Self.userFacingMessage(for: error)
         }
@@ -242,7 +289,8 @@ final class WorkspaceManagementModel: ObservableObject {
     func addSelectedCandidate() async {
         guard let snapshot,
               canManageMembers,
-              !isMutatingMembers,
+              !isMutatingMembers, !isSearchingCandidates,
+              addableRoles.contains(selectedCandidateRole),
               let candidateID = selectedCandidateID,
               let candidate = candidates.first(where: { $0.id == candidateID })
         else { return }
@@ -269,7 +317,7 @@ final class WorkspaceManagementModel: ObservableObject {
     }
 
     func requestRoleChange(_ member: WorkspaceMemberSummary, to role: WorkspaceRole) {
-        guard role != member.role else { return }
+        guard role != member.role, selectableMemberRoles(member).contains(role) else { return }
         pendingRoleChange = MemberRoleChange(member: member, role: role)
     }
 
@@ -277,7 +325,8 @@ final class WorkspaceManagementModel: ObservableObject {
         guard let snapshot,
               canManageMembers,
               !isMutatingMembers,
-              let change = presentedChange ?? pendingRoleChange
+              let change = presentedChange ?? pendingRoleChange,
+              selectableMemberRoles(change.member).contains(change.role)
         else { return }
         pendingRoleChange = nil
         feedbackScope = .members
@@ -300,6 +349,7 @@ final class WorkspaceManagementModel: ObservableObject {
     }
 
     func requestRemoval(_ member: WorkspaceMemberSummary) {
+        guard canRemove(member) else { return }
         memberPendingRemoval = member
     }
 
@@ -307,7 +357,8 @@ final class WorkspaceManagementModel: ObservableObject {
         guard let snapshot,
               canManageMembers,
               !isMutatingMembers,
-              let member = presentedMember ?? memberPendingRemoval
+              let member = presentedMember ?? memberPendingRemoval,
+              canRemove(member)
         else { return }
         memberPendingRemoval = nil
         feedbackScope = .members
@@ -416,6 +467,16 @@ final class WorkspaceManagementModel: ObservableObject {
 }
 
 struct WorkspaceManagementView: View {
+    private enum Page: String, Identifiable {
+        case edit, invite, permissions
+        var id: String { rawValue }
+    }
+
+    @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var page: Page?
+    @State private var account: WorkspaceMemberSummary?
+
     @ObservedObject var workspace: WorkspaceModel
     @StateObject private var model: WorkspaceManagementModel
     @State private var rolePickerMember: WorkspaceMemberSummary?
@@ -449,14 +510,29 @@ struct WorkspaceManagementView: View {
 
     var body: some View {
         presentedContent
-            .task { await model.load() }
+            .task { await model.load(includeCandidates: !isCompact) }
+            .onChange(of: workspace.currentWorkspaceID) { _, current in
+                if !embeddedInTab && current != model.workspaceID { dismiss() }
+            }
+            .sheet(item: $page) { destination in
+                compactPage(destination)
+                    .environment(\.horizontalSizeClass, .compact)
+                    .environment(\.kshiftAdaptiveLayoutMode, .mobile)
+            }
+            .alert("成员账号", isPresented: Binding(
+                get: { account != nil }, set: { if !$0 { account = nil } }
+            ), presenting: account) { _ in
+                Button("完成", role: .cancel) {}
+            } message: { member in
+                Text(verbatim: member.userID)
+            }
             .task(id: model.candidateQuery) {
-                guard model.canManageMembers else { return }
+                guard !isCompact, model.canManageMembers else { return }
                 try? await Task.sleep(for: .milliseconds(250))
                 guard !Task.isCancelled else { return }
                 await model.loadCandidates()
             }
-            .confirmationDialog(
+            .alert(
                 "移除成员？",
                 isPresented: Binding(
                     get: { model.memberPendingRemoval != nil },
@@ -464,16 +540,17 @@ struct WorkspaceManagementView: View {
                 ),
                 presenting: model.memberPendingRemoval
             ) { member in
-                Button("移除 \(member.displayName)", role: .destructive) {
+                Button("移除 \(model.memberName(member))", role: .destructive) {
                     Swift.Task { await model.confirmRemoval(member) }
                 }
                 Button("取消", role: .cancel) {
                     model.memberPendingRemoval = nil
                 }
+                .accessibilityIdentifier("workspace-cancel-removal")
             } message: { member in
-                Text("将 \(member.displayName) 移出当前工作区，并移除其在工作区内所有项目的成员关系。此操作不可撤销。")
+                Text("移除后，\(model.memberName(member)) 将失去此工作区及其中所有项目的访问权限。此操作不可撤销。")
             }
-            .confirmationDialog(
+            .alert(
                 "更改角色？",
                 isPresented: Binding(
                     get: { model.pendingRoleChange != nil },
@@ -487,22 +564,34 @@ struct WorkspaceManagementView: View {
                 Button("取消", role: .cancel) {
                     model.pendingRoleChange = nil
                 }
+                .accessibilityIdentifier("workspace-cancel-role-change")
             } message: { change in
-                Text("将 \(change.member.displayName) 的角色从\(change.member.role.title)改为\(change.role.title)？")
+                Text("将 \(model.memberName(change.member)) 的角色从\(change.member.role.title)改为\(change.role.title)？")
             }
             .sheet(isPresented: $isPresentingNewWorkspace) {
                 NewWorkspaceSheet(workspace: workspace) { _ in
                     workspace.openUtilityTab(.workspaceManagement)
                 }
+                .environment(\.horizontalSizeClass, horizontalSizeClass)
             }
     }
 
     @ViewBuilder
     private var presentedContent: some View {
-        if embeddedInTab {
-            managementForm
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityIdentifier("workspace-management-tab-content")
+        if isCompact && !embeddedInTab {
+            MobileUtilityPage(
+                title: "管理工作区", isMac: workspace.platform.platform == .macOS,
+                trailing: MobileBarAction(title: "完成", identifier: "workspace-management-close") { dismiss() }
+            ) {
+                compactManagement
+            }
+            .presentationDetents([.large])
+        } else if embeddedInTab {
+            Group {
+                if isCompact { compactManagement } else { managementForm }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityIdentifier("workspace-management-tab-content")
         } else {
             NavigationStack {
                 managementForm
@@ -537,28 +626,399 @@ struct WorkspaceManagementView: View {
                 membersSection(snapshot)
                 feedbackSection(for: .members)
                 permissionsSection(snapshot)
-            } else if model.isLoading {
-                Section {
-                    ProgressView("正在加载工作区…")
-                        .frame(maxWidth: .infinity, alignment: .center)
-                }
             } else {
-                Section {
-                    ContentUnavailableView {
-                        Label("无法加载工作区", systemImage: "exclamationmark.triangle")
-                    } description: {
-                        Text(model.errorMessage ?? "工作区信息暂不可用。")
-                    } actions: {
-                        Button("重新加载") {
-                            Swift.Task { await model.retryLoading() }
-                        }
-                        .frame(minHeight: minimumHitTarget)
-                        .accessibilityIdentifier("workspace-management-retry")
-                    }
-                }
+                loadState
             }
         }
         .formStyle(.grouped)
+    }
+
+    @ViewBuilder
+    private var loadState: some View {
+        if model.isLoading {
+            Section {
+                ProgressView("正在加载工作区…")
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+        } else {
+            Section {
+                ContentUnavailableView {
+                    Label("无法加载工作区", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(model.errorMessage ?? "工作区信息暂不可用。")
+                } actions: {
+                    Button("重新加载") {
+                        Swift.Task { await model.retryLoading() }
+                    }
+                    .frame(minHeight: minimumHitTarget)
+                    .accessibilityIdentifier("workspace-management-retry")
+                }
+            }
+        }
+    }
+
+    // MARK: - Compact management
+
+    private var isCompact: Bool {
+        horizontalSizeClass == .compact || adaptiveLayoutMode == .mobile
+    }
+
+    private var compactManagement: some View {
+        Form {
+            if let snapshot = model.snapshot {
+                Section {
+                    let identityLayout = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(spacing: 8))
+                    identityLayout {
+                        MobileWorkspaceIdentity(workspace: snapshot.workspace, role: snapshot.actorRole)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if model.canEditGeneral {
+                            Button {
+                                model.cancelGeneralEdits()
+                                page = .edit
+                            } label: {
+                                Text("编辑")
+                                    .fixedSize()
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Color.accentColor)
+                            .accessibilityLabel("编辑工作区")
+                            .accessibilityIdentifier("workspace-edit-general")
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+                feedbackSection(for: .workspace)
+                feedbackSection(for: .general)
+
+                if model.isPersonal {
+                    personalActions
+                } else if model.canReadMembers {
+                    compactMembers(snapshot)
+                    feedbackSection(for: .members)
+                } else {
+                    Section {
+                        Label("只读", systemImage: "lock")
+                            .accessibilityIdentifier("workspace-readonly-banner")
+                        Text("仅所有者和管理员可查看成员。")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("workspace-members-restricted")
+                    }
+                }
+                Section {
+                    utilityLink("角色与权限", icon: "person.badge.key", id: "workspace-open-permissions") {
+                        page = .permissions
+                    }
+                }
+            } else {
+                loadState
+            }
+        }
+        .formStyle(.grouped)
+        .scrollDismissesKeyboard(.interactively)
+        .accessibilityIdentifier("mobile-workspace-management")
+    }
+
+    private var personalActions: some View {
+        Section {
+            if let team = model.manageableTeamWorkspaces.first {
+                if model.manageableTeamWorkspaces.count == 1 {
+                    utilityLink("打开 \(team.name) 并邀请成员", icon: "person.2", id: "workspace-personal-open-team") {
+                        openTeamWorkspaceForMembership(team)
+                    }
+                } else {
+                    Menu {
+                        ForEach(model.manageableTeamWorkspaces) { item in
+                            Button(item.name) { openTeamWorkspaceForMembership(item) }
+                        }
+                    } label: {
+                        Label("选择团队并邀请成员", systemImage: "person.2")
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("workspace-personal-open-team-menu")
+                }
+            }
+            newTeamWorkspaceButton
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
+        } header: {
+            Text("团队协作")
+        } footer: {
+            Text("个人空间仅你本人使用。团队成员无法查看这里的项目。")
+                .accessibilityIdentifier("workspace-personal-members-message")
+        }
+    }
+
+    private func utilityLink(_ title: String, icon: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+
+    private func compactMembers(_ snapshot: WorkspaceSnapshot) -> some View {
+        let members = snapshot.memberSummaries
+        return Section {
+            if members.isEmpty {
+                Text("当前工作区没有成员。").foregroundStyle(.secondary)
+            }
+            ForEach(members) { member in
+                compactMember(member)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            }
+            if model.canManageMembers {
+                Button {
+                    model.prepareInvitation()
+                    page = .invite
+                } label: {
+                    Label("邀请成员", systemImage: "person.badge.plus")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
+                .disabled(model.isMutatingMembers)
+                .accessibilityIdentifier("workspace-open-invitation")
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+            }
+        } header: {
+            Text("成员 · \(members.count)")
+                .accessibilityIdentifier("workspace-members-list")
+        }
+    }
+
+    @ViewBuilder
+    private func compactMember(_ member: WorkspaceMemberSummary) -> some View {
+        let roles = model.selectableMemberRoles(member)
+        let name = model.memberName(member)
+        let canChange = !roles.isEmpty || model.canRemove(member)
+        let locked = model.isSoleOwner(member)
+        let row = HStack(spacing: 12) {
+            Image(systemName: member.userID == workspace.client.actorID ? "person.crop.circle.fill" : "person.crop.circle")
+                .font(.title)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            ViewThatFits(in: .horizontal) {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    HStack(spacing: 12) {
+                        Text(name).fixedSize()
+                        Spacer(minLength: 4)
+                        Text(member.role.title).foregroundStyle(.secondary).fixedSize()
+                    }
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(name).fixedSize(horizontal: false, vertical: true)
+                    Text(member.role.title).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .multilineTextAlignment(.leading)
+            Image(systemName: canChange ? "ellipsis" : "lock")
+                .font(.body)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .foregroundStyle(.secondary)
+                .frame(width: 20)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+
+        if canChange {
+            Menu {
+                Button("查看账号", systemImage: "person.text.rectangle") { account = member }
+                    .accessibilityIdentifier("workspace-member-account-\(member.userID)")
+                if !roles.isEmpty {
+                    Section("更改角色") {
+                        ForEach(roles) { role in
+                            Button {
+                                model.requestRoleChange(member, to: role)
+                            } label: {
+                                Label(role.title, systemImage: role == member.role ? "checkmark" : role.symbol)
+                            }
+                            .disabled(role == member.role)
+                            .accessibilityIdentifier("workspace-member-role-option-\(member.userID)-\(role.rawValue)")
+                        }
+                    }
+                }
+                if model.canRemove(member) {
+                    Divider()
+                    Button("移除成员…", systemImage: "person.badge.minus", role: .destructive) {
+                        model.requestRemoval(member)
+                    }
+                    .accessibilityIdentifier("workspace-member-remove-\(member.userID)")
+                }
+            } label: {
+                row
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(name)，成员操作")
+                    .accessibilityValue(member.role.title)
+            }
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
+            .disabled(model.isMutatingMembers)
+            .accessibilityLabel("\(name)，成员操作")
+            .accessibilityValue(member.role.title)
+            .accessibilityIdentifier("workspace-member-role-\(member.userID)")
+        } else {
+            Button { account = member } label: { row }
+                .buttonStyle(.plain)
+                .accessibilityHint("查看成员账号")
+                .accessibilityLabel("\(name)，\(member.role.title)")
+                .accessibilityValue(locked ? "唯一所有者，无法更改或移除" : "不可修改")
+                .accessibilityIdentifier("workspace-member-locked-\(member.userID)")
+        }
+    }
+
+    @ViewBuilder
+    private func compactPage(_ destination: Page) -> some View {
+        switch destination {
+        case .edit:
+            MobileUtilityPage(
+                title: "编辑工作区", isMac: workspace.platform.platform == .macOS,
+                leading: MobileBarAction(
+                    title: "取消", identifier: "workspace-cancel-general", disabled: model.isSavingGeneral
+                ) {
+                    model.cancelGeneralEdits()
+                    page = nil
+                },
+                trailing: MobileBarAction(
+                    title: model.isSavingGeneral ? "保存中" : "保存", identifier: "workspace-save-general",
+                    disabled: !model.canSaveGeneral
+                ) {
+                    Swift.Task {
+                        await model.saveGeneral()
+                        if model.errorMessage == nil && !model.hasUnsavedGeneralChanges { page = nil }
+                    }
+                }
+            ) {
+                Form {
+                    MobileWorkspaceFields(name: $model.nameDraft, color: $model.colorDraft)
+                        .onChange(of: model.nameDraft) { _, _ in model.markGeneralEdited() }
+                        .onChange(of: model.colorDraft) { _, _ in model.markGeneralEdited() }
+                        .disabled(!model.canEditGeneral || model.isSavingGeneral)
+                    feedbackSection(for: .general)
+                }
+                .formStyle(.grouped)
+            }
+            .interactiveDismissDisabled(model.hasUnsavedGeneralChanges || model.isSavingGeneral)
+        case .invite:
+            MobileUtilityPage(
+                title: "邀请成员", isMac: workspace.platform.platform == .macOS,
+                leading: MobileBarAction(
+                    title: "取消", identifier: "workspace-invitation-close", disabled: model.isMutatingMembers
+                ) { page = nil },
+                trailing: MobileBarAction(
+                    title: model.isMutatingMembers ? "邀请中" : "邀请", identifier: "workspace-member-add",
+                    disabled: model.selectedCandidateID == nil || model.isSearchingCandidates
+                        || model.isMutatingMembers || !model.canManageMembers
+                ) {
+                    Swift.Task {
+                        await model.addSelectedCandidate()
+                        if model.successMessage != nil { page = nil }
+                    }
+                }
+            ) {
+                Form {
+                    if model.canManageMembers { inviteMembersSection }
+                    feedbackSection(for: .members)
+                }
+                .formStyle(.grouped)
+                .scrollDismissesKeyboard(.interactively)
+                .task(id: model.candidateQuery) {
+                    if !model.candidateQuery.isEmpty {
+                        try? await Task.sleep(for: .milliseconds(250))
+                    }
+                    guard !Task.isCancelled else { return }
+                    await model.loadCandidates()
+                }
+            }
+            .interactiveDismissDisabled(model.isMutatingMembers)
+        case .permissions:
+            MobileUtilityPage(
+                title: "角色与权限", isMac: workspace.platform.platform == .macOS,
+                trailing: MobileBarAction(title: "完成", identifier: "workspace-permissions-close") { page = nil }
+            ) {
+                Form {
+                    if let snapshot = model.snapshot {
+                        compactPermissions(snapshot)
+                    }
+                }
+                .formStyle(.grouped)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func compactPermissions(_ snapshot: WorkspaceSnapshot) -> some View {
+        Section("我的工作区角色") {
+            roleDescription(snapshot.actorRole)
+        }
+        Section {
+            if workspace.projects.isEmpty {
+                Text("当前工作区没有项目。").foregroundStyle(.secondary)
+            } else {
+                ForEach(workspace.projects) { project in
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text(project.name).fixedSize()
+                            Spacer(minLength: 8)
+                            Text(project.role?.title ?? "未加入项目").fixedSize().foregroundStyle(.secondary)
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(project.name).fixedSize(horizontal: false, vertical: true)
+                            Text(project.role?.title ?? "未加入项目").foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        } header: {
+            Text("我的项目权限")
+                .accessibilityIdentifier("workspace-permissions-matrix")
+        } footer: {
+            if !model.isPersonal {
+                Text("工作区角色决定你能管理哪些设置。每个项目单独分配查看和编辑权限。")
+            }
+        }
+        if model.canReadMembers && !model.isPersonal {
+            Section("其他工作区角色") {
+                ForEach(WorkspaceRole.allCases.filter { $0 != snapshot.actorRole }) { role in
+                    roleDescription(role)
+                }
+            }
+        }
+    }
+
+    private func roleDescription(_ role: WorkspaceRole) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(role.title, systemImage: role.symbol)
+                .font(.headline)
+            Text(model.isPersonal ? "仅本人可访问和管理个人项目。" : Self.roleCapabilitySummary(role))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -763,6 +1223,7 @@ struct WorkspaceManagementView: View {
         } label: {
             Label("新建团队工作区…", systemImage: "plus")
                 .frame(maxWidth: .infinity, minHeight: minimumHitTarget, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .accessibilityIdentifier("workspace-personal-create-team")
     }
@@ -776,12 +1237,28 @@ struct WorkspaceManagementView: View {
     @ViewBuilder
     private var inviteMembersSection: some View {
         Section {
-            TextField("搜索姓名或账号", text: $model.candidateQuery)
-                .textFieldStyle(.roundedBorder)
-                .onSubmit { Swift.Task { await model.loadCandidates() } }
-                .disabled(model.isMutatingMembers)
-                .accessibilityLabel("搜索成员")
-                .accessibilityIdentifier("workspace-member-search")
+            Group {
+                if isCompact {
+                    HStack(spacing: 10) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        TextField("搜索姓名或账号", text: $model.candidateQuery)
+                            .labelsHidden()
+                            .textFieldStyle(.plain)
+                            .frame(minHeight: 44)
+                            .accessibilityLabel("搜索成员")
+                            .accessibilityIdentifier("workspace-member-search")
+                    }
+                } else {
+                    TextField("搜索姓名或账号", text: $model.candidateQuery)
+                        .textFieldStyle(.roundedBorder)
+                        .accessibilityLabel("搜索成员")
+                        .accessibilityIdentifier("workspace-member-search")
+                }
+            }
+            .onSubmit { Swift.Task { await model.loadCandidates() } }
+            .disabled(model.isMutatingMembers)
 
             if model.isSearchingCandidates {
                 ProgressView("正在搜索成员…")
@@ -830,6 +1307,7 @@ struct WorkspaceManagementView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .frame(minHeight: minimumHitTarget)
                 .disabled(model.isMutatingMembers)
                 .accessibilityLabel("邀请成员角色")
                 .accessibilityValue(model.selectedCandidateRole.title)
@@ -847,34 +1325,36 @@ struct WorkspaceManagementView: View {
                         .accessibilityIdentifier("workspace-member-selection-hint")
                 }
 
-                Button {
-                    Swift.Task { await model.addSelectedCandidate() }
-                } label: {
-                    if model.isMutatingMembers {
-                        ProgressView()
-                            .controlSize(.small)
-                            .frame(minWidth: minimumHitTarget, minHeight: minimumHitTarget)
-                    } else {
-                        Label(
-                            model.selectedCandidateName.map { "邀请 \($0) 加入" } ?? "邀请成员",
-                            systemImage: "person.badge.plus"
-                        )
-                        .frame(minHeight: minimumHitTarget)
+                if !isCompact {
+                    Button {
+                        Swift.Task { await model.addSelectedCandidate() }
+                    } label: {
+                        if model.isMutatingMembers {
+                            ProgressView()
+                                .controlSize(.small)
+                                .frame(minWidth: minimumHitTarget, minHeight: minimumHitTarget)
+                        } else {
+                            Label(
+                                model.selectedCandidateName.map { "邀请 \($0) 加入" } ?? "邀请成员",
+                                systemImage: "person.badge.plus"
+                            )
+                            .frame(minHeight: minimumHitTarget)
+                        }
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(
+                        model.selectedCandidateID == nil
+                            ? Color.secondary
+                            : Color.accentColor
+                    )
+                    .disabled(model.selectedCandidateID == nil || model.isMutatingMembers)
+                    .accessibilityIdentifier("workspace-member-add")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(
-                    model.selectedCandidateID == nil
-                        ? Color.secondary
-                        : Color.accentColor
-                )
-                .disabled(model.selectedCandidateID == nil || model.isMutatingMembers)
-                .accessibilityIdentifier("workspace-member-add")
             }
         } header: {
-            Text("邀请成员")
+            if !isCompact { Text("邀请成员") }
         } footer: {
-            Text("仅可邀请已有 Kshift 账号；邀请将由服务端校验并立即生效。")
+            Text("选择已有 Kshift 账号和角色。邀请成功后，对方将立即加入工作区。")
         }
     }
 
@@ -1028,14 +1508,8 @@ struct WorkspaceManagementView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(workspace.projects) { project in
-                        HStack {
-                            Text(project.name)
-                                .font(.callout)
-                            Spacer()
-                            Text(project.role?.title ?? "未加入项目")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                        LabeledContent(project.name, value: project.role?.title ?? "未加入项目")
+                            .fixedSize(horizontal: false, vertical: true)
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel("\(project.name)：\(project.role?.title ?? "未加入项目")")
                     }

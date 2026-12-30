@@ -310,7 +310,7 @@ private struct PeopleScheduleYearDayCell: View {
         .contentShape(Rectangle())
         .contextMenu {
             Button("在日视图中打开") { model.openScheduleDay(day.date) }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button("新建任务") { model.presentNewTask(assigneeIDs: [], date: day.date) }
             }
         }
@@ -572,7 +572,7 @@ private struct PeopleScheduleCalendarDayCell: View {
                 .accessibilityIdentifier("\(prefix)-day-select-\(dayKey)")
                 .help(allowsDayDrilldown ? "点击选择日期；双击打开日视图" : "点击选择日期")
 
-                if !model.isReadOnlyAggregate && (isHovering || isSelected) {
+                if !model.isTaskReadOnly && (isHovering || isSelected) {
                     Button {
                         draft = model.newTaskDraft(assigneeIDs: [], date: day.date)
                     } label: {
@@ -635,7 +635,7 @@ private struct PeopleScheduleCalendarDayCell: View {
         .onHover { isHovering = $0 }
         .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: isSelected)
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   let task = model.task(withID: taskID)
             else { return false }
@@ -654,7 +654,7 @@ private struct PeopleScheduleCalendarDayCell: View {
             if allowsDayDrilldown {
                 Button("在日视图中打开") { model.openScheduleDay(day.date) }
             }
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button("新建任务") {
                     draft = model.newTaskDraft(assigneeIDs: [], date: day.date)
                 }
@@ -813,7 +813,7 @@ private struct PeopleScheduleDayColumn: View {
                 .padding(.vertical, 10)
             }
 
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 newTaskMenu
                     .padding(.horizontal, 10)
                     .padding(.top, groups.isEmpty ? 2 : 4)
@@ -831,7 +831,7 @@ private struct PeopleScheduleDayColumn: View {
         .onHover { isHovering = $0 }
         .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: isSelected)
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   let task = model.task(withID: taskID)
             else { return false }
@@ -945,7 +945,7 @@ private struct PeopleScheduleDayColumn: View {
             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
         )
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first
             else { return false }
             Swift.Task {
@@ -1076,7 +1076,7 @@ private struct PeopleScheduleAgendaView: View {
             }
             .accessibilityElement(children: .combine)
 
-            if !model.isReadOnlyAggregate {
+            if !model.isTaskReadOnly {
                 Button {
                     emptyDraft = model.newTaskDraft(assigneeIDs: [], date: model.selectedDate)
                 } label: {
@@ -1145,7 +1145,7 @@ private struct PeopleScheduleAgendaSectionView: View {
                     .font(.caption.monospacedDigit().weight(.medium))
                     .foregroundStyle(.secondary)
 
-                if !model.isReadOnlyAggregate && (isHovering || isSelected) {
+                if !model.isTaskReadOnly && (isHovering || isSelected) {
                     Button {
                         draft = model.newTaskDraft(assigneeIDs: [], date: section.date)
                     } label: {
@@ -1181,7 +1181,7 @@ private struct PeopleScheduleAgendaSectionView: View {
             }
             .contextMenu {
                 Button("在日视图中打开") { model.openScheduleDay(section.date) }
-                if !model.isReadOnlyAggregate {
+                if !model.isTaskReadOnly {
                     Button("新建任务") {
                         draft = model.newTaskDraft(assigneeIDs: [], date: section.date)
                     }
@@ -1238,7 +1238,11 @@ private struct PeopleScheduleAgendaTaskRow: View {
 
     var body: some View {
         Button {
-            draft = model.editDraft(for: task)
+            if model.isTaskReadOnly {
+                model.presentDetails(task)
+            } else {
+                draft = model.editDraft(for: task)
+            }
         } label: {
             HStack(spacing: 10) {
                 Circle()
@@ -1288,7 +1292,7 @@ private struct PeopleScheduleAgendaTaskRow: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .modifier(ScheduleTaskHoverPreviewModifier(
             model: model,
             task: task,
@@ -1333,7 +1337,11 @@ private struct ScheduleCalendarTaskChip: View {
 
     var body: some View {
         Button {
-            draft = model.editDraft(for: task)
+            if model.isTaskReadOnly {
+                model.presentDetails(task)
+            } else {
+                draft = model.editDraft(for: task)
+            }
         } label: {
             HStack(spacing: dense ? 4 : 6) {
                 Circle()
@@ -1365,7 +1373,7 @@ private struct ScheduleCalendarTaskChip: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .modifier(ScheduleTaskHoverPreviewModifier(
             model: model,
             task: task,
@@ -1433,7 +1441,11 @@ private struct ScheduleCalendarTaskOverflow: View {
         Menu {
             ForEach(tasks) { task in
                 Button {
-                    draft = model.editDraft(for: task)
+                    if model.isTaskReadOnly {
+                        model.presentDetails(task)
+                    } else {
+                        draft = model.editDraft(for: task)
+                    }
                 } label: {
                     Label(task.title, systemImage: task.status.symbol)
                 }

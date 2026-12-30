@@ -85,7 +85,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "model.moveTask(",
       "model.moveScheduleTask(",
       ".dropDestination(for: String.self)",
-      ".kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)",
+      ".kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)",
       "ScheduleCalendarMetrics.visibleTaskLimit",
       "ScheduleTaskHoverPreviewModifier",
       "RuntimeTaskOrdering.sorted(",
@@ -407,9 +407,6 @@ final class ToolbarCompositionTests: XCTestCase {
       "priorityStatusRow",
       "compactMetadataFields",
       "selectedPriorityForeground",
-      "Picker(\"优先级\", selection: $draft.priority)",
-      "Picker(\"状态\", selection: $draft.status)",
-      ".pickerStyle(.menu)",
       "statusPickerLeadingCompensation",
       ".frame(width: 88, alignment: .trailing)",
       "labelWidth: 88",
@@ -674,7 +671,9 @@ final class ToolbarCompositionTests: XCTestCase {
     ] {
       XCTAssertTrue(theme.contains(marker), "TaskPriority tint mapping must keep a distinct semantic color: \(marker)")
     }
-    XCTAssertFalse(taskEditor.contains("Picker(\"优先级\", selection: $draft.priority)"), "Priority selector must not use a single-accent native Picker")
+    let desktop = taskEditor.components(separatedBy: "private var mobileSheetBody").first ?? ""
+    XCTAssertFalse(desktop.contains("Picker(\"优先级\", selection: $draft.priority)"))
+    XCTAssertTrue(taskEditor.contains("Picker(\"优先级\", selection: $draft.priority)"), "Compact form needs a native menu")
   }
 
   func testTaskStatusSegmentsUseDistinctSemanticColorsAndNativeAccessibility() throws {
@@ -707,7 +706,9 @@ final class ToolbarCompositionTests: XCTestCase {
     ] {
       XCTAssertTrue(theme.contains(marker), "TaskStatus tint mapping must keep a distinct semantic color: \(marker)")
     }
-    XCTAssertFalse(taskEditor.contains("Picker(\"状态\", selection: $draft.status)"), "Status selector must not use a dropdown menu")
+    let desktop = taskEditor.components(separatedBy: "private var mobileSheetBody").first ?? ""
+    XCTAssertFalse(desktop.contains("Picker(\"状态\", selection: $draft.status)"))
+    XCTAssertTrue(taskEditor.contains("Picker(\"状态\", selection: $draft.status)"), "Compact form needs a native menu")
     XCTAssertFalse(taskEditor.contains("Picker(\"状态\", selection: $selection)"), "Status selector must use the shared flat segmented control")
   }
 
@@ -1097,7 +1098,7 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertEqual(workList.components(separatedBy: "role: .primary").count - 1, 1)
   }
 
-  func testCalendarEntryUsesSingleToolbarAndFivePresentations() throws {
+  func testCalendarEntryUsesSingleToolbarAndSixPresentations() throws {
     let presentation = try source("Sources/KshiftUI/CalendarPresentation.swift")
     for marker in [
       "public enum CalendarPresentation",
@@ -1105,6 +1106,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "case threeDay = \"three_day\"",
       "case week",
       "case month",
+      "case year",
       "case list",
       "public enum PlannerCalendarProjection",
       "static let listDayCount = 14",
@@ -1125,6 +1127,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "case .threeDay, .week:",
       "PlannerCalendarTimelineView",
       "PlannerCalendarMonthView",
+      "PlannerCalendarYearView",
+      "model.openCalendarMonth(month)",
       "PlannerCalendarListView",
       #"calendar-month-task-\(dayKey)-\(task.id)"#,
       #"calendar-list-task-\(dayKey)-\(task.id)"#,
@@ -1132,7 +1136,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "model.presentDetails(task)",
       "model.moveCalendarTask(",
       ".dropDestination(for: String.self)",
-      ".kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)",
+      ".kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)",
     ] {
       XCTAssertTrue(calendar.contains(marker), "Missing calendar view marker: \(marker)")
     }
@@ -1350,7 +1354,7 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "public var newEventDefaultsToAllDay",
       "case .day, .threeDay: false",
-      "case .week, .month, .list: true",
+      "case .week, .month, .year, .list: true",
     ] {
       XCTAssertTrue(presentation.contains(marker), "Missing view-based new-event preset marker: \(marker)")
     }
@@ -1897,29 +1901,23 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertTrue(glassChrome.contains("reduceTransparency"))
     XCTAssertTrue(glassChrome.contains("colorSchemeContrast"))
 
-    let schedule = try source("Sources/KshiftUI/Mobile/MobilePeopleScheduleView.swift")
-    XCTAssertTrue(schedule.contains("MobileGlassToolbar"))
-    XCTAssertTrue(schedule.contains("mobile-schedule-toolbar"))
-    XCTAssertTrue(schedule.contains(".fixedSize(horizontal: true, vertical: false)"))
-    XCTAssertTrue(schedule.contains("mobile-schedule-date-strip"))
-    XCTAssertTrue(schedule.contains("mobile-schedule-presentation"))
-    XCTAssertFalse(schedule.contains("periodRow"))
-    XCTAssertFalse(schedule.contains("SummaryStrip"))
-
-    let calendar = try source("Sources/KshiftUI/Mobile/MobileCalendarView.swift")
-    XCTAssertTrue(calendar.contains("MobileGlassToolbar"))
-    XCTAssertTrue(calendar.contains("mobile-calendar-toolbar"))
-    XCTAssertTrue(calendar.contains(".fixedSize(horizontal: true, vertical: false)"))
-    XCTAssertTrue(calendar.contains("MobileRangeDatePickerButton"))
-    XCTAssertTrue(calendar.contains("mobile-calendar-presentation"))
-    XCTAssertFalse(calendar.contains("PlannerViewMode"))
-    XCTAssertFalse(calendar.contains("SummaryStrip"))
-
-    let board = try source("Sources/KshiftUI/Mobile/MobileBoardView.swift")
-    XCTAssertTrue(board.contains("MobileGlassToolbar"))
-    XCTAssertTrue(board.contains("mobile-board-status-picker"))
-    XCTAssertTrue(board.contains("TaskStatus.allCases"))
-    XCTAssertFalse(board.contains("pickerStyle(.segmented)"))
+    XCTAssertTrue(shell.contains("TabView(selection:"))
+    XCTAssertTrue(shell.contains(".toolbar { projectToolbar(model) }"))
+    XCTAssertTrue(shell.contains(".safeAreaInset(edge: .bottom"))
+    XCTAssertFalse(shell.contains("showsTabBar ? 78"))
+    let components = try source("Sources/KshiftUI/Mobile/MobileComponents.swift")
+    XCTAssertTrue(components.contains("MobileRangeDatePickerButton("))
+    XCTAssertTrue(components.contains("ViewThatFits(in: .horizontal)"))
+    for file in ["MobilePeopleScheduleView", "MobileCalendarView", "MobileBoardView", "MobileTaskListView"] {
+      let page = try source("Sources/KshiftUI/Mobile/\(file).swift")
+      XCTAssertFalse(page.contains(".padding(.bottom, 96)"), file)
+      XCTAssertFalse(page.contains("SummaryStrip"), file)
+      XCTAssertFalse(page.contains("PlannerViewMode"), file)
+      XCTAssertFalse(page.contains("MobileGlassToolbar"), file)
+      if file == "MobilePeopleScheduleView" || file == "MobileCalendarView" {
+        XCTAssertEqual(page.components(separatedBy: "MobileDateNavigation(").count, 2, file)
+      }
+    }
 
     let editor = try source("Sources/KshiftUI/TaskEditorView.swift")
     XCTAssertTrue(editor.contains("mobile-keyboard-task-toolbar"))

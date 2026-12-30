@@ -3,45 +3,41 @@ import SwiftUI
 
 struct MobileBoardView: View {
     @ObservedObject var model: AppModel
-    @State private var selectedStatus: TaskStatus = .todo
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var tasks: [TaskItem] {
-        model.filteredTasks.filter { $0.status == selectedStatus }
-    }
+    private var selectedStatus: TaskStatus { model.mobileBoardStatus }
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        let matches = model.filteredTasks
+        let tasks = matches.filter { $0.status == selectedStatus }
         VStack(spacing: 0) {
             statusToolbar
+                .padding(.horizontal, 16)
+                .accessibilityIdentifier("mobile-board-status-picker")
 
-            ScrollView {
-                if tasks.isEmpty {
-                    emptyState
-                } else {
-                    LazyVStack(spacing: 12) {
-                        MobileInsetSection {
-                            VStack(spacing: 0) {
-                                ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
-                                    if index > 0 {
-                                        MobileInsetDivider(leadingInset: 54)
-                                    }
-                                    MobileTaskRow(
-                                        model: model,
-                                        task: task,
-                                        metadataStyle: .board,
-                                        showsTrailingMenu: true
-                                    )
-                                }
-                            }
+            List(tasks) { task in
+                MobileTaskRow(model: model, task: task, metadataStyle: .board, showsTrailingMenu: true)
+            }
+            .refreshable { await model.refresh() }
+            .scrollDismissesKeyboard(.interactively)
+            .accessibilityIdentifier("mobile-board-task-list")
+            .overlay {
+                if tasks.isEmpty, let other = matches.first,
+                   !model.searchText.isEmpty || model.filter.isActive {
+                    ContentUnavailableView {
+                        Label("“\(selectedStatus.title)”中没有匹配项", systemImage: "rectangle.3.group")
+                    } description: {
+                        Text("其他状态中有 \(matches.count) 项匹配。")
+                    } actions: {
+                        Button { model.mobileBoardStatus = other.status } label: {
+                            Text("查看\(other.status.title)").frame(minHeight: 44).contentShape(Rectangle())
                         }
+                        .accessibilityIdentifier("mobile-board-show-matches")
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 4)
-                    .padding(.bottom, 96)
+                } else if tasks.isEmpty {
+                    MobileEmptyState(model: model, title: "暂无\(selectedStatus.title)任务", symbol: "rectangle.3.group")
+                        .accessibilityIdentifier("mobile-board-empty")
                 }
             }
-            .scrollIndicators(.visible)
-            .accessibilityIdentifier("mobile-board-task-list")
         }
         .background(MobileGroupedPageBackground())
         .accessibilityElement(children: .contain)
@@ -49,62 +45,23 @@ struct MobileBoardView: View {
         .accessibilityLabel("看板，\(selectedStatus.title)")
     }
 
+    @ViewBuilder
     private var statusToolbar: some View {
-        MobileGlassToolbar(identifier: "mobile-board-status-picker") {
-            HStack(spacing: 2) {
-                ForEach(TaskStatus.allCases) { status in
-                    let isSelected = status == selectedStatus
-                    Button {
-                        selectedStatus = status
-                    } label: {
-                        Text(status.title)
-                            .font(.footnote.weight(isSelected ? .semibold : .medium))
-                            .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background {
-                                if isSelected {
-                                    Capsule(style: .continuous)
-                                        .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.24 : 0.13))
-                                        .overlay {
-                                            Capsule(style: .continuous)
-                                                .strokeBorder(
-                                                    Color.accentColor.opacity(0.16),
-                                                    lineWidth: 0.5
-                                                )
-                                        }
-                                }
-                            }
-                            .contentShape(Capsule(style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(status.title)
-                    .accessibilityValue(isSelected ? "已选择" : "未选择")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+        let picker = Picker("任务状态", selection: $model.mobileBoardStatus) {
+            ForEach(TaskStatus.allCases) { status in
+                Text(status.title)
+                    .tag(status)
                     .accessibilityIdentifier("mobile-board-status-\(status.rawValue)")
-                }
             }
         }
-        .accessibilityLabel("任务状态")
-        .accessibilityValue(selectedStatus.title)
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "rectangle.3.group")
-                .font(.title)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            Text("该状态暂无任务")
-                .font(.headline)
-            Text("点击右下角 + 新建任务")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        if dynamicTypeSize.isAccessibilitySize {
+            picker.pickerStyle(.menu)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        } else {
+            picker.pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.large)
+                .frame(minHeight: 44)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 72)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("mobile-board-empty")
     }
 }

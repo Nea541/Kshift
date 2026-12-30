@@ -155,7 +155,7 @@ public struct TaskFilter: Codable, Equatable, Sendable {
     }
 }
 
-public struct TaskDraft: Identifiable {
+public struct TaskDraft: Identifiable, Equatable {
     public let id = UUID()
     public let projectID: String
     public let taskID: String?
@@ -255,6 +255,8 @@ public final class AppModel: ObservableObject {
             persistCurrentPreferences()
         }
     }
+    // The board and the other destinations share one project session.
+    @Published var mobileBoardStatus: TaskStatus = .todo
     @Published public var viewMode: PlannerViewMode = .peopleSchedule {
         didSet { persistCurrentPreferences() }
     }
@@ -407,6 +409,11 @@ public final class AppModel: ObservableObject {
         isWorkspaceAggregateModel
     }
 
+    /// Missing roles are normal for legacy snapshots. The service remains authoritative.
+    var isTaskReadOnly: Bool {
+        isReadOnlyAggregate || selectedProject?.role == .viewer
+    }
+
     func applyWorkspaceAggregate(
         workspaceID: String,
         workspaceName: String,
@@ -488,19 +495,16 @@ public final class AppModel: ObservableObject {
         TimeZone(identifier: selectedProject?.timeZone ?? "UTC") ?? .gmt
     }
 
+    // Calendar and people schedule share the user's first weekday. Task
+    // dates remain Gregorian and use the project's time zone.
     public var projectCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = projectTimeZone
-        return calendar
-    }
-
-    // Use the user's first-weekday setting, but keep task dates Gregorian and
-    // calculated in the project's time zone, not the system's time zone.
-    var scheduleCalendar: Calendar {
-        var calendar = projectCalendar
         calendar.firstWeekday = scheduleFirstWeekday
         return calendar
     }
+
+    var scheduleCalendar: Calendar { projectCalendar }
 
     public var userTimeZone: TimeZone {
         userTimeZoneOverride
@@ -540,15 +544,24 @@ public final class AppModel: ObservableObject {
     }
 
     public var calendarVisibleTaskCount: Int {
+        let calendar = projectCalendar
+        let range: ClosedRange<Date>
+        if calendarPresentation == .year {
+            guard let year = calendar.dateInterval(of: .year, for: selectedDate),
+                  let last = calendar.date(byAdding: .day, value: -1, to: year.end)
+            else { return 0 }
+            range = year.start...calendar.startOfDay(for: last)
+        } else {
+            let days = calendarDays
+            guard let first = days.first, let last = days.last else { return 0 }
+            range = first...last
+        }
         var ids = Set<String>()
-        for day in calendarDays {
-            for task in PlannerCalendarLayout.tasks(
-                on: day,
-                from: filteredTasks,
-                calendar: projectCalendar
-            ) {
-                ids.insert(task.id)
-            }
+        for task in filteredTasks {
+            guard let span = PlannerCalendarProjection.visibleDaySpan(for: task, calendar: calendar),
+                  range.overlaps(span)
+            else { continue }
+            ids.insert(task.id)
         }
         return ids.count
     }
@@ -556,6 +569,15 @@ public final class AppModel: ObservableObject {
     public func setCalendarPresentation(_ presentation: CalendarPresentation) {
         guard calendarPresentation != presentation else { return }
         calendarPresentation = presentation
+    }
+
+    public func openCalendarMonth(_ monthStart: Date) {
+        let calendar = projectCalendar
+        let start = PlannerCalendarLayout.monthStart(for: monthStart, calendar: calendar)
+        guard let lastDay = calendar.range(of: .day, in: .month, for: start)?.last else { return }
+        let day = min(calendar.component(.day, from: selectedDate), lastDay)
+        selectDate(KshiftDate.addingDays(day - 1, to: start, calendar: calendar))
+        setCalendarPresentation(.month)
     }
 
     public func shiftCalendarRange(_ amount: Int) {
@@ -850,7 +872,7 @@ public final class AppModel: ObservableObject {
         date: Date? = nil,
         timeBlock: TaskTimeBlock? = nil
     ) -> TaskDraft? {
-        guard !isReadOnlyAggregate,
+        guard !isTaskReadOnly,
               let projectID = selectedProject?.id
         else { return nil }
         let targetDate = KshiftDate.startOfDay(date ?? selectedDate, calendar: projectCalendar)
@@ -879,7 +901,7 @@ public final class AppModel: ObservableObject {
         date: Date? = nil,
         timeBlock: TaskTimeBlock? = nil
     ) {
-        guard !isReadOnlyAggregate else { return }
+        guard !isTaskReadOnly else { return }
         editorDraft = newTaskDraft(
             assigneeIDs: assigneeIDs,
             date: date,
@@ -1073,7 +1095,11 @@ public final class AppModel: ObservableObject {
 
     @discardableResult
     public func saveTask(_ draft: TaskDraft) async -> Bool {
-        guard !isReadOnlyAggregate else { return false }
+        guard !isTaskReadOnly else { return false }
+        guard draft.projectID == snapshot?.project.id else {
+            errorMessage = "项目已切换，请返回原项目保存这份草稿。"
+            return false
+        }
         let dueDate = KshiftDate.isoString(from: draft.dueDate, calendar: projectCalendar)
         let startDate = draft.startDate.map {
             KshiftDate.isoString(from: $0, calendar: projectCalendar)
@@ -1148,7 +1174,7 @@ public final class AppModel: ObservableObject {
     }
 
     public func requestDelete(_ task: TaskItem) {
-        guard !isReadOnlyAggregate else { return }
+        guard !isTaskReadOnly else { return }
         taskPendingDeletion = task
     }
 
@@ -1157,7 +1183,7 @@ public final class AppModel: ObservableObject {
     }
 
     public func deleteTask(_ task: TaskItem) async -> Bool {
-        guard !isReadOnlyAggregate else { return false }
+        guard !isTaskReadOnly else { return false }
         guard let response = await send(
             .delete(taskID: task.id, expectedTaskVersion: task.version)
         ) else { return false }
@@ -1541,7 +1567,7 @@ public final class AppModel: ObservableObject {
         _ command: TaskCommand,
         refreshNotifications: Bool = true
     ) async -> CommandResponse? {
-        guard !isReadOnlyAggregate else { return nil }
+        guard !isTaskReadOnly else { return nil }
         guard let projectID = snapshot?.project.id, let revision = snapshot?.project.revision else {
             errorMessage = "项目尚未加载。"
             return nil

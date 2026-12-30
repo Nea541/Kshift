@@ -100,6 +100,31 @@ struct PlannerCalendarTimeListSection: Identifiable, Hashable, Sendable {
     var id: String { dayKey }
 }
 
+/// The month grid, year overview and schedule strip all pass consecutive local days.
+/// Record just the two boundaries of a span so yearly work stays linear in days + tasks.
+enum PlannerCalendarDayMarkers {
+    static func counts(for tasks: [TaskItem], days: [Date], calendar: Calendar) -> [Date: Int] {
+        guard let first = days.first, let last = days.last else { return [:] }
+        let indices = Dictionary(uniqueKeysWithValues: days.enumerated().map { ($0.element, $0.offset) })
+        var changes = Array(repeating: 0, count: days.count + 1)
+        for task in tasks {
+            guard let span = PlannerCalendarProjection.visibleDaySpan(for: task, calendar: calendar),
+                  span.overlaps(first...last),
+                  let start = indices[max(span.lowerBound, first)],
+                  let end = indices[min(span.upperBound, last)] else { continue }
+            changes[start] += 1
+            changes[end + 1] -= 1
+        }
+        var total = 0
+        var counts: [Date: Int] = [:]
+        for (index, day) in days.enumerated() {
+            total += changes[index]
+            if total > 0 { counts[day] = total }
+        }
+        return counts
+    }
+}
+
 enum PlannerCalendarTimeLayout {
     static let minutesPerDay = 1_440
     static let snapSize = 15

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-22",
+  "updated": "2026-12-30",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -539,7 +539,7 @@
       "id": "swiftui.project.create",
       "platform": "shared-swiftui",
       "capability": "project.create",
-      "surface": "Workspace project launcher custom project creation",
+      "surface": "Project launcher creation form with searchable project time zone in compact layouts",
       "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
       "markers": [
         "client.createProject("
@@ -563,7 +563,7 @@
       "id": "swiftui.project.list",
       "platform": "shared-swiftui",
       "capability": "project.list",
-      "surface": "Project picker initial load for Workspace and compatibility snapshots",
+      "surface": "Project picker initial load for Workspace and compatibility snapshots, including full-row mobile selection, search recovery and the workspace-scoped switcher",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.projects()"
@@ -573,7 +573,7 @@
       "id": "swiftui.project.snapshot",
       "platform": "shared-swiftui",
       "capability": "project.snapshot",
-      "surface": "Planner, schedule, board and table shared snapshot refresh",
+      "surface": "Planner, schedule, board and table shared snapshot refresh, including the four mobile destinations",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.snapshot(projectID: projectID)"
@@ -583,7 +583,7 @@
       "id": "swiftui.task.batch_update",
       "platform": "shared-swiftui",
       "capability": "task.batch_update",
-      "surface": "Single and multi-selection status updates",
+      "surface": "Single and multi-selection status updates including mobile completion, reopening and status menus",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         ".setStatus("
@@ -603,7 +603,7 @@
       "id": "swiftui.task.create",
       "platform": "shared-swiftui",
       "capability": "task.create",
-      "surface": "Task creation save from the primary toolbar action, using an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
+      "surface": "Task creation save from the primary toolbar action via a keyboard-attached mobile composer with the active board status, a two-level icon row and expandable project details or an anchored HIG grouped native form shared with task editing: borderless title, Markdown workspace, matching semantic color-coded priority and status segmented controls, native assignee menu/date/duration controls, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), and tag controls, including shared Markdown TODO and ordered-TODO formatting controls, plus optional timed-block prefill from calendar slots",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .create("
@@ -623,7 +623,7 @@
       "id": "swiftui.task.delete",
       "platform": "shared-swiftui",
       "capability": "task.delete",
-      "surface": "Confirmed task deletion",
+      "surface": "Task deletion with confirmation, including mobile contextual menus and a trailing swipe action without full-swipe deletion",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         ".delete(taskID:"
@@ -643,7 +643,7 @@
       "id": "swiftui.task.get",
       "platform": "shared-swiftui",
       "capability": "task.get",
-      "surface": "Task detail, compact macOS schedule quick edit and audit lookup from the shared snapshot, including project-date accessibility and Markdown Live Preview rendering for unchecked/checked TODO and ordered-TODO items",
+      "surface": "Task detail and audit lookup from the shared snapshot, including read-only mobile inspection, day, three-day and week timelines, a year overview with month drill-down, monthly day selection, agenda drill-down, person and day focus, and Markdown Live Preview",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "public func task(withID"
@@ -653,7 +653,7 @@
       "id": "swiftui.task.search",
       "platform": "shared-swiftui",
       "capability": "task.search",
-      "surface": "Planner search and filter projection through a single-row regular macOS semantic toolbar, accessibility-aware reflow, single-layer menu capsules and native iOS segmented controls",
+      "surface": "Planner search and filter projection through the regular macOS toolbar and full-width inline mobile search, per-category filter reset, filtered day markers in calendar month and year views, collapsible task groups and board navigation to matches in other statuses",
       "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"
@@ -683,7 +683,7 @@
       "id": "swiftui.task.update.editor",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "Task detail sheet and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), shared Markdown workspace with Obsidian-style immediate Live Preview, rendered inactive TODO checkboxes, active-line raw marker reveal, indent-preserving list/todo/quote Return continuation, empty-item exit and Backspace prefix removal, semantic priority/status controls and authoritative task.update save",
+      "surface": "Task detail sheet and compact bottom composer (reversible expansion, draft-preserving date selection in project time, native priority/status menus and keyboard tools for scheduling, tags and Markdown) and anchored new-task/quick-edit popover HIG grouped native event schedule area with native All-day checkbox, Starts and Ends controls using project-local date and 24-hour time, shared inline duration marker, view-preset timed/all-day defaults, a compact intrinsic-width regular Calendar options row combining Repeat, Travel Time and Alert native menus (default summary `无`, preset choices plus custom editor popovers, inactive/active SF Symbol states, compact/Accessibility labeled-row fallback), shared Markdown workspace with Obsidian-style immediate Live Preview, rendered inactive TODO checkboxes, active-line raw marker reveal, indent-preserving list/todo/quote Return continuation, empty-item exit and Backspace prefix removal, semantic priority/status controls and authoritative task.update save",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "command = .update("
@@ -853,7 +853,7 @@
       "id": "swiftui.github.repositories.list",
       "platform": "shared-swiftui",
       "capability": "github.repositories.list",
-      "surface": "Kshift github.repositories.list",
+      "surface": "Compact repository selection, search, refresh, retry and return from import configuration",
       "source": "Sources/KshiftUI/Workspace/GitHubImportFlowModel.swift",
       "markers": [
         "boundary.repositories("
@@ -893,7 +893,7 @@
       "id": "swiftui.github.repository.import",
       "platform": "shared-swiftui",
       "capability": "github.repository.import",
-      "surface": "Kshift github.repository.import",
+      "surface": "GitHub import configuration with explicit target, source selection and project time zone",
       "source": "Sources/KshiftUI/Workspace/GitHubImportFlowModel.swift",
       "markers": [
         "boundary.importRepository("
@@ -1567,7 +1567,7 @@
       "id": "swiftui.workspace.list",
       "platform": "shared-swiftui",
       "capability": "workspace.list",
-      "surface": "Workspace Switcher and startup/reconnect Workspace list",
+      "surface": "Workspace Switcher, compact workspace and project chooser, and startup/reconnect Workspace list",
       "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
       "markers": [
         "client.listWorkspaces()",
@@ -1617,7 +1617,7 @@
       "id": "swiftui.workspace.snapshot",
       "platform": "shared-swiftui",
       "capability": "workspace.snapshot",
-      "surface": "Workspace Management General, Members and Permissions snapshot",
+      "surface": "Workspace Management summary, member directory and separately accessible compact role and project permissions",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.loadWorkspaceSnapshot(workspaceID: workspaceID)",
@@ -1642,7 +1642,7 @@
       "id": "swiftui.workspace.member_candidates.search",
       "platform": "shared-swiftui",
       "capability": "workspace.member_candidates.search",
-      "surface": "Workspace Management existing app_user member search",
+      "surface": "Workspace Management existing account search, opened on demand from the mobile member list",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.searchWorkspaceMemberCandidates(",
@@ -1667,7 +1667,7 @@
       "id": "swiftui.workspace.create",
       "platform": "shared-swiftui",
       "capability": "workspace.create",
-      "surface": "New team Workspace sheet from the Workspace Switcher or personal Management collaboration CTA",
+      "surface": "New team workspace sheet with shared compact name and color options, from switcher or personal workspace",
       "source": "Sources/KshiftUI/Workspace/WorkspaceSwitcherView.swift",
       "markers": [
         "workspace.createTeamWorkspace(",
@@ -1701,7 +1701,7 @@
       "id": "swiftui.workspace.update",
       "platform": "shared-swiftui",
       "capability": "workspace.update",
-      "surface": "Workspace Management General name and named color editing with save/undo",
+      "surface": "Workspace name and color editing, with explicit cancel/save in the compact editor and save/undo on desktop",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.updateWorkspace(",
@@ -1735,7 +1735,7 @@
       "id": "swiftui.workspace.member.upsert",
       "platform": "shared-swiftui",
       "capability": "workspace.member.upsert",
-      "surface": "Workspace Management searchable add-member composer, role picker, and member role change",
+      "surface": "Workspace member invitation, role selection and confirmed changes from a compact member action menu",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.upsertWorkspaceMember(",
@@ -1769,7 +1769,7 @@
       "id": "swiftui.workspace.member.remove",
       "platform": "shared-swiftui",
       "capability": "workspace.member.remove",
-      "surface": "Workspace Management member removal with confirmation and server error recovery",
+      "surface": "Workspace member removal from a compact menu with only-owner protection, confirmation and server error recovery",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.removeWorkspaceMember(",
@@ -1803,7 +1803,7 @@
       "id": "swiftui.workspace.project.create",
       "platform": "shared-swiftui",
       "capability": "workspace.project.create",
-      "surface": "Workspace-scoped project creation from the Project Launcher",
+      "surface": "Workspace-scoped creation in the Project Launcher including the compact time zone picker",
       "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
       "markers": [
         "client.createProject(",

@@ -638,7 +638,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "aggregateProjectLookup",
             "aggregateRefreshHandler",
             "guard !isReadOnlyAggregate",
-            "guard !isReadOnlyAggregate else { return false }",
+            "guard !isTaskReadOnly else { return false }",
         ] {
             XCTAssertTrue(appModel.contains(marker), "Missing read-only aggregate guard: \(marker)")
         }
@@ -838,7 +838,11 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertTrue(tabs.contains("SettingsGearButton(workspace: workspace)"))
 
         let timeline = try read("Sources/KshiftUI/CalendarTimelineView.swift")
-        XCTAssertTrue(timeline.contains("guard horizontalSizeClass == .regular"))
+        XCTAssertEqual(timeline.components(separatedBy: ".modifier(PinnedMobileGutter())").count - 1, 3)
+        XCTAssertTrue(timeline.contains(".scrollView(axis: .horizontal)"))
+        XCTAssertTrue(timeline.contains("mobileGutter"))
+        XCTAssertTrue(timeline.contains("mobileHeader"))
+        XCTAssertTrue(timeline.contains("mobileColumn"))
         XCTAssertTrue(timeline.contains("initialVisibleDayCount"))
 
         let launcher = try read("Sources/KshiftUI/Workspace/ProjectLauncherView.swift")
@@ -909,7 +913,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "ProjectLauncherView(",
             "showsWorkspaceSwitcher: false",
             "TaskEditorView(",
-            "presentation: .sheet",
+            "onQuickDismiss:",
             "TaskDetailView(model: model, taskID: taskID)",
             "KshiftAppSettingsView(",
             "WorkspaceManagementView(",
@@ -917,10 +921,17 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "MobileContextSheet",
             "mobile-context-sheet",
             "FilterPopover(model: model, adaptsToSheet: true)",
-            "maxWidth: 402",
+            "TabView(selection: Binding(",
+            "Tab(destination.title, systemImage: destination.symbol, value: destination)",
+            "NavigationStack {",
+            "projectToolbar(model)",
+            "get: { MobileDestination(viewMode: model.viewMode) }",
+            ".safeAreaInset(edge: .bottom",
+            "ToolbarSpacer(.fixed, placement: .primaryAction)",
+            ".presentationDetents([.large])",
             "WorkspaceGuidePopover",
             "NewWorkspaceSheet",
-            ".sheet(item: presentedSheetBinding)",
+            ".sheet(item: presentedSheetBinding, onDismiss: finishContextAction)",
         ] {
             XCTAssertTrue(shell.contains(marker), "Missing mobile shell marker: \(marker)")
         }
@@ -928,7 +939,6 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         for marker in [
             "struct MobileGlassCapsule",
             "struct MobileGlassActionGroup",
-            "struct MobileGlassToolbar",
             "GlassEffectContainer",
             ".glassEffect(",
             ".regular.interactive()",
@@ -970,6 +980,8 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "NavigationSplitView",
             "macWorkspaceToolbar",
             "taskEditorPopover",
+            "MobileFloatingAddButton",
+            "maxWidth: 402",
             "ultraThinMaterial",
         ] {
             XCTAssertFalse(
@@ -978,7 +990,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             )
         }
         XCTAssertEqual(
-            shell.components(separatedBy: "MobileFloatingAddButton").count - 1,
+            shell.components(separatedBy: "mobile-add-task").count - 1,
             1,
             "Mobile shell must expose only one primary creation control"
         )
@@ -994,19 +1006,17 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
     func testMobileViewsUseNativeGroupedRowsAndSingleDateNavigation() throws {
         let schedule = try read("Sources/KshiftUI/Mobile/MobilePeopleScheduleView.swift")
         for marker in [
-            "mobile-schedule-date-picker",
-            "mobile-schedule-toolbar",
+            "identifier: \"mobile-schedule\"",
             "mobile-schedule-date-strip",
             "mobile-schedule-presentation",
-            "mobile-schedule-today",
-            "MobileGlassToolbar",
-            "Text(model.schedulePresentation.title)",
-            ".fixedSize(horizontal: true, vertical: false)",
+            "MobileDateNavigation(",
+            "model.schedulePresentation.symbol",
+            "@ScaledMetric(relativeTo: .body)",
             "private var stripDays",
             "ForEach(days, id: \\.self)",
             "dateCell",
             "Section(\"周期\")",
-            "MobileInsetSection",
+            "List",
             "MobileTaskRow(",
             "showsContextHeader: false",
             "mobile-people-schedule",
@@ -1029,12 +1039,12 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
         for marker in [
             "statusToolbar",
-            "MobileGlassToolbar",
             "mobile-board-status-picker",
             "TaskStatus.allCases",
-            ".accessibilityAddTraits(isSelected ? .isSelected : [])",
-            "Capsule(style: .continuous)",
-            "MobileInsetSection",
+            ".pickerStyle(.segmented)",
+            ".pickerStyle(.menu)",
+            "dynamicTypeSize.isAccessibilitySize",
+            "List",
             "MobileTaskRow(",
             "showsTrailingMenu: true",
             "mobile-board-task-list",
@@ -1054,7 +1064,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "case later",
             "case completed",
             "groupedTasks",
-            "MobileInsetSection",
+            "List",
             "MobileTaskRow(",
             "metadataStyle: .list",
             "mobile-task-list-view",
@@ -1066,12 +1076,15 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
 
         let components = try read("Sources/KshiftUI/Mobile/MobileComponents.swift")
         for marker in [
-            "struct MobileInsetSection",
-            "struct MobileInsetDivider",
+            "struct MobileEmptyState",
+            "struct MobileDateNavigation",
+            "ViewThatFits(in: .horizontal)",
+            "if !model.isTaskReadOnly",
+            "model.filter.reset()",
             "struct MobileTaskRow",
             "task.priority.tint",
             "task.status.symbol",
-            "showsPriorityStripe: Bool = true",
+            ".fixedSize(horizontal: false, vertical: true)",
             ".frame(width: 3, height: 30)",
             ".frame(minHeight: 56)",
             ".frame(width: 44, height: 44)",
@@ -1079,8 +1092,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "mobile-task-row-",
             "mobile-task-status-",
             "mobile-task-more-",
-            "struct MobileFloatingAddButton",
-            "mobile-add-task",
+            ".listRowInsets(EdgeInsets())",
             "struct MobileRangeDatePickerButton",
         ] {
             XCTAssertTrue(components.contains(marker), "Missing mobile component marker: \(marker)")
@@ -1100,10 +1112,12 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
 
         let calendar = try read("Sources/KshiftUI/Mobile/MobileCalendarView.swift")
         for marker in [
-            "MobileRangeDatePickerButton",
-            "MobileGlassToolbar",
-            "mobile-calendar-toolbar",
-            ".fixedSize(horizontal: true, vertical: false)",
+            "MobileDateNavigation(",
+            "identifier: \"mobile-calendar\"",
+            "timeScalePicker",
+            "CalendarPresentation.allCases.filter { $0 != .list }",
+            "mobile-calendar-presentation-list",
+            "model.calendarPresentation.title",
             "CalendarView(model: model)",
             "mobileAgendaList",
             "MobileTaskRow(",
@@ -1124,11 +1138,17 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
     func testMobileTaskSheetsUseIOSNavigationBarAndNarrowForm() throws {
         let shell = try read("Sources/KshiftUI/Mobile/MobileShellView.swift")
         XCTAssertTrue(shell.contains("presentedSheetBinding"))
-        XCTAssertTrue(shell.contains("case editor(TaskDraft)"))
+        XCTAssertTrue(shell.contains("private var quickDraft: TaskDraft?"))
+        XCTAssertTrue(shell.contains(".accessibilityHidden(composer != nil)"))
+        XCTAssertTrue(shell.contains(".allowsHitTesting(composer == nil)"))
         XCTAssertTrue(shell.contains("case detail(String)"))
 
         let editor = try read("Sources/KshiftUI/TaskEditorView.swift")
         for marker in [
+            "private var quickComposer",
+            "mobile-quick-composer",
+            "mobile-input-expand",
+            "discard-task-changes",
             "private var mobileSheetBody",
             "private var mobileEditorNavigationBar",
             "private var mobileEditorContent",
@@ -1146,14 +1166,17 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "mobile-input-status-menu",
             "mobile-input-schedule-menu",
             "mobile-input-assignee-menu",
-            "mobile-keyboard-more-menu",
+            "mobile-input-repeat",
+            "mobile-input-travel",
+            "mobile-input-reminder",
+            "mobile-input-tags",
+            "mobile-task-project",
             "adaptiveLayoutMode == .mobile",
             "content.sheet(item: $draft)",
             "if adaptiveLayoutMode == .mobile",
-            "maxWidth: isCompactWidth ? 402 : nil",
-            "idealHeight: isCompactWidth ? 680 : nil",
-            "mobileEditorNavigationBar",
-            "task-editor-navigation-bar",
+            "ToolbarItem(placement: .cancellationAction)",
+            "ToolbarItem(placement: .confirmationAction)",
+            "ToolbarItem(placement: .principal)",
             ".accessibilityIdentifier(\"task-editor-more\")",
             ".accessibilityIdentifier(\"save-task\")",
             "isReadOnly ? \"close-task-editor\" : \"cancel-task-editor\"",
@@ -1173,7 +1196,9 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertFalse(mobileBody.contains("compactSheetContent"))
         XCTAssertFalse(mobileBody.contains(".navigationTitle(titleText)"))
         XCTAssertFalse(mobileBody.contains("sheetFooter"))
-        XCTAssertFalse(mobileBody.contains("ToolbarItem"))
+        XCTAssertTrue(mobileBody.contains(".formStyle(.grouped)"))
+        XCTAssertFalse(mobileBody.contains("maxWidth: isCompactWidth ? 402"))
+        XCTAssertFalse(mobileBody.contains("minHeight: isCompactWidth ? 560"))
         XCTAssertFalse(editor.contains("TaskEditorView(model: model, initialDraft: draft, presentation: .popover)"))
         XCTAssertFalse(editor.contains(".popover(item: $draft, attachmentAnchor: .rect(.bounds), arrowEdge: .top)"))
 
@@ -1187,15 +1212,27 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             XCTAssertTrue(source.contains(".taskEditorPopover("))
         }
 
+        let components = try read("Sources/KshiftUI/Mobile/MobileComponents.swift")
+        let toolbar = try XCTUnwrap(components.components(separatedBy: "struct MobileInputToolbar").last)
+        for identifier in ["mobile-keyboard-more-menu", "mobile-keyboard-back", "mobile-input-dismiss-keyboard"] {
+            XCTAssertTrue(toolbar.contains(identifier), identifier)
+        }
+        XCTAssertFalse(toolbar.contains("ScrollView(.horizontal"))
+        XCTAssertTrue(toolbar.contains(".frame(height: 52)"))
+        XCTAssertTrue(mobileBody.contains("MobileInputToolbar(onDismiss:"))
+        XCTAssertFalse(mobileBody.contains("ScrollView(.horizontal"))
+
         let markdown = try read("Sources/KshiftUI/Markdown/MarkdownEditorView.swift")
         for marker in [
             "struct MobileMarkdownKeyboardToolbar",
+            "MobileInputToolbar(onDismiss:",
             "activeFormatsBinding",
             "formatCommandBinding",
             "onFocusChange",
             "mobile-keyboard-markdown-toolbar",
-            "mobile-keyboard-more-menu",
+            "mobile-markdown-formats",
             "mobile-markdown-mode-source",
+            "mobile-markdown-mode-live",
             "MarkdownViewMode.allCases",
         ] {
             XCTAssertTrue(markdown.contains(marker), "Missing mobile markdown input marker: \(marker)")
@@ -1206,8 +1243,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "let adaptsToSheet: Bool",
             "init(model: AppModel, adaptsToSheet: Bool = false)",
             "if adaptsToSheet",
-            "adaptsToSheet ? nil : contentWidth",
-            "adaptsToSheet ? .infinity : nil",
+            "MobileUtilityPage(",
+            "mobileFilterForm",
+            "mobile-filter-summary",
+            "dynamicTypeSize.isAccessibilitySize ? 1 : 2",
             ".accessibilityElement(children: .contain)",
             "close-filter-popover",
         ] {

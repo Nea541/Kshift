@@ -6,6 +6,7 @@ public enum CalendarPresentation: String, Codable, CaseIterable, Identifiable, H
     case threeDay = "three_day"
     case week
     case month
+    case year
     case list
 
     public var id: String { rawValue }
@@ -16,6 +17,7 @@ public enum CalendarPresentation: String, Codable, CaseIterable, Identifiable, H
         case .threeDay: "三日"
         case .week: "周"
         case .month: "月"
+        case .year: "年"
         case .list: "列表"
         }
     }
@@ -26,6 +28,7 @@ public enum CalendarPresentation: String, Codable, CaseIterable, Identifiable, H
         case .threeDay: "rectangle.split.3x1"
         case .week: "calendar"
         case .month: "calendar.circle"
+        case .year: "square.grid.3x3"
         case .list: "list.bullet"
         }
     }
@@ -36,6 +39,7 @@ public enum CalendarPresentation: String, Codable, CaseIterable, Identifiable, H
         case .threeDay: "前三天 / 后三天"
         case .week: "上一周 / 下一周"
         case .month: "上个月 / 下个月"
+        case .year: "上一年 / 下一年"
         case .list: "前十四天 / 后十四天"
         }
     }
@@ -45,7 +49,7 @@ public enum CalendarPresentation: String, Codable, CaseIterable, Identifiable, H
     public var newEventDefaultsToAllDay: Bool {
         switch self {
         case .day, .threeDay: false
-        case .week, .month, .list: true
+        case .week, .month, .year, .list: true
         }
     }
 }
@@ -81,6 +85,14 @@ public enum PlannerCalendarProjection {
             return weekDays(containing: selected, calendar: calendar)
         case .month:
             return []
+        case .year:
+            guard let start = calendar.dateInterval(of: .year, for: selected)?.start,
+                  let count = calendar.range(of: .day, in: .year, for: selected)?.count
+            else { return [] }
+            return (0..<count).compactMap {
+                calendar.date(byAdding: .day, value: $0, to: start)
+                    .map { calendar.startOfDay(for: $0) }
+            }
         case .list:
             return (0..<listDayCount).compactMap {
                 calendar.date(byAdding: .day, value: $0, to: selected)
@@ -116,6 +128,9 @@ public enum PlannerCalendarProjection {
             return calendar.date(byAdding: .day, value: amount * weekDayCount, to: day) ?? day
         case .month:
             return PlannerCalendarLayout.shiftMonth(from: day, by: amount, calendar: calendar)
+        case .year:
+            // Calendar arithmetic clamps Feb 29 to Feb 28 in a common year.
+            return calendar.date(byAdding: .year, value: amount, to: day) ?? day
         case .list:
             return calendar.date(byAdding: .day, value: amount * listDayCount, to: day) ?? day
         }
@@ -147,7 +162,27 @@ public enum PlannerCalendarProjection {
         case .month:
             return PlannerCalendarLayout.monthStart(for: selectedDate, calendar: calendar)
                 .formatted(Date.FormatStyle(timeZone: timeZone).year().month(.wide))
+        case .year:
+            return "\(calendar.component(.year, from: selectedDate))年"
         }
+    }
+
+    /// Timed tasks occupy their planned block only. A block ending exactly
+    /// at midnight has no occurrence on the following day.
+    static func visibleDaySpan(for task: TaskItem, calendar: Calendar) -> ClosedRange<Date>? {
+        guard let block = task.timeBlock else {
+            guard let span = PlannerCalendarTimeLayout.naturalRange(for: task, calendar: calendar)
+            else { return nil }
+            return span.start...span.end
+        }
+        guard let anchor = KshiftDate.date(from: task.timeBlockDate, calendar: calendar),
+              block.durationMinutes > 0, block.startMinute < PlannerCalendarTimeLayout.minutesPerDay
+        else { return nil }
+        let start = calendar.startOfDay(for: anchor)
+        guard block.endMinute > PlannerCalendarTimeLayout.minutesPerDay,
+              let next = calendar.date(byAdding: .day, value: 1, to: start)
+        else { return start...start }
+        return start...calendar.startOfDay(for: next)
     }
 
     static func dayProjections(
@@ -201,7 +236,7 @@ enum PlannerCalendarMetrics {
         case .week:
             if compact { return accessibility ? 7 * 132 + 60 : 7 * 96 + 50 }
             return accessibility ? 7 * 132 : 7 * 128
-        case .month, .list:
+        case .month, .year, .list:
             return accessibility ? 760 : 700
         }
     }

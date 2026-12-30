@@ -1213,7 +1213,7 @@ private struct PeopleScheduleMatrixCell: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if tasks.isEmpty {
-                if !model.isReadOnlyAggregate {
+                if !model.isTaskReadOnly {
                     Button {
                         draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
                     } label: {
@@ -1249,7 +1249,7 @@ private struct PeopleScheduleMatrixCell: View {
                 .padding(.vertical, cellVerticalPadding)
                 .frame(width: width, height: height, alignment: .topLeading)
 
-                if !model.isReadOnlyAggregate {
+                if !model.isTaskReadOnly {
                     Button {
                         draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
                     } label: {
@@ -1278,7 +1278,7 @@ private struct PeopleScheduleMatrixCell: View {
         }
         .taskEditorPopover(model: model, draft: $draft, arrowEdge: .top)
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first
             else { return false }
             Swift.Task {
@@ -1297,7 +1297,11 @@ private struct PeopleScheduleMatrixCell: View {
 
     private func taskButton(_ task: TaskItem) -> some View {
         Button {
-            draft = model.editDraft(for: task)
+            if model.isTaskReadOnly {
+                model.presentDetails(task)
+            } else {
+                draft = model.editDraft(for: task)
+            }
         } label: {
             HStack(spacing: 4) {
                 Circle()
@@ -1314,9 +1318,9 @@ private struct PeopleScheduleMatrixCell: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+        .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)")
-        .accessibilityHint("编辑任务")
+        .accessibilityHint(model.isTaskReadOnly ? "打开只读任务详情" : "编辑任务")
         .accessibilityIdentifier("schedule-matrix-task-\(row.id)-\(dayIdentifier)-\(task.id)")
     }
 
@@ -1324,7 +1328,11 @@ private struct PeopleScheduleMatrixCell: View {
         Menu {
             ForEach(taskPartition.overflow) { task in
                 Button {
-                    draft = model.editDraft(for: task)
+                    if model.isTaskReadOnly {
+                        model.presentDetails(task)
+                    } else {
+                        draft = model.editDraft(for: task)
+                    }
                 } label: {
                     Label(task.title, systemImage: task.status.symbol)
                 }
@@ -1441,7 +1449,7 @@ private struct CompactSchedulePersonSection: View {
                 .strokeBorder(.separator.opacity(0.6), lineWidth: 1)
         }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
                   let task = model.task(withID: taskID),
                   let date = KshiftDate.date(
@@ -1671,7 +1679,7 @@ private struct CompactScheduleTaskCapsule: View {
     var body: some View {
         ZStack(alignment: .leading) {
             Button {
-                if model.isReadOnlyAggregate {
+                if model.isTaskReadOnly {
                     model.presentDetails(task)
                 } else {
                     editDraft = model.editDraft(for: task)
@@ -1689,13 +1697,13 @@ private struct CompactScheduleTaskCapsule: View {
             .frame(height: hitHeight)
             .contentShape(Rectangle())
             .accessibilityLabel("\(task.title)，\(task.priority.code)，\(task.status.title)，\(dateLabel)")
-            .accessibilityHint(model.isReadOnlyAggregate ? "打开只读任务详情" : "编辑任务")
+            .accessibilityHint(model.isTaskReadOnly ? "打开只读任务详情" : "编辑任务")
             .accessibilityIdentifier("schedule-task-\(task.id)")
             .modifier(ScheduleTaskHoverPreviewModifier(model: model, task: task, isEditing: editDraft != nil))
             .contextMenu {
                 Button("查看历史和详情") { model.presentDetails(task) }
             }
-            .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+            .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
         }
         .overlay(alignment: .leading) {
             ScheduleTaskStatusMenu(
@@ -2164,12 +2172,12 @@ private struct PeopleScheduleBlankDayCell: View {
             .frame(width: dateWidth, height: height)
             .contentShape(Rectangle())
             .onTapGesture {
-                guard !model.isReadOnlyAggregate else { return }
+                guard !model.isTaskReadOnly else { return }
                 let assigneeIDs = personID.map { [$0] } ?? []
                 draft = model.newTaskDraft(assigneeIDs: assigneeIDs, date: day)
             }
             .dropDestination(for: String.self) { taskIDs, _ in
-                guard !model.isReadOnlyAggregate,
+                guard !model.isTaskReadOnly,
                       let taskID = taskIDs.first
                 else { return false }
                 Swift.Task {
@@ -2300,7 +2308,11 @@ private struct PeopleScheduleTaskCapsule: View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Button {
-                    editDraft = model.editDraft(for: task)
+                    if model.isTaskReadOnly {
+                        model.presentDetails(task)
+                    } else {
+                        editDraft = model.editDraft(for: task)
+                    }
                 } label: {
                     ZStack(alignment: .leading) {
                         if slice.dayCount > 1 {
@@ -2372,14 +2384,14 @@ private struct PeopleScheduleTaskCapsule: View {
                 .frame(height: taskHitHeight)
                 .contentShape(Rectangle())
                 .accessibilityLabel("\(task.title)，\(task.priority.code)，\(task.status.title)，\(dateLabel)")
-                .accessibilityHint("编辑任务")
+                .accessibilityHint(model.isTaskReadOnly ? "打开只读任务详情" : "编辑任务")
                 .accessibilityIdentifier("schedule-task-\(task.id)")
                 .modifier(ScheduleTaskHoverPreviewModifier(model: model, task: task, isEditing: editDraft != nil))
                 .taskEditorPopover(model: model, draft: $editDraft)
                 .contextMenu {
                     Button("查看历史和详情") { model.presentDetails(task) }
                 }
-                .kshiftDraggableTask(task.id, enabled: !model.isReadOnlyAggregate)
+                .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
             }
             .overlay(alignment: .leading) {
                 if isHovering {
@@ -2411,12 +2423,16 @@ private struct PeopleScheduleTaskCapsule: View {
                 )
             }
             .overlay(alignment: .leading) {
-                resizeHandle(edge: .start)
-                    .frame(width: 12)
+                if !model.isTaskReadOnly {
+                    resizeHandle(edge: .start)
+                        .frame(width: 12)
+                }
             }
             .overlay(alignment: .trailing) {
-                resizeHandle(edge: .end)
-                    .frame(width: 12)
+                if !model.isTaskReadOnly {
+                    resizeHandle(edge: .end)
+                        .frame(width: 12)
+                }
             }
         }
         .contentShape(taskShape)
@@ -2772,7 +2788,7 @@ private struct ScheduleTaskStatusMenu: View {
 
     @ViewBuilder
     var body: some View {
-        if model.isReadOnlyAggregate {
+        if model.isTaskReadOnly {
             Color.clear
                 .frame(width: hitSize, height: hitSize)
                 .allowsHitTesting(false)

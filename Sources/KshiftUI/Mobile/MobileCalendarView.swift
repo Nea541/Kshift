@@ -3,25 +3,39 @@ import SwiftUI
 
 struct MobileCalendarView: View {
     @ObservedObject var model: AppModel
-
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var calendar: Calendar { model.projectCalendar }
 
     var body: some View {
-        VStack(spacing: 0) {
-            navigationRow
-            Group {
-                if model.calendarPresentation == .list {
-                    mobileAgendaList
-                } else {
-                    CalendarView(model: model)
-                }
+        GeometryReader { proxy in
+            let useMenu = dynamicTypeSize.isAccessibilitySize || proxy.size.width < 320
+                || proxy.size.height < 390 || model.calendarPresentation == .list
+            VStack(spacing: 0) {
+                if !useMenu { timeScalePicker }
+                navigationRow(useMenu: useMenu)
+                calendarContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(MobileGroupedPageBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-calendar-container")
-        .accessibilityLabel("日历，\(model.calendarPresentation.title)，\(model.calendarRangeTitle)")
+        .accessibilityLabel("日历，\(model.calendarPresentation.title)，\(rangeTitle)")
+    }
+
+    @ViewBuilder
+    private var calendarContent: some View {
+        switch model.calendarPresentation {
+        case .month:
+            MobileMonthAgenda(model: model, calendar: calendar, prefix: "calendar") {
+                model.setCalendarPresentation(.day)
+            }
+        case .list:
+            mobileAgendaList
+        case .day, .threeDay, .week, .year:
+            CalendarView(model: model)
+        }
     }
 
     private var mobileAgendaSections: [PlannerCalendarTimeListSection] {
@@ -39,184 +53,256 @@ struct MobileCalendarView: View {
 
     private var mobileAgendaList: some View {
         let sections = mobileAgendaSections
-        return ScrollView {
-            if sections.isEmpty {
-                ContentUnavailableView {
-                    Label("未来 14 天暂无任务", systemImage: "calendar.badge.checkmark")
-                } description: {
-                    Text("点击右下角 + 新建任务")
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 72)
-                .accessibilityIdentifier("mobile-calendar-list-empty")
-            } else {
-                LazyVStack(alignment: .leading, spacing: 16) {
-                    ForEach(sections) { section in
-                        VStack(alignment: .leading, spacing: 7) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(dayTitle(for: section.date))
-                                    .font(.headline)
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(1)
-
-                                if calendar.isDate(section.date, inSameDayAs: model.projectToday) {
-                                    Text("今天")
-                                        .font(.footnote.weight(.semibold))
-                                        .foregroundStyle(Color.accentColor)
-                                }
-
-                                Spacer(minLength: 8)
-
-                                Text("\(section.entries.count)")
-                                    .font(.footnote.weight(.medium).monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.horizontal, 4)
-
-                            MobileInsetSection {
-                                VStack(spacing: 0) {
-                                    ForEach(Array(section.entries.enumerated()), id: \.element.id) { index, entry in
-                                        if index > 0 {
-                                            MobileInsetDivider(leadingInset: 54)
-                                        }
-                                        MobileTaskRow(
-                                            model: model,
-                                            task: entry.task,
-                                            metadataStyle: .list,
-                                            showsTrailingMenu: false
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("mobile-calendar-list-section-\(section.dayKey)")
+        return List {
+            ForEach(sections) { section in
+                Section {
+                    ForEach(section.entries) { entry in
+                        MobileTaskRow(model: model, task: entry.task, metadataStyle: .list, sectionID: section.dayKey)
                     }
+                } header: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(dayTitle(for: section.date))
+                            .font(.headline)
+                        if calendar.isDate(section.date, inSameDayAs: model.projectToday) {
+                            Text("今天").foregroundStyle(Color.accentColor)
+                        }
+                        Text("\(section.entries.count)")
+                            .font(.subheadline.monospacedDigit())
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("mobile-calendar-list-section-\(section.dayKey)")
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 96)
             }
         }
-        .scrollIndicators(.visible)
         .accessibilityIdentifier("mobile-calendar-list-view")
         .accessibilityLabel("日历列表，\(model.calendarRangeTitle)")
+        .overlay {
+            if sections.isEmpty {
+                MobileEmptyState(model: model, title: "这 14 天暂无任务", symbol: "calendar.badge.checkmark")
+                    .accessibilityIdentifier("mobile-calendar-list-empty")
+            }
+        }
+        .refreshable { await model.refresh() }
+        .scrollDismissesKeyboard(.interactively)
+        .scrollIndicators(.visible)
     }
 
     private func dayTitle(for date: Date) -> String {
         date.formatted(
-            Date.FormatStyle(timeZone: model.projectTimeZone)
+            Date.FormatStyle(locale: locale, timeZone: model.projectTimeZone)
                 .month(.wide)
                 .day()
                 .weekday(.wide)
         )
     }
 
-    private var navigationRow: some View {
-        MobileGlassToolbar(identifier: "mobile-calendar-toolbar") {
-            HStack(spacing: 0) {
-                MobileRangeDatePickerButton(
-                    title: model.calendarRangeTitle,
-                    selection: Binding(
-                        get: { model.selectedDate },
-                        set: { model.selectDate($0) }
-                    ),
-                    calendar: calendar,
-                    identifier: "mobile-calendar-date-picker"
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private var presentation: Binding<CalendarPresentation> {
+        Binding(get: { model.calendarPresentation }, set: { model.setCalendarPresentation($0) })
+    }
 
-                stepButton(
-                    systemImage: "chevron.left",
-                    label: "上一范围",
-                    identifier: "mobile-calendar-previous"
-                ) {
-                    model.shiftCalendarRange(-1)
-                }
-
-                Button {
-                    model.selectCalendarToday()
-                } label: {
-                    Text("今天")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("今天")
-                .accessibilityIdentifier("mobile-calendar-today")
-
-                stepButton(
-                    systemImage: "chevron.right",
-                    label: "下一范围",
-                    identifier: "mobile-calendar-next"
-                ) {
-                    model.shiftCalendarRange(1)
-                }
-
-                presentationMenu
+    private var timeScalePicker: some View {
+        Picker("日历视图", selection: presentation) {
+            ForEach(CalendarPresentation.allCases.filter { $0 != .list }) { scale in
+                Text(scale.title)
+                    .tag(scale)
+                    .accessibilityIdentifier("mobile-calendar-presentation-\(scale.rawValue)")
             }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+        .labelsHidden()
+        .frame(minHeight: 44)
+        .padding(.horizontal, 16)
+        .accessibilityLabel("日历视图")
+        .accessibilityValue(model.calendarPresentation.title)
+        .accessibilityIdentifier("mobile-calendar-presentation")
+    }
+
+    private var rangeTitle: String {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        switch model.calendarPresentation {
+        case .year: return model.selectedDate.formatted(style.year())
+        case .month: return model.selectedDate.formatted(style.year().month(.wide))
+        default: return model.calendarRangeTitle
         }
     }
 
-    private func stepButton(
-        systemImage: String,
-        label: String,
-        identifier: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+    private func navigationRow(useMenu: Bool) -> some View {
+        MobileDateNavigation(
+            title: rangeTitle,
+            range: model.calendarPresentation == .year ? [] : model.calendarDays,
+            selection: Binding(get: { model.selectedDate }, set: { model.selectDate($0) }),
+            calendar: calendar,
+            identifier: "mobile-calendar",
+            onStep: { model.shiftCalendarRange($0) },
+            onToday: { model.selectCalendarToday() }
+        ) {
+            if useMenu {
+                presentationMenu
+            } else {
+                Button {
+                    model.setCalendarPresentation(.list)
+                } label: {
+                    Image(systemName: CalendarPresentation.list.symbol)
+                        .font(.body.weight(.medium))
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .help("查看 14 天列表")
+                .accessibilityLabel("查看 14 天列表")
+                .accessibilityIdentifier("mobile-calendar-presentation-list")
+            }
         }
-        .buttonStyle(.plain)
-        .help(label)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(identifier)
     }
 
     private var presentationMenu: some View {
         Menu {
-            ForEach(CalendarPresentation.allCases) { presentation in
-                Button {
-                    model.setCalendarPresentation(presentation)
-                } label: {
-                    HStack {
-                        Label(presentation.title, systemImage: presentation.symbol)
-                        if model.calendarPresentation == presentation {
-                            Image(systemName: "checkmark")
-                        }
-                    }
+            Picker("日历视图", selection: presentation) {
+                ForEach(CalendarPresentation.allCases) { scale in
+                    Label(scale.title, systemImage: scale.symbol)
+                        .tag(scale)
+                        .accessibilityIdentifier("mobile-calendar-presentation-\(scale.rawValue)")
                 }
-                .accessibilityIdentifier("mobile-calendar-presentation-\(presentation.rawValue)")
             }
+            .pickerStyle(.inline)
         } label: {
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 Text(model.calendarPresentation.title)
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .font(.body.weight(.medium))
+                    .fixedSize()
                 Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(.secondary)
+                    .font(.caption2.weight(.semibold))
             }
-            .padding(.horizontal, 6)
-            .frame(minWidth: 62, minHeight: 44)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("日历视图")
-            .accessibilityValue(model.calendarPresentation.title)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .fixedSize(horizontal: true, vertical: false)
-        .layoutPriority(1)
-        .help("日历视图")
         .accessibilityLabel("日历视图")
         .accessibilityValue(model.calendarPresentation.title)
         .accessibilityIdentifier("mobile-calendar-presentation")
+    }
+}
+
+/// A swipeable list keeps the selected day's agenda reachable at short heights.
+struct MobileMonthAgenda: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.locale) private var locale
+    let calendar: Calendar
+    let prefix: String
+    let openDay: () -> Void
+
+    var body: some View {
+        let days = PlannerCalendarLayout.compactDisplayedDays(for: model.selectedDate, calendar: calendar)
+        let counts = PlannerCalendarDayMarkers.counts(
+            for: model.filteredTasks, days: days.map(\.date), calendar: calendar
+        )
+        let selected = PlannerCalendarTimeLayout.occurrences(
+            on: model.selectedDate, from: model.filteredTasks, calendar: calendar
+        )
+        List {
+            Section {
+                // Keep weekday labels and day cells in separate identity scopes. The first
+                // week shares dates with the labels and must not be reused as their views.
+                VStack(spacing: 2) {
+                    HStack(spacing: 0) {
+                        ForEach(Array(days.prefix(7))) { day in
+                            Text(day.date.formatted(Date.FormatStyle(locale: locale, timeZone: calendar.timeZone).weekday(.short)))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .frame(maxWidth: .infinity)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .padding(.bottom, 4)
+                    ForEach(0..<(days.count / 7), id: \.self) { week in
+                        HStack(spacing: 0) {
+                            ForEach(days[(week * 7)..<((week + 1) * 7)]) { day in
+                                dayButton(day, count: counts[day.date, default: 0])
+                            }
+                        }
+                    }
+                }
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 12)
+                .listRowInsets(EdgeInsets())
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("\(prefix)-month-grid")
+            }
+            Section {
+                Button(action: openDay) {
+                    HStack {
+                        Text(model.selectedDate.formatted(
+                            Date.FormatStyle(locale: locale, timeZone: calendar.timeZone).month().day().weekday()
+                        ))
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        Spacer(minLength: 4)
+                        Text("\(selected.count) 项")
+                            .foregroundStyle(.secondary)
+                            .fixedSize()
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("打开当日时间轴")
+                .accessibilityIdentifier("mobile-\(prefix)-open-day")
+                if selected.isEmpty {
+                    Text("当天暂无任务").foregroundStyle(.secondary)
+                }
+                ForEach(selected) { occurrence in
+                    MobileTaskRow(model: model, task: occurrence.task, metadataStyle: .list, sectionID: occurrence.dayKey)
+                }
+            }
+        }
+        .refreshable { await model.refresh() }
+        .scrollDismissesKeyboard(.interactively)
+        .accessibilityIdentifier("\(prefix)-month-view")
+    }
+
+    private func dayButton(_ day: PlannerCalendarGridDay, count: Int) -> some View {
+        let selected = calendar.isDate(day.date, inSameDayAs: model.selectedDate)
+        let today = calendar.isDate(day.date, inSameDayAs: model.projectToday)
+        let dayKey = KshiftDate.isoString(from: day.date, calendar: calendar)
+        let label = day.date.formatted(Date.FormatStyle(locale: locale, timeZone: calendar.timeZone).month().day().weekday())
+        return Button {
+            model.selectDate(day.date)
+        } label: {
+            VStack(spacing: 3) {
+                Text("\(calendar.component(.day, from: day.date))")
+                    .font(.body.monospacedDigit().weight(selected || today ? .bold : .regular))
+                    .foregroundStyle(today && !selected ? Color.accentColor : (day.belongsToDisplayedMonth ? .primary : .secondary))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: 36, height: 36)
+                    .background(selected ? Color.accentColor.opacity(0.17) : Color.clear, in: Circle())
+                    .overlay { if selected { Circle().strokeBorder(Color.accentColor, lineWidth: 2) } }
+                Circle()
+                    .fill(count == 0 ? Color.clear : Color.secondary)
+                    .frame(width: 4, height: 4)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(label)\(today ? "，今天" : "")，\(count) 项任务")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("\(prefix)-day-\(dayKey)")
+        .dropDestination(for: String.self) { ids, _ in
+            guard !model.isTaskReadOnly, let id = ids.first, model.task(withID: id) != nil else { return false }
+            Task { await model.moveCalendarTask(taskID: id, toDate: day.date) }
+            return true
+        }
     }
 }

@@ -1863,3 +1863,611 @@ final class KshiftIOSWorkflowCockpitUITests: XCTestCase {
         add(attachment)
     }
 }
+
+@MainActor
+final class MobileNavigationTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    private func openProject(largeText: Bool = false) {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
+        app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        app.launchEnvironment["KSHIFT_INITIAL_VIEW_MODE"] = "work_list"
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        if largeText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        }
+        app.launch()
+        let project = app.buttons["launcher-open-project-focus"].firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 12), app.debugDescription)
+        XCTAssertGreaterThanOrEqual(project.frame.height, 44)
+        capture("launcher")
+        project.tap()
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func select(_ tab: String, surface: String) {
+        let button = app.tabBars.buttons["mobile-tab-\(tab)"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), app.debugDescription)
+        button.tap()
+        XCTAssertTrue(app.descendants(matching: .any)[surface].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(button.isSelected)
+        capture(tab)
+    }
+
+    func testProjectTabsSearchAndEditor() throws {
+        openProject()
+        select("todos", surface: "mobile-task-list-view")
+        XCTAssertEqual(app.tabBars.buttons.count, 4)
+        XCTAssertEqual(app.buttons.matching(identifier: "mobile-add-task").count, 1)
+        let search = app.buttons["mobile-search-button"].firstMatch
+        search.tap()
+        let field = app.textFields["mobile-search-field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), app.debugDescription)
+        field.typeText("no-such-task")
+        capture("search")
+        app.buttons["mobile-search-cancel"].firstMatch.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        select("board", surface: "mobile-board-status-picker")
+        let inProgress = app.segmentedControls.buttons["进行中"].firstMatch
+        inProgress.tap()
+        select("calendar", surface: "mobile-calendar-date-picker")
+        select("schedule", surface: "mobile-schedule-date-picker")
+        let lastTask = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "mobile-task-row-task-tomorrow")).firstMatch
+        app.swipeUp()
+        XCTAssertTrue(lastTask.waitForExistence(timeout: 5))
+        XCTAssertTrue(lastTask.isHittable)
+        XCTAssertLessThanOrEqual(lastTask.frame.maxY, app.tabBars.firstMatch.frame.minY)
+        capture("end")
+        select("board", surface: "mobile-board-status-picker")
+        XCTAssertTrue(inProgress.isSelected)
+        app.buttons["mobile-add-task"].firstMatch.tap()
+        let title = app.descendants(matching: .any)["task-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.buttons["save-task"].exists)
+        title.tap()
+        title.typeText("Mobile smoke")
+        XCTAssertTrue(app.buttons["save-task"].firstMatch.isEnabled)
+        capture("editor")
+        tapTool("cancel-task-editor")
+        tapTool("discard-task-changes")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(inProgress.isSelected)
+        app.buttons["mobile-context-button"].firstMatch.tap()
+        let close = app.buttons["mobile-context-close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        capture("context")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+    }
+
+    func testLargeTextProjectTabs() throws {
+        openProject(largeText: true)
+        select("todos", surface: "mobile-task-list-view")
+        select("board", surface: "mobile-board-status-picker")
+        select("calendar", surface: "mobile-calendar-date-picker")
+        select("schedule", surface: "mobile-schedule-date-picker")
+        let bar = app.tabBars.firstMatch
+        for id in ["mobile-schedule-previous", "mobile-schedule-today", "mobile-schedule-next", "mobile-schedule-presentation"] {
+            let button = app.buttons[id].firstMatch
+            XCTAssertTrue(button.isHittable, id)
+            XCTAssertGreaterThanOrEqual(button.frame.width + 0.001, 44, id)
+            XCTAssertGreaterThanOrEqual(button.frame.height + 0.001, 44, id)
+            XCTAssertLessThan(button.frame.maxY, bar.frame.minY, id)
+        }
+    }
+
+    func testCreateAndReopenMobileTask() throws {
+        openProject()
+        app.buttons["mobile-add-task"].firstMatch.tap()
+        let title = app.textFields["task-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        title.tap()
+        title.typeText("Read launch notes")
+        app.buttons["save-task"].firstMatch.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        let created = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Read launch notes")).firstMatch
+        XCTAssertTrue(created.waitForExistence(timeout: 8), app.debugDescription)
+        created.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        XCTAssertEqual(title.value as? String, "Read launch notes")
+        capture("detail")
+        app.buttons["cancel-task-editor"].firstMatch.tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+    }
+
+    private func tapTool(_ identifier: String) {
+        let button = app.buttons[identifier].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 4), app.debugDescription)
+        // The input accessory enters the AX tree before the keyboard animation finishes.
+        XCTAssertTrue(button.isHittable || button.wait(for: \.isHittable, toEqual: true, timeout: 4), identifier)
+        button.tap()
+    }
+
+    private func verifyToolRow(_ identifiers: [String]) {
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let keyboardTop = keyboard.frame.minY
+        let rightEdge = app.frame.maxX
+        var previous: CGRect?
+        for id in identifiers + ["mobile-input-dismiss-keyboard"] {
+            let item = app.buttons[id].firstMatch
+            XCTAssertTrue(item.exists || item.waitForExistence(timeout: 3), app.debugDescription)
+            let frame = item.frame
+            XCTAssertTrue(item.isHittable, id)
+            XCTAssertGreaterThanOrEqual(frame.width + 0.001, 44, id)
+            XCTAssertGreaterThanOrEqual(frame.height + 0.001, 44, id)
+            XCTAssertLessThanOrEqual(frame.maxY, keyboardTop + 1, id)
+            XCTAssertGreaterThanOrEqual(frame.minX, -0.001, id)
+            XCTAssertLessThanOrEqual(frame.maxX, rightEdge + 0.001, id)
+            if let previous {
+                XCTAssertEqual(previous.midY, frame.midY, accuracy: 1, id)
+                XCTAssertLessThanOrEqual(previous.maxX, frame.minX + 0.001, id)
+            }
+            previous = frame
+        }
+    }
+
+    func testCompactComposerCanExpandWithoutLosingText() {
+        openProject()
+        tapTool("mobile-add-task")
+        let title = app.textFields["task-title"].firstMatch
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 6), app.debugDescription)
+        let panel = app.descendants(matching: .any)["mobile-quick-composer"].firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 4))
+        XCTAssertLessThanOrEqual(panel.frame.height, 160)
+        // XCUIKeyboard may exclude the predictive text strip above its keys.
+        let predictionHeight = keyboard.frame.minY - panel.frame.maxY
+        XCTAssertTrue(abs(predictionHeight) <= 2 || (40...50).contains(predictionHeight))
+        XCTAssertFalse(app.descendants(matching: .any)["task-editor-form"].exists)
+        capture("empty")
+        title.typeText("Prepare a launch")
+        tapTool("mobile-keyboard-more-menu")
+        tapTool("mobile-input-expand")
+        let project = app.descendants(matching: .any)["mobile-task-project"].firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: 6), app.debugDescription)
+        XCTAssertTrue((project.value as? String)?.contains("Launch Room") == true)
+        XCTAssertEqual(title.value as? String, "Prepare a launch")
+        capture("expanded")
+        tapTool("save-task")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 6))
+    }
+
+    func testKeyboardToolsKeepDraftAndFollowFocus() {
+        openProject()
+        tapTool("mobile-add-task")
+        let title = app.textFields["task-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        title.typeText("Review next steps")
+        XCTAssertFalse(app.descendants(matching: .any)["mobile-task-project"].exists)
+        verifyToolRow(["mobile-input-schedule-menu", "mobile-input-priority-menu",
+                       "mobile-input-tags", "mobile-input-assignee-menu", "mobile-keyboard-more-menu"])
+        capture("titletools")
+        tapTool("mobile-input-priority-menu")
+        tapTool("mobile-input-priority-urgent")
+        tapTool("mobile-keyboard-more-menu")
+        verifyToolRow(["mobile-input-repeat", "mobile-input-status-menu", "mobile-input-reminder",
+                       "mobile-input-expand", "mobile-keyboard-back"])
+        capture("moretools")
+        tapTool("mobile-keyboard-back")
+        XCTAssertEqual(title.value as? String, "Review next steps")
+        let notes = app.textViews["markdown-live-preview-editor"].firstMatch
+        notes.tap()
+        notes.typeText("Prepare launch")
+        verifyToolRow(["markdown-format-bold", "markdown-format-italic", "markdown-format-todoList",
+                       "markdown-format-bulletList", "mobile-keyboard-more-menu"])
+        tapTool("markdown-format-todoList")
+        capture("formattools")
+        tapTool("mobile-keyboard-more-menu")
+        verifyToolRow(["markdown-format-heading", "markdown-format-numberedList", "mobile-markdown-formats",
+                       "mobile-markdown-mode-source", "mobile-keyboard-back"])
+        capture("moreformats")
+        tapTool("mobile-markdown-mode-source")
+        let source = app.textViews["markdown-source-editor"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        XCTAssertEqual(source.value as? String, "- [ ] Prepare launch")
+        capture("source")
+        tapTool("mobile-markdown-mode-live")
+        tapTool("mobile-input-dismiss-keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["mobile-keyboard-more-menu"].exists)
+        capture("hidden")
+        tapTool("save-task")
+        XCTAssertTrue(title.waitForNonExistence(timeout: 6))
+        let created = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Review next steps")).firstMatch
+        XCTAssertTrue(created.waitForExistence(timeout: 5))
+        XCTAssertTrue(created.label.contains("紧急"), created.label)
+        created.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        notes.tap()
+        tapTool("mobile-keyboard-more-menu")
+        tapTool("mobile-markdown-mode-source")
+        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        XCTAssertEqual(source.value as? String, "- [ ] Prepare launch")
+    }
+
+    func testLargeTextKeyboardTools() {
+        openProject(largeText: true)
+        tapTool("mobile-add-task")
+        verifyToolRow(["mobile-input-schedule-menu", "mobile-input-priority-menu",
+                       "mobile-input-tags", "mobile-input-assignee-menu", "mobile-keyboard-more-menu"])
+        capture("titletools")
+        tapTool("mobile-keyboard-more-menu")
+        tapTool("mobile-input-dismiss-keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        app.textFields["task-title"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["mobile-keyboard-more-menu"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["mobile-keyboard-back"].exists)
+    }
+
+    private func openUtility(_ identifier: String) {
+        tapTool("mobile-overflow-menu")
+        tapTool("mobile-overflow-\(identifier)")
+    }
+
+    private func enterTeam(_ id: String = "22222222-2222-4222-8222-222222222222", name: String = "Launch Team") {
+        tapTool("mobile-context-button")
+        XCTAssertTrue(app.buttons["mobile-context-close"].firstMatch.waitForExistence(timeout: 5))
+        capture("chooser")
+        tapTool("mobile-workspace-\(id)")
+        let team = app.buttons.matching(NSPredicate(
+            format: "identifier == 'mobile-context-button' AND label CONTAINS %@", name
+        )).firstMatch
+        XCTAssertTrue(team.waitForExistence(timeout: 8), app.debugDescription)
+    }
+
+    func testWorkspaceUtilityScreens() {
+        openProject()
+        openUtility("filters")
+        let reset = app.buttons["reset-filters"].firstMatch
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        XCTAssertFalse(reset.isEnabled)
+        tapTool("filter-status-blocked")
+        XCTAssertTrue(reset.isEnabled)
+        capture("filters")
+        tapTool("mobile-filter-clear-statuses")
+        XCTAssertFalse(reset.isEnabled)
+        tapTool("filter-status-blocked")
+        reset.tap()
+        XCTAssertFalse(reset.isEnabled)
+        tapTool("close-filter-popover")
+        openUtility("settings")
+        XCTAssertTrue(app.buttons["settings-manage-workspace"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        capture("settings")
+        tapTool("settings-manage-workspace")
+        XCTAssertTrue(app.buttons["workspace-edit-general"].firstMatch.waitForExistence(timeout: 5))
+        capture("personal")
+        tapTool("workspace-management-close")
+        tapTool("close-settings")
+        openUtility("guide")
+        XCTAssertTrue(app.buttons["workspace-guide-dismiss"].firstMatch.waitForExistence(timeout: 5))
+        capture("guide")
+        tapTool("workspace-guide-dismiss")
+        tapTool("mobile-context-button")
+        tapTool("mobile-context-new-workspace")
+        let create = app.buttons["workspace-create-submit"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(create.isEnabled)
+        capture("newspace")
+        tapTool("workspace-create-cancel")
+    }
+
+    func testTeamWorkspaceManagement() throws {
+        app.launchEnvironment["KSHIFT_ACTOR_ID"] = "11111111-1111-4111-8111-111111111111"
+        openProject()
+        enterTeam()
+        openUtility("management")
+        let edit = app.buttons["workspace-edit-general"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), app.debugDescription)
+        let owner = app.buttons["workspace-member-locked-11111111-1111-4111-8111-111111111111"].firstMatch
+        XCTAssertTrue(owner.exists, app.debugDescription)
+        XCTAssertFalse(owner.label.contains("11111111"))
+        XCTAssertFalse(app.buttons["workspace-save-general"].exists)
+        XCTAssertFalse(app.buttons["workspace-member-remove-person-ada"].exists)
+        capture("management")
+        edit.tap()
+        let save = app.buttons["workspace-save-general"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        tapTool("workspace-swatch-FF9F0A")
+        XCTAssertTrue(save.isEnabled)
+        capture("editspace")
+        tapTool("workspace-cancel-general")
+        tapTool("workspace-edit-general")
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        tapTool("workspace-swatch-FF9F0A")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 6), app.debugDescription)
+        tapTool("workspace-open-permissions")
+        XCTAssertTrue(app.buttons["workspace-permissions-close"].firstMatch.waitForExistence(timeout: 5))
+        capture("permissions")
+        tapTool("workspace-permissions-close")
+        tapTool("workspace-open-invitation")
+        XCTAssertTrue(app.buttons["workspace-invitation-close"].firstMatch.waitForExistence(timeout: 5))
+        let invite = app.buttons["workspace-member-add"].firstMatch
+        XCTAssertFalse(invite.isEnabled)
+        let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'workspace-member-candidate-'")).firstMatch
+        XCTAssertTrue(candidate.waitForExistence(timeout: 6), app.debugDescription)
+        candidate.tap()
+        XCTAssertTrue(invite.isEnabled)
+        capture("invitation")
+        tapTool("workspace-invitation-close")
+        tapTool("workspace-member-role-person-ada")
+        XCTAssertTrue(app.buttons["workspace-member-remove-person-ada"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        capture("roles")
+        tapTool("workspace-member-remove-person-ada")
+        let cancel = app.alerts.buttons["取消"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
+        capture("confirmation")
+        cancel.tap()
+        XCTAssertTrue(app.buttons["workspace-member-role-person-ada"].exists)
+        tapTool("workspace-management-close")
+    }
+
+    func testReadOnlyWorkspaceUtilities() {
+        openProject()
+        enterTeam("33333333-3333-4333-8333-333333333333", name: "Client Review")
+        XCTAssertFalse(app.buttons["mobile-add-task"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["mobile-project-readonly"].firstMatch.waitForExistence(timeout: 4))
+        capture("viewer")
+        openUtility("management")
+        XCTAssertTrue(app.descendants(matching: .any)["workspace-members-restricted"].firstMatch.waitForExistence(timeout: 6), app.debugDescription)
+        XCTAssertFalse(app.buttons["workspace-edit-general"].exists)
+        XCTAssertFalse(app.buttons["workspace-open-invitation"].exists)
+        capture("readonly")
+        tapTool("workspace-open-permissions")
+        tapTool("workspace-permissions-close")
+        tapTool("workspace-management-close")
+    }
+
+    func testLargeTextWorkspaceManagement() throws {
+        openProject(largeText: true)
+        enterTeam()
+        openUtility("management")
+        let edit = app.buttons["workspace-edit-general"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 6), app.debugDescription)
+        capture("management")
+        XCTAssertGreaterThanOrEqual(edit.frame.height + 0.001, 44)
+        XCTAssertTrue(app.buttons["workspace-member-role-person-ada"].isHittable)
+        try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription])
+    }
+
+    func testMobileDailyActions() {
+        openProject()
+        let ship = app.buttons["mobile-task-row-task-launch-brief"].firstMatch
+        XCTAssertTrue(ship.waitForExistence(timeout: 6), app.debugDescription)
+        capture("daily")
+        tapTool("mobile-task-section-1")
+        XCTAssertTrue(ship.waitForNonExistence(timeout: 4))
+        capture("collapsed")
+        tapTool("mobile-task-section-1")
+        XCTAssertTrue(ship.waitForExistence(timeout: 5))
+        ship.swipeLeft()
+        let delete = app.buttons["mobile-swipe-delete-task-launch-brief"].firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), app.debugDescription)
+        capture("swipe")
+        XCTAssertTrue(ship.exists)
+        delete.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 4))
+        alert.buttons["取消"].tap()
+        XCTAssertTrue(ship.waitForExistence(timeout: 4))
+        tapTool("mobile-search-button")
+        let field = app.textFields["mobile-search-field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("none-12345")
+        XCTAssertGreaterThan(field.frame.width, 140)
+        capture("empty")
+        tapTool("mobile-empty-clear-search")
+        tapTool("mobile-search-cancel")
+        XCTAssertTrue(ship.waitForExistence(timeout: 4))
+        select("board", surface: "mobile-board-status-picker")
+        tapTool("mobile-search-button")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("VoiceOver")
+        XCTAssertTrue(app.buttons["mobile-board-show-matches"].firstMatch.waitForExistence(timeout: 5))
+        capture("boardmatch")
+        tapTool("mobile-board-show-matches")
+        XCTAssertTrue(app.buttons["mobile-task-row-task-voiceover"].firstMatch.waitForExistence(timeout: 5))
+        tapTool("mobile-search-cancel")
+        capture("statusboard")
+    }
+
+    func testCalendarScalePickerAndYearNavigation() {
+        openProject()
+        select("calendar", surface: "mobile-calendar-presentation")
+        let picker = app.segmentedControls.firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(picker.buttons.count, 5)
+        let date = app.buttons["mobile-calendar-date-picker"].firstMatch
+        let previousDate = date.value as? String
+        XCTAssertNotNil(previousDate)
+        let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-'"))
+        let months = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-year-month-'"))
+        for (name, key, dayCount) in [("日", "day", 1), ("三日", "three", 3), ("周", "week", 7),
+                                      ("月", "month", 0), ("年", "year", 0)] {
+            let segment = picker.buttons[name].firstMatch
+            XCTAssertTrue(segment.isHittable, name)
+            XCTAssertGreaterThanOrEqual(segment.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(segment.frame.height, 44)
+            segment.tap()
+            XCTAssertTrue(segment.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            if dayCount != 0 {
+                XCTAssertTrue(app.scrollViews["calendar-timeline-scroll"].firstMatch.waitForExistence(timeout: 5))
+                XCTAssertEqual(days.count, dayCount, name)
+                if key == "week" {
+                    for header in days.allElementsBoundByIndex {
+                        XCTAssertGreaterThanOrEqual(header.frame.width + 0.01, 44)
+                        XCTAssertLessThanOrEqual(header.frame.maxX, app.frame.maxX + 1)
+                        XCTAssertGreaterThanOrEqual(header.frame.minX, 44)
+                    }
+                }
+            } else if key == "month" {
+                XCTAssertTrue(app.descendants(matching: .any)["calendar-month-grid"].firstMatch.waitForExistence(timeout: 5))
+                XCTAssertTrue([35, 42].contains(days.count))
+            } else {
+                XCTAssertTrue(months.firstMatch.waitForExistence(timeout: 5))
+                XCTAssertEqual(months.count, 12)
+            }
+            XCTAssertEqual(date.value as? String, previousDate)
+            capture("scale\(key)")
+        }
+
+        let january = app.buttons["calendar-year-month-1"].firstMatch
+        let originalJanuary = january.label
+        tapTool("mobile-calendar-next")
+        XCTAssertNotEqual(january.label, originalJanuary)
+        capture("nextyear")
+        XCTAssertNotEqual(date.value as? String, previousDate)
+        tapTool("mobile-calendar-previous")
+        XCTAssertEqual(january.label, originalJanuary)
+        XCTAssertEqual(date.value as? String, previousDate)
+        tapTool("mobile-calendar-previous")
+        tapTool("mobile-calendar-today")
+        XCTAssertEqual(date.value as? String, previousDate)
+        let february = app.buttons["calendar-year-month-2"].firstMatch
+        XCTAssertTrue(february.waitForExistence(timeout: 5), app.debugDescription)
+        if !february.isHittable { app.swipeDown() }
+        february.tap()
+        XCTAssertTrue(picker.buttons["月"].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        let selected = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-' AND selected == true")).firstMatch
+        XCTAssertTrue(selected.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(selected.identifier.contains("-02-"))
+        capture("february")
+        tapTool("mobile-calendar-presentation-list")
+        XCTAssertTrue(app.descendants(matching: .any)["mobile-calendar-list-view"].firstMatch.waitForExistence(timeout: 5))
+        capture("scalelist")
+        tapTool("mobile-calendar-presentation")
+        tapTool("年")
+        XCTAssertTrue(picker.buttons["年"].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5))
+    }
+
+    func testWeekHeaderOpensSelectedDay() {
+        openProject()
+        select("calendar", surface: "mobile-calendar-presentation")
+        let headers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-'"))
+        XCTAssertEqual(headers.count, 7)
+        let first = headers.element(boundBy: 0)
+        let id = first.identifier
+        XCTAssertTrue(first.isHittable)
+        first.tap()
+        XCTAssertTrue(app.segmentedControls.buttons["日"].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        XCTAssertEqual(headers.count, 1)
+        XCTAssertEqual(headers.firstMatch.identifier, id)
+    }
+
+    func testCalendarScaleMenuAtLargeText() {
+        openProject(largeText: true)
+        select("calendar", surface: "mobile-calendar-presentation")
+        tapTool("mobile-calendar-presentation")
+        capture("scalemenu")
+        tapTool("年")
+        let months = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-year-month-'"))
+        XCTAssertTrue(months.firstMatch.waitForExistence(timeout: 6), app.debugDescription)
+        capture("scaleyear")
+        let month = months.allElementsBoundByIndex.first { $0.isHittable }
+        XCTAssertNotNil(month)
+        month?.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["calendar-month-grid"].firstMatch.waitForExistence(timeout: 5))
+    }
+
+    func testMobileCalendarAndPeople() {
+        app.launchEnvironment["KSHIFT_INITIAL_CALENDAR_PRESENTATION"] = "month"
+        openProject()
+        select("calendar", surface: "calendar-month-grid")
+        let dates = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-'"))
+        XCTAssertTrue([35, 42].contains(dates.count))
+        XCTAssertTrue(dates.firstMatch.isHittable)
+        XCTAssertTrue(dates.element(boundBy: dates.count - 1).isHittable)
+        let day = dates.element(boundBy: 12)
+        XCTAssertTrue(day.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertGreaterThanOrEqual(day.frame.height + 0.001, 44)
+        day.tap()
+        capture("month")
+        tapTool("mobile-calendar-open-day")
+        capture("oneday")
+        select("schedule", surface: "mobile-schedule-date-strip")
+        let date = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mobile-schedule-day-'")).firstMatch
+        date.tap()
+        XCTAssertTrue(app.buttons["mobile-schedule-show-week"].firstMatch.waitForExistence(timeout: 5))
+        capture("focusday")
+        tapTool("mobile-schedule-show-week")
+        XCTAssertTrue(app.buttons["mobile-schedule-show-week"].firstMatch.waitForNonExistence(timeout: 4))
+    }
+
+    func testMobileEditorReturnAndDate() {
+        openProject()
+        tapTool("mobile-add-task")
+        let title = app.textFields["task-title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 6))
+        title.typeText("Plan next steps")
+        tapTool("mobile-input-schedule-menu")
+        tapTool("选择日期…")
+        XCTAssertTrue(app.buttons["mobile-date-apply"].firstMatch.waitForExistence(timeout: 5))
+        capture("datechoice")
+        tapTool("mobile-date-cancel")
+        title.tap()
+        tapTool("mobile-keyboard-more-menu")
+        tapTool("mobile-input-expand")
+        tapTool("mobile-input-collapse")
+        XCTAssertTrue(app.descendants(matching: .any)["mobile-quick-composer"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.value as? String, "Plan next steps")
+        capture("backtodraft")
+    }
+
+    func testMobileLaunchAndImport() {
+        continueAfterFailure = false
+        app.launchEnvironment["KSHIFT_DEMO_MODE"] = "1"
+        app.launchEnvironment["KSHIFT_PERSONAL_ONBOARDING"] = "1"
+        app.launchEnvironment["KSHIFT_RESET_PLANNER_VIEW_STATE"] = "1"
+        app.launchArguments = ["-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let start = app.buttons["personal-onboarding-submit"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 10), app.debugDescription)
+        capture("welcome")
+        start.tap()
+        XCTAssertTrue(app.buttons["launcher-create-project"].firstMatch.waitForExistence(timeout: 8))
+        capture("projects")
+        tapTool("launcher-create-project")
+        tapTool("create-project-timezone")
+        let search = app.textFields["create-project-timezone-search"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5), app.debugDescription)
+        search.tap()
+        search.typeText("Shanghai")
+        capture("zones")
+        tapTool("create-project-timezone-Asia/Shanghai")
+        capture("createproject")
+        tapTool("launcher-back-to-projects")
+        tapTool("launcher-import-github")
+        let repository = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'github-repository-'")).firstMatch
+        XCTAssertTrue(repository.waitForExistence(timeout: 8), app.debugDescription)
+        capture("repos")
+        repository.tap()
+        XCTAssertTrue(app.buttons["github-import-change-repository"].firstMatch.waitForExistence(timeout: 5))
+        capture("importproject")
+        tapTool("github-import-change-repository")
+        XCTAssertTrue(repository.waitForExistence(timeout: 6))
+    }
+
+    func testMobileTaskAccessibility() throws {
+        openProject()
+        select("todos", surface: "mobile-task-list-view")
+        continueAfterFailure = true
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .textClipped, .elementDetection, .contrast]) { issue in
+            print("Mobile accessibility audit: \(issue.detailedDescription), element: \(String(describing: issue.element))")
+            return false
+        }
+    }
+}

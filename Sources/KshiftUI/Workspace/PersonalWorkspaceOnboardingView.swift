@@ -15,6 +15,7 @@ struct PersonalWorkspaceOnboardingView: View {
     @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
     @AppStorage(KshiftAppearancePreferences.themeModeKey)
     private var themeModeRaw = KshiftThemeMode.system.rawValue
+    @FocusState private var editingName: Bool
     @State private var name: String
     @State private var colorHex: String
     @State private var errorMessage: String?
@@ -66,14 +67,14 @@ struct PersonalWorkspaceOnboardingView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Image(systemName: "person.crop.circle.fill")
                             .font(.system(size: 40, weight: .regular))
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(usesCenteredLayout ? Color.accentColor : Color(hex: colorHex))
                             .accessibilityHidden(true)
 
                         Text("设置你的个人空间")
                             .font(.title2.weight(.semibold))
                             .accessibilityIdentifier("personal-onboarding-title")
 
-                        Text("集中管理你的待办、日历和笔记。先确认名称与外观，之后可以随时在个人设置中修改。")
+                        Text(usesCenteredLayout ? "集中管理你的待办、日历和笔记。先确认名称与外观，之后可以随时在个人设置中修改。" : "这是只属于你的空间。可以直接开始，也可以先换个名字和颜色。")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -82,13 +83,25 @@ struct PersonalWorkspaceOnboardingView: View {
                 }
 
                 Section("个人空间") {
-                    LabeledContent("名称") {
-                        TextField("", text: $name, prompt: Text("例如：Mia 的个人空间"))
-                            .labelsHidden()
-                            .multilineTextAlignment(.trailing)
-                            .accessibilityLabel("个人空间名称")
-                            .accessibilityIdentifier("personal-onboarding-name")
-                            .onChange(of: name) { _, _ in clearError() }
+                    if usesCenteredLayout {
+                        LabeledContent("名称") {
+                            nameField.multilineTextAlignment(.trailing)
+                        }
+                    } else {
+                        LabeledContent("名称") {
+                            nameField
+                                .textFieldStyle(.plain)
+                                .multilineTextAlignment(.trailing)
+                                .frame(minHeight: 44)
+                                .focused($editingName)
+                                .submitLabel(.done)
+                                .onSubmit { editingName = false }
+                        }
+                        if WorkspaceInputValidation.normalizedName(name) == nil {
+                            Text("请填写 1 到 120 个字符的名称。")
+                                .font(.footnote)
+                                .foregroundStyle(.red)
+                        }
                     }
 
                     LabeledContent("标识颜色") {
@@ -105,6 +118,7 @@ struct PersonalWorkspaceOnboardingView: View {
                             }
                             .labelsHidden()
                             .pickerStyle(.menu)
+                            .frame(minHeight: usesCenteredLayout ? nil : 44)
                             .accessibilityLabel("个人空间标识颜色")
                             .accessibilityIdentifier("personal-onboarding-color")
                             .onChange(of: colorHex) { _, _ in clearError() }
@@ -119,15 +133,16 @@ struct PersonalWorkspaceOnboardingView: View {
                         }
                     }
                     .pickerStyle(.menu)
+                    .frame(minHeight: usesCenteredLayout ? nil : 44)
                     .accessibilityLabel("外观主题")
                     .accessibilityIdentifier("personal-onboarding-theme")
                 } header: {
                     Text("外观")
                 } footer: {
-                    Text("主题会立即应用；之后也可以在个人设置中修改名称、颜色与外观。")
+                    Text("主题会立即生效。之后可以在个人设置中修改名称、颜色和外观。")
                 }
 
-                if let errorMessage {
+                if usesCenteredLayout, let errorMessage {
                     Section {
                         Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                             .foregroundStyle(.red)
@@ -137,6 +152,8 @@ struct PersonalWorkspaceOnboardingView: View {
                 }
             }
             .formStyle(.grouped)
+            .scrollDismissesKeyboard(.interactively)
+            .disabled(isSubmitting)
             .frame(
                 maxWidth: 620,
                 maxHeight: usesCenteredLayout ? 430 : .infinity
@@ -149,17 +166,43 @@ struct PersonalWorkspaceOnboardingView: View {
                     .padding(.top, 12)
                 Spacer(minLength: 20)
             } else {
-                Divider()
-                actionBar
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(.bar)
+                VStack(spacing: 4) {
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("personal-onboarding-error")
+                    }
+                    submitButton
+                    Button {
+                        workspace.skipPersonalWorkspaceOnboarding()
+                    } label: {
+                        Text("稍后设置")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.accentColor)
+                        .disabled(isSubmitting)
+                        .accessibilityIdentifier("personal-onboarding-skip")
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("personal-onboarding")
+    }
+
+    private var nameField: some View {
+        TextField("", text: $name, prompt: Text("例如：Mia 的个人空间"))
+            .labelsHidden()
+            .accessibilityLabel("个人空间名称")
+            .accessibilityIdentifier("personal-onboarding-name")
+            .onChange(of: name) { _, _ in clearError() }
     }
 
     private var actionBar: some View {
@@ -195,14 +238,16 @@ struct PersonalWorkspaceOnboardingView: View {
             if isSubmitting {
                 ProgressView()
                     .controlSize(.small)
+                    .frame(maxWidth: usesCenteredLayout ? nil : .infinity, minHeight: usesCenteredLayout ? nil : 44)
             } else {
                 Text("开始使用")
+                    .frame(maxWidth: usesCenteredLayout ? nil : .infinity, minHeight: usesCenteredLayout ? nil : 44)
             }
         }
         .buttonStyle(.borderedProminent)
         .tint(.accentColor)
         .frame(minHeight: minimumHitTarget)
-        .disabled(isSubmitting)
+        .disabled(isSubmitting || (!usesCenteredLayout && WorkspaceInputValidation.normalizedName(name) == nil))
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("personal-onboarding-submit")
     }

@@ -1,0 +1,176 @@
+---
+slug: /evidence/issue-656-mobile-hig
+title: Kshift 移动界面改造与验证
+type: evidence
+status: review
+updated: "2026-12-30"
+owner: "@Nea541"
+keywords:
+  - iOS
+  - Apple HIG
+  - Dynamic Type
+  - macOS
+description: 用项目首页、四个工作页面和编辑器的模拟器截图记录移动端重构，并列出实测边界。
+---
+
+# Kshift 移动界面改造与验证
+
+[任务 #656](https://github.com/Nea541/Kshift/issues/656) · [界面规范](../../specs/ui.md) · [操作说明](../../release-notes/2026-12-29-mobile-hig.md)
+
+iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编辑任务时，标题、描述和图标紧贴键盘，原页面保持可见。Mac 窄窗使用相同的底部面板。
+
+## 日历视图切换
+
+日、三日、周、月、年五个时间尺度可以直接选择。日期栏右侧的列表图标保留原有连续 14 天的任务列表。横屏高度较小或使用辅助功能大字号时，在日期栏右侧打开当前视图菜单。首次进入仍默认选中周。
+
+| 之前的入口 | 本轮周视图 | 本轮年视图 |
+| --- | --- | --- |
+| ![原日期栏和图标菜单](after/calendar.png) | ![周视图与五档切换](calendar/week.png) | ![十二个月份](calendar/year.png) |
+
+| 日 | 三日 | 月 |
+| --- | --- | --- |
+| ![日视图](calendar/day.png) | ![三日视图](calendar/three.png) | ![月视图](calendar/month.png) |
+
+### 验证路径
+
+- 在 iPhone 17e 模拟器上运行 testCalendarScalePickerAndYearNavigation。逐个点击五档，验证切换前后选中日期相同。日、三日、周分别检查 1、3、7 个日期标题。常规字号时，七个日期在同一屏，日期和分段按钮的目标宽度均至少 44pt。
+- 从 2026 年切至 [2027 年](calendar/nextyear.png)，验证一月标签与日期一起更新。上一年、下一年和今天使用项目时区。选中 12 月 30 日再点二月，落在 [2 月 28 日](calendar/february.png)。从 [14 天列表](calendar/list.png)打开菜单可以回到年视图。
+- testCalendarScaleMenuAtLargeText 从[大字号菜单](calendar/large-menu.png)进入[月份列表](calendar/large-year.png)，再点一个可见月份打开月视图。每月是一个可点击的整体，辅助功能说明包含年月和有任务的天数。预览中高亮有匹配任务的日期。
+- testWeekHeaderOpensSelectedDay 验证在周视图点击第一天后，日视图只显示所选日期。深色模式 4 项用例通过，含五档切换、大字号菜单、月历与排期、从周进入日。深色示例包括[日](calendar/dark-day.png)、[三日](calendar/dark-three.png)、[周](calendar/dark-week.png)、[月](calendar/dark-month.png)、[年](calendar/dark-year.png)和[列表](calendar/dark-list.png)。
+- 模型测试覆盖闰日、首日偏好、项目时区、跨年自然日跨度、午夜结束与次日续段、筛选后的可见任务数、旧列表偏好和不同工作区、项目及标签页的视图恢复。
+- Mac 开发版实测从 402pt 的[年视图](calendar/ax-year.json)点击二月进入[月视图](calendar/ax-month.json)，调整至 [1142pt](calendar/ax-regular-1142.json) 后仍选中 2026 年 2 月 28 日。三份外部 AX 审计均无缺失、重复标识或其他问题。窗口渲染检查包含[标准宽度](calendar/mac-light.png)、[窄窗深色](calendar/mac-compact-dark.png)和[辅助功能字号](calendar/mac-compact-accessibility3.png)。
+
+本轮日历实现提交为 59ba18d6。上述证据使用本地 Demo 数据。日期语言受设备与应用偏好影响，截图中的月份名称有英文显示。尚未进行真机和人工 VoiceOver 验收。
+
+## 全页面交互复查
+
+本轮在 #657 上继续迭代，代码提交为 af81f0b9。下面左列使用本 PR 前几轮的模拟器存档，右列为本轮复测。比较相同操作入口与结果，设备、测试数据和日期可能不同。
+
+| 操作 | 之前 | 本轮 |
+| --- | --- | --- |
+| 浏览项目 | ![原项目列表](after/launcher.png) | ![项目与创建入口](interactions/projects.png) |
+| 折叠今日任务 | ![原待办](after/todos.png) | ![折叠分组](interactions/collapsed.png) |
+| 无结果时清空关键词 | ![原搜索](after/search.png) | ![整行搜索和清除按钮](interactions/empty.png) |
+| 查找其他状态的任务 | ![原看板](after/board.png) | ![直接前往有结果的状态](interactions/boardmatch.png) |
+| 选择当日任务 | ![原日历入口](after/calendar.png) | ![完整月历与当日列表](interactions/calendar.png) |
+| 按人和日期看排期 | ![原排期](after/schedule.png) | ![只看选中日期和返回整周](interactions/focusday.png) |
+| 移动任务日期 | ![原快速输入](keyboard/titletools.png) | ![任意日期选择器](interactions/datechoice.png) |
+| 按类别清空筛选 | ![原筛选](utilities/after/filters.png) | ![清除状态筛选](interactions/filters.png) |
+
+### 操作检查
+
+- 个人空间从[首次设置](interactions/welcome.png)进入项目列表，再到[创建项目](interactions/createproject.png)。按 Shanghai [搜索时区](interactions/zones.png)并返回。GitHub 导入从[仓库列表](interactions/repos.png)到[确认导入目标](interactions/importproject.png)后更换仓库。使用 Demo，未申请真实授权或发起实际导入。
+- 先折叠再展开[待办](interactions/daily.png)，[左滑](interactions/swipe.png)后点删除并取消，检查任务仍可用。清空搜索，输入 VoiceOver 后跳到[受阻](interactions/statusboard.png)，确认原任务可见。只读用户[可查看任务](interactions/viewer.png)，新建入口隐藏。模型测试同时覆盖跨项目草稿拒绝写入。
+- 在[月历](interactions/month.png)检查 35 或 42 个日期，首尾按钮都能轻点，再进入[当天时间轴](interactions/oneday.png)。排期选中某天后再点「显示整周」。模型测试覆盖跨年周界、跨日未逾期、夏令时前后移期和跨午夜标记与日程的一致性。
+- 在键盘日程菜单中打开日期面板并取消。展开完整详情后[收回快速编辑](interactions/backtodraft.png)，检查原始标题仍在。另测保存后重开任务。
+- 通过[设置首页](interactions/settings.png)进入管理页，检查完成和返回，再打开[操作指南](interactions/guide.png)和新建团队页面。筛选验证单类清除和全局重置两条路径。
+- iPhone 17e 深色模拟器复查[月历](interactions/dark-calendar.png)和[排期](interactions/dark-focusday.png)，辅助功能 XL 字号复查[键盘](interactions/dark-ax-titletools.png)、[待办](interactions/dark-ax-todos.png)、[看板](interactions/dark-ax-board.png)、[日历](interactions/dark-ax-calendar.png)、[人员排期](interactions/dark-ax-schedule.png)。待办的 XCUITest 审计覆盖元素描述、文字裁切、元素识别与对比度。
+
+### 环境及边界
+
+本轮在 iOS 27.0 的 iPhone 17e 和 iPhone 18 Pro 模拟器上分组执行 MobileNavigationTests。17e 深色 5 项、18 Pro 浅色 4 项均通过，另用 17e 验证只读项目。最后一次调整日期显示与错误页后，17e 再次通过日历与排期、筛选与设置两项。曾有两次测试同时使用同一模拟器导致测试进程中断，分开运行后重新核对每个用例的结果。日期格式跟随系统或应用语言，部分截图为英文日期。未使用真实账号，也未连接实体 iPhone。
+
+Mac 402pt 窄窗的四个主页面及工作区选择、个人空间、团队、编辑、设置、外观和新建团队共 11 页复查，均为 0 个问题、0 个缺失标识和 0 个重复标识。报告在 [主页面](ax/) 和 [工作区与设置](utilities/ax/)。
+
+## 工作区与辅助页面
+
+本轮对比以 f0893822 为基线，使用同一份 Demo 快照和 402×874pt 的 Mac 窄窗。旧版把保存、撤销和每行的移除按钮一直摆在首屏。新版把名称、颜色和当前身份放到一起，轻点「编辑」才进入修改。唯一所有者显示锁定图标，其他成员的角色变更和移除集中在成员菜单。
+
+| 管理团队 | 改造前 | 改造后 |
+| --- | --- | --- |
+| Mac 窄窗 | ![原管理页](utilities/before/mac-team.png) | ![新管理页](utilities/after/mac-team.png) |
+| iPhone | ![原管理页](utilities/before/management.png) | ![新管理页](utilities/after/management.png) |
+| 设置 | ![原设置](utilities/before/settings.png) | ![新设置](utilities/after/settings.png) |
+| 筛选 | ![原筛选](utilities/before/filters.png) | ![新筛选](utilities/after/filters.png) |
+
+iPhone 的团队示例使用了一个没有显示名称的测试账号，验证本人显示为「我」以及唯一所有者保护。两组截图的成员顺序因此不同。浅色截图来自 iPhone 17e 模拟器，深色与大字号补充材料在下方。
+
+- [工作区与项目](utilities/after/chooser.png)按所属工作区列出项目，创建入口靠近工作区列表。[新建](utilities/after/newspace.png)与[编辑](utilities/after/editspace.png)使用相同的名称和色板控件。
+- [成员操作](utilities/after/roles.png)和[移除确认](utilities/after/confirmation.png)分别展示选择与确认。测试选择取消并检查成员仍在。[邀请](utilities/after/invitation.png)保留当前版本已有账号的选择能力，未实现 [#635](https://github.com/Nea541/Kshift/issues/635) 的链接邀请或 Apple 登录。测试仅选择候选人并取消，未发送邀请。
+- [个人空间](utilities/after/personal.png)、[团队只读状态](utilities/after/readonly.png)和[权限详情](utilities/after/permissions.png)按实际权限显示不同内容。
+- [大字号](utilities/after/ax-management.png)下成员姓名与角色分行显示。[操作指南](utilities/after/guide.png)指向实际可见的移动入口。
+- [Mac 深色管理页](utilities/after/mac-team-dark.png)与[设置首页](utilities/after/mac-settings.png)使用同一测试窗口尺寸。
+
+Mac 窄窗实测从选择器打开个人管理页，切换到团队，再进入编辑页。[选择器](utilities/ax/u-chooser.json)、[个人空间](utilities/ax/u-personal.json)、[团队](utilities/ax/u-team.json)、[编辑页](utilities/ax/u-edit.json)、[设置](utilities/ax/u-settings.json)、[外观](utilities/ax/u-appearance.json)和[新建工作区](utilities/ax/u-create.json)均通过外部 AX 检查。
+
+测试分别覆盖更改颜色后取消、重新进入后保存、只读工作区隐藏写入口、取消移除成员、筛选及重置、设置直达管理页、打开指南和取消新建工作区。iPhone 辅助功能字号下运行文字裁切与控件描述检查。Mac 另在 402pt 宽实际窗口中走查菜单、编辑、返回和切换。
+
+iPhone 17e 深色模式复测了[管理页](utilities/after/dark-management.png)、[色板](utilities/after/dark-editspace.png)、[移除确认](utilities/after/dark-confirmation.png)、[设置](utilities/after/dark-settings.png)和[筛选](utilities/after/dark-filters.png)。浅色设置页截图拍摄于设置分类图标恢复为圆形之前，最新图标形状见深色设置页。
+
+## iPhone 17e 模拟器对比
+
+使用 iPhone 17e 模拟器、iOS 27.0、Xcode 27.3 和 Demo 的 Launch Room。改造前构建自 24982027，与 v0.8.0 的应用代码相同。截图来自真实 SwiftUI 界面，日期按运行时的项目时区显示。看板分别展示初始与切换后的状态。两张新建任务截图均为空标题。
+
+| 页面 | Before | After | 观察 |
+| --- | --- | --- | --- |
+| 项目 | ![旧项目](before/launcher.png) | ![新项目](after/launcher.png) | 去掉重复工作区名与禁用的任务搜索，整行可打开项目 |
+| 待办 | ![旧待办](before/todos.png) | ![新待办](after/todos.png) | 分组标题与计数相邻，统一任务行，保留独立的完成按钮 |
+| 看板 | ![旧看板](before/board.png) | ![新看板](after/board.png) | 原生分段选择器，切换页面后保留所选状态 |
+| 日历 | ![旧日历](before/calendar.png) | ![新日历](after/calendar.png) | 日期范围简写，列和时间轴随文字大小调整 |
+| 排期 | ![旧排期](before/schedule.png) | ![新排期](after/schedule.png) | 人员和任务使用分组列表，底栏由系统管理 |
+| 新建任务 | ![旧编辑器](before/editor.png) | ![新编辑器](after/editor.png) | 默认高度约 150pt，键盘上方保留列表上下文 |
+
+## 键盘工具栏迭代
+
+上一轮将完整属性表和项目路径放在输入区。此版默认显示底部快速输入面板。顶部不再占用一行导航，标题和描述共用一个背景。输入标题后出现保存箭头，轻点面板外侧可取消。草稿有改动时要求确认放弃。点「…」再点双箭头，可以带着原有内容进入完整详情核对项目、修改日程或查看历史。
+
+| 上一轮 | 空白输入 | 输入标题后 |
+| --- | --- | --- |
+| ![上一轮](keyboard/previous.png) | ![空白输入](after/editor.png) | ![带保存按钮](keyboard/titletools.png) |
+
+设计参照 Apple [虚拟键盘](https://developer.apple.com/design/human-interface-guidelines/virtual-keyboards)、[工具栏](https://developer.apple.com/design/human-interface-guidelines/toolbars)及[无障碍](https://developer.apple.com/design/human-interface-guidelines/accessibility)指南。
+
+| 输入位置 | 常用 | 更多 |
+| --- | --- | --- |
+| 标题 | ![标题常用](keyboard/titletools.png) | ![扩展属性](keyboard/moretools.png) |
+| 描述 | ![描述常用](keyboard/formattools.png) | ![扩展格式](keyboard/moreformats.png) |
+
+[展开详情](keyboard/expanded.png) · [源码](keyboard/source.png) · [收起键盘后](keyboard/hidden.png) · [辅助功能字号](keyboard/ax-titletools.png)
+
+- testCompactComposerCanExpandWithoutLosingText 检查面板高度与键盘的相对位置、完整属性表默认隐藏、展开详情后的项目归属与标题保留。系统键盘的辅助功能边框可能不含候选词栏。
+- testKeyboardToolsKeepDraftAndFollowFocus 检查优先级、四组操作的位置和大小、焦点切换、插入待办、切换源码、收起键盘与保存重开。重开后检查任务优先级和描述的 Markdown 源码。
+- [Mac 常用栏](ax/editor-ax.json)和[Mac 扩展栏](ax/editor-more-ax.json)均在 402pt 窗口中由外部 AX 检查。两次检查都没有缺失标识、重复标识或其他报错。
+- testLargeTextKeyboardTools 检查大字号标题工具栏，打开扩展工具后收键，重新聚焦应回到常用工具。
+- 工具栏测试以系统键盘按键区的上边缘为界，逐个检查按钮能够点击、同一行排列，命中区域不小于 44×44pt，互不重叠且位于屏幕内。
+
+## 验证方法
+
+在独立工作区构建 Debug，使用独立模拟器运行 Kshift-iOS-PlannerTests 和 MobileNavigationTests。测试每次从隔离偏好启动，选择 Launch Room。项目和任务交互使用 Demo，不向正式工作区写入数据。
+
+- [大字号日历](after/ax-calendar.png)、[大字号待办](after/ax-todos.png)、[大字号看板](after/ax-board.png)和[深色大字号排期](after/ax-schedule.png) 使用 Accessibility XL。大字号标题下方显示项目名称，日期操作换行，时间列为小时留出空间。
+- [编辑已保存任务](after/detail.png)、[搜索](after/search.png)、[切换工作区](after/context.png) 分别展示写入后重新打开、无结果和切换面板。滑动到[排期末尾](after/end.png)后，测试确认最后一行可点击，且下边缘在系统标签栏上方。
+- 深色模式复测了[待办](after/dark-todos.png)、[任务编辑](after/dark-editor.png)和[排期末行](after/dark-end.png)。大字号导航和搜索、编辑、上下文切换两组测试均通过。
+- Mac Debug App 经 AX 缩至 402pt，屏幕限制下实测 402×734pt。进入项目并逐一切换四个标签，拉宽后恢复 1180pt。外部 AX 检查结果均为 0 个问题、0 个重复、0 个缺失。详见[待办](ax/todos-ax.json)、[日历](ax/calendar-ax.json)、[看板](ax/board-ax.json)、[排期](ax/schedule-ax.json)。
+- 本地 Swift 测试使用仓库 mock_server、TLS fixture 和 WorkspaceLauncherVisualTests 输出目录。初次运行默认远端不可达，改用项目自带测试服务后 RustFFIIntegrationTests 成功读取和更新测试数据。
+- scripts/test-cli-contract.sh 对照 CLI 与 MCP，输出 CLI contract checks passed。未更改 catalog 或数据合同。
+
+## 本地结果
+
+| 检查 | 结果 |
+| --- | --- |
+| make swift-test | XCTest 共 463 项，449 通过、14 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
+| Kshift-iOS-PlannerTests | 2 项通过。需要真实服务器和多账户的 Live P0 场景跳过。 |
+| MobileNavigationTests | iPhone 17e 上分别复测七个场景，包括输入面板尺寸、展开、改动放弃确认、创建重开、键盘工具和大字号、导航、搜索与无障碍。深色模式另测展开和保存重开。 |
+| macOS 与 iOS | 两个平台的 Debug 构建均通过。Mac [待办](after/mac-dark-todos.png)、[日历](after/mac-dark-calendar.png)、[看板](after/mac-dark-board.png)和[排期](after/mac-dark-schedule.png)有深色窗口夹具。 |
+| 资料与边界 | check-r0.sh、check_capability_catalog.py、check-platform-boundaries.sh、check_reverse_coverage.py、Issue 与 Worktree 关系检查均通过。 |
+
+测试中发现，分组的辅助功能标识会覆盖子输入框，导致任务标题无法被单独定位。取消分组标识后，自动化可以填写、保存并重新打开同一任务。另一次审计报告了文字裁切和两处分组标题对比度问题。调整项目名称布局、允许任务标题完整换行并提高标题对比度后，对比度、文字裁切、元素识别和描述的复测通过。
+
+## 复现
+
+使用项目构建脚本准备对应平台的 FFI，再按以下方式运行。替换 SIMULATOR_ID 为测试用 iPhone 的 UDID。截图保存在 Xcode 测试报告附件中。
+
+```sh
+xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug \
+  -destination "id=$SIMULATOR_ID" -derivedDataPath build/DerivedData \
+  -parallel-testing-enabled NO -only-testing:Kshift-iOS-PlannerTests \
+  -only-testing:Kshift-iOS-PlannerUITests/MobileNavigationTests test
+```
+
+复测中发现触摸背景可能落到面板内，取消区域已限定在面板上方。切换源码改为单独的扩展工具。另一台 iPhone 18 Pro 模拟器出现过保存后键盘残留，重启后测试服务未连通。关闭前已先结束输入，在 iPhone 17e 浅色与深色模式均验证键盘消失。后续新建独立的 18 Pro 模拟器并通过深色模式保存、收键和重开测试，见 [#656 补充记录](https://github.com/Nea541/Kshift/issues/656)。
+
+## 未覆盖和已知问题
+
+- make check-build-governance 在 v0.8.0 和此分支上都指出四处命令缺少 DerivedData 参数。位置为 docs/evidence/issue-416-rich-text-live-preview/README.md 第 95 行、docs/evidence/project-tabs/README.md 第 75 行、docs/evidence/source-reader/README.md 第 78 行及 scripts/live-ui-mcp-scenario.sh 第 93 行。此次构建都使用 build/DerivedData。
+- 未运行完整历史 iOS UI 套件。部分用例定位旧的桌面项目切换器和浮动按钮。实机安全区、真实触控和返回手势、真机键盘、DPR/GPU、生命周期、VoiceOver 人工走查和生产环境同步仍待验收。
+- 本页记录 PR 阶段的测试。合并后的 CD 构建和 UX 验收尚未进行。

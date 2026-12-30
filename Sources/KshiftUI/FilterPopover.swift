@@ -17,7 +17,7 @@ struct FilterPopover: View {
     }
 
     private var chipHeight: CGFloat {
-        dynamicTypeSize.isAccessibilitySize || adaptsToSheet ? 44 : 34
+        dynamicTypeSize.isAccessibilitySize ? 44 : 34
     }
 
     private var controlCornerRadius: CGFloat {
@@ -25,31 +25,156 @@ struct FilterPopover: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            Divider()
-            content
-            Divider()
-            footer
+        Group {
+            if adaptsToSheet {
+                MobileUtilityPage(
+                    title: "筛选与排序", isMac: model.platformCapabilities.platform == .macOS,
+                    leading: MobileBarAction(
+                        title: "重置", identifier: "reset-filters", disabled: !hasActiveConditions
+                    ) { resetFilters() },
+                    trailing: MobileBarAction(title: "完成", identifier: "close-filter-popover") { dismiss() }
+                ) {
+                    mobileFilterForm
+                }
+            } else {
+                VStack(spacing: 0) {
+                    header
+                    Divider()
+                    content
+                    Divider()
+                    footer
+                }
+                .frame(width: contentWidth, height: 580)
+                .background(popoverBackground)
+            }
         }
-        .frame(
-            width: adaptsToSheet ? nil : contentWidth,
-            height: adaptsToSheet ? nil : 580
-        )
-        .frame(
-            maxWidth: adaptsToSheet ? .infinity : nil,
-            maxHeight: adaptsToSheet ? .infinity : nil
-        )
-        .background(popoverBackground)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("filter-popover")
     }
 
+    private var mobileFilterForm: some View {
+        Form {
+            Section {
+                Picker("排序", selection: $model.sortOption) {
+                    ForEach(TaskSortOption.allCases) { option in
+                        Text(option.title).tag(option)
+                            .accessibilityIdentifier("filter-sort-\(option.rawValue)")
+                    }
+                }
+                .pickerStyle(.menu)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("mobile-filter-sort")
+            } header: {
+                Text("\(model.filteredTasks.count) 项匹配 · \(activeFilterCount) 个筛选条件")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("mobile-filter-summary")
+            } footer: {
+                if !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("正在筛选“\(model.searchText)”的搜索结果。重置会保留搜索词。")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("mobile-filter-search-context")
+                } else if model.filteredTasks.isEmpty && model.filter.isActive {
+                    Text("没有匹配的任务。取消部分条件，或轻点“重置”查看全部。")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("mobile-filter-no-matches")
+                }
+            }
+            mobileGroup("负责人", selection: $model.filter.assigneeIDs, identifier: "assignees") {
+                ForEach(model.people) { person in
+                    mobileOption(person.name, selection: assigneeBinding(person.id))
+                        .accessibilityIdentifier("filter-assignee-\(person.id)")
+                }
+                mobileOption("未分配", selection: assigneeBinding("unassigned"))
+                    .accessibilityIdentifier("filter-assignee-unassigned")
+            }
+            mobileGroup("状态", selection: $model.filter.statuses, identifier: "statuses") {
+                ForEach(TaskStatus.allCases) { status in
+                    mobileOption(status.title, selection: statusBinding(status))
+                        .accessibilityIdentifier("filter-status-\(status.rawValue)")
+                }
+            }
+            mobileGroup("优先级", selection: $model.filter.priorities, identifier: "priorities") {
+                ForEach(priorityOrder) { priority in
+                    mobileOption("\(priority.code) \(priority.title)", selection: priorityBinding(priority))
+                        .accessibilityIdentifier("filter-priority-\(priority.rawValue)")
+                }
+            }
+            if !model.availableTags.isEmpty {
+                mobileGroup("标签", selection: $model.filter.tags, identifier: "tags") {
+                    ForEach(model.availableTags, id: \.self) { tag in
+                        mobileOption("#\(tag)", selection: tagBinding(tag))
+                            .accessibilityIdentifier("filter-tag-\(tag)")
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func mobileGroup<Value: Hashable, Options: View>(
+        _ title: String,
+        selection: Binding<Set<Value>>,
+        identifier: String,
+        @ViewBuilder options: () -> Options
+    ) -> some View {
+        Section {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2),
+                alignment: .leading, spacing: 4
+            ) {
+                options()
+            }
+        } header: {
+            HStack(spacing: 8) {
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !selection.wrappedValue.isEmpty {
+                    Text("\(selection.wrappedValue.count)")
+                        .monospacedDigit()
+                        .accessibilityLabel("已选择 \(selection.wrappedValue.count) 项")
+                    Spacer(minLength: 4)
+                    Button {
+                        selection.wrappedValue = []
+                    } label: {
+                        Text("清除")
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .accessibilityLabel("清除\(title)筛选")
+                    .accessibilityIdentifier("mobile-filter-clear-\(identifier)")
+                }
+            }
+            .frame(minHeight: 44)
+        }
+    }
+
+    private func mobileOption(_ title: String, selection: Binding<Bool>) -> some View {
+        Button {
+            selection.wrappedValue.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: selection.wrappedValue ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(selection.wrappedValue ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(selection.wrappedValue ? "已选择" : "未选择")
+        .accessibilityAddTraits(selection.wrappedValue ? .isSelected : [])
+    }
+
     @ViewBuilder
     private var popoverBackground: some View {
-        if adaptsToSheet {
-            Color.primary.opacity(0.025).background(.background)
-        } else if reduceTransparency {
+        if reduceTransparency {
             Color.primary.opacity(0.02)
         } else {
             Rectangle().fill(.regularMaterial)
@@ -75,10 +200,7 @@ struct FilterPopover: View {
             } label: {
                 Text("重置")
                     .foregroundStyle(.secondary)
-                    .frame(
-                        minWidth: adaptsToSheet ? 44 : 26,
-                        minHeight: adaptsToSheet ? 44 : 16
-                    )
+                    .frame(minWidth: 26, minHeight: 16)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
@@ -262,14 +384,10 @@ struct FilterPopover: View {
                 dismiss()
             } label: {
                 Text("完成")
-                    .frame(
-                        minWidth: adaptsToSheet ? 44 : nil,
-                        minHeight: adaptsToSheet ? 44 : nil
-                    )
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderedProminent)
-            .controlSize(adaptsToSheet ? .regular : .small)
+            .controlSize(.small)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("close-filter-popover")
         }

@@ -229,38 +229,124 @@ struct KshiftAppSettingsView: View {
             .accessibilityIdentifier(category.accessibilityIdentifier)
     }
 
+    @ViewBuilder
     private var compactSettings: some View {
-        NavigationStack(path: $compactPath) {
-            List {
-                Section("工作") {
-                    ForEach(KshiftSettingsCategory.workCategories) { category in
-                        compactRow(category)
+        if isIOS {
+            NavigationStack(path: $compactPath) {
+                compactDirectory
+                    .navigationTitle(embeddedInTab ? "" : title)
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbar { closeToolbar }
+                    .navigationDestination(for: KshiftSettingsCategory.self) { category in
+                        settingsPage(for: category)
+                            .toolbarTitleDisplayMode(.inline)
                     }
-                }
-                Section("配置") {
-                    ForEach(KshiftSettingsCategory.configurationCategories) { category in
-                        compactRow(category)
-                    }
-                }
-                Section("其他") {
-                    ForEach(KshiftSettingsCategory.otherCategories) { category in
-                        compactRow(category)
-                    }
-                }
             }
-            .navigationTitle(title)
-            .toolbar { closeToolbar }
-            .navigationDestination(for: KshiftSettingsCategory.self) { category in
-                settingsPage(for: category)
+        } else {
+            VStack(spacing: 0) {
+                if !embeddedInTab {
+                    MobileUtilityBar(
+                        title: title,
+                        trailing: MobileBarAction(title: "完成", identifier: "close-settings") { dismiss() }
+                    )
+                }
+                if let category = compactPath.last {
+                    HStack {
+                        Button {
+                            compactPath.removeLast()
+                        } label: {
+                            Label("返回", systemImage: "chevron.backward")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityIdentifier("settings-compact-back")
+                        Text(category.title).font(.headline)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    settingsPage(for: category)
+                } else {
+                    compactDirectory
+                }
             }
         }
     }
 
-    private func compactRow(_ category: KshiftSettingsCategory) -> some View {
-        NavigationLink(value: category) {
-            KshiftSettingsRowContent(category: category, showsChevron: false)
+    private var compactDirectory: some View {
+        Form {
+            if let current = workspace?.currentWorkspace {
+                Section {
+                    Button {
+                        if let onOpenWorkspaceManagement {
+                            onOpenWorkspaceManagement()
+                        } else {
+                            isShowingWorkspaceManagement = true
+                        }
+                    } label: {
+                        HStack {
+                            MobileWorkspaceIdentity(workspace: current, role: current.role)
+                            Spacer(minLength: 6)
+                            Image(systemName: "chevron.forward")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("管理工作区，\(current.name)")
+                    .accessibilityValue(current.role?.title ?? "角色未知")
+                    .accessibilityIdentifier("settings-manage-workspace")
+                }
+            }
+            Section("工作") {
+                compactRow(.schedule)
+            }
+            Section("偏好设置") {
+                compactRow(.appearance)
+                compactRow(.accessibility)
+            }
+            Section("应用") {
+                compactRow(.updates)
+                compactRow(.about)
+            }
         }
-        .accessibilityIdentifier(category.accessibilityIdentifier)
+        .formStyle(.grouped)
+    }
+
+    private func compactSubtitle(_ category: KshiftSettingsCategory) -> String {
+        switch category {
+        case .updates where isIOS:
+            return "检查版本，前往 App Store 或 TestFlight 更新"
+        case .schedule where model == nil:
+            return "打开项目后可调整排期布局"
+        case .about where workspace != nil:
+            return "版本、当前空间与时区"
+        default:
+            return category.subtitle
+        }
+    }
+
+    @ViewBuilder
+    private func compactRow(_ category: KshiftSettingsCategory) -> some View {
+        if isIOS {
+            NavigationLink(value: category) {
+                KshiftSettingsRowContent(category: category, showsChevron: false, subtitle: compactSubtitle(category))
+            }
+            .accessibilityIdentifier(category.accessibilityIdentifier)
+        } else {
+            Button {
+                compactPath = [category]
+            } label: {
+                KshiftSettingsRowContent(category: category, showsChevron: true, subtitle: compactSubtitle(category))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(category.accessibilityIdentifier)
+        }
     }
 
     private var splitSelection: Binding<KshiftSettingsCategory?> {
@@ -276,7 +362,7 @@ struct KshiftAppSettingsView: View {
 
     @ToolbarContentBuilder
     private var closeToolbar: some ToolbarContent {
-        if !embeddedInTab {
+        if !embeddedInTab && (isIOS || usesSplitLayout) {
             ToolbarItem(placement: .confirmationAction) {
                 Button("完成") {
                     dismiss()
@@ -302,7 +388,7 @@ struct KshiftAppSettingsView: View {
                 .accessibilityIdentifier("settings-back-to-more")
             }
         }
-        if !embeddedInTab {
+        if !embeddedInTab && (isIOS || usesSplitLayout) {
             ToolbarItem(placement: .confirmationAction) {
                 Button("完成") {
                     dismiss()
@@ -392,20 +478,21 @@ struct KshiftAppSettingsView: View {
                     Button {
                         Swift.Task { await openAccessibilitySettings() }
                     } label: {
-                        LabeledContent("打开系统辅助功能设置") {
+                        LabeledContent(isIOS ? "打开 Kshift 设置" : "打开系统辅助功能设置") {
                             Image(systemName: "arrow.up.right.square")
                                 .foregroundStyle(.secondary)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: usesSplitLayout ? 24 : 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-                    .contentShape(Rectangle())
                     .accessibilityIdentifier("open-accessibility-settings")
                 } header: {
                     Text("系统辅助功能")
                 } footer: {
-                    Text("打开系统设置以管理降低透明度、增强对比度和减弱动态效果。")
+                    Text(isIOS
+                        ? "可在 iPhone 或 iPad 的“设置”中打开“辅助功能”，调整对比度、透明度和动态效果。"
+                        : "打开系统设置以管理降低透明度、增强对比度和减弱动态效果。")
                 }
             }
             .toolbar { detailToolbar(for: category) }
@@ -486,7 +573,7 @@ struct KshiftAppSettingsView: View {
 
     private var updateConfirmationMessage: String {
         if isIOS {
-            return "将打开已批准的 App Store / TestFlight 更新页面。"
+            return "将在 App Store 或 TestFlight 中打开更新页面。"
         }
         if updateController.automaticInstallScheduled {
             return "Kshift 将退出并安装已下载的更新，完成后会自动重新启动。未保存的更改可能会丢失。"
@@ -524,6 +611,8 @@ private struct SettingsPage<Content: View>: View {
 }
 
 private struct KshiftUpdateSettingsSection: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ObservedObject var updateController: KshiftUpdateController
     @Binding var isShowingConfirmation: Bool
 
@@ -552,7 +641,7 @@ private struct KshiftUpdateSettingsSection: View {
                 )
             }
         } header: {
-            Text("自动更新")
+            Text(automaticUpdateToggleTitle)
         } footer: {
             Text(automaticUpdateFooter)
         }
@@ -608,7 +697,11 @@ private struct KshiftUpdateSettingsSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            HStack(spacing: 8) {
+            let stacksActions = horizontalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize
+            let layout = stacksActions
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 if let notesURL = candidate.releaseNotesURL {
                     Button("查看发布说明") {
                         Swift.Task { _ = await updateController.platform.openExternalURL(notesURL) }
@@ -618,7 +711,7 @@ private struct KshiftUpdateSettingsSection: View {
                     .accessibilityIdentifier("view-release-notes")
                 }
 
-                Spacer(minLength: 12)
+                if !stacksActions { Spacer(minLength: 12) }
 
                 Button(updateController.platform.platform == .iOS ? "前往 App Store / TestFlight" : "下载更新") {
                     if updateController.platform.platform == .iOS {
@@ -755,7 +848,7 @@ private struct KshiftUpdateSettingsSection: View {
     private var automaticUpdateFooter: String {
         updateController.platform.platform == .macOS
             ? "启动、回到前台及每 50 分钟检查 Stable 发布；发现更新后直接后台下载验证，退出或 60 秒无窗口空闲时自动安装。"
-            : "启动、回到前台及每 50 分钟检查 Stable 发布；发现更新后前往已批准的分发页面。"
+            : "启动应用、回到前台以及每隔 50 分钟时检查新版本。你可以在 App Store 或 TestFlight 中完成更新。"
     }
 
     private func downloadingTitle(
@@ -776,7 +869,7 @@ private struct KshiftUpdateSettingsSection: View {
 
     private var readyDescription: String {
         if updateController.platform.platform == .iOS {
-            return "前往已批准的更新页面完成更新。"
+            return "前往 App Store 或 TestFlight 完成更新。"
         }
         if updateController.automaticInstallScheduled {
             return "退出 Kshift 后将自动安装；最后一个窗口关闭且 60 秒内没有重新打开窗口时也会自动安装。重新打开窗口会取消空闲安装；替换或启动失败时会自动恢复当前版本。"
@@ -844,8 +937,10 @@ struct KshiftSettingsDestinationRow: View {
 }
 
 struct KshiftSettingsRowContent: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let category: KshiftSettingsCategory
     var showsChevron: Bool
+    var subtitle: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -853,18 +948,18 @@ struct KshiftSettingsRowContent: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
-                .background(category.tileColor.gradient, in: Circle())
+                .background(category.tileColor, in: Circle())
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(category.title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Text(category.subtitle)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(subtitle ?? category.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
@@ -876,8 +971,9 @@ struct KshiftSettingsRowContent: View {
                     .accessibilityHidden(true)
             }
         }
+        .multilineTextAlignment(.leading)
         .padding(.vertical, 4)
-        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: horizontalSizeClass == .compact ? 44 : 32, alignment: .leading)
     }
 }
 
@@ -899,7 +995,7 @@ struct KshiftAppearanceSettingsContent: View {
             .pickerStyle(.menu)
             .accessibilityIdentifier("settings-language")
         } footer: {
-            Text("跟随系统时使用 macOS 语言设置；语言变更将在下次启动后生效。")
+            Text("跟随系统时使用设备语言。更改语言后，下次启动时生效。")
         }
 
         Section {
@@ -921,7 +1017,7 @@ struct KshiftAppearanceSettingsContent: View {
         } header: {
             Text("主题")
         } footer: {
-            Text("系统动态使用应用的原生自适应 tint。")
+            Text("选择“系统动态”会跟随系统强调色。")
         }
 
         Section {
@@ -983,6 +1079,7 @@ private struct KshiftUpdateStatusRow: View {
 }
 
 private struct KshiftSettingsSliderRow: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -991,18 +1088,29 @@ private struct KshiftSettingsSliderRow: View {
     let identifier: String
 
     var body: some View {
-        LabeledContent(title) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    slider
-                        .frame(minWidth: 120, idealWidth: 200, maxWidth: 260)
+        if horizontalSizeClass == .compact {
+            VStack(spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title)
+                    Spacer()
                     valueText
                 }
+                slider.frame(minHeight: 44)
+            }
+        } else {
+            LabeledContent(title) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        slider
+                            .frame(minWidth: 120, idealWidth: 200, maxWidth: 260)
+                        valueText
+                    }
 
-                VStack(alignment: .trailing, spacing: 6) {
-                    valueText
-                    slider
-                        .frame(maxWidth: 260)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        valueText
+                        slider
+                            .frame(maxWidth: 260)
+                    }
                 }
             }
         }
@@ -1036,6 +1144,7 @@ private struct KshiftSettingsSliderRow: View {
 }
 
 struct KshiftScheduleLayoutSettingsRows: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var model: AppModel
 
     var body: some View {
@@ -1063,17 +1172,25 @@ struct KshiftScheduleLayoutSettingsRows: View {
             identifier: "settings-date-column-width"
         )
 
-        LabeledContent("显示密度") {
-            Picker("显示密度", selection: $model.scheduleDensity) {
-                ForEach(ScheduleDensity.allCases) { density in
-                    Text(density.title).tag(density)
-                }
+        let density = Picker("显示密度", selection: $model.scheduleDensity) {
+            ForEach(ScheduleDensity.allCases) { density in
+                Text(density.title).tag(density)
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .controlSize(.regular)
-            .frame(minWidth: 180, idealWidth: 240, maxWidth: 280)
-            .accessibilityIdentifier("settings-schedule-density")
+        }
+        if horizontalSizeClass == .compact {
+            density
+                .pickerStyle(.menu)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("settings-schedule-density")
+        } else {
+            LabeledContent("显示密度") {
+                density
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .controlSize(.regular)
+                    .frame(minWidth: 180, idealWidth: 240, maxWidth: 280)
+                    .accessibilityIdentifier("settings-schedule-density")
+            }
         }
     }
 }

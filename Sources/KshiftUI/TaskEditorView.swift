@@ -60,9 +60,28 @@ private enum TaskCalendarOptionCustomKind: String, Identifiable {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var mobileTaskWorkspace: Workspace? = nil
+}
+
 struct TaskEditorView: View {
+    @Environment(\.mobileTaskWorkspace) private var mobileTaskWorkspace
     @ObservedObject var model: AppModel
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var systemDismiss
+    private let onQuickDismiss: (() -> Void)?
+    private var dismiss: () -> Void {
+        guard let onQuickDismiss else { return systemDismiss.callAsFunction }
+        return {
+            // Resign the first responder while it is still mounted in the overlay.
+            endMobileInput()
+            DispatchQueue.main.async { onQuickDismiss() }
+        }
+    }
+    @State private var expandedEditor = false
+    @State private var quickDate: Date?
+    @State private var confirmDiscard = false
+    @State private var originalDraft: TaskDraft
+    @ScaledMetric(relativeTo: .body) private var quickNotesHeight: CGFloat = 48
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.kshiftAdaptiveLayoutMode) private var adaptiveLayoutMode
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -82,21 +101,30 @@ struct TaskEditorView: View {
     @State private var rememberedTimeBlock: TaskTimeBlock?
     @FocusState private var isMobileTitleFocused: Bool
     @State private var isMobileMarkdownFocused = false
+    @State private var mobileMarkdownDismissRequest = false
+    @State private var isAddingMobileTag = false
+    @State private var newMobileTag = ""
     @State private var mobileMarkdownActiveFormats: Set<MarkdownFormattingCommand> = []
     @State private var pendingMobileMarkdownCommand: MarkdownFormattingCommand?
     private let presentation: TaskEditorPresentation
-    private let isReadOnly: Bool
+    private let explicitlyReadOnly: Bool
+    private var isReadOnly: Bool {
+        explicitlyReadOnly || (isCompactWidth && model.isTaskReadOnly)
+    }
 
     init(
         model: AppModel,
         initialDraft: TaskDraft,
         presentation: TaskEditorPresentation = .sheet,
         layoutMode: TaskEditorLayoutMode = .compact,
-        isReadOnly: Bool = false
+        isReadOnly: Bool = false,
+        onQuickDismiss: (() -> Void)? = nil
     ) {
         self.model = model
+        self.onQuickDismiss = onQuickDismiss
+        _originalDraft = State(initialValue: initialDraft)
         self.presentation = presentation
-        self.isReadOnly = isReadOnly
+        self.explicitlyReadOnly = isReadOnly
         _draft = State(initialValue: initialDraft)
         _markdownMode = State(initialValue: .livePreview)
         _layoutMode = State(initialValue: layoutMode)
@@ -107,7 +135,7 @@ struct TaskEditorView: View {
         switch presentation {
         case .sheet:
             if isCompactWidth {
-                mobileSheetBody
+                mobileEditorSurface
             } else {
                 sheetBody
             }
@@ -174,7 +202,7 @@ struct TaskEditorView: View {
                 .accessibilityIdentifier("task-detail")
 
             HStack(spacing: 12) {
-                ClassicTitlebarCloseButton(action: dismiss.callAsFunction)
+                ClassicTitlebarCloseButton(action: dismiss)
                 .accessibilityIdentifier("close-task-editor")
 
                 Spacer(minLength: 0)
@@ -260,7 +288,7 @@ struct TaskEditorView: View {
                     if showsValidationMessage {
                         editorStatusMessages
                     } else if let conflict = model.conflict {
-                        ConflictInlineView(model: model, notice: conflict, dismiss: dismiss.callAsFunction)
+                        ConflictInlineView(model: model, notice: conflict, dismiss: dismiss)
                     }
                 }
             }
@@ -438,24 +466,9 @@ struct TaskEditorView: View {
 
     private func repeatMenu(showsChevron: Bool) -> some View {
         let isActive = draft.repeatRule != nil
-        let isCustom = draft.repeatRule?.isCustom == true
         let fullSummary = TaskRepeatPolicy.title(for: draft.repeatRule)
         return Menu {
-            ForEach(TaskRepeatPolicy.options) { option in
-                Toggle(option.title, isOn: Binding(
-                    get: { draft.repeatRule == option.rule },
-                    set: { isSelected in
-                        guard isSelected, draft.repeatRule != option.rule else { return }
-                        draft.repeatRule = option.rule
-                    }
-                ))
-            }
-            Divider()
-            Button {
-                customCalendarOption = .repeatRule
-            } label: {
-                Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
-            }
+            repeatOptions
         } label: {
             calendarOptionLabel(
                 systemName: "arrow.2.squarepath",
@@ -479,28 +492,31 @@ struct TaskEditorView: View {
         .accessibilityIdentifier("task-repeat")
     }
 
+    @ViewBuilder
+    private var repeatOptions: some View {
+        let isCustom = draft.repeatRule?.isCustom == true
+        ForEach(TaskRepeatPolicy.options) { option in
+            Toggle(option.title, isOn: Binding(
+                get: { draft.repeatRule == option.rule },
+                set: { isSelected in
+                    guard isSelected, draft.repeatRule != option.rule else { return }
+                    draft.repeatRule = option.rule
+                }
+            ))
+        }
+        Divider()
+        Button {
+            customCalendarOption = .repeatRule
+        } label: {
+            Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
+        }
+    }
+
     private func travelTimeMenu(showsChevron: Bool) -> some View {
         let isActive = draft.travelMinutesBefore != nil
-        let isCustom = draft.travelMinutesBefore.map { minutes in
-            !TaskTravelPolicy.options.contains { $0.minutesBefore == minutes }
-        } ?? false
         let fullSummary = TaskTravelPolicy.title(for: draft.travelMinutesBefore)
         return Menu {
-            ForEach(TaskTravelPolicy.options) { option in
-                Toggle(option.title, isOn: Binding(
-                    get: { draft.travelMinutesBefore == option.minutesBefore },
-                    set: { isSelected in
-                        guard isSelected, draft.travelMinutesBefore != option.minutesBefore else { return }
-                        draft.travelMinutesBefore = option.minutesBefore
-                    }
-                ))
-            }
-            Divider()
-            Button {
-                customCalendarOption = .travelTime
-            } label: {
-                Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
-            }
+            travelTimeOptions
         } label: {
             calendarOptionLabel(
                 systemName: "car",
@@ -524,31 +540,36 @@ struct TaskEditorView: View {
         .accessibilityIdentifier("task-travel-time")
     }
 
+    @ViewBuilder
+    private var travelTimeOptions: some View {
+        let isCustom = draft.travelMinutesBefore.map { minutes in
+            !TaskTravelPolicy.options.contains { $0.minutesBefore == minutes }
+        } ?? false
+        ForEach(TaskTravelPolicy.options) { option in
+            Toggle(option.title, isOn: Binding(
+                get: { draft.travelMinutesBefore == option.minutesBefore },
+                set: { isSelected in
+                    guard isSelected, draft.travelMinutesBefore != option.minutesBefore else { return }
+                    draft.travelMinutesBefore = option.minutesBefore
+                }
+            ))
+        }
+        Divider()
+        Button {
+            customCalendarOption = .travelTime
+        } label: {
+            Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
+        }
+    }
+
     private func reminderMenu(compactSummary: Bool, showsChevron: Bool) -> some View {
         let isActive = draft.reminderMinutesBefore != nil
-        let isCustom = draft.reminderMinutesBefore.map { minutes in
-            !TaskReminderPolicy.options.contains { $0.minutesBefore == minutes }
-        } ?? false
         let fullSummary = TaskReminderPolicy.title(for: draft.reminderMinutesBefore)
         let summary = compactSummary
             ? TaskReminderPolicy.compactTitle(for: draft.reminderMinutesBefore)
             : fullSummary
         return Menu {
-            ForEach(TaskReminderPolicy.options) { option in
-                Toggle(option.title, isOn: Binding(
-                    get: { draft.reminderMinutesBefore == option.minutesBefore },
-                    set: { isSelected in
-                        guard isSelected, draft.reminderMinutesBefore != option.minutesBefore else { return }
-                        selectReminder(option.minutesBefore)
-                    }
-                ))
-            }
-            Divider()
-            Button {
-                customCalendarOption = .reminder
-            } label: {
-                Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
-            }
+            reminderOptions
         } label: {
             calendarOptionLabel(
                 systemName: "bell",
@@ -570,6 +591,28 @@ struct TaskEditorView: View {
         .accessibilityLabel("提醒")
         .accessibilityValue(fullSummary)
         .accessibilityIdentifier("task-reminder")
+    }
+
+    @ViewBuilder
+    private var reminderOptions: some View {
+        let isCustom = draft.reminderMinutesBefore.map { minutes in
+            !TaskReminderPolicy.options.contains { $0.minutesBefore == minutes }
+        } ?? false
+        ForEach(TaskReminderPolicy.options) { option in
+            Toggle(option.title, isOn: Binding(
+                get: { draft.reminderMinutesBefore == option.minutesBefore },
+                set: { isSelected in
+                    guard isSelected, draft.reminderMinutesBefore != option.minutesBefore else { return }
+                    selectReminder(option.minutesBefore)
+                }
+            ))
+        }
+        Divider()
+        Button {
+            customCalendarOption = .reminder
+        } label: {
+            Label("自定义…", systemImage: isCustom ? "checkmark" : "square.and.pencil")
+        }
     }
 
     private func calendarOptionLabel(
@@ -1089,7 +1132,7 @@ struct TaskEditorView: View {
         }
 
         if let conflict = model.conflict {
-            ConflictInlineView(model: model, notice: conflict, dismiss: dismiss.callAsFunction)
+            ConflictInlineView(model: model, notice: conflict, dismiss: dismiss)
         }
     }
 
@@ -1190,8 +1233,13 @@ struct TaskEditorView: View {
                 Text("任务历史")
                     .font(.headline.weight(.semibold))
                 Spacer()
-                Button("关闭") { isShowingHistory = false }
-                    .buttonStyle(.bordered)
+                Button { isShowingHistory = false } label: {
+                    Text("关闭")
+                        .frame(minWidth: isCompactWidth ? 44 : nil, minHeight: isCompactWidth ? 44 : nil)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("task-history-close")
             }
 
             Divider()
@@ -1225,7 +1273,15 @@ struct TaskEditorView: View {
             }
         }
         .padding(16)
-        .frame(minWidth: 380, maxWidth: 380, minHeight: 220, maxHeight: 420)
+        .frame(
+            minWidth: isCompactWidth ? nil : 380,
+            idealWidth: 380,
+            maxWidth: isCompactWidth ? .infinity : 380,
+            minHeight: 220,
+            idealHeight: 420,
+            maxHeight: isCompactWidth ? .infinity : 420,
+            alignment: .top
+        )
     }
 
     private var currentTask: TaskItem? {
@@ -1309,134 +1365,256 @@ struct TaskEditorView: View {
         }
     }
 
-    private var mobileSheetBody: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                mobileEditorNavigationBar
-                Divider().opacity(0.55)
+    private var isQuickEntry: Bool { onQuickDismiss != nil && !expandedEditor && !isReadOnly }
 
-                HStack {
-                    editorLayoutControl(width: 144)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
-
-                mobileEditorContent
-                    .disabled(isReadOnly)
-                    .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: layoutMode)
-            }
-            .background(.background)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if mobileInputContext != nil {
-                    mobileKeyboardAccessoryBar
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: mobileInputContext)
-            .interactiveDismissDisabled(isSaving)
-            .popover(isPresented: $isShowingHistory, arrowEdge: .bottom) {
-                taskHistoryPopover
-            }
-            .onAppear {
-                focusNewTaskTitleIfNeeded()
+    private var mobileEditorSurface: some View {
+        Group {
+            if isQuickEntry {
+                quickComposer
+            } else {
+                mobileSheetBody
             }
         }
-        .frame(
-            minWidth: isCompactWidth ? 360 : nil,
-            idealWidth: isCompactWidth ? 402 : nil,
-            maxWidth: isCompactWidth ? 402 : nil,
-            minHeight: isCompactWidth ? 560 : nil,
-            idealHeight: isCompactWidth ? 680 : nil
-        )
+        .alert("新建标签", isPresented: $isAddingMobileTag) {
+            TextField("标签名称", text: $newMobileTag)
+            Button("取消", role: .cancel) {}
+            Button("添加") {
+                draft.tags = TaskTagValues.adding(newMobileTag, to: draft.tags)
+            }
+            .disabled(TaskTagValues.normalized(newMobileTag).isEmpty)
+        }
+        .sheet(item: $customCalendarOption) { kind in
+            TaskCalendarOptionCustomEditorView(
+                kind: kind,
+                draft: $draft,
+                onClose: { customCalendarOption = nil },
+                compact: true
+            )
+            .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: Binding(
+            get: { quickDate != nil },
+            set: { if !$0 { quickDate = nil } }
+        )) {
+            quickDatePicker
+        }
+        .confirmationDialog("放弃未保存的更改？", isPresented: $confirmDiscard, titleVisibility: .visible) {
+            Button("放弃更改", role: .destructive) { dismiss() }
+                .accessibilityIdentifier("discard-task-changes")
+            Button("继续编辑", role: .cancel) {}
+        }
     }
 
-    private var mobileEditorNavigationBar: some View {
-        ZStack {
-            Text(titleText)
-                .font(.headline)
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .accessibilityIdentifier("task-detail")
+    private func cancelQuickEntry() {
+        guard !isSaving && !isDuplicating else { return }
+        if isReadOnly || draft == originalDraft {
+            dismiss()
+        } else {
+            confirmDiscard = true
+        }
+    }
 
-            HStack(spacing: 6) {
-                Button {
-                    dismiss()
-                } label: {
-                    Text(isReadOnly ? "关闭" : "取消")
-                        .font(.body)
-                        .foregroundStyle(Color.accentColor)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+    private func endMobileInput() {
+        isMobileTitleFocused = false
+        if isMobileMarkdownFocused { mobileMarkdownDismissRequest.toggle() }
+    }
+
+    private func expandEditor() {
+        endMobileInput()
+        expandedEditor = true
+    }
+
+    private var quickComposer: some View {
+        VStack(spacing: 0) {
+            Button(action: cancelQuickEntry) {
+                Color.clear.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isSaving)
+            .accessibilityLabel("取消编辑")
+            .accessibilityIdentifier("cancel-task-editor")
+            .keyboardShortcut(.cancelAction)
+
+            VStack(spacing: 0) {
+                TextField(dynamicTypeSize.isAccessibilitySize ? "任务标题" : "例如：今晚读一本好书", text: $draft.title, axis: .vertical)
+                    .font(.body.weight(.medium))
+                    .textFieldStyle(.plain)
+                    .lineLimit(1...2)
+                    .focused($isMobileTitleFocused)
+                    .frame(minHeight: 44)
+                    .padding(.horizontal, 20)
+                    .accessibilityLabel("任务标题")
+                    .accessibilityIdentifier("task-title")
+
+                mobileNotes(compact: true)
+                    .padding(.horizontal, 15)
+                if validationMessage != nil || model.conflict != nil {
+                    editorStatusMessages.padding(.horizontal, 16)
                 }
-                .buttonStyle(.plain)
-                .disabled(isSaving)
-                .accessibilityIdentifier(isReadOnly ? "close-task-editor" : "cancel-task-editor")
-
-                Spacer(minLength: 8)
-
-                if currentTask != nil {
-                    Menu {
-                        Button {
-                            isShowingHistory = true
-                        } label: {
-                            Label("历史", systemImage: "clock.arrow.circlepath")
-                        }
-                        .accessibilityIdentifier("task-history-button")
-                        if !isReadOnly {
-                            Button {
-                                duplicateTask()
-                            } label: {
-                                Label(isDuplicating ? "复制中…" : "复制", systemImage: "square.on.square")
-                            }
-                            .disabled(isSaving || isDuplicating)
-                            .accessibilityIdentifier("duplicate-task")
-                            Divider()
-                            Button("删除", role: .destructive) {
-                                deleteCurrentTask()
-                            }
-                            .disabled(isSaving || isDuplicating)
-                            .accessibilityIdentifier("delete-task")
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .menuStyle(.button)
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("更多操作")
-                    .accessibilityIdentifier("task-editor-more")
-                }
-
-                if !isReadOnly {
-                    Button {
-                        save()
-                    } label: {
-                        Group {
+                HStack(spacing: 0) {
+                    mobileKeyboardAccessoryBar
+                    if !draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Button(action: save) {
                             if isSaving {
-                                ProgressView().controlSize(.small)
+                                ProgressView()
                             } else {
-                                Text("保存")
-                                    .font(.body.weight(.semibold))
+                                Image(systemName: "arrow.up.circle.fill")
+                                    .font(.title)
+                                    .foregroundStyle(Color.accentColor)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                         }
-                        .foregroundStyle(Color.accentColor)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .keyboardShortcut("s", modifiers: .command)
+                        .accessibilityLabel("保存任务")
+                        .accessibilityIdentifier("save-task")
                     }
-                    .buttonStyle(.plain)
-                    .disabled(isSaving || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityIdentifier("save-task")
                 }
             }
+            .padding(.trailing, 2)
+            .disabled(isSaving)
+            .padding(.top, 6)
+            .frame(maxWidth: .infinity)
+            .background {
+                let panel = UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20)
+                Group {
+                    if colorScheme == .dark {
+                        panel.fill(.background.secondary)
+                    } else {
+                        panel.fill(.background)
+                    }
+                }
+                .ignoresSafeArea(.container, edges: .bottom)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("mobile-quick-composer")
+            .accessibilityAction(named: "展开任务详情") { expandEditor() }
+            .accessibilityAction(.escape) { cancelQuickEntry() }
+            .onAppear { isMobileTitleFocused = true }
         }
-        .padding(.horizontal, 10)
-        .frame(minHeight: 52)
+        .background(Color.black.opacity(0.20).ignoresSafeArea())
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("task-editor-navigation-bar")
+        .accessibilityAddTraits(.isModal)
+    }
+
+    private var mobileSheetBody: some View {
+        NavigationStack {
+            mobileEditorContent
+                .disabled(isReadOnly)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: layoutMode)
+                .toolbarTitleDisplayMode(.inline)
+                .toolbar {
+                    if model.platformCapabilities.platform == .iOS {
+                        mobileEditorNavigationBar
+                    }
+                }
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    // A Mac sheet has no iOS navigation bar to host toolbar actions.
+                    if model.platformCapabilities.platform == .macOS {
+                        HStack(spacing: 8) {
+                            mobileCancel
+                            Spacer(minLength: 0)
+                            mobileTitle
+                            Spacer(minLength: 0)
+                            if currentTask != nil { mobileMore.labelStyle(.iconOnly) }
+                            if !isReadOnly { mobileSave.buttonStyle(.borderedProminent) }
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("task-editor-navigation-bar")
+                    }
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if !isReadOnly, mobileInputContext != nil {
+                        mobileKeyboardAccessoryBar
+                            .background(.bar)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: mobileInputContext)
+                .interactiveDismissDisabled(isSaving || isDuplicating || (!isReadOnly && draft != originalDraft))
+                .sheet(isPresented: $isShowingHistory) {
+                    taskHistoryPopover
+                        .presentationDetents([.medium, .large])
+                }
+                .onAppear {
+                    if onQuickDismiss == nil { focusNewTaskTitleIfNeeded() }
+                }
+        }
+        .frame(idealWidth: 402, idealHeight: 680)
+    }
+
+    @ToolbarContentBuilder
+    private var mobileEditorNavigationBar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) { mobileCancel }
+        ToolbarItem(placement: .principal) { mobileTitle }
+        if currentTask != nil {
+            ToolbarItem(placement: .primaryAction) { mobileMore }
+        }
+        if !isReadOnly {
+            ToolbarItem(placement: .confirmationAction) { mobileSave }
+        }
+    }
+
+    private var mobileCancel: some View {
+        Button { cancelQuickEntry() } label: {
+            Text(isReadOnly ? "关闭" : "取消")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .disabled(isSaving || isDuplicating)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier(isReadOnly ? "close-task-editor" : "cancel-task-editor")
+    }
+
+    private var mobileTitle: some View {
+        Text(titleText)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("task-detail")
+    }
+
+    private var mobileMore: some View {
+        Menu {
+            Button("历史", systemImage: "clock.arrow.circlepath") { isShowingHistory = true }
+                .accessibilityIdentifier("task-history-button")
+            if !isReadOnly {
+                Button(isDuplicating ? "复制中…" : "复制", systemImage: "square.on.square") {
+                    duplicateTask()
+                }
+                .disabled(isSaving || isDuplicating)
+                .accessibilityIdentifier("duplicate-task")
+                Divider()
+                Button("删除", systemImage: "trash", role: .destructive) {
+                    deleteCurrentTask()
+                }
+                .disabled(isSaving || isDuplicating)
+                .accessibilityIdentifier("delete-task")
+            }
+        } label: {
+            Label("更多操作", systemImage: "ellipsis")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("task-editor-more")
+    }
+
+    private var mobileSave: some View {
+        Button(action: save) {
+            if isSaving {
+                ProgressView().controlSize(.small)
+            } else {
+                Text("保存")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+        }
+        .disabled(isSaving || isDuplicating || draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .keyboardShortcut("s", modifiers: .command)
+        .accessibilityIdentifier("save-task")
     }
 
     // MARK: - Mobile editor surface
@@ -1444,169 +1622,153 @@ struct TaskEditorView: View {
     private var mobileInputContext: TaskEditorMobileInputContext? {
         if isMobileTitleFocused { return .title }
         if isMobileMarkdownFocused { return .notes }
-        return nil
+        return isQuickEntry ? .title : nil
     }
 
     private var mobileEditorContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                mobileInputSection
-                mobilePropertySection
-                mobileScheduleSection
-                mobileStatusSection
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+        Form {
+            mobileInputSection
+            mobileStatusSection
+            mobilePropertySection
+            mobileScheduleSection
         }
+        .formStyle(.grouped)
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.primary.opacity(0.035).background(.background))
         .accessibilityIdentifier("task-editor-form")
-        .popover(
-            item: $customCalendarOption,
-            attachmentAnchor: .rect(.bounds),
-            arrowEdge: .bottom
-        ) { kind in
-            TaskCalendarOptionCustomEditorView(
-                kind: kind,
-                draft: $draft,
-                onClose: { customCalendarOption = nil }
-            )
-            .presentationCompactAdaptation(.popover)
-        }
+    }
+
+    private var mobileProject: ProjectSummary? {
+        if model.isReadOnlyAggregate { return model.aggregateProjectLookup[draft.projectID] }
+        if let project = model.selectedProject, project.id == draft.projectID { return project }
+        return model.projects.first { $0.id == draft.projectID }
+    }
+
+    private func mobileNotes(compact: Bool) -> some View {
+        MarkdownEditorView(
+            text: $draft.notes,
+            mode: $markdownMode,
+            title: "描述",
+            showsHeader: false,
+            showsToolbar: false,
+            paneHeight: compact ? max(48, quickNotesHeight) : (layoutMode == .compact ? 132 : 300),
+            isQuickEntry: compact,
+            showsBackground: false,
+            modeControlStyle: .menu,
+            toolbarMetrics: .touch,
+            headerLeadingInset: 0,
+            activeFormatsBinding: $mobileMarkdownActiveFormats,
+            formatCommandBinding: $pendingMobileMarkdownCommand,
+            dismissFocusRequest: mobileMarkdownDismissRequest,
+            onFocusChange: { focused in
+                isMobileMarkdownFocused = focused
+            }
+        )
     }
 
     private var mobileInputSection: some View {
-        MobileInsetSection {
-            VStack(spacing: 0) {
-                titleInput
-                    .font(.title2.weight(.semibold))
-                    .textFieldStyle(.plain)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .focused($isMobileTitleFocused)
+        Section {
+            titleInput
+                .font(.title2.weight(.semibold))
+                .focused($isMobileTitleFocused)
+                .frame(minHeight: 44)
 
-                MobileInsetDivider(leadingInset: 14)
-
-                MarkdownEditorView(
-                    text: $draft.notes,
-                    mode: $markdownMode,
-                    title: "描述",
-                    showsHeader: layoutMode == .detail,
-                    showsToolbar: false,
-                    paneHeight: layoutMode == .compact ? 96 : 300,
-                    showsBackground: false,
-                    modeControlStyle: .menu,
-                    toolbarMetrics: .touch,
-                    headerLeadingInset: 0,
-                    activeFormatsBinding: $mobileMarkdownActiveFormats,
-                    formatCommandBinding: $pendingMobileMarkdownCommand,
-                    onFocusChange: { focused in
-                        isMobileMarkdownFocused = focused
+            mobileNotes(compact: false)
+        } header: {
+            HStack(spacing: 8) {
+                if let project = mobileProject {
+                    let workspaceName = mobileTaskWorkspace.flatMap {
+                        $0.id == (project.workspaceID ?? model.workspaceID) ? $0.name : nil
                     }
-                )
-                .padding(.horizontal, 4)
-                .padding(.bottom, 4)
+                    Label {
+                        HStack(spacing: 5) {
+                            if let workspaceName, !dynamicTypeSize.isAccessibilitySize {
+                                Text(workspaceName).lineLimit(1)
+                                Image(systemName: "chevron.forward").font(.caption2)
+                            }
+                            Text(project.name).fontWeight(.medium).layoutPriority(1)
+                        }
+                    } icon: {
+                        Image(systemName: "folder")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.primary.opacity(0.72))
+                    .textCase(nil)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("所属项目")
+                    .accessibilityValue([workspaceName, project.name].compactMap { $0 }.joined(separator: "，"))
+                    .accessibilityIdentifier("mobile-task-project")
+                }
+                Spacer(minLength: 0)
+                if onQuickDismiss != nil && !isReadOnly {
+                    Button {
+                        endMobileInput()
+                        expandedEditor = false
+                    } label: {
+                        Image(systemName: "rectangle.compress.vertical")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("返回快速编辑")
+                    .accessibilityIdentifier("mobile-input-collapse")
+                }
+                Button {
+                    layoutModeBinding.wrappedValue = layoutMode == .compact ? .detail : .compact
+                } label: {
+                    Image(systemName: layoutMode == .compact
+                        ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(layoutMode == .compact ? "展开描述" : "收起描述")
+                .accessibilityIdentifier("task-editor-layout-mode")
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-task-input-section")
     }
 
     private var mobilePropertySection: some View {
-        MobileInsetSection {
-            VStack(spacing: 0) {
-                priorityFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                MobileInsetDivider(leadingInset: 14)
-                statusFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                MobileInsetDivider(leadingInset: 14)
-                assigneeFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                MobileInsetDivider(leadingInset: 14)
-                tagFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
+        Section {
+            Picker("优先级", selection: $draft.priority) {
+                ForEach(orderedPriorities) { priority in
+                    Label(priority.title, systemImage: "flag.fill").tag(priority)
+                }
             }
-            .labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: 56))
+            .pickerStyle(.menu)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("task-priority")
+
+            Picker("状态", selection: $draft.status) {
+                ForEach(orderedStatuses) { status in
+                    Label(status.title, systemImage: status.symbol).tag(status)
+                }
+            }
+            .pickerStyle(.menu)
+            .frame(minHeight: 44)
+            .accessibilityIdentifier("task-status")
+
+            assigneeFormRow
+            tagFormRow
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-task-property-section")
     }
 
     private var mobileScheduleSection: some View {
-        MobileInsetSection {
-            VStack(spacing: 0) {
-                allDayFormRow
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 52)
-                MobileInsetDivider(leadingInset: 14)
-                mobileEventRow("开始") {
-                    eventStartControl
-                }
-                MobileInsetDivider(leadingInset: 14)
-                mobileEventRow("结束") {
-                    eventEndControl
-                }
-                MobileInsetDivider(leadingInset: 14)
-
-                if dynamicTypeSize.isAccessibilitySize {
-                    repeatFormRow
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 52)
-                    MobileInsetDivider(leadingInset: 14)
-                    travelTimeFormRow
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 52)
-                    MobileInsetDivider(leadingInset: 14)
-                    reminderFormRow
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 52)
-                } else {
-                    inlineCalendarOptionsRow
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 48)
-                }
-            }
-            .labeledContentStyle(ClassicTaskFormRowStyle(labelWidth: 56))
+        Section("日程") {
+            allDayFormRow
+            eventStartFormRow
+            eventEndFormRow
+            repeatFormRow
+            travelTimeFormRow
+            reminderFormRow
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-task-schedule-section")
-    }
-
-    private func mobileEventRow<Control: View>(
-        _ title: String,
-        @ViewBuilder control: () -> Control
-    ) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Text(title)
-                .font(.callout)
-                .foregroundStyle(.primary)
-                .frame(width: 56, alignment: .leading)
-
-            control()
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .frame(minHeight: 52)
     }
 
     @ViewBuilder
     private var mobileStatusSection: some View {
         if validationMessage != nil || model.conflict != nil {
-            MobileInsetSection {
-                VStack(alignment: .leading, spacing: 8) {
-                    editorStatusMessages
-                }
-                .padding(12)
+            Section {
+                editorStatusMessages
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("mobile-task-status-section")
         }
     }
 
@@ -1622,9 +1784,8 @@ struct TaskEditorView: View {
                 onCommand: { command in
                     pendingMobileMarkdownCommand = command
                 },
-                onModeChange: { newMode in
-                    markdownMode = newMode
-                }
+                onModeChange: { markdownMode = $0 },
+                onDismiss: { mobileMarkdownDismissRequest.toggle() }
             )
         case .none:
             EmptyView()
@@ -1632,29 +1793,21 @@ struct TaskEditorView: View {
     }
 
     private var mobileTitleKeyboardToolbar: some View {
-        HStack(spacing: 4) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    mobilePriorityQuickMenu
-                    mobileStatusQuickMenu
-                    mobileScheduleQuickMenu
-                    mobileAssigneeQuickMenu
-                }
-                .padding(.leading, 8)
+        MobileInputToolbar(onDismiss: {
+            if isMobileTitleFocused {
+                isMobileTitleFocused = false
+            } else {
+                cancelQuickEntry()
             }
-
+        }, closesEditor: !isMobileTitleFocused) {
+            mobileScheduleQuickMenu
+            mobilePriorityQuickMenu
+            mobileTagQuickMenu
+            mobileAssigneeQuickMenu
+        } secondary: {
             mobileSecondaryInputMenu
         }
-        .padding(.trailing, 8)
-        .frame(minHeight: 52)
-        .background(.bar)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(.separator.opacity(0.55))
-                .frame(height: 0.5)
-                .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .contain)
+        .id(isMobileTitleFocused)
         .accessibilityIdentifier("mobile-keyboard-task-toolbar")
     }
 
@@ -1673,9 +1826,8 @@ struct TaskEditorView: View {
             }
         } label: {
             mobileAccessoryMenuLabel(
-                systemName: "flag.fill",
-                title: draft.priority.code,
-                iconColor: draft.priority.tint,
+                systemName: draft.priority == .medium ? "flag" : "flag.fill",
+                iconColor: draft.priority == .medium ? .secondary : draft.priority.tint,
                 accessibilityLabel: "优先级",
                 accessibilityValue: draft.priority.title
             )
@@ -1701,7 +1853,6 @@ struct TaskEditorView: View {
         } label: {
             mobileAccessoryMenuLabel(
                 systemName: draft.status.symbol,
-                title: draft.status.title,
                 iconColor: draft.status.tint,
                 accessibilityLabel: "状态",
                 accessibilityValue: draft.status.title
@@ -1714,43 +1865,50 @@ struct TaskEditorView: View {
 
     private var mobileScheduleQuickMenu: some View {
         Menu {
-            Button("今天") {
-                setMobileQuickScheduleDate(model.projectToday)
+            Section(mobileQuickScheduleSummary) {
+                Button("今天") {
+                    setMobileQuickScheduleDate(model.projectToday)
+                }
+                .accessibilityIdentifier("mobile-input-schedule-today")
+                Button("明天") {
+                    setMobileQuickScheduleDate(
+                        calendar.date(byAdding: .day, value: 1, to: model.projectToday)
+                            ?? model.projectToday
+                    )
+                }
+                .accessibilityIdentifier("mobile-input-schedule-tomorrow")
+                Button("一周后") {
+                    setMobileQuickScheduleDate(
+                        calendar.date(byAdding: .day, value: 7, to: model.projectToday)
+                            ?? model.projectToday
+                    )
+                }
+                .accessibilityIdentifier("mobile-input-schedule-next-week")
+                Button("选择日期…", systemImage: "calendar") {
+                    quickDate = quickScheduleDay
+                }
+                .accessibilityIdentifier("mobile-input-schedule-date")
             }
-            .accessibilityIdentifier("mobile-input-schedule-today")
-            Button("明天") {
-                setMobileQuickScheduleDate(
-                    calendar.date(byAdding: .day, value: 1, to: model.projectToday)
-                        ?? model.projectToday
-                )
-            }
-            .accessibilityIdentifier("mobile-input-schedule-tomorrow")
-            Button("一周后") {
-                setMobileQuickScheduleDate(
-                    calendar.date(byAdding: .day, value: 7, to: model.projectToday)
-                        ?? model.projectToday
-                )
-            }
-            .accessibilityIdentifier("mobile-input-schedule-next-week")
-
-            Divider()
 
             if draft.timeBlock == nil {
                 Button("添加时间块") {
-                    makeMobileQuickTimed()
+                    allDayBinding.wrappedValue = false
                 }
                 .accessibilityIdentifier("mobile-input-schedule-timed")
             } else {
                 Button("改为全天") {
-                    draft.timeBlock = nil
+                    allDayBinding.wrappedValue = true
                 }
                 .accessibilityIdentifier("mobile-input-schedule-all-day")
+            }
+            if isQuickEntry {
+                Menu("行程时间", systemImage: "car") { travelTimeOptions }
+                Button("完整日程…", systemImage: "calendar.badge.clock", action: expandEditor)
             }
         } label: {
             mobileAccessoryMenuLabel(
                 systemName: draft.timeBlock == nil ? "calendar" : "clock",
-                title: mobileQuickScheduleSummary,
-                iconColor: .accentColor,
+                iconColor: draft.dueDate == originalDraft.dueDate && draft.timeBlock == nil ? .secondary : .accentColor,
                 accessibilityLabel: "日程",
                 accessibilityValue: mobileQuickScheduleSummary
             )
@@ -1782,9 +1940,8 @@ struct TaskEditorView: View {
             }
         } label: {
             mobileAccessoryMenuLabel(
-                systemName: "person.2",
-                title: mobileQuickAssigneeSummary,
-                iconColor: .accentColor,
+                systemName: "person.crop.circle",
+                iconColor: draft.assigneeIDs.isEmpty ? .secondary : .accentColor,
                 accessibilityLabel: "负责人",
                 accessibilityValue: mobileQuickAssigneeSummary
             )
@@ -1794,128 +1951,140 @@ struct TaskEditorView: View {
         .accessibilityIdentifier("mobile-input-assignee-menu")
     }
 
+    @ViewBuilder
     private var mobileSecondaryInputMenu: some View {
         Menu {
-            Menu("重复") {
-                ForEach(TaskRepeatPolicy.options) { option in
-                    Toggle(option.title, isOn: Binding(
-                        get: { draft.repeatRule == option.rule },
-                        set: { isSelected in
-                            guard isSelected, draft.repeatRule != option.rule else { return }
-                            draft.repeatRule = option.rule
-                        }
-                    ))
-                }
-                Divider()
-                Button("自定义…") {
-                    customCalendarOption = .repeatRule
-                }
-            }
-            Menu("行程时间") {
-                ForEach(TaskTravelPolicy.options) { option in
-                    Toggle(option.title, isOn: Binding(
-                        get: { draft.travelMinutesBefore == option.minutesBefore },
-                        set: { isSelected in
-                            guard isSelected, draft.travelMinutesBefore != option.minutesBefore else { return }
-                            draft.travelMinutesBefore = option.minutesBefore
-                        }
-                    ))
-                }
-                Divider()
-                Button("自定义…") {
-                    customCalendarOption = .travelTime
-                }
-            }
-            Menu("提醒") {
-                ForEach(TaskReminderPolicy.options) { option in
-                    Toggle(option.title, isOn: Binding(
-                        get: { draft.reminderMinutesBefore == option.minutesBefore },
-                        set: { isSelected in
-                            guard isSelected, draft.reminderMinutesBefore != option.minutesBefore else { return }
-                            selectReminder(option.minutesBefore)
-                        }
-                    ))
-                }
-                Divider()
-                Button("自定义…") {
-                    customCalendarOption = .reminder
-                }
-            }
-
-            Divider()
-
-            Button {
-                layoutModeBinding.wrappedValue = layoutMode == .compact ? .detail : .compact
-            } label: {
-                Label(
-                    layoutMode == .compact ? "切换详情编辑" : "切换简约编辑",
-                    systemImage: layoutMode == .compact ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left"
-                )
-            }
-            .accessibilityIdentifier("mobile-input-toggle-layout")
-
-            Button {
-                isMobileTitleFocused = false
-                isMobileMarkdownFocused = false
-            } label: {
-                Label("收起键盘", systemImage: "keyboard.chevron.compact.down")
-            }
-            .accessibilityIdentifier("mobile-input-dismiss-keyboard")
+            repeatOptions
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.title3)
+            mobileAccessoryMenuLabel(
+                systemName: "repeat",
+                iconColor: draft.repeatRule == nil ? .primary : .accentColor,
+                accessibilityLabel: "重复", accessibilityValue: TaskRepeatPolicy.title(for: draft.repeatRule)
+            )
+        }
+        .accessibilityIdentifier("mobile-input-repeat")
+        mobileStatusQuickMenu
+        Menu {
+            reminderOptions
+        } label: {
+            mobileAccessoryMenuLabel(
+                systemName: draft.reminderMinutesBefore == nil ? "bell" : "bell.fill",
+                iconColor: draft.reminderMinutesBefore == nil ? .primary : .accentColor,
+                accessibilityLabel: "提醒", accessibilityValue: TaskReminderPolicy.title(for: draft.reminderMinutesBefore)
+            )
+        }
+        .accessibilityIdentifier("mobile-input-reminder")
+        if isQuickEntry {
+            Button(action: expandEditor) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("展开任务详情")
+            .accessibilityIdentifier("mobile-input-expand")
+        } else {
+            mobileTravelMenu
+        }
+    }
+
+    private var mobileTravelMenu: some View {
+        Menu {
+            travelTimeOptions
+        } label: {
+            Label("行程时间", systemImage: "car").labelStyle(.iconOnly)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel("更多输入菜单")
-        .accessibilityIdentifier("mobile-keyboard-more-menu")
+        .accessibilityIdentifier("mobile-input-travel")
+    }
+
+    private var mobileTagQuickMenu: some View {
+        Menu {
+            Button("新建标签…", systemImage: "plus") {
+                newMobileTag = ""
+                isAddingMobileTag = true
+            }
+            Divider()
+            ForEach(TaskTagValues.options(available: model.availableTags, selected: draft.tags), id: \.self) { tag in
+                Toggle(tag, isOn: Binding(
+                    get: { TaskTagValues.contains(tag, in: draft.tags) },
+                    set: { enabled in
+                        if TaskTagValues.contains(tag, in: draft.tags) != enabled {
+                            draft.tags = TaskTagValues.toggling(tag, in: draft.tags)
+                        }
+                    }
+                ))
+            }
+        } label: {
+            mobileAccessoryMenuLabel(
+                systemName: draft.tags.isEmpty ? "tag" : "tag.fill",
+                iconColor: draft.tags.isEmpty ? .secondary : .accentColor,
+                accessibilityLabel: "标签", accessibilityValue: draft.tags.isEmpty ? "无标签" : draft.tags.joined(separator: "、")
+            )
+        }
+        .accessibilityIdentifier("mobile-input-tags")
     }
 
     private func mobileAccessoryMenuLabel(
         systemName: String,
-        title: String,
         iconColor: Color,
         accessibilityLabel: String,
         accessibilityValue: String
     ) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: systemName)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(iconColor)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-        }
-        .padding(.horizontal, 10)
-        .frame(minHeight: 44)
-        .background(Color.primary.opacity(0.065), in: Capsule())
-        .contentShape(Capsule())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityValue(accessibilityValue)
+        Image(systemName: systemName)
+            .font(.body.weight(.medium))
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .foregroundStyle(iconColor)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+            .accessibilityLabel(accessibilityLabel)
+            .accessibilityValue(accessibilityValue)
+    }
+
+    private var quickScheduleDay: Date {
+        draft.timeBlock == nil ? draft.dueDate : (draft.plannedDate ?? draft.startDate ?? draft.dueDate)
     }
 
     private var mobileQuickScheduleSummary: String {
-        if let block = draft.timeBlock {
-            let start = block.startMinute
-            let end = min(start + block.durationMinutes, 24 * 60)
-            return "\(PlannerCalendarTimeLayout.clockLabel(start))–\(PlannerCalendarTimeLayout.clockLabel(end))"
+        let day = quickScheduleDay
+        let date: String
+        if calendar.isDate(day, inSameDayAs: model.projectToday) {
+            date = "今天"
+        } else if let tomorrow = calendar.date(byAdding: .day, value: 1, to: model.projectToday),
+                  calendar.isDate(day, inSameDayAs: tomorrow) {
+            date = "明天"
+        } else {
+            date = TaskEventSchedulePolicy.projectDateLabel(day, calendar: calendar)
         }
-        if calendar.isDate(draft.dueDate, inSameDayAs: model.projectToday) {
-            return "今天"
+        guard let block = draft.timeBlock else { return date }
+        let end = block.startMinute + block.durationMinutes
+        let nextDay = end >= 1_440 ? "次日 " : ""
+        return "\(date) \(PlannerCalendarTimeLayout.clockLabel(block.startMinute))–\(nextDay)\(PlannerCalendarTimeLayout.clockLabel(end % 1_440))"
+    }
+
+    private var quickDatePicker: some View {
+        MobileUtilityPage(
+            title: "选择日期", isMac: model.platformCapabilities.platform == .macOS,
+            leading: MobileBarAction(title: "取消", identifier: "mobile-date-cancel") { quickDate = nil },
+            trailing: MobileBarAction(title: "完成", identifier: "mobile-date-apply") {
+                if let day = quickDate { setMobileQuickScheduleDate(day) }
+                quickDate = nil
+            }
+        ) {
+            ScrollView {
+                DatePicker("日程日期", selection: Binding(
+                    get: { quickDate ?? quickScheduleDay },
+                    set: { quickDate = $0 }
+                ), displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .environment(\.calendar, calendar)
+                .environment(\.timeZone, model.projectTimeZone)
+                .padding(.horizontal, 12)
+                .accessibilityIdentifier("mobile-date-calendar")
+            }
         }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: model.projectToday),
-           calendar.isDate(draft.dueDate, inSameDayAs: tomorrow) {
-            return "明天"
-        }
-        return draft.dueDate.formatted(
-            Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()
-        )
+        .presentationDetents([.medium, .large])
     }
 
     private var mobileQuickAssigneeSummary: String {
@@ -1927,34 +2096,8 @@ struct TaskEditorView: View {
     }
 
     private func setMobileQuickScheduleDate(_ date: Date) {
-        let day = calendar.startOfDay(for: date)
-        if draft.timeBlock != nil {
-            draft.startDate = day
-            draft.plannedDate = day
-            draft.dueDate = day
-            ensureDueDateCoversEventEnd()
-        } else {
-            let currentStart = draft.startDate.map { calendar.startOfDay(for: $0) }
-            let target = max(day, currentStart ?? day)
-            draft.dueDate = target
-            if let currentStart, currentStart > target {
-                draft.startDate = target
-            }
-            draft.plannedDate = draft.startDate ?? target
-        }
-    }
-
-    private func makeMobileQuickTimed() {
-        guard draft.timeBlock == nil else { return }
-        let startDay = calendar.startOfDay(for: draft.startDate ?? draft.plannedDate ?? draft.dueDate)
-        draft.startDate = startDay
-        draft.plannedDate = startDay
-        draft.dueDate = max(draft.dueDate, startDay)
-        draft.timeBlock = rememberedTimeBlock
-            ?? TaskEventSchedulePolicy.defaultTimedBlock(
-                containingMinute: model.currentProjectMinuteOfDay
-            )
-        ensureDueDateCoversEventEnd()
+        draft.moveMobileSchedule(to: date, calendar: calendar)
+        if draft.timeBlock != nil { ensureDueDateCoversEventEnd() }
     }
 
     private func focusNewTaskTitleIfNeeded() {
@@ -2092,7 +2235,7 @@ struct TaskEditorView: View {
     }
 
     private func save() {
-        guard !isReadOnly else { return }
+        guard !isReadOnly, !isSaving, !isDuplicating else { return }
         let trimmedTitle = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedTitle.isEmpty else {
             validationMessage = "任务标题不能为空。"
@@ -2129,6 +2272,7 @@ struct TaskEditorView: View {
             }
         }
         validationMessage = nil
+        if onQuickDismiss != nil { endMobileInput() }
         isSaving = true
         let createsTask = draft.isNew
         var submitted = draft
@@ -2138,6 +2282,9 @@ struct TaskEditorView: View {
             isSaving = false
             if saved {
                 if createsTask {
+                    if onQuickDismiss != nil, model.viewMode == .board {
+                        model.mobileBoardStatus = submitted.status
+                    }
                     guideRecorder?(.createTodo)
                 }
                 draft = submitted
@@ -2162,8 +2309,26 @@ struct TaskEditorView: View {
     }
 }
 
+extension TaskDraft {
+    /// Move the entire span in project-local calendar days. A one-day task can
+    /// move either way, even when its previous start was later than the choice.
+    mutating func moveMobileSchedule(to date: Date, calendar: Calendar) {
+        let anchor = timeBlock == nil ? dueDate : (plannedDate ?? startDate ?? dueDate)
+        let target = calendar.startOfDay(for: date)
+        let delta = calendar.dateComponents([.day], from: calendar.startOfDay(for: anchor), to: target).day ?? 0
+        guard delta != 0 else { return }
+        func shifted(_ day: Date) -> Date {
+            calendar.date(byAdding: .day, value: delta, to: calendar.startOfDay(for: day)) ?? target
+        }
+        startDate = startDate.map(shifted)
+        dueDate = shifted(dueDate)
+        plannedDate = plannedDate.map(shifted) ?? startDate ?? target
+    }
+}
+
 private struct TaskCalendarOptionCustomEditorView: View {
     let kind: TaskCalendarOptionCustomKind
+    let compact: Bool
     @Binding var draft: TaskDraft
     let onClose: () -> Void
 
@@ -2175,8 +2340,10 @@ private struct TaskCalendarOptionCustomEditorView: View {
     init(
         kind: TaskCalendarOptionCustomKind,
         draft: Binding<TaskDraft>,
-        onClose: @escaping () -> Void
+        onClose: @escaping () -> Void,
+        compact: Bool = false
     ) {
+        self.compact = compact
         self.kind = kind
         self._draft = draft
         self.onClose = onClose
@@ -2234,18 +2401,23 @@ private struct TaskCalendarOptionCustomEditorView: View {
             Divider()
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                Button("取消", action: onClose)
-                    .keyboardShortcut(.cancelAction)
-                Button("设置", action: save)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!isValid)
-                    .accessibilityIdentifier("task-calendar-option-custom-save")
+                Button(action: onClose) {
+                    Text("取消").frame(minWidth: compact ? 44 : nil, minHeight: compact ? 44 : nil)
+                }
+                .keyboardShortcut(.cancelAction)
+                Button(action: save) {
+                    Text("设置").frame(minWidth: compact ? 44 : nil, minHeight: compact ? 44 : nil)
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!isValid)
+                .accessibilityIdentifier("task-calendar-option-custom-save")
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
         }
-        .frame(width: 300, height: kind == .repeatRule ? 250 : 200)
+        .frame(width: compact ? nil : 300, height: compact ? nil : (kind == .repeatRule ? 250 : 200))
+        .frame(idealWidth: compact ? 380 : nil, idealHeight: compact ? 350 : nil)
         .background(.background)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("task-calendar-option-custom-editor")
