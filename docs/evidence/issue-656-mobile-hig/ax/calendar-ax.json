@@ -3,7 +3,7 @@
   "duplicate_identifiers" : [
 
   ],
-  "element_count" : 307,
+  "element_count" : 308,
   "exemptions" : {
     "native-scroll-chrome" : 4,
     "native-stepper" : 4,
@@ -19,7 +19,7 @@
     "mobile-tab-schedule",
     "mobile-tab-todos"
   ],
-  "interactive_element_count" : 46,
+  "interactive_element_count" : 47,
   "issue_count" : 0,
   "issues" : [
 
@@ -29,7 +29,7 @@
   ],
   "role_counts" : {
     "AXApplication" : 1,
-    "AXButton" : 44,
+    "AXButton" : 45,
     "AXGroup" : 16,
     "AXMenu" : 13,
     "AXMenuBar" : 1,

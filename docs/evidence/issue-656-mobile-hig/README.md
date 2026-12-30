@@ -19,6 +19,36 @@ description: 用项目首页、四个工作页面和编辑器的模拟器截图�
 
 iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编辑任务时，标题、描述和图标紧贴键盘，原页面保持可见。Mac 窄窗使用相同的底部面板。
 
+## 全页面交互复查
+
+本轮在 #657 上继续迭代，代码提交为 af81f0b9。下面左列使用本 PR 前几轮的模拟器存档，右列为本轮复测。比较相同操作入口与结果，设备、测试数据和日期可能不同。
+
+| 操作 | 之前 | 本轮 |
+| --- | --- | --- |
+| 浏览项目 | ![原项目列表](after/launcher.png) | ![项目与创建入口](interactions/projects.png) |
+| 折叠今日任务 | ![原待办](after/todos.png) | ![折叠分组](interactions/collapsed.png) |
+| 无结果时清空关键词 | ![原搜索](after/search.png) | ![整行搜索和清除按钮](interactions/empty.png) |
+| 查找其他状态的任务 | ![原看板](after/board.png) | ![直接前往有结果的状态](interactions/boardmatch.png) |
+| 选择当日任务 | ![原日历入口](after/calendar.png) | ![完整月历与当日列表](interactions/calendar.png) |
+| 按人和日期看排期 | ![原排期](after/schedule.png) | ![只看选中日期和返回整周](interactions/focusday.png) |
+| 移动任务日期 | ![原快速输入](keyboard/titletools.png) | ![任意日期选择器](interactions/datechoice.png) |
+| 按类别清空筛选 | ![原筛选](utilities/after/filters.png) | ![清除状态筛选](interactions/filters.png) |
+
+### 操作检查
+
+- 个人空间从[首次设置](interactions/welcome.png)进入项目列表，再到[创建项目](interactions/createproject.png)。按 Shanghai [搜索时区](interactions/zones.png)并返回。GitHub 导入从[仓库列表](interactions/repos.png)到[确认导入目标](interactions/importproject.png)后更换仓库。使用 Demo，未申请真实授权或发起实际导入。
+- 先折叠再展开[待办](interactions/daily.png)，[左滑](interactions/swipe.png)后点删除并取消，检查任务仍可用。清空搜索，输入 VoiceOver 后跳到[受阻](interactions/statusboard.png)，确认原任务可见。只读用户[可查看任务](interactions/viewer.png)，新建入口隐藏。模型测试同时覆盖跨项目草稿拒绝写入。
+- 在[月历](interactions/month.png)检查 35 或 42 个日期，首尾按钮都能轻点，再进入[当天时间轴](interactions/oneday.png)。排期选中某天后再点「显示整周」。模型测试覆盖跨年周界、跨日未逾期、夏令时前后移期和跨午夜标记与日程的一致性。
+- 在键盘日程菜单中打开日期面板并取消。展开完整详情后[收回快速编辑](interactions/backtodraft.png)，检查原始标题仍在。另测保存后重开任务。
+- 通过[设置首页](interactions/settings.png)进入管理页，检查完成和返回，再打开[操作指南](interactions/guide.png)和新建团队页面。筛选验证单类清除和全局重置两条路径。
+- iPhone 17e 深色模拟器复查[月历](interactions/dark-calendar.png)和[排期](interactions/dark-focusday.png)，辅助功能 XL 字号复查[键盘](interactions/dark-ax-titletools.png)、[待办](interactions/dark-ax-todos.png)、[看板](interactions/dark-ax-board.png)、[日历](interactions/dark-ax-calendar.png)、[人员排期](interactions/dark-ax-schedule.png)。待办的 XCUITest 审计覆盖元素描述、文字裁切、元素识别与对比度。
+
+### 环境及边界
+
+本轮在 iOS 27.0 的 iPhone 17e 和 iPhone 18 Pro 模拟器上分组执行 MobileNavigationTests。17e 深色 5 项、18 Pro 浅色 4 项均通过，另用 17e 验证只读项目。最后一次调整日期显示与错误页后，17e 再次通过日历与排期、筛选与设置两项。曾有两次测试同时使用同一模拟器导致测试进程中断，分开运行后重新核对每个用例的结果。日期格式跟随系统或应用语言，部分截图为英文日期。未使用真实账号，也未连接实体 iPhone。
+
+Mac 402pt 窄窗的四个主页面及工作区选择、个人空间、团队、编辑、设置、外观和新建团队共 11 页复查，均为 0 个问题、0 个缺失标识和 0 个重复标识。报告在 [主页面](ax/) 和 [工作区与设置](utilities/ax/)。
+
 ## 工作区与辅助页面
 
 本轮对比以 f0893822 为基线，使用同一份 Demo 快照和 402×874pt 的 Mac 窄窗。旧版把保存、撤销和每行的移除按钮一直摆在首屏。新版把名称、颜色和当前身份放到一起，轻点「编辑」才进入修改。唯一所有者显示锁定图标，其他成员的角色变更和移除集中在成员菜单。
@@ -95,7 +125,7 @@ iPhone 17e 深色模式复测了[管理页](utilities/after/dark-management.png)
 
 | 检查 | 结果 |
 | --- | --- |
-| make swift-test | 455 项，440 通过、15 跳过、0 失败。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
+| make swift-test | XCTest 共 459 项，444 通过、15 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
 | Kshift-iOS-PlannerTests | 2 项通过。需要真实服务器和多账户的 Live P0 场景跳过。 |
 | MobileNavigationTests | iPhone 17e 上分别复测七个场景，包括输入面板尺寸、展开、改动放弃确认、创建重开、键盘工具和大字号、导航、搜索与无障碍。深色模式另测展开和保存重开。 |
 | macOS 与 iOS | 两个平台的 Debug 构建均通过。Mac [待办](after/mac-dark-todos.png)、[日历](after/mac-dark-calendar.png)、[看板](after/mac-dark-board.png)和[排期](after/mac-dark-schedule.png)有深色窗口夹具。 |
