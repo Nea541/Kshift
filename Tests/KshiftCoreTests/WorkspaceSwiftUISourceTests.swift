@@ -1240,8 +1240,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "let adaptsToSheet: Bool",
             "init(model: AppModel, adaptsToSheet: Bool = false)",
             "if adaptsToSheet",
-            "adaptsToSheet ? nil : contentWidth",
-            "adaptsToSheet ? .infinity : nil",
+            "MobileUtilityPage(",
+            "mobileFilterForm",
+            "mobile-filter-summary",
+            "dynamicTypeSize.isAccessibilitySize ? 1 : 2",
             ".accessibilityElement(children: .contain)",
             "close-filter-popover",
         ] {

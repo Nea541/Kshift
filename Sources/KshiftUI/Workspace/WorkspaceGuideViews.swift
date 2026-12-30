@@ -50,15 +50,40 @@ struct WorkspaceGuideButton: View {
 struct WorkspaceGuidePopover: View {
     @ObservedObject var workspace: WorkspaceModel
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     private var topics: [WorkspaceGuideTopic] { WorkspaceGuideTopic.allCases }
     private var completedCount: Int {
         topics.filter { workspace.guideCompletedTopics.contains($0) }.count
     }
     private var minimumHitTarget: CGFloat {
-        workspace.platform.platform == .iOS ? 44 : 32
+        workspace.platform.platform == .iOS || horizontalSizeClass == .compact ? 44 : 32
     }
 
     var body: some View {
+        if horizontalSizeClass == .compact {
+            MobileUtilityPage(
+                title: "操作指南", isMac: workspace.platform.platform == .macOS,
+                trailing: MobileBarAction(title: "完成", identifier: "workspace-guide-dismiss") {
+                    workspace.dismissWorkspaceGuide()
+                }
+            ) {
+                List {
+                    Section { header }
+                    Section {
+                        ForEach(topics, id: \.self) { topic in
+                            topicRow(topic)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("workspace-guide-popover")
+            }
+        } else {
+            desktopGuide
+        }
+    }
+
+    private var desktopGuide: some View {
         VStack(spacing: 0) {
             header
                 .padding(.horizontal, 16)
@@ -135,6 +160,22 @@ struct WorkspaceGuidePopover: View {
         }
     }
 
+    private func instructions(for topic: WorkspaceGuideTopic) -> String {
+        guard horizontalSizeClass == .compact else { return topic.detail }
+        switch topic {
+        case .switchViews:
+            return "打开项目后，轻点底部的待办、日历、看板或排期，查看同一批任务。"
+        case .openProject:
+            return "轻点左上角的工作区或项目名称，选择项目。也可以进入项目列表创建或导入项目。"
+        case .createTodo:
+            return "在项目里轻点右上角的加号，输入标题，再点蓝色向上箭头保存。"
+        case .completeTodo:
+            return "轻点任务左边的状态图标标记完成，再点一次恢复为待处理。"
+        case .quickEdit:
+            return "轻点任务就能编辑。要查看完整属性，点标题，再点更多按钮和双箭头。"
+        }
+    }
+
     private func topicRow(_ topic: WorkspaceGuideTopic) -> some View {
         let completed = workspace.guideCompletedTopics.contains(topic)
         return HStack(alignment: .top, spacing: 8) {
@@ -167,18 +208,21 @@ struct WorkspaceGuidePopover: View {
                         .strikethrough(completed)
                 }
 
-                Text(topic.detail)
-                    .font(.caption)
+                Text(instructions(for: topic))
+                    .font(horizontalSizeClass == .compact ? .subheadline : .caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if let actionTitle = topic.actionTitle {
-                    Button(actionTitle) {
+                    Button {
                         Swift.Task { await workspace.performWorkspaceGuideAction(topic) }
+                    } label: {
+                        Text(actionTitle)
+                            .frame(minHeight: horizontalSizeClass == .compact ? 44 : 26)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .frame(minHeight: 26)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
                     .accessibilityLabel("\(actionTitle)：\(topic.title)")
                     .accessibilityIdentifier("workspace-guide-action-\(topic.rawValue)")
                 }

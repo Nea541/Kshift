@@ -670,6 +670,34 @@ final class WorkspaceLauncherVisualTests: XCTestCase {
         XCTAssertNotEqual(light, dark)
     }
 
+    func testCompactWorkspaceUtilities() async throws {
+        guard let output = ProcessInfo.processInfo.environment["KSHIFT_LAUNCHER_VISUAL_DIR"] else {
+            throw XCTSkip("Set KSHIFT_LAUNCHER_VISUAL_DIR for mobile workspace evidence.")
+        }
+        let workspace = try await makeWorkspace()
+        let team = await workspace.selectWorkspace(DemoKshiftClient.teamWorkspaceID)
+        XCTAssertTrue(team)
+        workspace.openUtilityTab(.workspaceManagement)
+        for (suffix, size, dark) in [("light", DynamicTypeSize.large, false), ("dark", .large, true), ("ax", .accessibility3, false)] {
+            let image = try await capture(
+                KshiftRootView(model: workspace)
+                    .dynamicTypeSize(size)
+                    .preferredColorScheme(dark ? .dark : .light),
+                size: CGSize(width: 402, height: 874),
+                name: "mobile-team-\(suffix)",
+                appearance: dark ? .darkAqua : .aqua,
+                output: output
+            )
+            XCTAssertGreaterThan(image.count, 20_000)
+        }
+        workspace.openUtilityTab(.settings)
+        _ = try await capture(
+            KshiftRootView(model: workspace),
+            size: CGSize(width: 402, height: 874),
+            name: "mobile-settings", appearance: .aqua, output: output
+        )
+    }
+
     private func makeLauncherWorkspace() async throws -> WorkspaceModel {
         try await makeWorkspace()
     }

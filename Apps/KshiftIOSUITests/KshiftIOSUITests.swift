@@ -2111,6 +2111,133 @@ final class MobileNavigationTests: XCTestCase {
         XCTAssertFalse(app.buttons["mobile-keyboard-back"].exists)
     }
 
+    private func openUtility(_ identifier: String) {
+        tapTool("mobile-overflow-menu")
+        tapTool("mobile-overflow-\(identifier)")
+    }
+
+    private func enterTeam(_ id: String = "22222222-2222-4222-8222-222222222222", name: String = "Launch Team") {
+        tapTool("mobile-context-button")
+        XCTAssertTrue(app.buttons["mobile-context-close"].firstMatch.waitForExistence(timeout: 5))
+        capture("chooser")
+        tapTool("mobile-workspace-\(id)")
+        let team = app.buttons.matching(NSPredicate(
+            format: "identifier == 'mobile-context-button' AND label CONTAINS %@", name
+        )).firstMatch
+        XCTAssertTrue(team.waitForExistence(timeout: 8), app.debugDescription)
+    }
+
+    func testWorkspaceUtilityScreens() {
+        openProject()
+        openUtility("filters")
+        let reset = app.buttons["reset-filters"].firstMatch
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        XCTAssertFalse(reset.isEnabled)
+        tapTool("filter-status-blocked")
+        XCTAssertTrue(reset.isEnabled)
+        capture("filters")
+        reset.tap()
+        XCTAssertFalse(reset.isEnabled)
+        tapTool("close-filter-popover")
+        openUtility("settings")
+        XCTAssertTrue(app.buttons["settings-manage-workspace"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        capture("settings")
+        tapTool("settings-manage-workspace")
+        XCTAssertTrue(app.buttons["workspace-edit-general"].firstMatch.waitForExistence(timeout: 5))
+        capture("personal")
+        tapTool("workspace-management-close")
+        tapTool("close-settings")
+        openUtility("guide")
+        XCTAssertTrue(app.buttons["workspace-guide-dismiss"].firstMatch.waitForExistence(timeout: 5))
+        capture("guide")
+        tapTool("workspace-guide-dismiss")
+        tapTool("mobile-context-button")
+        tapTool("mobile-context-new-workspace")
+        let create = app.buttons["workspace-create-submit"].firstMatch
+        XCTAssertTrue(create.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(create.isEnabled)
+        capture("newspace")
+        tapTool("workspace-create-cancel")
+    }
+
+    func testTeamWorkspaceManagement() throws {
+        app.launchEnvironment["KSHIFT_ACTOR_ID"] = "11111111-1111-4111-8111-111111111111"
+        openProject()
+        enterTeam()
+        openUtility("management")
+        let edit = app.buttons["workspace-edit-general"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 5), app.debugDescription)
+        let owner = app.buttons["workspace-member-locked-11111111-1111-4111-8111-111111111111"].firstMatch
+        XCTAssertTrue(owner.exists, app.debugDescription)
+        XCTAssertFalse(owner.label.contains("11111111"))
+        XCTAssertFalse(app.buttons["workspace-save-general"].exists)
+        XCTAssertFalse(app.buttons["workspace-member-remove-person-ada"].exists)
+        capture("management")
+        edit.tap()
+        let save = app.buttons["workspace-save-general"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        tapTool("workspace-swatch-FF9F0A")
+        XCTAssertTrue(save.isEnabled)
+        capture("editspace")
+        tapTool("workspace-cancel-general")
+        tapTool("workspace-edit-general")
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        XCTAssertFalse(save.isEnabled)
+        tapTool("workspace-swatch-FF9F0A")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 6), app.debugDescription)
+        tapTool("workspace-open-permissions")
+        XCTAssertTrue(app.buttons["workspace-permissions-close"].firstMatch.waitForExistence(timeout: 5))
+        capture("permissions")
+        tapTool("workspace-permissions-close")
+        tapTool("workspace-open-invitation")
+        XCTAssertTrue(app.buttons["workspace-invitation-close"].firstMatch.waitForExistence(timeout: 5))
+        let invite = app.buttons["workspace-member-add"].firstMatch
+        XCTAssertFalse(invite.isEnabled)
+        let candidate = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'workspace-member-candidate-'")).firstMatch
+        XCTAssertTrue(candidate.waitForExistence(timeout: 6), app.debugDescription)
+        candidate.tap()
+        XCTAssertTrue(invite.isEnabled)
+        capture("invitation")
+        tapTool("workspace-invitation-close")
+        tapTool("workspace-member-role-person-ada")
+        XCTAssertTrue(app.buttons["workspace-member-remove-person-ada"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        capture("roles")
+        tapTool("workspace-member-remove-person-ada")
+        let cancel = app.alerts.buttons["取消"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
+        capture("confirmation")
+        cancel.tap()
+        XCTAssertTrue(app.buttons["workspace-member-role-person-ada"].exists)
+        tapTool("workspace-management-close")
+    }
+
+    func testReadOnlyWorkspaceUtilities() {
+        openProject()
+        enterTeam("33333333-3333-4333-8333-333333333333", name: "Client Review")
+        openUtility("management")
+        XCTAssertTrue(app.descendants(matching: .any)["workspace-members-restricted"].firstMatch.waitForExistence(timeout: 6), app.debugDescription)
+        XCTAssertFalse(app.buttons["workspace-edit-general"].exists)
+        XCTAssertFalse(app.buttons["workspace-open-invitation"].exists)
+        capture("readonly")
+        tapTool("workspace-open-permissions")
+        tapTool("workspace-permissions-close")
+        tapTool("workspace-management-close")
+    }
+
+    func testLargeTextWorkspaceManagement() throws {
+        openProject(largeText: true)
+        enterTeam()
+        openUtility("management")
+        let edit = app.buttons["workspace-edit-general"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 6), app.debugDescription)
+        capture("management")
+        XCTAssertGreaterThanOrEqual(edit.frame.height + 0.001, 44)
+        XCTAssertTrue(app.buttons["workspace-member-role-person-ada"].isHittable)
+        try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription])
+    }
+
     func testMobileTaskAccessibility() throws {
         openProject()
         select("todos", surface: "mobile-task-list-view")

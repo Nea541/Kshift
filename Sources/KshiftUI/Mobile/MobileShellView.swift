@@ -160,6 +160,8 @@ struct MobileShellView: View {
         }
         .sheet(item: presentedSheetBinding) { sheet in
             sheetContent(sheet)
+                .environment(\.horizontalSizeClass, .compact)
+                .environment(\.kshiftAdaptiveLayoutMode, .mobile)
                 .environment(\.mobileTaskWorkspace, workspace.currentWorkspace)
                 .frame(idealWidth: 402, idealHeight: 680)
                 .presentationDetents([.large])
@@ -414,32 +416,13 @@ struct MobileShellView: View {
     }
 
     private func utilityNavigationBar(_ kind: WorkspaceUtilityTabKind) -> some View {
-        MobileGlassCapsule(minHeight: 52, horizontalPadding: 2) {
-            HStack(spacing: 4) {
-                Button("完成") {
-                    guard let activeTab = workspace.activeTab else { return }
-                    Swift.Task { await workspace.closeTab(activeTab.id) }
-                }
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(minWidth: 44, minHeight: 44)
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("mobile-utility-done")
-
-                Text(kind.title(for: workspace.currentWorkspace?.kind))
-                    .font(.headline)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity)
-
-                Color.clear
-                    .frame(width: 44, height: 44)
-                    .accessibilityHidden(true)
+        MobileUtilityBar(
+            title: kind.title(for: workspace.currentWorkspace?.kind),
+            trailing: MobileBarAction(title: "完成", identifier: "mobile-utility-done") {
+                guard let activeTab = workspace.activeTab else { return }
+                Swift.Task { await workspace.closeTab(activeTab.id) }
             }
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
-        .padding(.bottom, 6)
-        .accessibilityElement(children: .contain)
+        )
         .accessibilityIdentifier("mobile-utility-navigation-bar")
     }
 
@@ -638,6 +621,7 @@ struct MobileShellView: View {
                 workspaceID: workspace.currentWorkspaceID,
                 embeddedInTab: true
             )
+            .id(workspace.currentWorkspaceID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -978,23 +962,20 @@ private struct MobileContextSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        MobileUtilityPage(
+            title: "工作区与项目",
+            isMac: workspace.platform.platform == .macOS,
+            trailing: MobileBarAction(title: "完成", identifier: "mobile-context-close") { dismiss() }
+        ) {
             Form {
-                workspacesSection
-                projectsSection
-                actionsSection
+                Group {
+                    workspacesSection
+                    projectsSection
+                    actionsSection
+                }
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
             }
             .formStyle(.grouped)
-            .navigationTitle("工作区与项目")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("完成") {
-                        dismiss()
-                    }
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityIdentifier("mobile-context-close")
-                }
-            }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mobile-context-sheet")
         }
@@ -1013,22 +994,7 @@ private struct MobileContextSheet: View {
                         dismiss()
                     } label: {
                         HStack(spacing: 12) {
-                            Circle()
-                                .fill(Color(hex: normalizedColor(item.colorHex)))
-                                .frame(width: 10, height: 10)
-                                .accessibilityHidden(true)
-
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.name)
-                                    .font(.callout.weight(.medium))
-                                    .foregroundStyle(.primary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Text(workspaceSubtitle(item))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-
+                            MobileWorkspaceIdentity(workspace: item, role: item.role, compact: true)
                             Spacer(minLength: 8)
 
                             if item.id == workspace.currentWorkspaceID {
@@ -1044,14 +1010,23 @@ private struct MobileContextSheet: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(item.name)，\(workspaceSubtitle(item))")
                     .accessibilityValue(item.id == workspace.currentWorkspaceID ? "当前工作区" : "未选择")
+                    .accessibilityAddTraits(item.id == workspace.currentWorkspaceID ? .isSelected : [])
                     .accessibilityIdentifier("mobile-workspace-\(item.id)")
                 }
             }
+            Button {
+                onPresentPanel(.newWorkspace)
+                dismiss()
+            } label: {
+                Label("新建团队工作区", systemImage: "plus")
+                    .frame(minHeight: 44, alignment: .leading)
+            }
+            .accessibilityIdentifier("mobile-context-new-workspace")
         }
     }
 
     private var projectsSection: some View {
-        Section("项目") {
+        Section(workspace.currentWorkspace.map { "\($0.name) 的项目" } ?? "项目") {
             if accessibleProjects.isEmpty {
                 Text("当前工作区暂无可用项目")
                     .foregroundStyle(.secondary)
@@ -1093,6 +1068,7 @@ private struct MobileContextSheet: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("打开项目 \(project.name)")
+                    .accessibilityAddTraits(workspace.activeTab?.projectID == project.id ? .isSelected : [])
                     .accessibilityIdentifier("mobile-project-\(project.id)")
                 }
             }
@@ -1140,15 +1116,6 @@ private struct MobileContextSheet: View {
             }
             .disabled(workspace.currentWorkspace == nil)
             .accessibilityIdentifier("mobile-context-management")
-
-            Button {
-                onPresentPanel(.newWorkspace)
-                dismiss()
-            } label: {
-                Label("新建工作区…", systemImage: "plus")
-                    .frame(minHeight: 44, alignment: .leading)
-            }
-            .accessibilityIdentifier("mobile-context-new-workspace")
         }
     }
 

@@ -229,38 +229,111 @@ struct KshiftAppSettingsView: View {
             .accessibilityIdentifier(category.accessibilityIdentifier)
     }
 
+    @ViewBuilder
     private var compactSettings: some View {
-        NavigationStack(path: $compactPath) {
-            List {
-                Section("工作") {
-                    ForEach(KshiftSettingsCategory.workCategories) { category in
-                        compactRow(category)
+        if isIOS {
+            NavigationStack(path: $compactPath) {
+                compactDirectory
+                    .navigationTitle(embeddedInTab ? "" : title)
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbar { closeToolbar }
+                    .navigationDestination(for: KshiftSettingsCategory.self) { category in
+                        settingsPage(for: category)
+                            .toolbarTitleDisplayMode(.inline)
                     }
-                }
-                Section("配置") {
-                    ForEach(KshiftSettingsCategory.configurationCategories) { category in
-                        compactRow(category)
-                    }
-                }
-                Section("其他") {
-                    ForEach(KshiftSettingsCategory.otherCategories) { category in
-                        compactRow(category)
-                    }
-                }
             }
-            .navigationTitle(title)
-            .toolbar { closeToolbar }
-            .navigationDestination(for: KshiftSettingsCategory.self) { category in
-                settingsPage(for: category)
+        } else {
+            VStack(spacing: 0) {
+                if !embeddedInTab {
+                    MobileUtilityBar(
+                        title: title,
+                        trailing: MobileBarAction(title: "完成", identifier: "close-settings") { dismiss() }
+                    )
+                }
+                if let category = compactPath.last {
+                    HStack {
+                        Button {
+                            compactPath.removeLast()
+                        } label: {
+                            Label("返回", systemImage: "chevron.backward")
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityIdentifier("settings-compact-back")
+                        Text(category.title).font(.headline)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 16)
+                    settingsPage(for: category)
+                } else {
+                    compactDirectory
+                }
             }
         }
     }
 
-    private func compactRow(_ category: KshiftSettingsCategory) -> some View {
-        NavigationLink(value: category) {
-            KshiftSettingsRowContent(category: category, showsChevron: false)
+    private var compactDirectory: some View {
+        Form {
+            if let current = workspace?.currentWorkspace {
+                Section {
+                    Button {
+                        if let onOpenWorkspaceManagement {
+                            onOpenWorkspaceManagement()
+                        } else {
+                            isShowingWorkspaceManagement = true
+                        }
+                    } label: {
+                        HStack {
+                            MobileWorkspaceIdentity(workspace: current, role: current.role)
+                            Spacer(minLength: 6)
+                            Image(systemName: "chevron.forward")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("管理工作区，\(current.name)")
+                    .accessibilityValue(current.role?.title ?? "角色未知")
+                    .accessibilityIdentifier("settings-manage-workspace")
+                }
+            }
+            Section("工作") {
+                compactRow(.schedule)
+            }
+            Section("偏好设置") {
+                compactRow(.appearance)
+                compactRow(.accessibility)
+            }
+            Section("应用") {
+                compactRow(.updates)
+                compactRow(.about)
+            }
         }
-        .accessibilityIdentifier(category.accessibilityIdentifier)
+        .formStyle(.grouped)
+    }
+
+    @ViewBuilder
+    private func compactRow(_ category: KshiftSettingsCategory) -> some View {
+        if isIOS {
+            NavigationLink(value: category) {
+                KshiftSettingsRowContent(category: category, showsChevron: false)
+            }
+            .accessibilityIdentifier(category.accessibilityIdentifier)
+        } else {
+            Button {
+                compactPath = [category]
+            } label: {
+                KshiftSettingsRowContent(category: category, showsChevron: true)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(category.accessibilityIdentifier)
+        }
     }
 
     private var splitSelection: Binding<KshiftSettingsCategory?> {
@@ -276,7 +349,7 @@ struct KshiftAppSettingsView: View {
 
     @ToolbarContentBuilder
     private var closeToolbar: some ToolbarContent {
-        if !embeddedInTab {
+        if !embeddedInTab && (isIOS || usesSplitLayout) {
             ToolbarItem(placement: .confirmationAction) {
                 Button("完成") {
                     dismiss()
@@ -302,7 +375,7 @@ struct KshiftAppSettingsView: View {
                 .accessibilityIdentifier("settings-back-to-more")
             }
         }
-        if !embeddedInTab {
+        if !embeddedInTab && (isIOS || usesSplitLayout) {
             ToolbarItem(placement: .confirmationAction) {
                 Button("完成") {
                     dismiss()
@@ -844,6 +917,7 @@ struct KshiftSettingsDestinationRow: View {
 }
 
 struct KshiftSettingsRowContent: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let category: KshiftSettingsCategory
     var showsChevron: Bool
 
@@ -853,18 +927,18 @@ struct KshiftSettingsRowContent: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 28, height: 28)
-                .background(category.tileColor.gradient, in: Circle())
+                .background(category.tileColor, in: Circle())
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(category.title)
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(category.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
@@ -876,8 +950,9 @@ struct KshiftSettingsRowContent: View {
                     .accessibilityHidden(true)
             }
         }
+        .multilineTextAlignment(.leading)
         .padding(.vertical, 4)
-        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: horizontalSizeClass == .compact ? 44 : 32, alignment: .leading)
     }
 }
 
@@ -899,7 +974,7 @@ struct KshiftAppearanceSettingsContent: View {
             .pickerStyle(.menu)
             .accessibilityIdentifier("settings-language")
         } footer: {
-            Text("跟随系统时使用 macOS 语言设置；语言变更将在下次启动后生效。")
+            Text("跟随系统时使用设备语言。更改语言后，下次启动时生效。")
         }
 
         Section {
@@ -921,7 +996,7 @@ struct KshiftAppearanceSettingsContent: View {
         } header: {
             Text("主题")
         } footer: {
-            Text("系统动态使用应用的原生自适应 tint。")
+            Text("选择“系统动态”会跟随系统强调色。")
         }
 
         Section {
@@ -983,6 +1058,7 @@ private struct KshiftUpdateStatusRow: View {
 }
 
 private struct KshiftSettingsSliderRow: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -991,18 +1067,29 @@ private struct KshiftSettingsSliderRow: View {
     let identifier: String
 
     var body: some View {
-        LabeledContent(title) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    slider
-                        .frame(minWidth: 120, idealWidth: 200, maxWidth: 260)
+        if horizontalSizeClass == .compact {
+            VStack(spacing: 4) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title)
+                    Spacer()
                     valueText
                 }
+                slider.frame(minHeight: 44)
+            }
+        } else {
+            LabeledContent(title) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        slider
+                            .frame(minWidth: 120, idealWidth: 200, maxWidth: 260)
+                        valueText
+                    }
 
-                VStack(alignment: .trailing, spacing: 6) {
-                    valueText
-                    slider
-                        .frame(maxWidth: 260)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        valueText
+                        slider
+                            .frame(maxWidth: 260)
+                    }
                 }
             }
         }
@@ -1036,6 +1123,7 @@ private struct KshiftSettingsSliderRow: View {
 }
 
 struct KshiftScheduleLayoutSettingsRows: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var model: AppModel
 
     var body: some View {
@@ -1063,17 +1151,25 @@ struct KshiftScheduleLayoutSettingsRows: View {
             identifier: "settings-date-column-width"
         )
 
-        LabeledContent("显示密度") {
-            Picker("显示密度", selection: $model.scheduleDensity) {
-                ForEach(ScheduleDensity.allCases) { density in
-                    Text(density.title).tag(density)
-                }
+        let density = Picker("显示密度", selection: $model.scheduleDensity) {
+            ForEach(ScheduleDensity.allCases) { density in
+                Text(density.title).tag(density)
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .controlSize(.regular)
-            .frame(minWidth: 180, idealWidth: 240, maxWidth: 280)
-            .accessibilityIdentifier("settings-schedule-density")
+        }
+        if horizontalSizeClass == .compact {
+            density
+                .pickerStyle(.menu)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("settings-schedule-density")
+        } else {
+            LabeledContent("显示密度") {
+                density
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .controlSize(.regular)
+                    .frame(minWidth: 180, idealWidth: 240, maxWidth: 280)
+                    .accessibilityIdentifier("settings-schedule-density")
+            }
         }
     }
 }

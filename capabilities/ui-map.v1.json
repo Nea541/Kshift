@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "platforms": [
     {
       "id": "shared-swiftui",
@@ -653,7 +653,7 @@
       "id": "swiftui.task.search",
       "platform": "shared-swiftui",
       "capability": "task.search",
-      "surface": "Planner search and filter projection through a single-row regular macOS semantic toolbar, accessibility-aware reflow, single-layer menu capsules and inline compact search with a native board status picker",
+      "surface": "Planner search and filter projection through a single-row regular macOS semantic toolbar, accessibility-aware reflow, single-layer menu capsules and inline compact search, grouped mobile filters, matching count and a native board status picker",
       "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"
@@ -1567,7 +1567,7 @@
       "id": "swiftui.workspace.list",
       "platform": "shared-swiftui",
       "capability": "workspace.list",
-      "surface": "Workspace Switcher and startup/reconnect Workspace list",
+      "surface": "Workspace Switcher, compact workspace and project chooser, and startup/reconnect Workspace list",
       "source": "Sources/KshiftUI/Workspace/WorkspaceModel.swift",
       "markers": [
         "client.listWorkspaces()",
@@ -1617,7 +1617,7 @@
       "id": "swiftui.workspace.snapshot",
       "platform": "shared-swiftui",
       "capability": "workspace.snapshot",
-      "surface": "Workspace Management General, Members and Permissions snapshot",
+      "surface": "Workspace Management summary, member directory and separately accessible compact role and project permissions",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.loadWorkspaceSnapshot(workspaceID: workspaceID)",
@@ -1642,7 +1642,7 @@
       "id": "swiftui.workspace.member_candidates.search",
       "platform": "shared-swiftui",
       "capability": "workspace.member_candidates.search",
-      "surface": "Workspace Management existing app_user member search",
+      "surface": "Workspace Management existing account search, opened on demand from the mobile member list",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.searchWorkspaceMemberCandidates(",
@@ -1667,7 +1667,7 @@
       "id": "swiftui.workspace.create",
       "platform": "shared-swiftui",
       "capability": "workspace.create",
-      "surface": "New team Workspace sheet from the Workspace Switcher or personal Management collaboration CTA",
+      "surface": "New team workspace sheet with shared compact name and color options, from switcher or personal workspace",
       "source": "Sources/KshiftUI/Workspace/WorkspaceSwitcherView.swift",
       "markers": [
         "workspace.createTeamWorkspace(",
@@ -1701,7 +1701,7 @@
       "id": "swiftui.workspace.update",
       "platform": "shared-swiftui",
       "capability": "workspace.update",
-      "surface": "Workspace Management General name and named color editing with save/undo",
+      "surface": "Workspace name and color editing, with explicit cancel/save in the compact editor and save/undo on desktop",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.updateWorkspace(",
@@ -1735,7 +1735,7 @@
       "id": "swiftui.workspace.member.upsert",
       "platform": "shared-swiftui",
       "capability": "workspace.member.upsert",
-      "surface": "Workspace Management searchable add-member composer, role picker, and member role change",
+      "surface": "Workspace member invitation, role selection and confirmed changes from a compact member action menu",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.upsertWorkspaceMember(",
@@ -1769,7 +1769,7 @@
       "id": "swiftui.workspace.member.remove",
       "platform": "shared-swiftui",
       "capability": "workspace.member.remove",
-      "surface": "Workspace Management member removal with confirmation and server error recovery",
+      "surface": "Workspace member removal from a compact menu with only-owner protection, confirmation and server error recovery",
       "source": "Sources/KshiftUI/Workspace/WorkspaceManagementView.swift",
       "markers": [
         "workspace.removeWorkspaceMember(",

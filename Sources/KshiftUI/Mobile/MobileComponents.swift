@@ -458,3 +458,122 @@ struct MobileKeyboardDismissButton: View {
         .accessibilityIdentifier("mobile-input-dismiss-keyboard")
     }
 }
+
+/// The same actions live in the system navigation bar on iOS and inside
+/// the content area when a Mac window is using the compact layout.
+struct MobileBarAction: View {
+    let title: String
+    let identifier: String
+    var disabled = false
+    let perform: () -> Void
+
+    var body: some View {
+        Button(action: perform) {
+            Text(title)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .disabled(disabled)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+struct MobileUtilityBar: View {
+    let title: String
+    var leading: MobileBarAction?
+    let trailing: MobileBarAction
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Group {
+                if let leading {
+                    leading
+                } else {
+                    Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+                }
+            }
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Color.primary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .accessibilityAddTraits(.isHeader)
+            trailing.font(.body.weight(.semibold))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .buttonStyle(.plain)
+        .foregroundStyle(Color.accentColor)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+struct MobileUtilityPage<Content: View>: View {
+    let title: String
+    let isMac: Bool
+    var leading: MobileBarAction?
+    let trailing: MobileBarAction
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if isMac {
+            VStack(spacing: 0) {
+                MobileUtilityBar(title: title, leading: leading, trailing: trailing)
+                content
+            }
+            .frame(idealWidth: 402, idealHeight: 610)
+        } else {
+            NavigationStack {
+                content
+                    .navigationTitle(title)
+                    .toolbarTitleDisplayMode(.inline)
+                    .toolbar {
+                        if let leading {
+                            ToolbarItem(placement: .cancellationAction) { leading }
+                        }
+                        ToolbarItem(placement: .confirmationAction) { trailing }
+                    }
+            }
+        }
+    }
+}
+
+struct MobileWorkspaceIdentity: View {
+    let workspace: Workspace
+    let role: WorkspaceRole?
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: workspace.kind == .personal ? "person.fill" : "person.2.fill")
+                .font(compact ? .body : .title2)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .foregroundStyle(.white)
+                .frame(width: compact ? 36 : 48, height: compact ? 36 : 48)
+                .background(Color(hex: workspace.colorHex), in: RoundedRectangle(cornerRadius: compact ? 10 : 14))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(workspace.name)
+                    .font(compact ? .body.weight(.medium) : .title3.weight(.semibold))
+                    .foregroundStyle(.primary)
+                ViewThatFits(in: .horizontal) {
+                    Text("\(workspace.kind.title) · \(role?.title ?? "角色未知")")
+                        .fixedSize()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(workspace.kind.title)
+                        Text(role?.title ?? "角色未知")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
