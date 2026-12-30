@@ -4,7 +4,7 @@ import SwiftUI
 struct FilterPopover: View {
     @ObservedObject var model: AppModel
     let adaptsToSheet: Bool
-    @Environment(\.dismiss) private var dismiss
+    @MobileDismiss private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -55,7 +55,7 @@ struct FilterPopover: View {
     private var mobileFilterForm: some View {
         Form {
             Section {
-                Picker("排序", selection: $model.sortOption) {
+                MobilePicker("排序", selection: $model.sortOption) {
                     ForEach(TaskSortOption.allCases) { option in
                         Text(option.title).tag(option)
                             .accessibilityIdentifier("filter-sort-\(option.rawValue)")

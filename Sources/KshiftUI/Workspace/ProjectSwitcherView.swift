@@ -141,7 +141,7 @@ private struct ProjectSwitcherPresentationModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         if usesFullScreenCover {
-            content.sheet(isPresented: $isPresented) {
+            content.mobileSheet(isPresented: $isPresented) {
                 ProjectSwitcherView(workspace: workspace, onClose: { isPresented = false })
             }
         } else {
@@ -154,6 +154,7 @@ private struct ProjectSwitcherPresentationModifier: ViewModifier {
 }
 
 private struct ProjectSwitcherView: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject var workspace: WorkspaceModel
     let onClose: () -> Void
     @StateObject private var launcherState: ProjectLauncherState
@@ -166,21 +167,35 @@ private struct ProjectSwitcherView: View {
         )
     }
 
+    private var launcher: some View {
+        ProjectLauncherView(
+            workspace: workspace,
+            launcherState: launcherState,
+            context: .switcher,
+            onFinished: onClose
+        )
+    }
+
     var body: some View {
-        NavigationStack {
-            ProjectLauncherView(
-                workspace: workspace,
-                launcherState: launcherState,
-                context: .switcher,
-                onFinished: onClose
-            )
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭", action: onClose)
-                        .accessibilityIdentifier("close-project-switcher")
-                }
+        if horizontalSizeClass == .compact && workspace.platform.platform == .macOS {
+            MobileUtilityPage(
+                title: "切换项目",
+                isMac: true,
+                trailing: MobileBarAction(title: "关闭", identifier: "close-project-switcher", perform: onClose)
+            ) {
+                launcher
             }
-            .navigationTitle("切换项目")
+        } else {
+            NavigationStack {
+                launcher
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("关闭", action: onClose)
+                                .accessibilityIdentifier("close-project-switcher")
+                        }
+                    }
+                    .navigationTitle("切换项目")
+            }
         }
     }
 }

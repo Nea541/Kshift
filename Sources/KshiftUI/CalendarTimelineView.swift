@@ -87,9 +87,11 @@ struct PlannerCalendarTimelineView: View {
     private var headerHeight: CGFloat {
         horizontalSizeClass == .compact ? max(58, mobileHeader) : 58
     }
-    private var allDayHeight: CGFloat {
-        let base: CGFloat = dynamicTypeSize.isAccessibilitySize ? 76 : 58
-        return newAllDayDraft == nil ? base : base + 28
+    // Mobile date navigation already identifies the only visible day.
+    private var compactDay: Bool { horizontalSizeClass == .compact && presentation == .day }
+
+    private var timeZoneLabel: String {
+        model.projectTimeZone.abbreviation(for: model.selectedDate) ?? model.projectTimeZone.identifier
     }
     private var totalHeight: CGFloat { 24 * hourHeight }
     private var timeSpaceName: String { "calendar-timeline-\(presentation.rawValue)" }
@@ -113,12 +115,14 @@ struct PlannerCalendarTimelineView: View {
             ScrollViewReader { horizontalProxy in
                 ScrollView(.horizontal) {
                     VStack(spacing: 0) {
-                        timelineHeader(
-                            days: days,
-                            daysWidth: daysWidth,
-                            columnWidth: columnWidth
-                        )
-                        Divider().opacity(0.55)
+                        if !compactDay {
+                            timelineHeader(
+                                days: days,
+                                daysWidth: daysWidth,
+                                columnWidth: columnWidth
+                            )
+                            Divider().opacity(0.55)
+                        }
                         allDayBand(
                             days: days,
                             daysWidth: daysWidth,
@@ -181,7 +185,7 @@ struct PlannerCalendarTimelineView: View {
         columnWidth: CGFloat
     ) -> some View {
         HStack(spacing: 0) {
-            Text(model.projectTimeZone.abbreviation(for: Date()) ?? model.projectTimeZone.identifier)
+            Text(timeZoneLabel)
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -264,37 +268,44 @@ struct PlannerCalendarTimelineView: View {
         daysWidth: CGFloat,
         columnWidth: CGFloat
     ) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            Text("全天")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: gutterWidth, height: allDayHeight, alignment: .center)
-                .modifier(PinnedMobileGutter())
+        let tasksByDay = days.map { day in
+            PlannerCalendarTimeLayout.allDayTasks(for: model.filteredTasks, on: day, calendar: calendar)
+        }
+        let emptyDay = compactDay && newAllDayDraft == nil && tasksByDay.first?.isEmpty == true
+        let base: CGFloat = dynamicTypeSize.isAccessibilitySize ? 76 : (emptyDay ? 44 : 58)
+        let height = newAllDayDraft == nil ? base : base + 28
+        return HStack(alignment: .top, spacing: 0) {
+            VStack(spacing: 2) {
+                Text("全天")
+                if compactDay {
+                    Text(timeZoneLabel)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(width: gutterWidth, height: height)
+            .modifier(PinnedMobileGutter())
 
             ForEach(days.indices, id: \.self) { index in
                 allDayColumn(
                     day: days[index],
-                    dayIndex: index,
-                    dayCount: days.count,
+                    tasks: tasksByDay[index],
                     columnWidth: columnWidth
                 )
-                .frame(width: columnWidth, height: allDayHeight, alignment: .topLeading)
+                .frame(width: columnWidth, height: height, alignment: .topLeading)
             }
         }
-        .frame(width: gutterWidth + daysWidth, height: allDayHeight, alignment: .topLeading)
+        .frame(width: gutterWidth + daysWidth, height: height, alignment: .topLeading)
     }
 
     private func allDayColumn(
         day: Date,
-        dayIndex: Int,
-        dayCount: Int,
+        tasks: [TaskItem],
         columnWidth: CGFloat
     ) -> some View {
-        let tasks = PlannerCalendarTimeLayout.allDayTasks(
-            for: model.filteredTasks,
-            on: day,
-            calendar: calendar
-        )
         let draft = allDayDraft(for: day)
         let narrow = compactWeek && columnWidth < 90
         let limit = narrow && (tasks.count > 1 || draft != nil) ? 0 : (draft == nil ? 2 : 1)
@@ -352,9 +363,9 @@ struct PlannerCalendarTimelineView: View {
                     )
                 }
                 if !hidden.isEmpty {
-                    Menu {
+                    MobileMenu("全天任务") {
                         ForEach(hidden) { task in
-                            Button {
+                            MobileActionButton {
                                 model.presentDetails(task)
                             } label: {
                                 Label(task.title, systemImage: task.status.symbol)
@@ -378,7 +389,7 @@ struct PlannerCalendarTimelineView: View {
             }
         }
         .padding(.horizontal, narrow ? 0 : 4)
-        .padding(.vertical, 4)
+        .padding(.vertical, compactDay && tasks.isEmpty && draft == nil ? 0 : 4)
         .background(Color.primary.opacity(0.015))
         .overlay(alignment: .trailing) {
             Rectangle().fill(.separator.opacity(0.45)).frame(width: 0.5)
@@ -1341,12 +1352,12 @@ private struct PlannerCalendarAllDayChip: View {
             }
         )
         .kshiftDraggableTask(task.id, enabled: !model.isTaskReadOnly)
-        .contextMenu {
-            Button("打开详情") {
+        .mobileContextMenu {
+            MobileActionButton("打开详情") {
                 model.presentDetails(task)
             }
             if !model.isTaskReadOnly {
-                Button("编辑任务") {
+                MobileActionButton("编辑任务") {
                     editDraft = model.editDraft(for: task)
                 }
             }
@@ -1634,15 +1645,15 @@ private struct PlannerCalendarTimeBlock: View {
                 }
                 return .handled
             }
-            .contextMenu {
-                Button("打开详情") {
+            .mobileContextMenu {
+                MobileActionButton("打开详情") {
                     model.presentDetails(task)
                 }
                 if !model.isTaskReadOnly {
-                    Button("编辑时间块") {
+                    MobileActionButton("编辑时间块") {
                         openEditor()
                     }
-                    Button("设为全天") {
+                    MobileActionButton("设为全天") {
                         Swift.Task { _ = await model.clearTimeBlock(taskID: task.id) }
                     }
                 }

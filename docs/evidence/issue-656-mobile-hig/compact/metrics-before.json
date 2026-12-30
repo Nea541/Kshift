@@ -1,0 +1,152 @@
+{
+  "summary": {
+    "window": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Width": 402.0,
+      "Height": 710.0
+    },
+    "timeline_y": 306.0,
+    "timeline_height": 340.0,
+    "first_interactive_day_y": 191.0,
+    "first_all_day_y": 247.0,
+    "header_height": 92.0,
+    "visible_hour_labels": [
+      "07:00",
+      "08:00",
+      "09:00",
+      "10:00",
+      "11:00",
+      "12:00",
+      "13:00"
+    ]
+  },
+  "frames": {
+    "application-window": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Width": 402.0,
+      "Height": 710.0
+    },
+    "mobile-navigation-bar": {
+      "X": 12.0,
+      "Y": 38.0,
+      "Width": 378.0,
+      "Height": 52.0
+    },
+    "mobile-calendar-container": {
+      "X": 0.0,
+      "Y": 96.0,
+      "Width": 402.0,
+      "Height": 614.0
+    },
+    "mobile-calendar-presentation": {
+      "X": 66.0,
+      "Y": 104.0,
+      "Width": 270.0,
+      "Height": 28.0
+    },
+    "mobile-calendar-presentation-day": {
+      "X": 66.0,
+      "Y": 104.0,
+      "Width": 54.0,
+      "Height": 28.0
+    },
+    "mobile-calendar-presentation-three_day": {
+      "X": 120.0,
+      "Y": 104.0,
+      "Width": 54.0,
+      "Height": 28.0
+    },
+    "mobile-calendar-presentation-week": {
+      "X": 174.0,
+      "Y": 104.0,
+      "Width": 54.0,
+      "Height": 28.0
+    },
+    "mobile-calendar-presentation-month": {
+      "X": 228.0,
+      "Y": 104.0,
+      "Width": 54.0,
+      "Height": 28.0
+    },
+    "mobile-calendar-presentation-year": {
+      "X": 282.0,
+      "Y": 104.0,
+      "Width": 54.0,
+      "Height": 28.0
+    },
+    "mobile-calendar-toolbar": {
+      "X": 16.0,
+      "Y": 140.0,
+      "Width": 370.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-date-picker": {
+      "X": 16.0,
+      "Y": 140.0,
+      "Width": 93.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-previous": {
+      "X": 198.0,
+      "Y": 140.0,
+      "Width": 44.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-today": {
+      "X": 246.0,
+      "Y": 140.0,
+      "Width": 44.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-next": {
+      "X": 294.0,
+      "Y": 140.0,
+      "Width": 44.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-presentation-list": {
+      "X": 342.0,
+      "Y": 140.0,
+      "Width": 44.0,
+      "Height": 44.0
+    },
+    "calendar-view": {
+      "X": 0.0,
+      "Y": 188.0,
+      "Width": 402.0,
+      "Height": 458.0
+    },
+    "calendar-day-2026-12-24": {
+      "X": 50.0,
+      "Y": 191.0,
+      "Width": 352.0,
+      "Height": 52.0
+    },
+    "calendar-all-day-column-2026-12-24": {
+      "X": 50.0,
+      "Y": 247.0,
+      "Width": 352.0,
+      "Height": 58.0
+    },
+    "calendar-all-day-create-2026-12-24": {
+      "X": 50.0,
+      "Y": 247.0,
+      "Width": 352.0,
+      "Height": 58.0
+    },
+    "calendar-timeline-scroll": {
+      "X": 0.0,
+      "Y": 306.0,
+      "Width": 402.0,
+      "Height": 340.0
+    },
+    "mobile-tab-calendar": {
+      "X": 116.5,
+      "Y": 650.0,
+      "Width": 83.5,
+      "Height": 48.0
+    }
+  }
+}

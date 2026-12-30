@@ -1,0 +1,350 @@
+{
+  "requested_width": 402,
+  "pages": {
+    "board": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          0.0,
+          0.0,
+          402.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [],
+      "horizontal_overflow": {},
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-context-button": [
+          12.0,
+          42.0,
+          142.5,
+          44.0
+        ],
+        "mobile-board-priority-urgent": [
+          24.0,
+          104.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-high": [
+          205.5,
+          104.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-medium": [
+          24.0,
+          182.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-low": [
+          205.5,
+          182.0,
+          171.5,
+          68.0
+        ],
+        "mobile-tab-board": [
+          202.0,
+          650.0,
+          83.5,
+          48.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        402.0,
+        710.0
+      ]
+    },
+    "context": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          -34.0,
+          36.0,
+          470.0,
+          638.0
+        ],
+        [
+          0.0,
+          0.0,
+          402.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [
+        [
+          -34.0,
+          36.0,
+          470.0,
+          638.0
+        ]
+      ],
+      "horizontal_overflow": {
+        "mobile-context-close": [
+          376.0,
+          40.0,
+          44.0,
+          44.0
+        ],
+        "mobile-workspace-11111111-1111-4111-8111-111111111111": [
+          -4.0,
+          144.0,
+          410.0,
+          44.0
+        ],
+        "mobile-workspace-33333333-3333-4333-8333-333333333333": [
+          -4.0,
+          209.0,
+          410.0,
+          44.0
+        ],
+        "mobile-workspace-22222222-2222-4222-8222-222222222222": [
+          -4.0,
+          274.0,
+          410.0,
+          44.0
+        ],
+        "mobile-context-new-workspace": [
+          -4.0,
+          339.0,
+          140.5,
+          52.0
+        ],
+        "mobile-project-project-focus": [
+          -4.0,
+          467.0,
+          410.0,
+          44.0
+        ],
+        "mobile-project-project-customer": [
+          -4.0,
+          532.0,
+          410.0,
+          44.0
+        ],
+        "mobile-open-project-list": [
+          -4.0,
+          597.0,
+          177.0,
+          52.0
+        ],
+        "mobile-context-guide": [
+          -4.0,
+          725.0,
+          102.0,
+          52.0
+        ],
+        "mobile-context-settings": [
+          -4.0,
+          798.0,
+          102.0,
+          52.0
+        ],
+        "mobile-context-management": [
+          -4.0,
+          871.0,
+          114.5,
+          52.0
+        ]
+      },
+      "outside_vertical_viewport_ids": [
+        "mobile-context-guide",
+        "mobile-context-settings",
+        "mobile-context-management"
+      ],
+      "key_controls": {
+        "mobile-board-priority-urgent": [
+          24.0,
+          104.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-high": [
+          205.5,
+          104.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-medium": [
+          24.0,
+          182.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-low": [
+          205.5,
+          182.0,
+          171.5,
+          68.0
+        ],
+        "mobile-context-close": [
+          376.0,
+          40.0,
+          44.0,
+          44.0
+        ],
+        "mobile-context-settings": [
+          -4.0,
+          798.0,
+          102.0,
+          52.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        402.0,
+        710.0
+      ]
+    },
+    "settings": {
+      "ax_windows": 1,
+      "on_screen_window_frames": [
+        [
+          -34.0,
+          36.0,
+          470.0,
+          638.0
+        ],
+        [
+          0.0,
+          0.0,
+          402.0,
+          710.0
+        ]
+      ],
+      "sheet_frames": [
+        [
+          -34.0,
+          36.0,
+          470.0,
+          638.0
+        ]
+      ],
+      "horizontal_overflow": {
+        "close-settings": [
+          376.0,
+          40.0,
+          44.0,
+          44.0
+        ],
+        "settings-manage-workspace": [
+          -4.0,
+          118.0,
+          410.0,
+          60.0
+        ],
+        "settings-category-schedule": [
+          -4.0,
+          254.0,
+          410.0,
+          44.0
+        ],
+        "settings-category-appearance": [
+          -4.0,
+          374.0,
+          410.0,
+          44.0
+        ],
+        "settings-category-accessibility": [
+          -4.0,
+          439.0,
+          410.0,
+          44.0
+        ],
+        "settings-category-updates": [
+          -4.0,
+          559.0,
+          410.0,
+          44.0
+        ],
+        "settings-category-about": [
+          -4.0,
+          624.0,
+          410.0,
+          44.0
+        ]
+      },
+      "outside_vertical_viewport_ids": [],
+      "key_controls": {
+        "mobile-board-priority-urgent": [
+          24.0,
+          104.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-high": [
+          205.5,
+          104.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-medium": [
+          24.0,
+          182.0,
+          171.5,
+          68.0
+        ],
+        "mobile-board-priority-low": [
+          205.5,
+          182.0,
+          171.5,
+          68.0
+        ],
+        "close-settings": [
+          376.0,
+          40.0,
+          44.0,
+          44.0
+        ],
+        "settings-manage-workspace": [
+          -4.0,
+          118.0,
+          410.0,
+          60.0
+        ],
+        "settings-category-schedule": [
+          -4.0,
+          254.0,
+          410.0,
+          44.0
+        ],
+        "settings-category-appearance": [
+          -4.0,
+          374.0,
+          410.0,
+          44.0
+        ],
+        "settings-category-accessibility": [
+          -4.0,
+          439.0,
+          410.0,
+          44.0
+        ],
+        "settings-category-updates": [
+          -4.0,
+          559.0,
+          410.0,
+          44.0
+        ],
+        "settings-category-about": [
+          -4.0,
+          624.0,
+          410.0,
+          44.0
+        ]
+      },
+      "window_frame": [
+        0.0,
+        0.0,
+        402.0,
+        710.0
+      ]
+    }
+  },
+  "errors": []
+}

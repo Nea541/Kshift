@@ -31,6 +31,7 @@ public struct KshiftRootView: View {
                 systemCompactOverride: systemCompactOverride
             )
             rootContent(mode: mode)
+                .mobileWindowHost(enabled: mode == .mobile && workspace.platform.platform == .macOS)
                 .environment(\.horizontalSizeClass, mode.usesCompactLayout ? .compact : .regular)
                 .environment(\.kshiftAdaptiveLayoutMode, mode)
                 .frame(width: proxy.size.width, height: proxy.size.height)
@@ -71,15 +72,15 @@ public struct KshiftRootView: View {
                 await workspace.updateController.checkIfDue()
             }
         }
-        .alert("操作失败", isPresented: Binding(
+        .mobileAlert("操作失败", isPresented: Binding(
             get: { workspace.errorMessage != nil },
             set: { if !$0 { workspace.clearError() } }
         )) {
-            Button("关闭", role: .cancel) { workspace.clearError() }
+            MobileActionButton("关闭", role: .cancel) { workspace.clearError() }
         } message: {
             Text(workspace.errorMessage ?? "")
         }
-        .confirmationDialog(
+        .mobileConfirmationDialog(
             "切换工作区？",
             isPresented: Binding(
                 get: { workspace.pendingWorkspaceSwitchID != nil },
@@ -87,11 +88,12 @@ public struct KshiftRootView: View {
             ),
             titleVisibility: .visible
         ) {
-            Button("留在当前工作区", role: .cancel) {
+            MobileActionButton("留在当前工作区", role: .cancel) {
                 workspace.cancelPendingWorkspaceSwitch()
             }
-            Button("保留草稿并切换") {
-                Swift.Task { await workspace.confirmPendingWorkspaceSwitch() }
+            MobileActionButton("保留草稿并切换") {
+                guard let performSwitch = workspace.takePendingWorkspaceSwitch() else { return }
+                Swift.Task { await performSwitch() }
             }
         } message: {
             Text(workspace.pendingWorkspaceSwitchMessage ?? "当前工作区有未保存草稿。")

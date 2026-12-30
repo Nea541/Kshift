@@ -23,7 +23,7 @@ private enum MobileDestination: String, CaseIterable, Identifiable {
         switch self {
         case .todos: "checklist"
         case .calendar: "calendar"
-        case .board: "rectangle.3.group"
+        case .board: "square.grid.2x2.fill"
         case .schedule: "person.3"
         }
     }
@@ -82,6 +82,7 @@ private enum MobileContextAction {
 struct MobileShellView: View {
     @ObservedObject var workspace: WorkspaceModel
     @StateObject private var launcherState: ProjectLauncherState
+    @ScaledMetric(relativeTo: .headline) private var boardTitleSize: CGFloat = 17
     @State private var activePanel: MobilePanel?
     @State private var pendingContextAction: MobileContextAction?
     @State private var isSearchPresented = false
@@ -129,6 +130,8 @@ struct MobileShellView: View {
         VStack(spacing: 0) {
             if let activeUtilityKind {
                 utilityNavigationBar(activeUtilityKind)
+            } else if let model = contentModel, model.viewMode == .board, !isSearchPresented {
+                boardNavigationBar(model)
             } else if workspace.platform.platform == .macOS || contentModel == nil || isSearchPresented {
                 topNavigationBar
             }
@@ -176,7 +179,7 @@ struct MobileShellView: View {
                 }
             }
         }
-        .sheet(item: presentedSheetBinding, onDismiss: finishContextAction) { sheet in
+        .mobileSheet(item: presentedSheetBinding, onDismiss: finishContextAction) { sheet in
             sheetContent(sheet)
                 .environment(\.horizontalSizeClass, .compact)
                 .environment(\.kshiftAdaptiveLayoutMode, .mobile)
@@ -184,7 +187,7 @@ struct MobileShellView: View {
                 .frame(idealWidth: 402, idealHeight: 680)
                 .presentationDetents([.large])
         }
-        .alert(
+        .mobileAlert(
             "删除任务？",
             isPresented: Binding(
                 get: { contentModel?.taskPendingDeletion != nil },
@@ -192,20 +195,20 @@ struct MobileShellView: View {
             ),
             presenting: contentModel?.taskPendingDeletion
         ) { task in
-            Button("删除", role: .destructive) {
+            MobileActionButton("删除", role: .destructive) {
                 Swift.Task { _ = await contentModel?.deleteTask(task) }
             }
-            Button("取消", role: .cancel) {
+            MobileActionButton("取消", role: .cancel) {
                 contentModel?.cancelDelete()
             }
         } message: { task in
             Text("删除“\(task.title)”后无法撤销。")
         }
-        .alert("操作失败", isPresented: Binding(
+        .mobileAlert("操作失败", isPresented: Binding(
             get: { contentModel?.errorMessage != nil },
             set: { if !$0 { contentModel?.clearError() } }
         )) {
-            Button("关闭", role: .cancel) { contentModel?.clearError() }
+            MobileActionButton("关闭", role: .cancel) { contentModel?.clearError() }
         } message: {
             Text(contentModel?.errorMessage ?? "")
         }
@@ -216,12 +219,65 @@ struct MobileShellView: View {
             synchronizeGuidePresentation()
         }
         .accessibilityElement(children: .contain)
+        .focusedSceneValue(\.kshiftMobileEditorPresented, composer != nil)
         .accessibilityIdentifier("mobile-shell")
         .accessibilityLabel("Kshift iOS 移动界面")
         .accessibilityValue(selectedDestination?.title ?? "工作区")
     }
 
     // MARK: - Navigation
+
+    private func boardNavigationBar(_ model: AppModel) -> some View {
+        let list = model.mobileBoardScope.showsList
+        return ZStack {
+            Text(list ? "任务列表" : "四象限")
+                .font(.system(size: boardTitleSize, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, 50)
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                if list {
+                    Button {
+                        model.mobileBoardScope = MobileBoardScope()
+                    } label: {
+                        Image(systemName: "chevron.backward")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("返回四象限")
+                    .accessibilityIdentifier("mobile-board-back")
+                }
+                Spacer()
+                MobileGlassActionGroup { overflowMenu }
+                    .frame(width: 44, height: 44)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(MobileBoardBackground())
+    }
+
+    @ViewBuilder
+    private func boardMenuActions(_ model: AppModel) -> some View {
+        if !model.mobileBoardScope.showsList {
+            MobileActionButton("任务列表", systemImage: "list.bullet") {
+                model.mobileBoardScope.mode = .list(nil)
+            }
+            .accessibilityIdentifier("mobile-board-list")
+        }
+        MobileActionButton("搜索任务", systemImage: "magnifyingglass") {
+            isSearchPresented = true
+        }
+        .accessibilityIdentifier("mobile-search-button")
+        MobileActionButton("切换项目 · \(contextPrimaryTitle)", systemImage: "square.stack.3d.up") {
+            presentPanel(.context)
+        }
+        .accessibilityIdentifier("mobile-context-button")
+        Divider()
+    }
 
     private var topNavigationBar: some View {
         Group {
@@ -247,7 +303,7 @@ struct MobileShellView: View {
 
             MobileGlassActionGroup {
                 if contentModel != nil { searchButton }
-                overflowMenu
+                overflowMenu.frame(width: 44, height: 44)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mobile-navigation-actions")
@@ -388,9 +444,10 @@ struct MobileShellView: View {
     }
 
     private var overflowMenu: some View {
-        Menu {
+        MobileMenu("更多操作") {
             if let model = contentModel {
-                Button {
+                if model.viewMode == .board { boardMenuActions(model) }
+                MobileActionButton {
                     presentPanel(.filters)
                 } label: {
                     Label("筛选与排序…", systemImage: "line.3.horizontal.decrease.circle")
@@ -398,13 +455,13 @@ struct MobileShellView: View {
                 .accessibilityIdentifier("mobile-overflow-filters")
 
                 if hasActiveFilters {
-                    Button("重置筛选与排序", systemImage: "arrow.uturn.backward") {
+                    MobileActionButton("重置筛选与排序", systemImage: "arrow.uturn.backward") {
                         model.filter.reset()
                         model.sortOption = .manual
                     }
                     .accessibilityIdentifier("mobile-overflow-reset-filters")
                 }
-                Button {
+                MobileActionButton {
                     Swift.Task { await model.refresh() }
                 } label: {
                     Label("刷新", systemImage: "arrow.clockwise")
@@ -415,14 +472,14 @@ struct MobileShellView: View {
                 Divider()
             }
 
-            Button {
+            MobileActionButton {
                 presentPanel(.guide)
             } label: {
                 Label("操作指南", systemImage: "questionmark.circle")
             }
             .accessibilityIdentifier("mobile-overflow-guide")
 
-            Button {
+            MobileActionButton {
                 presentPanel(.settings)
             } label: {
                 Label(
@@ -432,7 +489,7 @@ struct MobileShellView: View {
             }
             .accessibilityIdentifier("mobile-overflow-settings")
 
-            Button {
+            MobileActionButton {
                 presentPanel(.management)
             } label: {
                 Label("管理工作区", systemImage: "slider.horizontal.3")
@@ -570,6 +627,7 @@ struct MobileShellView: View {
                 set: { destination in selectDestination(destination) }
             )) {
                 ForEach(MobileDestination.allCases) { destination in
+                    let compactTitle = (destination == .calendar || destination == .board) && !usesProjectSubtitle
                     Tab(destination.title, systemImage: destination.symbol, value: destination) {
                         NavigationStack {
                             Group {
@@ -580,9 +638,10 @@ struct MobileShellView: View {
                                     page(destination, model: model)
                                 }
                             }
-                            .navigationTitle(destination.title)
+                            .navigationTitle(compactTitle ? "" : destination.title)
+                            .toolbarTitleDisplayMode(compactTitle ? .inline : .automatic)
                             .toolbar { projectToolbar(model) }
-                            .toolbarVisibility(isSearchPresented ? .hidden : .automatic, for: .automatic)
+                            .toolbarVisibility(isSearchPresented || destination == .board ? .hidden : .automatic, for: .automatic)
                         }
                     }
                     .accessibilityIdentifier(tabIdentifier(destination))
@@ -597,7 +656,7 @@ struct MobileShellView: View {
 
     @ToolbarContentBuilder
     private func projectToolbar(_ model: AppModel) -> some ToolbarContent {
-        if !isSearchPresented {
+        if !isSearchPresented && model.viewMode != .board {
             ToolbarItem(placement: .navigation) {
                 contextButton.fixedSize(horizontal: true, vertical: false)
             }
@@ -619,9 +678,6 @@ struct MobileShellView: View {
     private func addTaskButton(_ model: AppModel) -> some View {
         Button {
             model.presentNewTaskForCurrentView(assigneeIDs: [])
-            if model.viewMode == .board, model.mobileBoardStatus != .done {
-                model.editorDraft?.status = model.mobileBoardStatus
-            }
         } label: {
             Label("新建任务", systemImage: "plus")
                 .labelStyle(.iconOnly)
@@ -638,12 +694,15 @@ struct MobileShellView: View {
     private func page(_ destination: MobileDestination, model: AppModel) -> some View {
         VStack(spacing: 0) {
             if model.isTaskReadOnly {
-                Label(model.isReadOnlyAggregate ? "个人项目汇总 · 只读" : "此项目仅可查看", systemImage: "lock")
+                let description = model.isReadOnlyAggregate ? "个人项目汇总 · 只读" : "此项目仅可查看"
+                Label(description, systemImage: "lock")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(description)
                     .accessibilityIdentifier("mobile-project-readonly")
             }
             destinationContent(destination, model: model)
@@ -987,12 +1046,14 @@ struct MobileShellView: View {
     }
 
     private func mobileSheetUnavailable(_ title: String) -> some View {
-        ContentUnavailableView(
-            title,
-            systemImage: "exclamationmark.triangle",
-            description: Text("请关闭此面板后重试。")
-        )
-        .frame(minWidth: 320, minHeight: 280)
+        ContentUnavailableView {
+            Label(title, systemImage: "exclamationmark.triangle")
+        } actions: {
+            Button { presentedSheetBinding.wrappedValue = nil } label: {
+                Text("关闭").frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityIdentifier("mobile-unavailable-close")
+        }
     }
 }
 
@@ -1002,7 +1063,7 @@ private struct MobileContextSheet: View {
     let onOpenProject: (ProjectSummary) -> Void
     let onOpenLauncher: () -> Void
     let onPresentPanel: (MobilePanel) -> Void
-    @Environment(\.dismiss) private var dismiss
+    @MobileDismiss private var dismiss
 
     @State private var query = ""
     private var keyword: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }

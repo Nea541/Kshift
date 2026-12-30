@@ -143,7 +143,7 @@ struct GitHubImportFlowView: View {
                 }
 
                 Section {
-                    Picker("导入目标", selection: $flow.target) {
+                    MobilePicker("导入目标", selection: $flow.target) {
                         ForEach(GitHubImportFlowModel.Target.allCases) { target in
                             Text(target.title).tag(target)
                         }
@@ -167,7 +167,7 @@ struct GitHubImportFlowView: View {
                             Text("暂无可选项目。请先创建项目。")
                                 .foregroundStyle(.secondary)
                         } else {
-                            Picker("目标项目", selection: $flow.targetProjectID) {
+                            MobilePicker("目标项目", selection: $flow.targetProjectID) {
                                 ForEach(projects) { project in
                                     Text(project.name).tag(Optional(project.id))
                                 }

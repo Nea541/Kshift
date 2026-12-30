@@ -1,0 +1,47 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 249,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "mobile-board-priority-high",
+    "mobile-board-priority-low",
+    "mobile-board-priority-medium",
+    "mobile-board-priority-urgent",
+    "mobile-board-status-picker",
+    "mobile-task-row-task-client-review"
+  ],
+  "interactive_element_count" : 17,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 15,
+    "AXCell" : 3,
+    "AXColumn" : 1,
+    "AXGroup" : 7,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 2,
+    "AXMenuItem" : 188,
+    "AXOpaqueProviderGroup" : 1,
+    "AXOutline" : 1,
+    "AXRow" : 3,
+    "AXScrollArea" : 1,
+    "AXStaticText" : 1,
+    "AXUnknown" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

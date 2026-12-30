@@ -1,0 +1,112 @@
+{
+  "summary": {
+    "window": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Width": 402.0,
+      "Height": 710.0
+    },
+    "timeline_y": 189.0,
+    "timeline_height": 457.0,
+    "first_interactive_day_y": null,
+    "first_all_day_y": 144.0,
+    "header_height": 48.0,
+    "visible_hour_labels": [
+      "07:00",
+      "08:00",
+      "09:00",
+      "10:00",
+      "11:00",
+      "12:00",
+      "13:00",
+      "14:00",
+      "15:00"
+    ]
+  },
+  "frames": {
+    "application-window": {
+      "X": 0.0,
+      "Y": 0.0,
+      "Width": 402.0,
+      "Height": 710.0
+    },
+    "mobile-navigation-bar": {
+      "X": 12.0,
+      "Y": 38.0,
+      "Width": 378.0,
+      "Height": 52.0
+    },
+    "mobile-calendar-container": {
+      "X": 0.0,
+      "Y": 96.0,
+      "Width": 402.0,
+      "Height": 614.0
+    },
+    "mobile-calendar-toolbar": {
+      "X": 16.0,
+      "Y": 96.0,
+      "Width": 370.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-date-picker": {
+      "X": 16.0,
+      "Y": 96.0,
+      "Width": 93.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-previous": {
+      "X": 198.0,
+      "Y": 96.0,
+      "Width": 44.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-today": {
+      "X": 246.0,
+      "Y": 96.0,
+      "Width": 44.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-next": {
+      "X": 294.0,
+      "Y": 96.0,
+      "Width": 44.0,
+      "Height": 44.0
+    },
+    "mobile-calendar-presentation": {
+      "X": 342.0,
+      "Y": 96.0,
+      "Width": 44.0,
+      "Height": 44.0
+    },
+    "calendar-view": {
+      "X": 0.0,
+      "Y": 144.0,
+      "Width": 402.0,
+      "Height": 502.0
+    },
+    "calendar-all-day-column-2026-12-24": {
+      "X": 50.0,
+      "Y": 144.0,
+      "Width": 352.0,
+      "Height": 44.0
+    },
+    "calendar-all-day-create-2026-12-24": {
+      "X": 50.0,
+      "Y": 144.0,
+      "Width": 352.0,
+      "Height": 44.0
+    },
+    "calendar-timeline-scroll": {
+      "X": 0.0,
+      "Y": 189.0,
+      "Width": 402.0,
+      "Height": 457.0
+    },
+    "mobile-tab-calendar": {
+      "X": 116.5,
+      "Y": 650.0,
+      "Width": 83.5,
+      "Height": 48.0
+    }
+  }
+}

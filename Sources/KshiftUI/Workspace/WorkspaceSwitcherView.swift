@@ -8,11 +8,18 @@ enum WorkspaceSwitcherStyle: Equatable {
 }
 
 struct WorkspaceSwitcherButton: View {
+    private enum MenuAction {
+        case select(String)
+        case create
+        case manage
+    }
+
     @ObservedObject var workspace: WorkspaceModel
     var style: WorkspaceSwitcherStyle = .sidebar
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var isPresentingMenu = false
     @State private var isPresentingCreate = false
+    @State private var pendingAction: MenuAction?
 
     var body: some View {
         Button {
@@ -25,35 +32,55 @@ struct WorkspaceSwitcherButton: View {
         .accessibilityValue(switcherAccessibilityValue)
         .accessibilityHint("打开工作区菜单")
         .accessibilityIdentifier("workspace-switcher")
-        .popover(isPresented: $isPresentingMenu, arrowEdge: .bottom) {
-            WorkspaceSwitcherMenuContent(
-                workspace: workspace,
-                rowHeight: workspace.platform.platform == .iOS || horizontalSizeClass == .compact ? 44 : 36,
-                onSelect: { selectedID in
-                    isPresentingMenu = false
-                    Swift.Task { _ = await workspace.selectWorkspace(selectedID) }
-                },
-                onCreate: {
-                    isPresentingMenu = false
-                    Swift.Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(120))
-                        isPresentingCreate = true
+        .mobilePopover(isPresented: $isPresentingMenu, arrowEdge: .bottom) {
+            Group {
+                if horizontalSizeClass == .compact {
+                    MobileUtilityPage(
+                        title: "切换工作区",
+                        isMac: workspace.platform.platform == .macOS,
+                        trailing: MobileBarAction(title: "完成", identifier: "workspace-switcher-close") {
+                            isPresentingMenu = false
+                        }
+                    ) {
+                        ScrollView { menuContent }
                     }
-                },
-                onManage: {
-                    isPresentingMenu = false
-                    Swift.Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(120))
-                        workspace.openUtilityTab(.workspaceManagement)
-                    }
+                } else {
+                    menuContent.frame(width: 300)
                 }
-            )
-            .frame(width: 300)
-            .presentationCompactAdaptation(.popover)
-            .accessibilityIdentifier("workspace-switcher-menu")
+            }
+            .onDisappear { finishAction() }
         }
-        .sheet(isPresented: $isPresentingCreate) {
+        .mobileSheet(isPresented: $isPresentingCreate) {
             NewWorkspaceSheet(workspace: workspace)
+        }
+    }
+
+    private var menuContent: some View {
+        WorkspaceSwitcherMenuContent(
+            workspace: workspace,
+            rowHeight: workspace.platform.platform == .iOS || horizontalSizeClass == .compact ? 44 : 36,
+            onSelect: { selectAction(.select($0)) },
+            onCreate: { selectAction(.create) },
+            onManage: { selectAction(.manage) }
+        )
+        .accessibilityIdentifier("workspace-switcher-menu")
+    }
+
+    private func selectAction(_ action: MenuAction) {
+        pendingAction = action
+        isPresentingMenu = false
+    }
+
+    private func finishAction() {
+        guard let action = pendingAction else { return }
+        pendingAction = nil
+        switch action {
+        case let .select(id):
+            Swift.Task { _ = await workspace.selectWorkspace(id) }
+        case .create:
+            isPresentingCreate = true
+        case .manage:
+            workspace.openUtilityTab(.workspaceManagement)
         }
     }
 
@@ -199,7 +226,7 @@ private func workspaceRoleSemantic(_ item: Workspace) -> String {
 struct NewWorkspaceSheet: View {
     @ObservedObject var workspace: WorkspaceModel
     let onCreated: ((Workspace) -> Void)?
-    @Environment(\.dismiss) private var dismiss
+    @MobileDismiss private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var name = ""
     @State private var colorHex = "#5E5CE6"

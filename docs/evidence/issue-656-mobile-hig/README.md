@@ -17,11 +17,97 @@ description: 用项目首页、四个工作页面和编辑器的模拟器截图�
 
 [任务 #656](https://github.com/Nea541/Kshift/issues/656) · [界面规范](../../specs/ui.md) · [操作说明](../../release-notes/2026-12-29-mobile-hig.md)
 
-iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编辑任务时，标题、描述和图标紧贴键盘，原页面保持可见。Mac 窄窗使用相同的底部面板。
+iPhone 和 Mac 窄窗共享待办、日历、看板和排期四个入口。看板的「＋」在右下角，其他页面在右上角。编辑任务时，标题、描述和常用工具紧贴键盘，原页面保持可见。
+
+## 四象限任务视图
+
+用户提供的参考图把任务直接放在四格里。657.5 以这张图为准，取代下文两轮「摘要格加下方列表」的交互。保留 Kshift 原有的四个底栏入口。
+
+| 窗口与演示项目 | 调整前 | 调整后 |
+| --- | --- | --- |
+| Mac 360pt 宽，Roadmap（原高 710pt，现高 738pt） | ![原先两条任务排在摘要格下方](viewport/team-overview.png) | ![两条 P2 任务在左下格](quadrants/roadmap.png) |
+| Mac 402 × 710pt，Launch Room | ![旧版十字分隔筛选器](viewport/after-board.png) | ![六条任务分别显示在所属的格子中](quadrants/mac.png) |
+| iPhone 17e 模拟器，Launch Room | ![旧版 iPhone 看板](viewport/iphone-board.png) | ![iPhone 四象限与右下角新建入口](quadrants/iphone.png) |
+
+- Ⅰ 重要且紧急、Ⅱ 重要不紧急、Ⅲ 不重要但紧急、Ⅳ 不重要不紧急依次显示 P0、P1、P2、P3 任务。沿用原优先级，截止日期只影响日期标注。四格各自滚动，标题固定。右下格在可滚动区域外预留加号空间。
+- 点方框完成或恢复任务。点任务名打开编辑器。在 [完成后的第 Ⅱ 格](quadrants/checked.png) 中，Ship brief 移到 Review window 后面，文字变灰。恢复后回到原始排序。点「没有任务」可在对应优先级新建。[只读项目](quadrants/readonly.png)隐藏加号，不能改动任务。
+- 点标题展开[本格任务](quadrants/high.png)，还能[按状态筛选](quadrants/filtered.png)。从[更多操作](quadrants/menu.png)打开全部任务、搜索或切换项目。点返回回到四象限。
+- [360pt](quadrants/mac-360.json)、[402pt](quadrants/mac-402.json) 以及 [360pt Release](quadrants/release-360.json) 各记录初始、完成、恢复、展开、返回、打开和关闭菜单七个状态。每组有五次辅助功能检查，均未发现重复或缺失标识。没有附加窗口、外置面板或横向越界。360pt 窗口每格 159 × 280pt，间距 10pt，方框热区 44 × 44pt。
+- macOS arm64 本地 0.8.0（657.5）使用应用提交 ad4c1738。签名和安装文件比对通过。安装后回到 360 × 738pt 的 Roadmap，四个标题和两条任务均可访问。截图和交互测试使用隔离演示数据。
+- iPhone 17e 模拟器浅色两项、深色三项 UI 测试通过。[深色模式](quadrants/dark.png)和[辅助字号](quadrants/large.png)均显示四个象限。辅助字号下长标题可能在两行后截断，点标题可查看全文。[当前优先级没有匹配](quadrants/search.png)时可以保留关键词、放宽范围，也可以清空搜索回到[完整列表](quadrants/list.png)。
+- Swift 测试通过 463 项，另有 14 项跳过。CLI 合同、R0、能力目录、平台边界、反向覆盖和关联审计通过。构建治理检查仍报告基线的四条旧命令缺少构建路径参数。未在实体 iPhone 上验收。
+
+## 窗口内操作与看板十字格
+
+### 桌面移动模式的窗口边界
+
+在 402 × 710pt 的同一窗口打开设置。旧版单独创建的面板宽 470pt，起点为 x = −34pt，「完成」按钮最右侧在 x = 420pt。新版面板在应用内容区内从 x = 0 开始，「完成」按钮最右侧在 x = 386pt，保留 16pt 边距。
+
+| 设置 | 调整前 | 调整后 |
+| --- | --- | --- |
+| 402pt 个人空间 | ![原设置超出应用窗口](viewport/before-settings.png) | ![新版设置位于窗口内](viewport/after-settings.png) |
+
+360pt 宽的 [Launch Team 设置](viewport/team-settings.png)和[工作区管理](viewport/team-management.png)沿用同一窗口。点击右上角的「完成」回到上一层。
+
+- [原设置窗口记录](viewport/before-402.json)与 [360pt](viewport/after-360.json)、[402pt](viewport/after-402.json) 实测记录分别来自隔离的 macOS Demo 进程。新版分别检查了看板、工作区选择、设置、外观、返回、管理、编辑、取消、退出管理和关闭设置。每一步只显示一个应用窗口，没有外置 AXSheet 或横向越界的具名操作控件。长列表中可滚动到的项目单独记录。
+- 「返回」回到上一级，「完成」关闭当前页面。打开[外观](viewport/appearance.png)、[工作区编辑](viewport/edit.png)、[权限](viewport/team-permissions.png)或[筛选](viewport/team-filter.png)时，底下的页面不会抢占操作。产品内选择器和确认框受当前视口约束。系统授权、输入法、外部应用及操作系统窗口装饰仍由各平台提供。
+- [编辑器检查记录](viewport/editor-steps.json)覆盖 33 个检查点。在 402 × 710pt 窗口依次测试[日程菜单](viewport/editor-schedule.png)、[日期](viewport/editor-date.png)、[完整编辑](viewport/editor-expanded.png)、[历史](viewport/editor-history.png)和[新建标签](viewport/tag.png)。取消选日、关闭历史、确认继续编辑后，当前草稿仍可操作。测试使用独立演示数据，未写入用户项目。
+- 360 × 480pt 的自动回归用例检查首层面板的实际尺寸、没有附加子窗口，以及从一层切换到另一层再关闭时，底层交互状态是否恢复。iPhone 模拟器保留[系统设置弹层](viewport/iphone-settings.png)、[日程日期选择](viewport/iphone-date.png)和[月视图](viewport/iphone-calendar.png)。实机键盘、VoiceOver 和系统手势仍需人工确认。
+
+### 优先级十字格（657.4 历史记录）
+
+| 原来的四个卡片 | 657.4 十字格 | 按状态和优先级筛选 |
+| --- | --- | --- |
+| ![旧版看板](viewport/before-board.png) | ![十字分隔线](viewport/after-board.png) | ![选择进行中和 P1](viewport/board-selected.png) |
+
+四个区域共用一个表面和十字分隔线。点一格筛选，再点恢复。下方列表、[任务状态菜单](viewport/board-status.png)和新建预填保持原有功能。[Roadmap](viewport/team-overview.png)和 [iPhone](viewport/iphone-board.png) 使用同一排布。[四个按钮的几何数据](viewport/board-checks.json)验证各边在中心相交、没有间隙。以下保留前序版本记录。
+
+本轮还检查了[深色设置](viewport/dark-settings.png)、[深色十字格](viewport/dark-board.png)、[辅助字号](viewport/large-board.png)和 [360pt Release 实窗](viewport/release-360.json)。iOS 快速编辑选择日期第一次自动点击时系统菜单尚在移动，未打开日期页。重新运行浅色和深色测试均通过。上述证据为本地测试，尚未完成实体 iPhone 的人工验收。
+
+## 移动看板四象限
+
+以下为 657.3 的历史记录。该版移动看板先展示 P0 紧急、P1 高、P2 中、P3 低四个优先级，再列出匹配的任务。每格显示数量，常规字号下还预览按当前排序排在第一的任务。原来的状态选择器移到任务列表标题右侧。两部分一起滚动。
+
+| 402pt 改造前 | 402pt 改造后 | 点 P1 高 |
+| --- | --- | --- |
+| ![原状态筛选](board/mac-before.png) | ![四象限和全部任务](board/mac-overview.png) | ![只看 P1](board/mac-high.png) |
+
+- 同一份 Launch Room 演示数据有六条任务。旧版首次显示两条待处理任务。新版默认跨状态显示全部六条，包括一条已完成任务。P0 至 P3 分别有 1、2、3、0 项。点 P1 后下方只显示 Ship brief 和 Review window，再点一次恢复原列表与顺序。[iPhone 高优先级示例](board/iphone-high.png)使用同一组数据。
+- 在 402 × 710pt 的 Mac 窄窗中，通过外部辅助功能接口读取按钮和任务行。[位置与数量](board/mac-metrics.json)、[原版检查](board/mac-before-ax.json)、[总览](board/mac-overview-ax.json)、[选中](board/mac-high-ax.json)和[恢复](board/mac-restored-ax.json)均来自独立 Demo 窗口。
+- 使用和用户截图相同的 [Roadmap 项目](board/roadmap.png)复查 360 × 738pt 窗口。两条任务都属于 P2，可以看到待处理和进行中的任务。选中[空象限](board/roadmap-empty.png)后可以恢复全部。
+- 在 [Mac 只读项目](board/viewer.png)和 [iPhone 只读项目](board/iphone-viewer.png)中仍可点选象限，检查没有新建、改状态或任务操作菜单。[只读审计](board/viewer-ax.json)同时核对了只读提示，原先重复的锁图标和文字已合为单个辅助功能元素。
+- 在 iPhone 17e 模拟器上检查[四象限](board/iphone-overview.png)、[组合筛选](board/iphone-filtered.png)和[空象限](board/iphone-empty.png)。选择 P1 和「进行中」后点加号，确认新任务沿用这两个选项，随后取消。已完成状态下新建仍默认待处理。
+- 先选 P1 再搜索 VoiceOver，P2 显示一条任务。点[查看全部](board/search-recovery.png)后[保留关键词并显示该任务](board/search-results.png)。排序和全局筛选仍由共享任务列表提供。
+- [深色总览](board/dark.png)和[组合筛选](board/dark-filtered.png)使用同一套优先级和选中标记。[辅助功能 XL](board/large.png)下优先级名称移到第二行，隐藏标题预览，列表仍可向上滚动。
+- 单元测试覆盖四档顺序、按状态计数、空结果、同一优先级重复点击、共享搜索、项目切换和新增草稿的默认值。常规桌面看板继续按状态分列。
+
+## 移动日历空间复验
+
+对 [#657](https://github.com/Nea541/Kshift/pull/657) 的验收反馈是模式选择占了一整行，日视图又重复显示日期。修复后，点日期栏最右边的当前模式名称可选择日、三日、周、月、年和列表。日视图把时区放在「全天」下方。空的全天区域仍然支持双击新建。
+
+| 原界面 | 收起菜单 | 展开菜单 |
+| --- | --- | --- |
+| ![原日视图](compact/day-before.png) | ![单行日期工具](compact/day-after.png) | ![六种视图的原生菜单](compact/menu.png) |
+
+对照使用同一台 Mac 的 402 × 710pt 窗口、同一组 Launch Room 演示任务和项目时间 2026 年 12 月 24 日 08:00。高度取自外部辅助功能树中的 calendar-timeline-scroll。以下差值只针对该窗口和空全天栏，字号或当天内容变化会影响实际高度。
+
+| 项目 | [修复前](compact/metrics-before.json) | [修复后](compact/metrics-after.json) |
+| --- | ---: | ---: |
+| 日期与视图控件区域 | 92pt | 48pt |
+| 时间轴起点距窗口顶部 | 306pt | 189pt |
+| 时间轴可见高度 | 340pt | 457pt |
+| 完整可见的整点标签 | 07:00 至 13:00 | 07:00 至 15:00 |
+
+时间轴多出 117pt。单行切换省出 44pt，移除重复日期及分隔线省出 59pt，空全天区域由 58pt 减至 44pt。保留原来的小时高度。日期、上一周期、今天、下一周期与视图菜单在同一行，日模式按钮为 44 × 44pt。[原界面审计](compact/ax-before.json)和[新版审计](compact/ax-after.json)均无重复标识或缺失控件。首次测试发现菜单文字和图标各占一个辅助功能按钮，合并为单个元素后重新通过。
+
+- 独立 Mac 演示窗口实测依次从日切换至年、月、列表、周、三日再回到日，当前日期仍为 12 月 24 日，每次展开时勾选标记均与当前视图一致。
+- iPhone 17e 模拟器验证菜单切换、选中日保留、周视图进入日视图再返回。常规字号不额外显示大标题。[日](compact/iphone-day.png)、[三日](compact/iphone-three.png)、[周](compact/iphone-week.png)、[月](compact/iphone-month.png)、[年](compact/iphone-year.png)和[列表](compact/iphone-list.png)保留同一行入口。
+- 本地 657.2 验收构建取自 fa3e9d2a。[Release 实测高度](compact/metrics-release.json)同样为 457pt，[Release AX 检查](compact/ax-release.json)通过。
+- 复测使用演示数据，不代表用户已完成终态验收。下方各节保留之前迭代的证据。
 
 ## 日历视图切换
 
-日、三日、周、月、年五个时间尺度可以直接选择。日期栏右侧的列表图标保留原有连续 14 天的任务列表。横屏高度较小或使用辅助功能大字号时，在日期栏右侧打开当前视图菜单。首次进入仍默认选中周。
+以下是 #657 的首次验收记录，新版以[移动日历空间复验](#移动日历空间复验)为准。初版的日、三日、周、月、年五个时间尺度可以直接选择。日期栏右侧的列表图标保留原有连续 14 天的任务列表。横屏高度较小或使用辅助功能大字号时，在日期栏右侧打开当前视图菜单。首次进入仍默认选中周。
 
 | 之前的入口 | 本轮周视图 | 本轮年视图 |
 | --- | --- | --- |
@@ -148,7 +234,7 @@ iPhone 17e 深色模式复测了[管理页](utilities/after/dark-management.png)
 
 | 检查 | 结果 |
 | --- | --- |
-| make swift-test | XCTest 共 463 项，449 通过、14 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
+| make swift-test | XCTest 共 468 项，454 通过、14 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
 | Kshift-iOS-PlannerTests | 2 项通过。需要真实服务器和多账户的 Live P0 场景跳过。 |
 | MobileNavigationTests | iPhone 17e 上分别复测七个场景，包括输入面板尺寸、展开、改动放弃确认、创建重开、键盘工具和大字号、导航、搜索与无障碍。深色模式另测展开和保存重开。 |
 | macOS 与 iOS | 两个平台的 Debug 构建均通过。Mac [待办](after/mac-dark-todos.png)、[日历](after/mac-dark-calendar.png)、[看板](after/mac-dark-board.png)和[排期](after/mac-dark-schedule.png)有深色窗口夹具。 |

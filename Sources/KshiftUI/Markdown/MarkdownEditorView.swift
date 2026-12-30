@@ -269,9 +269,9 @@ struct MarkdownEditorView: View {
             .accessibilityLabel("Markdown 显示模式")
             .accessibilityIdentifier("markdown-mode")
         case .menu:
-            Menu {
+            MobileMenu("Markdown 显示模式") {
                 ForEach(MarkdownViewMode.allCases) { option in
-                    Button {
+                    MobileActionButton {
                         mode = option
                     } label: {
                         HStack {
@@ -768,9 +768,9 @@ struct MobileMarkdownKeyboardToolbar: View {
     }
 
     private var formatMenu: some View {
-        Menu {
+        MobileMenu("链接与其他格式") {
             ForEach(Self.menuCommands) { command in
-                Button {
+                MobileActionButton {
                     onCommand(command)
                 } label: {
                     Label(command.title, systemImage: activeFormats.contains(command) ? "checkmark" : command.symbol)

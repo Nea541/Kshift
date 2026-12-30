@@ -869,6 +869,35 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
     }
 
 
+    func testCompactMacUsesBoundedMobilePresentationsAndFourTaskLists() throws {
+        let root = try read("Sources/KshiftUI/KshiftRootView.swift")
+        XCTAssertTrue(root.contains(".mobileWindowHost(enabled: mode == .mobile && workspace.platform.platform == .macOS)"))
+        let surface = try read("Sources/KshiftUI/Mobile/MobilePresentation.swift")
+        for marker in ["MobileLayerHost", "usesMobileWindow", ".accessibilityHidden(", ".allowsHitTesting(",
+                       "source.sheet(", "source.alert(", "source.popover(", "mobilePageCovered, covered", "MobileMenu", "MobilePicker"] {
+            XCTAssertTrue(surface.contains(marker), marker)
+        }
+        for file in ["Mobile/MobileShellView", "Settings/KshiftAppSettingsView", "Workspace/WorkspaceManagementView",
+                     "Workspace/ProjectLauncherView", "Mobile/MobileComponents", "Mobile/MobileBoardView",
+                     "Mobile/MobileCalendarView", "Mobile/MobilePeopleScheduleView"] {
+            let view = try read("Sources/KshiftUI/\(file).swift")
+            for marker in [".sheet(", ".alert(", ".confirmationDialog("] {
+                XCTAssertFalse(view.contains(marker), "\(file) bypasses the window presentation host: \(marker)")
+            }
+        }
+        let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
+        XCTAssertTrue(board.contains("mobile-board-quadrant-"))
+        XCTAssertTrue(board.contains("metadataStyle: .quadrant"))
+        XCTAssertTrue(board.contains("mobile-board-items-"))
+        XCTAssertTrue(board.contains("mobile-board-empty-"))
+        XCTAssertFalse(board.contains("firstTitle"))
+        XCTAssertFalse(board.contains("summary.count"))
+        let shell = try read("Sources/KshiftUI/Mobile/MobileShellView.swift")
+        for marker in ["boardNavigationBar", "四象限", "mobile-board-list", "mobile-board-back"] {
+            XCTAssertTrue(shell.contains(marker), marker)
+        }
+    }
+
     func testMobileShellUsesDedicatedIOSNavigationTabsAndSheets() throws {
         let root = try read("Sources/KshiftUI/KshiftRootView.swift")
         for marker in [
@@ -931,7 +960,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             ".presentationDetents([.large])",
             "WorkspaceGuidePopover",
             "NewWorkspaceSheet",
-            ".sheet(item: presentedSheetBinding, onDismiss: finishContextAction)",
+            ".mobileSheet(item: presentedSheetBinding, onDismiss: finishContextAction)",
         ] {
             XCTAssertTrue(shell.contains(marker), "Missing mobile shell marker: \(marker)")
         }
@@ -1038,12 +1067,14 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
 
         let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
         for marker in [
-            "statusToolbar",
+            "MobileBoardProjection",
+            "priorityGrid(board)",
+            "mobile-board-priority-",
+            "listHeading(count:",
             "mobile-board-status-picker",
             "TaskStatus.allCases",
-            ".pickerStyle(.segmented)",
-            ".pickerStyle(.menu)",
-            "dynamicTypeSize.isAccessibilitySize",
+            ".pickerStyle(.inline)",
+            "mobile-add-task",
             "List",
             "MobileTaskRow(",
             "showsTrailingMenu: true",
@@ -1052,6 +1083,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(board.contains(marker), "Missing mobile board marker: \(marker)")
         }
+        XCTAssertFalse(board.contains(".pickerStyle(.segmented)"))
         XCTAssertFalse(board.contains("ScrollView(.horizontal"))
         XCTAssertFalse(board.contains("ProjectTabBar"))
 
@@ -1088,7 +1120,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             ".frame(width: 3, height: 30)",
             ".frame(minHeight: 56)",
             ".frame(width: 44, height: 44)",
-            ".contextMenu",
+            ".mobileContextMenu",
             "mobile-task-row-",
             "mobile-task-status-",
             "mobile-task-more-",
@@ -1114,9 +1146,9 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         for marker in [
             "MobileDateNavigation(",
             "identifier: \"mobile-calendar\"",
-            "timeScalePicker",
-            "CalendarPresentation.allCases.filter { $0 != .list }",
-            "mobile-calendar-presentation-list",
+            "presentationMenu",
+            "ForEach(CalendarPresentation.allCases)",
+            ".pickerStyle(.inline)",
             "model.calendarPresentation.title",
             "CalendarView(model: model)",
             "mobileAgendaList",
@@ -1127,7 +1159,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(calendar.contains(marker), "Missing mobile calendar marker: \(marker)")
         }
-        for forbidden in ["PlannerViewMode", "SummaryStrip", "ProjectTabBar", "scheduleDensity"] {
+        for forbidden in [
+            "PlannerViewMode", "SummaryStrip", "ProjectTabBar", "scheduleDensity",
+            ".pickerStyle(.segmented)", "timeScalePicker", "mobile-calendar-presentation-list",
+        ] {
             XCTAssertFalse(
                 calendar.contains(forbidden),
                 "Mobile calendar must not leak desktop controls: \(forbidden)"
@@ -1172,7 +1207,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
             "mobile-input-tags",
             "mobile-task-project",
             "adaptiveLayoutMode == .mobile",
-            "content.sheet(item: $draft)",
+            "content.mobileSheet(item: $draft)",
             "if adaptiveLayoutMode == .mobile",
             "ToolbarItem(placement: .cancellationAction)",
             "ToolbarItem(placement: .confirmationAction)",

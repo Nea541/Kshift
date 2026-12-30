@@ -226,18 +226,26 @@
   private struct KshiftPlannerCommands: Commands {
     @ObservedObject var model: WorkspaceModel
 
+    @FocusedValue(\.kshiftMobilePanelPresented) private var mobilePanelPresented
+    @FocusedValue(\.kshiftMobileEditorPresented) private var mobileEditorPresented
+
+    private var isCovered: Bool {
+      mobilePanelPresented == true || mobileEditorPresented == true
+    }
+
     var body: some Commands {
       CommandGroup(replacing: .newItem) {
         Button("新建任务") {
           model.activeModel?.presentNewTask(assigneeIDs: [])
         }
         .keyboardShortcut("n", modifiers: .command)
-        .disabled(model.activeModel == nil)
+        .disabled(model.activeModel == nil || isCovered)
 
         Button("新建项目 Tab") {
           model.openLauncherInNewTab()
         }
         .keyboardShortcut("t", modifiers: .command)
+        .disabled(isCovered)
       }
 
       CommandMenu("规划") {
@@ -245,22 +253,22 @@
           Swift.Task { await model.activeModel?.refresh() }
         }
         .keyboardShortcut("r", modifiers: .command)
-        .disabled(model.activeModel == nil)
+        .disabled(model.activeModel == nil || isCovered)
 
         Divider()
 
         Button("人员排期") { model.activeModel?.viewMode = .peopleSchedule }
           .keyboardShortcut("1", modifiers: .command)
-          .disabled(model.activeModel == nil)
+          .disabled(model.activeModel == nil || isCovered)
         Button("工作列表") { model.activeModel?.viewMode = .workList }
           .keyboardShortcut("2", modifiers: .command)
-          .disabled(model.activeModel == nil)
+          .disabled(model.activeModel == nil || isCovered)
         Button("看板") { model.activeModel?.viewMode = .board }
           .keyboardShortcut("3", modifiers: .command)
-          .disabled(model.activeModel == nil)
+          .disabled(model.activeModel == nil || isCovered)
         Button("日历") { model.activeModel?.viewMode = .calendar }
           .keyboardShortcut("4", modifiers: .command)
-          .disabled(model.activeModel == nil)
+          .disabled(model.activeModel == nil || isCovered)
       }
     }
   }

@@ -337,18 +337,23 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public func confirmPendingWorkspaceSwitch() async {
-        guard let id = pendingWorkspaceSwitchID else { return }
+        await takePendingWorkspaceSwitch()?()
+    }
+
+    // Dismissing the prompt clears its binding before an async button action can run.
+    func takePendingWorkspaceSwitch() -> (@MainActor () async -> Void)? {
+        guard let id = pendingWorkspaceSwitchID else { return nil }
         let shouldOpenManagement = pendingManagementWorkspaceID == id
-        pendingWorkspaceSwitchID = nil
-        pendingWorkspaceSwitchMessage = nil
-        pendingManagementWorkspaceID = nil
-        guard workspaces.contains(where: { $0.id == id }) else { return }
-        let generation = nextGeneration()
-        await transition(to: id, generation: generation, isInitial: false)
-        if shouldOpenManagement,
-           currentWorkspaceID == id,
-           !isSwitchingWorkspace {
-            openUtilityTab(.workspaceManagement)
+        cancelPendingWorkspaceSwitch()
+        return { [self] in
+            guard workspaces.contains(where: { $0.id == id }) else { return }
+            let generation = nextGeneration()
+            await transition(to: id, generation: generation, isInitial: false)
+            if shouldOpenManagement,
+               currentWorkspaceID == id,
+               !isSwitchingWorkspace {
+                openUtilityTab(.workspaceManagement)
+            }
         }
     }
 

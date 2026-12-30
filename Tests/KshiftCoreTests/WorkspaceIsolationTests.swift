@@ -932,7 +932,11 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertEqual(workspace.pendingWorkspaceSwitchID, context.client.teamWorkspaceID)
         XCTAssertEqual(workspace.activeModel?.editorDraft?.title, "Unsaved draft")
 
-        await workspace.confirmPendingWorkspaceSwitch()
+        let performSwitch = try XCTUnwrap(workspace.takePendingWorkspaceSwitch())
+        // The prompt resets its binding immediately after invoking the action.
+        workspace.cancelPendingWorkspaceSwitch()
+        XCTAssertNil(workspace.takePendingWorkspaceSwitch())
+        await performSwitch()
         XCTAssertEqual(workspace.currentWorkspaceID, context.client.teamWorkspaceID)
         XCTAssertNil(workspace.pendingWorkspaceSwitchID)
         XCTAssertEqual(workspace.activeModel?.tasks.map(\.id), ["task-team-1"])
@@ -1197,7 +1201,11 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertEqual(workspace.currentWorkspaceID, context.client.personalWorkspaceID)
         XCTAssertEqual(workspace.pendingWorkspaceSwitchID, context.client.teamWorkspaceID)
 
-        await workspace.confirmPendingWorkspaceSwitch()
+        let performSwitch = try XCTUnwrap(workspace.takePendingWorkspaceSwitch())
+        // The prompt resets its binding immediately after invoking the action.
+        workspace.cancelPendingWorkspaceSwitch()
+        XCTAssertNil(workspace.takePendingWorkspaceSwitch())
+        await performSwitch()
 
         XCTAssertEqual(workspace.currentWorkspaceID, context.client.teamWorkspaceID)
         XCTAssertEqual(workspace.activeTab?.utilityKind, .workspaceManagement)
