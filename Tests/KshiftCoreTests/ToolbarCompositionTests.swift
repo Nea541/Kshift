@@ -1098,7 +1098,7 @@ final class ToolbarCompositionTests: XCTestCase {
     XCTAssertEqual(workList.components(separatedBy: "role: .primary").count - 1, 1)
   }
 
-  func testCalendarEntryUsesSingleToolbarAndFivePresentations() throws {
+  func testCalendarEntryUsesSingleToolbarAndSixPresentations() throws {
     let presentation = try source("Sources/KshiftUI/CalendarPresentation.swift")
     for marker in [
       "public enum CalendarPresentation",
@@ -1106,6 +1106,7 @@ final class ToolbarCompositionTests: XCTestCase {
       "case threeDay = \"three_day\"",
       "case week",
       "case month",
+      "case year",
       "case list",
       "public enum PlannerCalendarProjection",
       "static let listDayCount = 14",
@@ -1126,6 +1127,8 @@ final class ToolbarCompositionTests: XCTestCase {
       "case .threeDay, .week:",
       "PlannerCalendarTimelineView",
       "PlannerCalendarMonthView",
+      "PlannerCalendarYearView",
+      "model.openCalendarMonth(month)",
       "PlannerCalendarListView",
       #"calendar-month-task-\(dayKey)-\(task.id)"#,
       #"calendar-list-task-\(dayKey)-\(task.id)"#,
@@ -1351,7 +1354,7 @@ final class ToolbarCompositionTests: XCTestCase {
     for marker in [
       "public var newEventDefaultsToAllDay",
       "case .day, .threeDay: false",
-      "case .week, .month, .list: true",
+      "case .week, .month, .year, .list: true",
     ] {
       XCTAssertTrue(presentation.contains(marker), "Missing view-based new-event preset marker: \(marker)")
     }

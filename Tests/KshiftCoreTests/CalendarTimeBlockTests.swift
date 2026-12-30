@@ -533,6 +533,36 @@ final class CalendarTimeBlockTests: XCTestCase {
         )
     }
 
+    func testYearCountIncludesOnlyVisibleOccurrencesAcrossNewYear() async throws {
+        let tasks = [
+            makeTask(id: "spanning", startsOn: "2026-12-31", dueDate: "2027-01-04"),
+            makeTask(id: "overnight", dateValue: "2026-12-31",
+                     timeBlock: TaskTimeBlock(startMinute: 1_410, durationMinutes: 90)),
+            makeTask(id: "midnight", dateValue: "2026-12-31",
+                     timeBlock: TaskTimeBlock(startMinute: 1_380, durationMinutes: 60)),
+            makeTask(id: "planned", startsOn: "2026-12-30", dueDate: "2027-01-02",
+                     plannedOn: "2026-12-31", timeBlock: TaskTimeBlock(startMinute: 600, durationMinutes: 30)),
+            makeTask(id: "last", dateValue: "2027-12-31"),
+            makeTask(id: "future", dateValue: "2028-01-01"),
+        ]
+        let context = try makeModel(tasks: tasks, presentation: .year, now: date("2027-01-01"))
+        defer { context.cleanup() }
+        let model = context.model
+        await model.bootstrap()
+        XCTAssertEqual(model.calendarVisibleTaskCount, 3)
+        model.setCalendarPresentation(.day)
+        XCTAssertEqual(model.calendarVisibleTaskCount, 2)
+        model.setCalendarPresentation(.year)
+        model.shiftCalendarRange(-1)
+        XCTAssertEqual(model.calendarVisibleTaskCount, 4)
+        model.searchText = "overnight"
+        XCTAssertEqual(model.calendarVisibleTaskCount, 1)
+        model.shiftCalendarRange(1)
+        XCTAssertEqual(model.calendarVisibleTaskCount, 1)
+        model.shiftCalendarRange(1)
+        XCTAssertEqual(model.calendarVisibleTaskCount, 0)
+    }
+
     func testMobileDayMarkersAgreeWithTheAgendaIncludingOvernightContinuations() throws {
         let days = try ["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"].map(date)
         let tasks = [
@@ -541,7 +571,7 @@ final class CalendarTimeBlockTests: XCTestCase {
                      plannedOn: "2026-12-19", timeBlock: TaskTimeBlock(startMinute: 1410, durationMinutes: 90)),
             makeTask(id: "midnight", timeBlock: TaskTimeBlock(startMinute: 1380, durationMinutes: 60)),
         ]
-        let markers = MobileDayMarkers.counts(for: tasks, days: days, calendar: calendar)
+        let markers = PlannerCalendarDayMarkers.counts(for: tasks, days: days, calendar: calendar)
         for day in days {
             XCTAssertEqual(markers[day, default: 0],
                            PlannerCalendarTimeLayout.occurrences(on: day, from: tasks, calendar: calendar).count)

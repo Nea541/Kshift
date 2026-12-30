@@ -643,7 +643,7 @@
       "id": "swiftui.task.get",
       "platform": "shared-swiftui",
       "capability": "task.get",
-      "surface": "Task detail and audit lookup from the shared snapshot, including read-only mobile inspection, monthly day selection, agenda drill-down, person and day focus, and Markdown Live Preview",
+      "surface": "Task detail and audit lookup from the shared snapshot, including read-only mobile inspection, day, three-day and week timelines, a year overview with month drill-down, monthly day selection, agenda drill-down, person and day focus, and Markdown Live Preview",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "public func task(withID"
@@ -653,7 +653,7 @@
       "id": "swiftui.task.search",
       "platform": "shared-swiftui",
       "capability": "task.search",
-      "surface": "Planner search and filter projection through the regular macOS toolbar and full-width inline mobile search, per-category filter reset, collapsible task groups and board navigation to matches in other statuses",
+      "surface": "Planner search and filter projection through the regular macOS toolbar and full-width inline mobile search, per-category filter reset, filtered day markers in calendar month and year views, collapsible task groups and board navigation to matches in other statuses",
       "source": "Sources/KshiftUI/RuntimeIndex.swift",
       "markers": [
         "PlannerQuery.searchKey(searchText)"

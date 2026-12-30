@@ -75,6 +75,12 @@ struct PlannerCalendarTimelineView: View {
     @ScaledMetric(relativeTo: .caption2) private var mobileHeader: CGFloat = 58
     @ScaledMetric(relativeTo: .caption) private var mobileColumn: CGFloat = 110
 
+    /// A week is an overview on a phone. Reserve at least 44 points for each
+    /// date, and keep the scrollable wider columns at larger text sizes.
+    private var compactWeek: Bool {
+        horizontalSizeClass == .compact && presentation == .week && dynamicTypeSize <= .xLarge
+    }
+
     private var gutterWidth: CGFloat {
         horizontalSizeClass == .compact ? max(50, mobileGutter) : (dynamicTypeSize.isAccessibilitySize ? 60 : 50)
     }
@@ -98,7 +104,9 @@ struct PlannerCalendarTimelineView: View {
             )
             let mobileWidth = horizontalSizeClass == .compact && presentation != .day
                 ? gutterWidth + mobileColumn * CGFloat(days.count) : 0
-            let contentWidth = max(proxy.size.width, minimumWidth, mobileWidth)
+            let contentWidth = compactWeek
+                ? max(proxy.size.width, gutterWidth + 44 * CGFloat(days.count))
+                : max(proxy.size.width, minimumWidth, mobileWidth)
             let daysWidth = max(contentWidth - gutterWidth, 1)
             let columnWidth = daysWidth / CGFloat(max(days.count, 1))
 
@@ -201,29 +209,44 @@ struct PlannerCalendarTimelineView: View {
 
         return Button {
             model.selectDate(day)
+            if compactWeek { model.setCalendarPresentation(.day) }
         } label: {
             VStack(spacing: 2) {
                 Text(day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).weekday(.abbreviated)))
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
                     .lineLimit(1)
-                HStack(spacing: 4) {
-                    Text(day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()))
-                        .font(.callout.monospacedDigit().weight(isSelected || isToday ? .bold : .medium))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                    if isToday {
-                        Text("今天")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
+                if compactWeek {
+                    Text("\(calendar.component(.day, from: day))")
+                        .font(.body.monospacedDigit().weight(isSelected || isToday ? .bold : .regular))
+                        .foregroundStyle(isToday ? Color.white : .primary)
+                        .frame(width: 30, height: 30)
+                        .background(isToday ? Color.accentColor : .clear, in: Circle())
+                        .overlay {
+                            if isSelected && !isToday { Circle().strokeBorder(Color.accentColor, lineWidth: 2) }
+                        }
+                    Circle()
+                        .fill(occurrences.isEmpty ? Color.clear : .secondary)
+                        .frame(width: 4, height: 4)
+                } else {
+                    HStack(spacing: 4) {
+                        Text(day.formatted(Date.FormatStyle(timeZone: model.projectTimeZone).month(.abbreviated).day()))
+                            .font(.callout.monospacedDigit().weight(isSelected || isToday ? .bold : .medium))
+                            .foregroundStyle(.primary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                        if isToday {
+                            Text("今天")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Color.accentColor)
+                                .lineLimit(1)
+                        }
                     }
+                    Text(occurrences.isEmpty ? "暂无任务" : "\(occurrences.count) 项")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                Text(occurrences.isEmpty ? "暂无任务" : "\(occurrences.count) 项")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .center)
             .padding(.horizontal, 4)
@@ -231,6 +254,7 @@ struct PlannerCalendarTimelineView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(dayAccessibilityLabel(day, occurrences: occurrences, isToday: isToday, isSelected: isSelected))
+        .accessibilityHint(compactWeek ? "打开这一天的日视图" : "选择日期")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("calendar-day-\(dayKey(day))")
     }
@@ -272,7 +296,8 @@ struct PlannerCalendarTimelineView: View {
             calendar: calendar
         )
         let draft = allDayDraft(for: day)
-        let limit = draft == nil ? 2 : 1
+        let narrow = compactWeek && columnWidth < 90
+        let limit = narrow && (tasks.count > 1 || draft != nil) ? 0 : (draft == nil ? 2 : 1)
         let visible = Array(tasks.prefix(limit))
         let hidden = Array(tasks.dropFirst(limit))
         let key = dayKey(day)
@@ -317,6 +342,7 @@ struct PlannerCalendarTimelineView: View {
                         model: model,
                         task: task,
                         dayKey: key,
+                        narrow: narrow,
                         isSelected: selectedSegmentID == "all-day-\(task.id)",
                         opensDetailsOnTap: opensDetailsOnTap,
                         onSelected: {
@@ -335,11 +361,11 @@ struct PlannerCalendarTimelineView: View {
                             }
                         }
                     } label: {
-                        Text("+\(hidden.count)")
+                        Text(narrow ? "\(hidden.count) 项" : "+\(hidden.count)")
                             .font(.caption2.weight(.semibold).monospacedDigit())
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 5)
-                            .frame(minWidth: 28, minHeight: 24, alignment: .leading)
+                            .frame(minWidth: narrow ? 44 : 28, minHeight: narrow && draft == nil ? 44 : 24)
                             .contentShape(Rectangle())
                     }
                     .menuStyle(.button)
@@ -351,7 +377,7 @@ struct PlannerCalendarTimelineView: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, narrow ? 0 : 4)
         .padding(.vertical, 4)
         .background(Color.primary.opacity(0.015))
         .overlay(alignment: .trailing) {
@@ -618,7 +644,7 @@ struct PlannerCalendarTimelineView: View {
     ) -> some View {
         if let travel = PlannerCalendarTravelLayout.block(for: item.layout.segment) {
             let laneWidth = columnWidth / CGFloat(max(item.layout.laneCount, 1))
-            let blockWidth = max(laneWidth - 4, 20)
+            let blockWidth = max(laneWidth - 4, compactWeek ? 1 : 20)
             let rawHeight = CGFloat(travel.visibleEndMinute - travel.visibleStartMinute) * pointsPerMinute - 2
             let blockHeight = max(rawHeight, 18)
             let eventStartY = CGFloat(travel.visibleEndMinute) * pointsPerMinute
@@ -643,7 +669,7 @@ struct PlannerCalendarTimelineView: View {
     ) -> some View {
         let segment = item.layout.segment
         let laneWidth = columnWidth / CGFloat(max(item.layout.laneCount, 1))
-        let blockWidth = max(laneWidth - 4, 20)
+        let blockWidth = max(laneWidth - 4, compactWeek ? 1 : 20)
         let blockHeight = max(
             CGFloat(segment.visibleEndMinute - segment.visibleStartMinute) * pointsPerMinute - 2,
             22
@@ -1220,6 +1246,7 @@ private struct PlannerCalendarAllDayChip: View {
     @ObservedObject var model: AppModel
     let task: TaskItem
     let dayKey: String
+    let narrow: Bool
     let isSelected: Bool
     let opensDetailsOnTap: Bool
     let onSelected: () -> Void
@@ -1258,25 +1285,36 @@ private struct PlannerCalendarAllDayChip: View {
                 editDraft = model.editDraft(for: task)
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: task.status.symbol)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(task.status.tint)
-                    .accessibilityHidden(true)
-                Text(task.title)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if let travel = task.travelMinutesBefore {
-                    PlannerCalendarTravelBadge(minutes: travel, compact: true)
+            Group {
+                if narrow {
+                    Text(task.title)
+                        .font(.caption2.weight(.medium))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                } else {
+                    HStack(spacing: 4) {
+                        Image(systemName: task.status.symbol)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(task.status.tint)
+                            .accessibilityHidden(true)
+                        Text(task.title)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        if let travel = task.travelMinutesBefore {
+                            PlannerCalendarTravelBadge(minutes: travel, compact: true)
+                        }
+                        Text(task.priority.code)
+                            .font(.caption2.monospaced().weight(.semibold))
+                            .foregroundStyle(task.priority.tint)
+                    }
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                 }
-                Text(task.priority.code)
-                    .font(.caption2.monospaced().weight(.semibold))
-                    .foregroundStyle(task.priority.tint)
             }
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
             .background(
                 task.priority.tint.opacity(fillOpacity),
                 in: RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -1677,23 +1715,38 @@ private struct PlannerCalendarTimeBlock: View {
 
     @ViewBuilder
     private var blockLabel: some View {
-        ViewThatFits(in: .vertical) {
-            VStack(alignment: .leading, spacing: 1) {
-                titleRow
-                timeLabelView
-                    .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundStyle(
-                        isSelectedOrFocused
-                            ? Color.primary.opacity(0.82)
-                            : Color.secondary
-                    )
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+        Group {
+            if horizontalSizeClass == .compact && blockWidth < 72 {
+                if blockWidth < 18 {
+                    Color.clear
+                } else if blockWidth < 29 {
+                    titleIcon
+                } else {
+                    Text(task.title)
+                        .font(.caption2.weight(.semibold))
+                        .lineLimit(max(1, min(3, Int(blockHeight / 15))))
+                        .multilineTextAlignment(.leading)
+                }
+            } else {
+                ViewThatFits(in: .vertical) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        titleRow
+                        timeLabelView
+                            .font(.caption2.monospacedDigit().weight(.medium))
+                            .foregroundStyle(
+                                isSelectedOrFocused
+                                    ? Color.primary.opacity(0.82)
+                                    : Color.secondary
+                            )
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
+                    titleRow
+                    titleText
+                }
             }
-            titleRow
-            titleText
         }
-        .padding(.horizontal, 5)
+        .padding(.horizontal, horizontalSizeClass == .compact && blockWidth < 72 ? 3 : 5)
         .padding(.vertical, 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(

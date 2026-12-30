@@ -4,29 +4,38 @@ import SwiftUI
 struct MobileCalendarView: View {
     @ObservedObject var model: AppModel
     @Environment(\.locale) private var locale
-
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var calendar: Calendar { model.projectCalendar }
 
     var body: some View {
-        VStack(spacing: 0) {
-            navigationRow
-            Group {
-                if model.calendarPresentation == .month {
-                    MobileMonthAgenda(model: model, calendar: calendar, prefix: "calendar") {
-                        model.setCalendarPresentation(.day)
-                    }
-                } else if model.calendarPresentation == .list {
-                    mobileAgendaList
-                } else {
-                    CalendarView(model: model)
-                }
+        GeometryReader { proxy in
+            let useMenu = dynamicTypeSize.isAccessibilitySize || proxy.size.width < 320
+                || proxy.size.height < 390 || model.calendarPresentation == .list
+            VStack(spacing: 0) {
+                if !useMenu { timeScalePicker }
+                navigationRow(useMenu: useMenu)
+                calendarContent
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(MobileGroupedPageBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-calendar-container")
-        .accessibilityLabel("日历，\(model.calendarPresentation.title)，\(model.calendarRangeTitle)")
+        .accessibilityLabel("日历，\(model.calendarPresentation.title)，\(rangeTitle)")
+    }
+
+    @ViewBuilder
+    private var calendarContent: some View {
+        switch model.calendarPresentation {
+        case .month:
+            MobileMonthAgenda(model: model, calendar: calendar, prefix: "calendar") {
+                model.setCalendarPresentation(.day)
+            }
+        case .list:
+            mobileAgendaList
+        case .day, .threeDay, .week, .year:
+            CalendarView(model: model)
+        }
     }
 
     private var mobileAgendaSections: [PlannerCalendarTimeListSection] {
@@ -88,78 +97,93 @@ struct MobileCalendarView: View {
         )
     }
 
-    private var navigationRow: some View {
+    private var presentation: Binding<CalendarPresentation> {
+        Binding(get: { model.calendarPresentation }, set: { model.setCalendarPresentation($0) })
+    }
+
+    private var timeScalePicker: some View {
+        Picker("日历视图", selection: presentation) {
+            ForEach(CalendarPresentation.allCases.filter { $0 != .list }) { scale in
+                Text(scale.title)
+                    .tag(scale)
+                    .accessibilityIdentifier("mobile-calendar-presentation-\(scale.rawValue)")
+            }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+        .labelsHidden()
+        .frame(minHeight: 44)
+        .padding(.horizontal, 16)
+        .accessibilityLabel("日历视图")
+        .accessibilityValue(model.calendarPresentation.title)
+        .accessibilityIdentifier("mobile-calendar-presentation")
+    }
+
+    private var rangeTitle: String {
+        let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
+        switch model.calendarPresentation {
+        case .year: return model.selectedDate.formatted(style.year())
+        case .month: return model.selectedDate.formatted(style.year().month(.wide))
+        default: return model.calendarRangeTitle
+        }
+    }
+
+    private func navigationRow(useMenu: Bool) -> some View {
         MobileDateNavigation(
-            title: model.calendarPresentation == .month
-                ? model.selectedDate.formatted(Date.FormatStyle(locale: locale, timeZone: calendar.timeZone).year().month(.wide))
-                : model.calendarRangeTitle,
-            range: model.calendarDays,
+            title: rangeTitle,
+            range: model.calendarPresentation == .year ? [] : model.calendarDays,
             selection: Binding(get: { model.selectedDate }, set: { model.selectDate($0) }),
             calendar: calendar,
             identifier: "mobile-calendar",
             onStep: { model.shiftCalendarRange($0) },
             onToday: { model.selectCalendarToday() }
         ) {
-            presentationMenu
+            if useMenu {
+                presentationMenu
+            } else {
+                Button {
+                    model.setCalendarPresentation(.list)
+                } label: {
+                    Image(systemName: CalendarPresentation.list.symbol)
+                        .font(.body.weight(.medium))
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .help("查看 14 天列表")
+                .accessibilityLabel("查看 14 天列表")
+                .accessibilityIdentifier("mobile-calendar-presentation-list")
+            }
         }
     }
 
     private var presentationMenu: some View {
         Menu {
-            Picker("日历视图", selection: Binding(
-                get: { model.calendarPresentation },
-                set: { model.setCalendarPresentation($0) }
-            )) {
-                ForEach(CalendarPresentation.allCases) { presentation in
-                    Label(presentation.title, systemImage: presentation.symbol)
-                        .tag(presentation)
-                        .accessibilityIdentifier("mobile-calendar-presentation-\(presentation.rawValue)")
+            Picker("日历视图", selection: presentation) {
+                ForEach(CalendarPresentation.allCases) { scale in
+                    Label(scale.title, systemImage: scale.symbol)
+                        .tag(scale)
+                        .accessibilityIdentifier("mobile-calendar-presentation-\(scale.rawValue)")
                 }
             }
             .pickerStyle(.inline)
         } label: {
-            Image(systemName: model.calendarPresentation.symbol)
-                .font(.body.weight(.medium))
-                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            HStack(spacing: 4) {
+                Text(model.calendarPresentation.title)
+                    .font(.body.weight(.medium))
+                    .fixedSize()
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .help("日历视图")
         .accessibilityLabel("日历视图")
         .accessibilityValue(model.calendarPresentation.title)
         .accessibilityIdentifier("mobile-calendar-presentation")
-    }
-}
-
-/// Count visible occurrences without allocating and sorting a task list for every cell.
-/// Natural-date tasks span their full range; timed tasks only span their block.
-enum MobileDayMarkers {
-    static func counts(for tasks: [TaskItem], days: [Date], calendar: Calendar) -> [Date: Int] {
-        guard let first = days.first, let last = days.last else { return [:] }
-        var counts: [Date: Int] = [:]
-        for task in tasks {
-            if let block = task.timeBlock {
-                guard let anchor = KshiftDate.date(from: task.timeBlockDate, calendar: calendar) else { continue }
-                let start = calendar.startOfDay(for: anchor)
-                let end = block.startMinute + block.durationMinutes
-                let midnight = PlannerCalendarTimeLayout.minutesPerDay
-                if start >= first, start <= last, min(end, midnight) > block.startMinute {
-                    counts[start, default: 0] += 1
-                }
-                if end > midnight, let next = calendar.date(byAdding: .day, value: 1, to: start),
-                   next >= first, next <= last {
-                    counts[next, default: 0] += 1
-                }
-            } else if let span = PlannerCalendarTimeLayout.naturalRange(for: task, calendar: calendar),
-                      span.end >= first, span.start <= last {
-                for day in days where day >= span.start && day <= span.end {
-                    counts[day, default: 0] += 1
-                }
-            }
-        }
-        return counts
     }
 }
 
@@ -173,7 +197,7 @@ struct MobileMonthAgenda: View {
 
     var body: some View {
         let days = PlannerCalendarLayout.compactDisplayedDays(for: model.selectedDate, calendar: calendar)
-        let counts = MobileDayMarkers.counts(
+        let counts = PlannerCalendarDayMarkers.counts(
             for: model.filteredTasks, days: days.map(\.date), calendar: calendar
         )
         let selected = PlannerCalendarTimeLayout.occurrences(

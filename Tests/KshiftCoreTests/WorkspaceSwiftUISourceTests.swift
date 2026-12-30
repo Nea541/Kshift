@@ -1114,7 +1114,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         for marker in [
             "MobileDateNavigation(",
             "identifier: \"mobile-calendar\"",
-            "model.calendarPresentation.symbol",
+            "timeScalePicker",
+            "CalendarPresentation.allCases.filter { $0 != .list }",
+            "mobile-calendar-presentation-list",
+            "model.calendarPresentation.title",
             "CalendarView(model: model)",
             "mobileAgendaList",
             "MobileTaskRow(",

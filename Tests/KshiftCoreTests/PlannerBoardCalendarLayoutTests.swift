@@ -100,6 +100,9 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         let calendar = self.calendar
         let selected = try XCTUnwrap(KshiftDate.date(from: "2026-12-16", calendar: calendar))
 
+        XCTAssertEqual(CalendarPresentation.allCases.map(\.rawValue), [
+            "day", "three_day", "week", "month", "year", "list",
+        ])
         XCTAssertEqual(
             PlannerCalendarProjection.days(for: .day, selectedDate: selected, calendar: calendar)
                 .map { KshiftDate.isoString(from: $0, calendar: calendar) },
@@ -171,6 +174,61 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
             ),
             "2027-01-16"
         )
+    }
+
+    func testCalendarYearCoversProjectYearAndClampsLeapDayOnNavigation() throws {
+        let calendar = self.calendar
+        let leap = try XCTUnwrap(KshiftDate.date(from: "2028-02-29", calendar: calendar))
+        let days = PlannerCalendarProjection.days(for: .year, selectedDate: leap, calendar: calendar)
+        XCTAssertEqual(days.count, 366)
+        XCTAssertEqual(Set(days).count, 366)
+        XCTAssertEqual(days.first, KshiftDate.date(from: "2028-01-01", calendar: calendar))
+        XCTAssertEqual(days.last, KshiftDate.date(from: "2028-12-31", calendar: calendar))
+        XCTAssertTrue(days.contains(leap))
+        for offset in [-1, 1, 4] {
+            let shifted = PlannerCalendarProjection.shift(leap, presentation: .year, by: offset, calendar: calendar)
+            let day = offset == 4 ? 29 : 28
+            XCTAssertEqual(KshiftDate.isoString(from: shifted, calendar: calendar), "\(2028 + offset)-02-\(day)")
+            let shiftedDays = PlannerCalendarProjection.days(for: .year, selectedDate: shifted, calendar: calendar)
+            XCTAssertEqual(shiftedDays.count, offset == 4 ? 366 : 365)
+        }
+    }
+
+    func testCalendarSwitchingPreservesSelectionAndOpensMonthOnClosestDay() async throws {
+        let suite = "CalendarMonthSelection.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        // Midnight in Shanghai falls on the previous UTC year.
+        let today = try XCTUnwrap(KshiftDate.date(from: "2028-01-01", calendar: calendar))
+        let model = AppModel(
+            client: Fixture.client(),
+            platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+            userTimeZone: .gmt,
+            now: { today },
+            scheduleFirstWeekday: 2,
+            preferencesStore: PlannerViewPreferencesStore(defaults: defaults)
+        )
+        await model.bootstrap()
+        XCTAssertEqual(model.calendarDays.first, KshiftDate.date(from: "2027-12-27", calendar: calendar))
+        for presentation in CalendarPresentation.allCases {
+            model.setCalendarPresentation(presentation)
+            XCTAssertEqual(model.selectedDateString, "2028-01-01")
+        }
+        model.setCalendarPresentation(.year)
+        XCTAssertEqual(model.calendarRangeTitle, "2028年")
+        XCTAssertEqual(model.calendarDays.first, today)
+        model.selectDate(try XCTUnwrap(KshiftDate.date(from: "2028-01-31", calendar: calendar)))
+        model.openCalendarMonth(try XCTUnwrap(KshiftDate.date(from: "2028-02-01", calendar: calendar)))
+        XCTAssertEqual(model.calendarPresentation, .month)
+        XCTAssertEqual(model.selectedDateString, "2028-02-29")
+        XCTAssertEqual(model.calendarDays.first, KshiftDate.date(from: "2028-01-31", calendar: calendar))
+        model.setCalendarPresentation(.year)
+        model.shiftCalendarRange(1)
+        XCTAssertEqual(model.selectedDateString, "2029-02-28")
+        model.openCalendarMonth(try XCTUnwrap(KshiftDate.date(from: "2029-07-01", calendar: calendar)))
+        XCTAssertEqual(model.selectedDateString, "2029-07-28")
+        model.selectCalendarToday()
+        XCTAssertEqual(model.selectedDate, today)
     }
 
     func testCalendarListGroupsCoveredNaturalDaysAndPreservesTaskOrder() throws {
@@ -290,6 +348,41 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         await restored.bootstrap()
         XCTAssertEqual(restored.viewMode, .calendar)
         XCTAssertEqual(restored.calendarPresentation, .threeDay)
+    }
+
+    func testCalendarYearRestoresOnlyForTheSameWorkspaceTabAndProject() async throws {
+        let suite = "CalendarYearSession.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PlannerViewPreferencesStore(defaults: defaults)
+        let tab = UUID()
+        func session(workspace: String, tab: UUID) -> AppModel {
+            AppModel(
+                client: Fixture.client(),
+                platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+                workspaceID: workspace,
+                tabID: tab,
+                preferencesStore: store
+            )
+        }
+
+        let first = session(workspace: "home", tab: tab)
+        await first.bootstrap()
+        first.viewMode = .calendar
+        first.selectDate(try XCTUnwrap(KshiftDate.date(from: "2028-02-29", calendar: calendar)))
+        first.setCalendarPresentation(.year)
+
+        let restored = session(workspace: "home", tab: tab)
+        await restored.bootstrap()
+        XCTAssertEqual(restored.viewMode, .calendar)
+        XCTAssertEqual(restored.calendarPresentation, .year)
+        XCTAssertEqual(restored.selectedDateString, "2028-02-29")
+        await restored.selectProject(Fixture.customer.id)
+        XCTAssertEqual(restored.calendarPresentation, .week)
+        for other in [session(workspace: "home", tab: UUID()), session(workspace: "office", tab: tab)] {
+            await other.bootstrap()
+            XCTAssertEqual(other.calendarPresentation, .week)
+        }
     }
 
     func testCalendarProjectsSpanningTaskOnEveryCoveredNaturalDay() throws {

@@ -649,7 +649,7 @@ struct PlannerView: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(width: 252)
+        .frame(width: CGFloat(CalendarPresentation.allCases.count) * 50)
         .accessibilityLabel("日历视图")
         .accessibilityValue(model.calendarPresentation.title)
         .accessibilityIdentifier("calendar-presentation")

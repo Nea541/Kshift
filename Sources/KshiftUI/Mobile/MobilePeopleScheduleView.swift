@@ -97,7 +97,7 @@ struct MobilePeopleScheduleView: View {
 
     private var dateStrip: some View {
         let days = stripDays
-        let counts = MobileDayMarkers.counts(for: model.filteredTasks, days: days, calendar: calendar)
+        let counts = PlannerCalendarDayMarkers.counts(for: model.filteredTasks, days: days, calendar: calendar)
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
                 ScrollViewReader { proxy in

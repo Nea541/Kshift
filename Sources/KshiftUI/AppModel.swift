@@ -495,19 +495,16 @@ public final class AppModel: ObservableObject {
         TimeZone(identifier: selectedProject?.timeZone ?? "UTC") ?? .gmt
     }
 
+    // Calendar and people schedule share the user's first weekday. Task
+    // dates remain Gregorian and use the project's time zone.
     public var projectCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = projectTimeZone
-        return calendar
-    }
-
-    // Use the user's first-weekday setting, but keep task dates Gregorian and
-    // calculated in the project's time zone, not the system's time zone.
-    var scheduleCalendar: Calendar {
-        var calendar = projectCalendar
         calendar.firstWeekday = scheduleFirstWeekday
         return calendar
     }
+
+    var scheduleCalendar: Calendar { projectCalendar }
 
     public var userTimeZone: TimeZone {
         userTimeZoneOverride
@@ -547,15 +544,24 @@ public final class AppModel: ObservableObject {
     }
 
     public var calendarVisibleTaskCount: Int {
+        let calendar = projectCalendar
+        let range: ClosedRange<Date>
+        if calendarPresentation == .year {
+            guard let year = calendar.dateInterval(of: .year, for: selectedDate),
+                  let last = calendar.date(byAdding: .day, value: -1, to: year.end)
+            else { return 0 }
+            range = year.start...calendar.startOfDay(for: last)
+        } else {
+            let days = calendarDays
+            guard let first = days.first, let last = days.last else { return 0 }
+            range = first...last
+        }
         var ids = Set<String>()
-        for day in calendarDays {
-            for task in PlannerCalendarLayout.tasks(
-                on: day,
-                from: filteredTasks,
-                calendar: projectCalendar
-            ) {
-                ids.insert(task.id)
-            }
+        for task in filteredTasks {
+            guard let span = PlannerCalendarProjection.visibleDaySpan(for: task, calendar: calendar),
+                  range.overlaps(span)
+            else { continue }
+            ids.insert(task.id)
         }
         return ids.count
     }
@@ -563,6 +569,15 @@ public final class AppModel: ObservableObject {
     public func setCalendarPresentation(_ presentation: CalendarPresentation) {
         guard calendarPresentation != presentation else { return }
         calendarPresentation = presentation
+    }
+
+    public func openCalendarMonth(_ monthStart: Date) {
+        let calendar = projectCalendar
+        let start = PlannerCalendarLayout.monthStart(for: monthStart, calendar: calendar)
+        guard let lastDay = calendar.range(of: .day, in: .month, for: start)?.last else { return }
+        let day = min(calendar.component(.day, from: selectedDate), lastDay)
+        selectDate(KshiftDate.addingDays(day - 1, to: start, calendar: calendar))
+        setCalendarPresentation(.month)
     }
 
     public func shiftCalendarRange(_ amount: Int) {
