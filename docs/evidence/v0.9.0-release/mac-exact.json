@@ -3,47 +3,47 @@
   "platform": "macos",
   "version": "0.9.0",
   "channel": "stable",
-  "source_commit": "a3773b525865a31c10a221f281b2a079f80d5dbb",
-  "evidence_source_commit": "84ec6f795f4bb08876e3e1532e82dac6dd80daf3",
+  "source_commit": "f8274843baed2de34ad84c7e087d42f1bd321a1c",
+  "evidence_source_commit": "f8274843baed2de34ad84c7e087d42f1bd321a1c",
   "input_algorithm": "kshift-runtime-inputs-v1",
   "input_scope": "macos",
-  "input_sha256": "4a0a14a5fa0b8bbbe4d0a28f13374ec2959e61ddc5823a2e4d7a8726a48786f9",
+  "input_sha256": "1bca4c57edc69b959f661a82f26bea708ddb45e1a38d233df6fe04ec6ecdaf85",
   "artifact_mode": "exact",
   "gates": [
     {
       "name": "install",
       "status": "passed",
-      "evidence": "release evidence macos-runtime.json (inputs 4a0a14a5fa0b, gate install)"
+      "evidence": "release evidence macos-runtime.json (inputs 1bca4c57edc6, gate install)"
     },
     {
       "name": "upgrade",
       "status": "passed",
-      "evidence": "release evidence macos-runtime.json (inputs 4a0a14a5fa0b, gate upgrade)"
+      "evidence": "release evidence macos-runtime.json (inputs 1bca4c57edc6, gate upgrade)"
     },
     {
       "name": "uninstall",
       "status": "passed",
-      "evidence": "release evidence macos-runtime.json (inputs 4a0a14a5fa0b, gate uninstall)"
+      "evidence": "release evidence macos-runtime.json (inputs 1bca4c57edc6, gate uninstall)"
     },
     {
       "name": "rollback",
       "status": "passed",
-      "evidence": "release evidence macos-runtime.json (inputs 4a0a14a5fa0b, gate rollback)"
+      "evidence": "release evidence macos-runtime.json (inputs 1bca4c57edc6, gate rollback)"
     },
     {
       "name": "liquid-glass",
       "status": "passed",
-      "evidence": "release evidence macos-runtime.json (inputs 4a0a14a5fa0b, gate liquid-glass)"
+      "evidence": "release evidence macos-runtime.json (inputs 1bca4c57edc6, gate liquid-glass)"
     },
     {
       "name": "accessibility",
       "status": "passed",
-      "evidence": "release evidence macos-runtime.json (inputs 4a0a14a5fa0b, gate accessibility)"
+      "evidence": "release evidence macos-runtime.json (inputs 1bca4c57edc6, gate accessibility)"
     },
     {
       "name": "performance",
       "status": "passed",
-      "evidence": "release evidence macos-runtime.json (inputs 4a0a14a5fa0b, gate performance)"
+      "evidence": "release evidence macos-runtime.json (inputs 1bca4c57edc6, gate performance)"
     }
   ]
 }

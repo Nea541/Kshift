@@ -838,11 +838,33 @@ mkdir -p "$derived_data/Build/Products/Release/Kshift-macOS.app/Contents/MacOS"
 `,
     { mode: 0o755 },
   )
-  for (const command of ['codesign', 'hdiutil', 'ditto', 'shasum']) {
+  for (const command of ['codesign', 'ditto', 'shasum']) {
     writeFileSync(join(root, 'bin', command), '#!/usr/bin/env zsh\nexit 0\n', { mode: 0o755 })
   }
 
+  writeFileSync(
+    join(root, 'bin/hdiutil'),
+    `#!/usr/bin/env zsh
+set -eu
+if [[ "$1" == verify ]]; then
+  grep -qx complete "$2"
+  exit
+fi
+test "$1" = create
+echo create >> "$KSHIFT_OUTPUT_DIR/attempts"
+if [[ -e "$argv[-1]" ]]; then exit 23; fi
+echo partial > "$argv[-1]"
+if [[ -f "$STUB_ALWAYS_FAIL" || $(wc -l < "$KSHIFT_OUTPUT_DIR/attempts") -eq 1 ]]; then exit 17; fi
+echo complete > "$argv[-1]"
+`,
+    { mode: 0o755 },
+  )
+
+  const attempts = join(root, 'dist/attempts')
+  const dmg = join(root, 'dist/kshift-0.1.0-macos-arm64.dmg')
+  const alwaysFail = join(root, 'fail-dmg')
   const env = {
+    STUB_ALWAYS_FAIL: alwaysFail,
     ...process.env,
     PATH: `${join(root, 'bin')}:${process.env.PATH}`,
     KSHIFT_VERSION: '0.1.0',
@@ -858,6 +880,21 @@ mkdir -p "$derived_data/Build/Products/Release/Kshift-macOS.app/Contents/MacOS"
   assert.equal(readFileSync(ffiStarted, 'utf8'), 'started')
   assert.equal(readFileSync(ffiFinished, 'utf8'), 'finished')
 
+  assert.equal(readFileSync(attempts, 'utf8').trim().split('\n').length, 2)
+  assert.equal(readFileSync(dmg, 'utf8').trim(), 'complete')
+
+  unlinkSync(dmg)
+  unlinkSync(attempts)
+  unlinkSync(ffiStarted)
+  unlinkSync(ffiFinished)
+  writeFileSync(alwaysFail, '')
+  result = spawnSync('zsh', [join(root, 'release/platform/build-macos.sh')], { cwd: root, env, encoding: 'utf8' })
+  assert.equal(result.status, 17)
+  assert.equal(readFileSync(attempts, 'utf8').trim().split('\n').length, 3)
+  assert.equal(existsSync(dmg), false)
+  assert.deepEqual(readdirSync(env.KSHIFT_MACOS_DERIVED_DATA).filter(name => name.endsWith('.dmg')), [])
+
+  unlinkSync(alwaysFail)
   unlinkSync(ffiStarted)
   unlinkSync(ffiFinished)
   result = spawnSync('zsh', [join(root, 'release/platform/build-macos.sh')], {
