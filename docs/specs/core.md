@@ -97,7 +97,7 @@ Kshift 继续对齐既有的可观察用户能力与内部交付门禁；Kshift 
 
 - macOS、iOS 和 Windows 客户端；Windows 客户端使用 Rust 和 gpui，首版只进入 Preview 通道。
 - Rust server、Rust client、PostgreSQL 18 共享数据库与统一 Core Runtime。
-- 一级产品体验：待办清单、日历（日 / 三日 / 周 / 月 / 列表与时间块）、笔记。
+- 一级产品体验：待办清单、日历（日 / 三日 / 周 / 月 / 年 / 列表与时间块）、笔记。
 - 统一文件化文档：Task 与 Note 的稳定 ID、Workspace / Project 归属、相对 `.md` 路径、Markdown 正文、可读 frontmatter 投影、版本与审计。
 - 个人 Workspace 默认私有且默认游客本地加密存储；登录后可显式开启云同步；团队 Workspace 支持 7 天链接邀请（Sign in with Apple 登录后接受）、成员权限、项目、并发编辑和 revision 同步。
 - 本地 Markdown 文件镜像、显式导入导出、冲突检测与恢复入口；镜像不成为第二写入路径。
