@@ -19,6 +19,23 @@ description: 用项目首页、四个工作页面和编辑器的模拟器截图�
 
 iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编辑任务时，标题、描述和图标紧贴键盘，原页面保持可见。Mac 窄窗使用相同的底部面板。
 
+## 移动看板四象限
+
+移动看板先展示 P0 紧急、P1 高、P2 中、P3 低四个优先级，再列出匹配的任务。每格显示数量，常规字号下还预览按当前排序排在第一的任务。原来的状态选择器移到任务列表标题右侧。两部分一起滚动。
+
+| 402pt 改造前 | 402pt 改造后 | 点 P1 高 |
+| --- | --- | --- |
+| ![原状态筛选](board/mac-before.png) | ![四象限和全部任务](board/mac-overview.png) | ![只看 P1](board/mac-high.png) |
+
+- 同一份 Launch Room 演示数据有六条任务。旧版首次显示两条待处理任务。新版默认跨状态显示全部六条，包括一条已完成任务。P0 至 P3 分别有 1、2、3、0 项。点 P1 后下方只显示 Ship brief 和 Review window，再点一次恢复原列表与顺序。[iPhone 高优先级示例](board/iphone-high.png)使用同一组数据。
+- 在 402 × 710pt 的 Mac 窄窗中，通过外部辅助功能接口读取按钮和任务行。[位置与数量](board/mac-metrics.json)、[原版检查](board/mac-before-ax.json)、[总览](board/mac-overview-ax.json)、[选中](board/mac-high-ax.json)和[恢复](board/mac-restored-ax.json)均来自独立 Demo 窗口。
+- 使用和用户截图相同的 [Roadmap 项目](board/roadmap.png)复查 360 × 738pt 窗口。两条任务都属于 P2，可以看到待处理和进行中的任务。选中[空象限](board/roadmap-empty.png)后可以恢复全部。
+- 在 [Mac 只读项目](board/viewer.png)和 [iPhone 只读项目](board/iphone-viewer.png)中仍可点选象限，检查没有新建、改状态或任务操作菜单。[只读审计](board/viewer-ax.json)同时核对了只读提示，原先重复的锁图标和文字已合为单个辅助功能元素。
+- 在 iPhone 17e 模拟器上检查[四象限](board/iphone-overview.png)、[组合筛选](board/iphone-filtered.png)和[空象限](board/iphone-empty.png)。选择 P1 和「进行中」后点加号，确认新任务沿用这两个选项，随后取消。已完成状态下新建仍默认待处理。
+- 先选 P1 再搜索 VoiceOver，P2 显示一条任务。点[查看全部](board/search-recovery.png)后[保留关键词并显示该任务](board/search-results.png)。排序和全局筛选仍由共享任务列表提供。
+- [深色总览](board/dark.png)和[组合筛选](board/dark-filtered.png)使用同一套优先级和选中标记。[辅助功能 XL](board/large.png)下优先级名称移到第二行，隐藏标题预览，列表仍可向上滚动。
+- 单元测试覆盖四档顺序、按状态计数、空结果、同一优先级重复点击、共享搜索、项目切换和新增草稿的默认值。常规桌面看板继续按状态分列。
+
 ## 移动日历空间复验
 
 对 [#657](https://github.com/Nea541/Kshift/pull/657) 的验收反馈是模式选择占了一整行，日视图又重复显示日期。修复后，点日期栏最右边的当前模式名称可选择日、三日、周、月、年和列表。日视图把时区放在「全天」下方。空的全天区域仍然支持双击新建。
@@ -172,7 +189,7 @@ iPhone 17e 深色模式复测了[管理页](utilities/after/dark-management.png)
 
 | 检查 | 结果 |
 | --- | --- |
-| make swift-test | XCTest 共 463 项，449 通过、14 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
+| make swift-test | XCTest 共 466 项，452 通过、14 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
 | Kshift-iOS-PlannerTests | 2 项通过。需要真实服务器和多账户的 Live P0 场景跳过。 |
 | MobileNavigationTests | iPhone 17e 上分别复测七个场景，包括输入面板尺寸、展开、改动放弃确认、创建重开、键盘工具和大字号、导航、搜索与无障碍。深色模式另测展开和保存重开。 |
 | macOS 与 iOS | 两个平台的 Debug 构建均通过。Mac [待办](after/mac-dark-todos.png)、[日历](after/mac-dark-calendar.png)、[看板](after/mac-dark-board.png)和[排期](after/mac-dark-schedule.png)有深色窗口夹具。 |

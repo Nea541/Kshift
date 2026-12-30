@@ -1,0 +1,228 @@
+{
+  "measurements": {
+    "overview": {
+      "window": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 402.0,
+        "Height": 710.0
+      },
+      "task_row_ids_in_ax": [
+        "task-launch-brief",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done",
+        "task-schedule",
+        "task-review-window"
+      ],
+      "visible_task_row_ids": [
+        "task-launch-brief",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done",
+        "task-schedule",
+        "task-review-window"
+      ],
+      "first_task_frame": {
+        "X": 73.0,
+        "Y": 312.0,
+        "Width": 270.0,
+        "Height": 44.0
+      },
+      "tab_top": 646.0,
+      "ax_issue_count": 0,
+      "status_picker_frame": {
+        "X": 318.0,
+        "Y": 260.0,
+        "Width": 59.0,
+        "Height": 44.0
+      },
+      "status": "全部状态",
+      "quadrants": [
+        {
+          "priority": "urgent",
+          "count_label": "1 项",
+          "label": "P0 紧急",
+          "X": 24.0,
+          "Y": 104.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "high",
+          "count_label": "2 项",
+          "label": "P1 高",
+          "X": 205.5,
+          "Y": 104.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "medium",
+          "count_label": "3 项",
+          "label": "P2 中",
+          "X": 24.0,
+          "Y": 182.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "low",
+          "count_label": "0 项",
+          "label": "P3 低",
+          "X": 205.5,
+          "Y": 182.0,
+          "Width": 171.5,
+          "Height": 68.0
+        }
+      ]
+    },
+    "high": {
+      "window": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 402.0,
+        "Height": 710.0
+      },
+      "task_row_ids_in_ax": [
+        "task-launch-brief",
+        "task-review-window"
+      ],
+      "visible_task_row_ids": [
+        "task-launch-brief",
+        "task-review-window"
+      ],
+      "first_task_frame": {
+        "X": 73.0,
+        "Y": 312.0,
+        "Width": 270.0,
+        "Height": 44.0
+      },
+      "tab_top": 646.0,
+      "ax_issue_count": 0,
+      "status_picker_frame": {
+        "X": 318.0,
+        "Y": 260.0,
+        "Width": 59.0,
+        "Height": 44.0
+      },
+      "status": "全部状态",
+      "quadrants": [
+        {
+          "priority": "urgent",
+          "count_label": "1 项",
+          "label": "P0 紧急",
+          "X": 24.0,
+          "Y": 104.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "high",
+          "count_label": "2 项",
+          "label": "P1 高",
+          "X": 205.5,
+          "Y": 104.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "medium",
+          "count_label": "3 项",
+          "label": "P2 中",
+          "X": 24.0,
+          "Y": 182.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "low",
+          "count_label": "0 项",
+          "label": "P3 低",
+          "X": 205.5,
+          "Y": 182.0,
+          "Width": 171.5,
+          "Height": 68.0
+        }
+      ]
+    },
+    "restored": {
+      "window": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Width": 402.0,
+        "Height": 710.0
+      },
+      "task_row_ids_in_ax": [
+        "task-launch-brief",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done",
+        "task-schedule",
+        "task-review-window"
+      ],
+      "visible_task_row_ids": [
+        "task-launch-brief",
+        "task-tomorrow",
+        "task-voiceover",
+        "task-done",
+        "task-schedule",
+        "task-review-window"
+      ],
+      "first_task_frame": {
+        "X": 73.0,
+        "Y": 312.0,
+        "Width": 270.0,
+        "Height": 44.0
+      },
+      "tab_top": 646.0,
+      "ax_issue_count": 0,
+      "status_picker_frame": {
+        "X": 318.0,
+        "Y": 260.0,
+        "Width": 59.0,
+        "Height": 44.0
+      },
+      "status": "全部状态",
+      "quadrants": [
+        {
+          "priority": "urgent",
+          "count_label": "1 项",
+          "label": "P0 紧急",
+          "X": 24.0,
+          "Y": 104.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "high",
+          "count_label": "2 项",
+          "label": "P1 高",
+          "X": 205.5,
+          "Y": 104.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "medium",
+          "count_label": "3 项",
+          "label": "P2 中",
+          "X": 24.0,
+          "Y": 182.0,
+          "Width": 171.5,
+          "Height": 68.0
+        },
+        {
+          "priority": "low",
+          "count_label": "0 项",
+          "label": "P3 低",
+          "X": 205.5,
+          "Y": 182.0,
+          "Width": 171.5,
+          "Height": 68.0
+        }
+      ]
+    }
+  },
+  "errors": []
+}
