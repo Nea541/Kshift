@@ -573,7 +573,7 @@
       "id": "swiftui.project.snapshot",
       "platform": "shared-swiftui",
       "capability": "project.snapshot",
-      "surface": "Planner, schedule, board and table shared snapshot refresh, including the four independently scrolling priority lists on the mobile board and the alternate full task list",
+      "surface": "Planner, schedule, board and table shared snapshot refresh, including the per-tab priority or status grouping shared by the four mobile board quadrants and desktop columns, with a scoped mobile task list",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         "client.snapshot(projectID: projectID)"
@@ -583,7 +583,7 @@
       "id": "swiftui.task.batch_update",
       "platform": "shared-swiftui",
       "capability": "task.batch_update",
-      "surface": "Single and multi-selection status updates including direct checkboxes in each mobile quadrant, reopening and status menus",
+      "surface": "Single and multi-selection status updates including direct checkboxes in each mobile quadrant, reopening, status menus and moves between desktop status columns",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
         ".setStatus("
@@ -703,13 +703,18 @@
       "id": "swiftui.task.update.move",
       "platform": "shared-swiftui",
       "capability": "task.update",
-      "surface": "People schedule compact pointer-density task bars with drag, resize and reassignment",
+      "surface": "Desktop board moves between priority columns and people schedule task bars with drag, resize and reassignment",
       "source": "Sources/KshiftUI/AppModel.swift",
       "markers": [
+        "func moveOnBoard(",
         ".move(",
         ".reassign("
       ],
       "adapter_evidence": [
+        {
+          "source": "Sources/KshiftCore/RustClient.swift",
+          "marker": "case let .update(value):"
+        },
         {
           "source": "Sources/KshiftCore/RustClient.swift",
           "marker": "case let .move(value):"

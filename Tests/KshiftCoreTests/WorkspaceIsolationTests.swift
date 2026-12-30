@@ -19,6 +19,11 @@ final class WorkspaceIsolationTests: XCTestCase {
         XCTAssertTrue(model.isTaskReadOnly)
         XCTAssertNil(model.newTaskDraft(assigneeIDs: []))
         let task = try XCTUnwrap(model.tasks.first)
+        model.boardGrouping = .status
+        XCTAssertEqual(model.mobileBoardGrouping, .status)
+        await model.moveOnBoard(task, to: .priority(.urgent))
+        await model.moveOnBoard(task, to: .status(.done))
+        XCTAssertEqual(model.tasks.first, task)
         model.requestDelete(task)
         XCTAssertNil(model.taskPendingDeletion)
         let deleted = await model.deleteTask(task)

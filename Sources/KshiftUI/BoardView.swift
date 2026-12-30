@@ -1,26 +1,133 @@
 import KshiftCore
 import SwiftUI
 
-struct PlannerBoardColumn: Identifiable {
-    let status: TaskStatus
-    let tasks: [TaskItem]
+/// Importance and urgency are display names for the four existing priorities.
+/// A deadline never moves a task between quadrants.
+extension TaskPriority {
+    var boardHeading: String { "\(code) \(boardStyle.title)" }
 
-    var id: TaskStatus { status }
+    var boardStyle: (title: String, tint: Color) {
+        switch self {
+        case .urgent: ("重要且紧急", Color(red: 0.98, green: 0.38, blue: 0.54))
+        case .high: ("重要不紧急", Color(red: 1, green: 0.64, blue: 0.03))
+        case .medium: ("不重要但紧急", Color(red: 0.27, green: 0.43, blue: 0.97))
+        case .low: ("不重要不紧急", Color(red: 0.06, green: 0.74, blue: 0.57))
+        }
+    }
+}
+
+enum BoardGroup: Hashable {
+    case priority(TaskPriority)
+    case status(TaskStatus)
+
+    var title: String {
+        switch self {
+        case .priority(let priority): priority.boardHeading
+        case .status(let status): status.title
+        }
+    }
+
+    var key: String {
+        switch self {
+        case .priority(let priority): priority.rawValue
+        case .status(let status): status.rawValue
+        }
+    }
+
+    func contains(_ task: TaskItem) -> Bool {
+        switch self {
+        case .priority(let priority): task.priority == priority
+        case .status(let status): task.status == status
+        }
+    }
+}
+
+extension BoardGrouping {
+    var groups: [BoardGroup] {
+        switch self {
+        case .priority: PlannerBoardLayout.priorityOrder.map(BoardGroup.priority)
+        case .status: PlannerBoardLayout.statusOrder.map(BoardGroup.status)
+        }
+    }
+}
+
+struct PlannerBoardColumn: Identifiable {
+    let group: BoardGroup
+    let tasks: [TaskItem]
+    var id: BoardGroup { group }
+}
+
+/// The compact Mac uses in-window action rows. Native menus use a single-choice picker.
+struct BoardGroupingPicker: View {
+    @ObservedObject var model: AppModel
+    let fallback: BoardGrouping
+    @Environment(\.usesMobileWindow) private var inside
+
+    private var selection: Binding<BoardGrouping> {
+        Binding(get: { model.boardGrouping ?? fallback }, set: { model.boardGrouping = $0 })
+    }
+
+    var body: some View {
+        if inside {
+            Text("看板分组")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.top, 6)
+            ForEach(BoardGrouping.allCases, id: \.self) { option in
+                let selected = selection.wrappedValue == option
+                MobileActionButton {
+                    selection.wrappedValue = option
+                } label: {
+                    HStack {
+                        Text("按\(option.title)")
+                        Spacer()
+                        if selected {
+                            Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("board-grouping-\(option.rawValue)")
+            }
+        } else {
+            Section("看板分组") {
+                Picker("看板分组", selection: selection) {
+                    ForEach(BoardGrouping.allCases, id: \.self) { option in
+                        Text("按\(option.title)")
+                            .tag(option)
+                            .accessibilityIdentifier("board-grouping-\(option.rawValue)")
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.inline)
+            }
+        }
+    }
 }
 
 enum PlannerBoardLayout {
+    static let priorityOrder: [TaskPriority] = [.urgent, .high, .medium, .low]
     static let statusOrder: [TaskStatus] = [.todo, .inProgress, .blocked, .done]
     static let columnHorizontalPadding: CGFloat = 20
     static let columnSpacing: CGFloat = 10
     static let minimumColumnWidth: CGFloat = 280
     static let maximumColumnWidth: CGFloat = 360
 
-    static func columns(from tasks: [TaskItem]) -> [PlannerBoardColumn] {
-        statusOrder.map { status in
-            PlannerBoardColumn(
-                status: status,
-                tasks: tasks.filter { $0.status == status }
-            )
+    static func columns(from tasks: [TaskItem], grouping: BoardGrouping) -> [PlannerBoardColumn] {
+        let buckets = Dictionary(grouping: tasks) { task -> BoardGroup in
+            switch grouping {
+            case .priority: .priority(task.priority)
+            case .status: .status(task.status)
+            }
+        }
+        return grouping.groups.map { group in
+            let items = buckets[group] ?? []
+            // Preserve the chosen sort within active and completed tasks in each priority.
+            let rows = grouping == .priority
+                ? items.filter { $0.status != .done } + items.filter { $0.status == .done }
+                : items
+            return PlannerBoardColumn(group: group, tasks: rows)
         }
     }
 
@@ -46,7 +153,7 @@ struct BoardView: View {
     var scrollsWithinColumns = true
 
     private var columns: [PlannerBoardColumn] {
-        PlannerBoardLayout.columns(from: model.filteredTasks)
+        PlannerBoardLayout.columns(from: model.filteredTasks, grouping: model.desktopBoardGrouping)
     }
 
     var body: some View {
@@ -99,7 +206,7 @@ private struct PlannerBoardColumnView: View {
                 }
                 .scrollIndicators(.hidden)
                 .frame(maxHeight: .infinity)
-                .accessibilityIdentifier("board-column-\(column.status.rawValue)")
+                .accessibilityIdentifier("board-column-\(column.group.key)")
             } else {
                 cardList
             }
@@ -122,28 +229,35 @@ private struct PlannerBoardColumnView: View {
             }
         }
         .dropDestination(for: String.self) { taskIDs, _ in
-            guard !model.isReadOnlyAggregate,
+            guard !model.isTaskReadOnly,
                   let taskID = taskIDs.first,
-                  let task = model.task(withID: taskID)
+                  let task = model.task(withID: taskID), !column.group.contains(task)
             else { return false }
-            Swift.Task { await model.setStatus(task, to: column.status) }
+            Swift.Task { await model.moveOnBoard(task, to: column.group) }
             return true
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(column.status.title)，\(column.tasks.count) 项任务")
+        .accessibilityLabel("\(column.group.title)，\(column.tasks.count) 项任务")
     }
 
     private var columnHeader: some View {
         HStack(spacing: 8) {
-            Image(systemName: column.status.symbol)
-                .font(.callout.weight(.semibold))
-                .foregroundStyle(column.status.tint)
-                .frame(width: 20)
-
-            Text(column.status.title)
-                .font(.headline.weight(.semibold))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
+            switch column.group {
+            case .status(let status):
+                Image(systemName: status.symbol)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(status.tint)
+                    .frame(width: 20)
+                Text(status.title).font(.headline.weight(.semibold))
+            case .priority(let priority):
+                Text(priority.code)
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .foregroundStyle(priority.boardStyle.tint)
+                    .fixedSize()
+                Text(priority.boardStyle.title)
+                    .font(.headline.weight(.semibold))
+                    .lineLimit(2)
+            }
 
             Spacer(minLength: 4)
 
@@ -183,12 +297,20 @@ private struct PlannerBoardColumnView: View {
         .padding(.bottom, 2)
     }
 
+    private var emptyMessage: String {
+        switch column.group {
+        case .status(.done): "还没有已完成任务"
+        case .status(let status): "暂无\(status.title)任务"
+        case .priority: "暂无任务"
+        }
+    }
+
     private var emptyState: some View {
         VStack(spacing: 8) {
-            Image(systemName: column.status == .done ? "checkmark.circle" : "tray")
+            Image(systemName: column.group == .status(.done) ? "checkmark.circle" : "tray")
                 .font(.title3)
                 .foregroundStyle(.tertiary)
-            Text(column.status == .done ? "还没有已完成任务" : "暂无\(column.status.title)任务")
+            Text(emptyMessage)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
         }

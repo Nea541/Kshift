@@ -893,7 +893,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertFalse(board.contains("firstTitle"))
         XCTAssertFalse(board.contains("summary.count"))
         let shell = try read("Sources/KshiftUI/Mobile/MobileShellView.swift")
-        for marker in ["boardNavigationBar", "mobileBoardScope.navigationTitle", "返回优先级", "mobile-board-list", "mobile-board-back"] {
+        for marker in ["boardNavigationBar", "mobileBoardScope.navigationTitle", "BoardGroupingPicker(model: model, fallback: .priority)", "mobile-board-list", "mobile-board-back"] {
             XCTAssertTrue(shell.contains(marker), marker)
         }
     }
@@ -1067,9 +1067,9 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
 
         let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
         for marker in [
-            "MobileBoardProjection",
-            "priorityGrid(board)",
-            "mobile-board-priority-",
+            "PlannerBoardLayout.columns",
+            "boardGrid(",
+            "mobile-board-statuses",
             "listHeading(count:",
             "mobile-board-status-picker",
             "TaskStatus.allCases",

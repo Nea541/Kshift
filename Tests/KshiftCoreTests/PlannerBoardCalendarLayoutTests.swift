@@ -22,12 +22,12 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         )
         await model.bootstrap()
 
-        var columns = PlannerBoardLayout.columns(from: model.filteredTasks)
-        XCTAssertEqual(columns.map(\.status), [.todo, .inProgress, .blocked, .done])
+        var columns = PlannerBoardLayout.columns(from: model.filteredTasks, grouping: model.desktopBoardGrouping)
+        XCTAssertEqual(columns.map(\.group), [.status(.todo), .status(.inProgress), .status(.blocked), .status(.done)])
         XCTAssertEqual(columns.map(\.tasks.count), [2, 0, 1, 1])
 
         model.filter.statuses = [.done]
-        columns = PlannerBoardLayout.columns(from: model.filteredTasks)
+        columns = PlannerBoardLayout.columns(from: model.filteredTasks, grouping: model.desktopBoardGrouping)
         XCTAssertEqual(columns.map(\.tasks.count), [0, 0, 0, 1])
     }
 
@@ -39,27 +39,27 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
             Fixture.task(id: "next", projectID: Fixture.focus.id, title: "Alpha", priority: .high),
             Fixture.task(id: "low", projectID: Fixture.focus.id, title: "Low", priority: .low),
         ]
-        let board = MobileBoardProjection(matches: tasks, scope: MobileBoardScope())
-        let priorities = MobileBoardProjection.priorities
+        let columns = PlannerBoardLayout.columns(from: tasks, grouping: .priority)
+        let priorities = PlannerBoardLayout.priorityOrder
         XCTAssertEqual(priorities, [.urgent, .high, .medium, .low])
-        XCTAssertEqual(MobileBoardScope().navigationTitle, "优先级")
+        XCTAssertEqual(MobileBoardScope().navigationTitle(for: .priority), "优先级")
         XCTAssertEqual(priorities.map(\.boardHeading), [
             "P0 重要且紧急", "P1 重要不紧急", "P2 不重要但紧急", "P3 不重要不紧急",
         ])
-        XCTAssertEqual(priorities.map { board.groups[$0]?.count ?? 0 }, [1, 3, 0, 1])
-        XCTAssertEqual(board.groups[.high]?.map(\.id), ["late", "next", "done"])
-        XCTAssertEqual(board.groups.values.flatMap { $0 }.map(\.id).sorted(), tasks.map(\.id).sorted())
+        XCTAssertEqual(columns.map { $0.tasks.count }, [1, 3, 0, 1])
+        XCTAssertEqual(columns[1].tasks.map(\.id), ["late", "next", "done"])
+        XCTAssertEqual(columns.flatMap(\.tasks).map(\.id).sorted(), tasks.map(\.id).sorted())
 
         var scope = MobileBoardScope(mode: .list(.high))
         XCTAssertTrue(scope.showsList)
-        XCTAssertEqual(scope.navigationTitle, "任务列表")
-        XCTAssertEqual(MobileBoardProjection(matches: tasks, scope: scope).tasks.map(\.id), ["done", "late", "next"])
+        XCTAssertEqual(scope.navigationTitle(for: .priority), "任务列表")
+        XCTAssertEqual(scope.listTasks(in: tasks).map(\.id), ["done", "late", "next"])
         scope.status = .todo
-        XCTAssertEqual(MobileBoardProjection(matches: tasks, scope: scope).tasks.map(\.id), ["late", "next"])
+        XCTAssertEqual(scope.listTasks(in: tasks).map(\.id), ["late", "next"])
         scope.mode = .list(.medium)
-        XCTAssertTrue(MobileBoardProjection(matches: tasks, scope: scope).tasks.isEmpty)
+        XCTAssertTrue(scope.listTasks(in: tasks).isEmpty)
         scope.mode = .list(nil)
-        XCTAssertEqual(MobileBoardProjection(matches: tasks, scope: scope).tasks.map(\.id), ["late", "next", "low"])
+        XCTAssertEqual(scope.listTasks(in: tasks).map(\.id), ["late", "next", "low"])
     }
 
     func testMobileBoardSelectionStaysLocalAndRespectsProjectSearch() async throws {
@@ -75,11 +75,10 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         model.viewMode = .board
         model.mobileBoardScope.mode = .list(.high)
         model.searchText = "VoiceOver"
-        let projection = MobileBoardProjection(matches: model.filteredTasks, scope: model.mobileBoardScope)
-        XCTAssertTrue(projection.tasks.isEmpty)
-        let matrix = MobileBoardProjection(matches: model.filteredTasks, scope: MobileBoardScope())
-        XCTAssertNil(matrix.groups[.high])
-        XCTAssertEqual(matrix.groups[.medium]?.map(\.title), ["VoiceOver"])
+        XCTAssertTrue(model.mobileBoardScope.listTasks(in: model.filteredTasks).isEmpty)
+        let matrix = PlannerBoardLayout.columns(from: model.filteredTasks, grouping: .priority)
+        XCTAssertTrue(matrix[1].tasks.isEmpty)
+        XCTAssertEqual(matrix[2].tasks.map(\.title), ["VoiceOver"])
         model.viewMode = .workList
         XCTAssertEqual(model.filteredTasks.map(\.id), ["task-2"])
         XCTAssertFalse(model.filter.isActive)
@@ -112,6 +111,143 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         XCTAssertEqual(newDraft.priority, .medium)
         scope.revealCreatedTask(newDraft)
         XCTAssertEqual(scope, MobileBoardScope(mode: .list(nil), status: .todo))
+    }
+
+    func testStatusGroupsUseTheSameOrderAndScopeAsDesktop() {
+        let tasks = Fixture.focusSnapshot.tasks
+        let columns = PlannerBoardLayout.columns(from: tasks, grouping: .status)
+        XCTAssertEqual(columns.map(\.group.title), ["待处理", "进行中", "受阻", "已完成"])
+        XCTAssertEqual(columns.map { $0.tasks.count }, [2, 0, 1, 1])
+        XCTAssertEqual(MobileBoardScope().navigationTitle(for: .status), "状态")
+        for column in columns {
+            let scope = MobileBoardScope.list(for: column.group)
+            XCTAssertTrue(scope.showsList)
+            XCTAssertNil(scope.priority)
+            XCTAssertEqual(scope.listTasks(in: tasks), column.tasks)
+            var draft = TaskDraft(projectID: Fixture.focus.id, assigneeIDs: [], dueDate: .now)
+            scope.apply(to: &draft)
+            XCTAssertEqual(draft.status, scope.status == .done ? .todo : scope.status)
+            XCTAssertEqual(draft.priority, .medium)
+        }
+        XCTAssertEqual(PlannerBoardLayout.columns(from: [], grouping: .priority).count, 4)
+        XCTAssertEqual(PlannerBoardLayout.columns(from: [], grouping: .status).count, 4)
+    }
+
+    func testBoardGroupingIsLocalToTheProjectTabAndRestoresWithoutWritingTasks() async throws {
+        let suite = "BoardGrouping.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PlannerViewPreferencesStore(defaults: defaults)
+        let tab = UUID()
+        let client = Fixture.client()
+        func planner(_ tabID: UUID) -> AppModel {
+            AppModel(client: client, platform: KshiftNoopPlatformCapabilities(platform: .macOS),
+                     workspaceID: "team", tabID: tabID, preferencesStore: store)
+        }
+        let model = planner(tab)
+        await model.bootstrap()
+        XCTAssertEqual(model.mobileBoardGrouping, .priority)
+        XCTAssertEqual(model.desktopBoardGrouping, .status)
+        model.viewMode = .board
+        model.searchText = "VoiceOver"
+        model.filter.statuses = [.blocked]
+        model.sortOption = .priority
+        model.mobileBoardScope = .list(for: .priority(.high))
+        let before = model.filteredTasks
+        model.boardGrouping = .status
+        XCTAssertEqual(model.mobileBoardGrouping, .status)
+        XCTAssertEqual(model.desktopBoardGrouping, .status)
+        XCTAssertEqual(model.mobileBoardScope, MobileBoardScope())
+        XCTAssertEqual(model.searchText, "VoiceOver")
+        XCTAssertEqual(model.filter.statuses, [.blocked])
+        XCTAssertEqual(model.sortOption, .priority)
+        XCTAssertEqual(model.filteredTasks, before)
+        model.viewMode = .calendar
+        model.viewMode = .board
+        XCTAssertEqual(model.mobileBoardGrouping, .status)
+        let restored = planner(tab)
+        await restored.bootstrap()
+        XCTAssertEqual(restored.boardGrouping, .status)
+        XCTAssertEqual(restored.searchText, "VoiceOver")
+        restored.mobileBoardScope = .list(for: .status(.blocked))
+        restored.boardGrouping = .priority
+        XCTAssertEqual(restored.desktopBoardGrouping, .priority)
+        XCTAssertEqual(restored.mobileBoardScope, MobileBoardScope())
+        await restored.selectProject(Fixture.customer.id)
+        XCTAssertNil(restored.boardGrouping)
+        await restored.selectProject(Fixture.focus.id)
+        XCTAssertEqual(restored.boardGrouping, .priority)
+        let second = planner(UUID())
+        await second.bootstrap()
+        XCTAssertNil(second.boardGrouping)
+        let commands = await client.recordedEnvelopes
+        XCTAssertTrue(commands.isEmpty)
+    }
+
+    func testOlderOrUnrecognizedGroupingRetainsOtherPlannerPreferences() throws {
+        for value in [#"{"viewMode":"board","searchText":"Ship"}"#,
+                      #"{"viewMode":"board","searchText":"Ship","boardGrouping":"later"}"#] {
+            let preferences = try JSONDecoder().decode(PlannerViewPreferences.self, from: Data(value.utf8))
+            XCTAssertEqual(preferences.viewMode, .board)
+            XCTAssertEqual(preferences.searchText, "Ship")
+            XCTAssertNil(preferences.boardGrouping)
+        }
+    }
+
+    func testDropOnlyChangesTheTargetFieldAndWaitsForTheSnapshot() async throws {
+        let client = Fixture.client()
+        let model = AppModel(client: client, platform: KshiftNoopPlatformCapabilities(platform: .macOS))
+        await model.bootstrap()
+        let task = try XCTUnwrap(model.task(withID: "task-2"))
+        await model.moveOnBoard(task, to: .priority(task.priority))
+        await model.moveOnBoard(task, to: .status(task.status))
+        await model.moveOnBoard(task, to: .priority(.urgent))
+        await model.moveOnBoard(task, to: .status(.inProgress))
+        let commands = await client.recordedEnvelopes
+        XCTAssertEqual(commands.count, 2)
+        guard case .update(let change) = commands.first?.command,
+              case .setStatus(let status) = commands.last?.command else {
+            return XCTFail("Expected one priority update and one status move")
+        }
+        XCTAssertEqual(change.taskID, task.id)
+        XCTAssertEqual(change.expectedTaskVersion, task.version)
+        XCTAssertEqual(change.priority, .urgent)
+        XCTAssertEqual(change.status, task.status)
+        XCTAssertEqual(change.assigneeIDs, task.assigneeIDs)
+        XCTAssertEqual(change.startDate, task.startsOn)
+        XCTAssertEqual(change.plannedDate, task.plannedOn)
+        XCTAssertEqual(change.dueDate, task.dueDate)
+        XCTAssertEqual(status.status, .inProgress)
+        XCTAssertEqual(status.items.first?.taskID, task.id)
+        XCTAssertEqual(model.task(withID: task.id), task, "The server still returned the original snapshot")
+        await model.selectProject(Fixture.customer.id)
+        await model.moveOnBoard(task, to: .priority(.low))
+        let afterSwitch = await client.recordedEnvelopes
+        XCTAssertEqual(afterSwitch.count, 2)
+    }
+
+    func testBoardMoveRoundTripPreservesRelatedData() async throws {
+        let client = DemoKshiftClient()
+        let model = AppModel(client: client, platform: KshiftNoopPlatformCapabilities(platform: .macOS))
+        await model.bootstrap()
+        let task = try XCTUnwrap(model.task(withID: "task-voiceover"))
+        XCTAssertEqual(task.status, .blocked)
+        await model.moveOnBoard(task, to: .priority(.urgent))
+        let promoted = try XCTUnwrap(model.task(withID: task.id))
+        XCTAssertEqual(promoted.priority, .urgent)
+        XCTAssertEqual(promoted.status, .blocked)
+        XCTAssertEqual(promoted.parentID, task.parentID)
+        XCTAssertEqual(promoted.dependencyTaskIDs, task.dependencyTaskIDs)
+        XCTAssertEqual(promoted.tags, task.tags)
+        XCTAssertEqual(promoted.timeBlock, task.timeBlock)
+        XCTAssertEqual(promoted.reminderMinutesBefore, task.reminderMinutesBefore)
+        XCTAssertEqual(promoted.assigneeIDs, task.assigneeIDs)
+        XCTAssertEqual(promoted.position, task.position)
+        await model.moveOnBoard(promoted, to: .status(.inProgress))
+        let moved = try XCTUnwrap(model.task(withID: task.id))
+        XCTAssertEqual(moved.status, .inProgress)
+        XCTAssertEqual(moved.priority, .urgent)
+        XCTAssertEqual(moved.version, task.version + 2)
     }
 
     func testBoardColumnWidthFillsRegularLayoutAndClampsNarrowLayout() {

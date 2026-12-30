@@ -89,7 +89,7 @@ struct TaskCard: View {
 
     @ViewBuilder
     var body: some View {
-        if model.isReadOnlyAggregate {
+        if model.isTaskReadOnly {
             cardContent
         } else {
             cardContent.draggable(task.id)
@@ -110,7 +110,7 @@ struct TaskCard: View {
                         .padding(.trailing, actionTarget)
                         .accessibilityHidden(true)
 
-                    if presentation.hasMetadata {
+                    if presentation.hasMetadata || model.desktopBoardGrouping == .priority {
                         metadataRow
                     } else {
                         HStack(spacing: 0) {
@@ -145,24 +145,24 @@ struct TaskCard: View {
             }
         }
         .onTapGesture {
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly {
                 model.presentDetails(task)
             } else {
                 openQuickEditor()
             }
         }
         .contextMenu {
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly {
                 Button("查看详情") { model.presentDetails(task) }
             } else {
                 Button("编辑") { openQuickEditor() }
                 Button("查看历史和详情") { model.presentDetails(task) }
                 Menu("移动到") {
-                    ForEach(TaskStatus.allCases) { status in
-                        Button(status.title) {
-                            Swift.Task { await model.setStatus(task, to: status) }
+                    ForEach(model.desktopBoardGrouping.groups, id: \.self) { group in
+                        Button(group.title) {
+                            Swift.Task { await model.moveOnBoard(task, to: group) }
                         }
-                        .disabled(task.status == status)
+                        .disabled(group.contains(task))
                     }
                 }
                 Button(task.status == .done ? "标记为待处理" : "标记为已完成") {
@@ -175,11 +175,11 @@ struct TaskCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(task.title)，\(task.status.title)，\(task.priority.title)优先级")
         .accessibilityValue("负责人 \(assigneeNames)，计划 \(planDateLabel)，版本 \(task.version)\(presentation.showsNotes ? "，有备注" : "")")
-        .accessibilityHint(model.isReadOnlyAggregate
+        .accessibilityHint(model.isTaskReadOnly
             ? "打开只读任务详情"
             : "打开任务快速编辑浮层；使用“查看详情”打开任务详情")
         .accessibilityAction {
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly {
                 model.presentDetails(task)
             } else {
                 openQuickEditor()
@@ -247,7 +247,7 @@ struct TaskCard: View {
 
     @ViewBuilder
     private var completionButton: some View {
-        if model.isReadOnlyAggregate {
+        if model.isTaskReadOnly {
             completionIcon
                 .accessibilityHidden(true)
         } else {
@@ -282,7 +282,7 @@ struct TaskCard: View {
     private var metadataRow: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
-                metadataPriority
+                metadataGroupingDetail
                 scheduleLabel
                 metadataAssigneeFixed
                 metadataNotes
@@ -291,7 +291,7 @@ struct TaskCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    metadataPriority
+                    metadataGroupingDetail
                     scheduleLabel
                     Spacer(minLength: 0)
                 }
@@ -308,8 +308,15 @@ struct TaskCard: View {
     }
 
     @ViewBuilder
-    private var metadataPriority: some View {
-        if let priorityCode = presentation.priorityCode {
+    private var metadataGroupingDetail: some View {
+        if model.desktopBoardGrouping == .priority {
+            if task.status != .done {
+                Text(task.status.title)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(task.status.tint)
+                    .fixedSize()
+            }
+        } else if let priorityCode = presentation.priorityCode {
             priorityBadge(priorityCode)
         }
     }
@@ -392,7 +399,7 @@ struct TaskCard: View {
 
     private var moreActionsMenu: some View {
         Menu {
-            if model.isReadOnlyAggregate {
+            if model.isTaskReadOnly {
                 Button {
                     guideRecorder?(.quickEdit)
                     model.presentDetails(task)

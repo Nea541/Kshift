@@ -149,7 +149,7 @@ struct MobileTaskRow: View {
     }
 
     private var square: some View {
-        let tint = task.priority == .low ? Color.secondary : task.priority.quadrant.tint
+        let tint = task.priority == .low ? Color.secondary : task.priority.boardStyle.tint
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
         return ZStack {
             if isDone {

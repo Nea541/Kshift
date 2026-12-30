@@ -1046,7 +1046,7 @@ struct ProjectWorkspaceContentView: View {
             HStack(spacing: 6) {
                 macWorkspaceOverflowMenu
 
-                if !model.isReadOnlyAggregate {
+                if !model.isTaskReadOnly {
                     Button {
                         model.presentNewTaskForCurrentView(assigneeIDs: [])
                     } label: {
@@ -1075,6 +1075,10 @@ struct ProjectWorkspaceContentView: View {
 
     private var macWorkspaceOverflowMenu: some View {
         Menu {
+            if model.viewMode == .board {
+                BoardGroupingPicker(model: model, fallback: .status)
+                Divider()
+            }
             Button {
                 Swift.Task { await model.refresh() }
             } label: {
@@ -1093,7 +1097,7 @@ struct ProjectWorkspaceContentView: View {
         .fixedSize()
         .help("更多操作")
         .accessibilityLabel("更多操作")
-        .accessibilityHint("包含刷新共享快照")
+        .accessibilityHint(model.viewMode == .board ? "看板分组、刷新共享快照" : "包含刷新共享快照")
         .accessibilityIdentifier("mac-workspace-overflow")
     }
 

@@ -261,6 +261,15 @@ public final class AppModel: ObservableObject {
     }
     // The board and the other destinations share one project session.
     @Published var mobileBoardScope = MobileBoardScope()
+    @Published var boardGrouping: BoardGrouping? {
+        didSet {
+            guard boardGrouping != oldValue else { return }
+            mobileBoardScope = MobileBoardScope()
+            persistCurrentPreferences()
+        }
+    }
+    var mobileBoardGrouping: BoardGrouping { boardGrouping ?? .priority }
+    var desktopBoardGrouping: BoardGrouping { boardGrouping ?? .status }
     @Published public var viewMode: PlannerViewMode = .peopleSchedule {
         didSet { persistCurrentPreferences() }
     }
@@ -1435,6 +1444,38 @@ public final class AppModel: ObservableObject {
         )
     }
 
+    /// A cross-column drop changes only the field represented by the target.
+    func moveOnBoard(_ task: TaskItem, to group: BoardGroup) async {
+        guard !isTaskReadOnly, task.projectID == snapshot?.project.id,
+              !group.contains(task) else { return }
+        switch group {
+        case .status(let status):
+            await setStatus(task, to: status)
+        case .priority(let priority):
+            // Preserve optional dates verbatim: opening/saving a draft could supply defaults.
+            _ = await send(.update(UpdateTaskCommand(
+                taskID: task.id,
+                expectedTaskVersion: task.version,
+                title: task.title,
+                notes: task.notes,
+                status: task.status,
+                priority: priority,
+                assigneeIDs: task.assigneeIDs,
+                dueDate: task.dueDate,
+                position: task.position,
+                startDate: task.startsOn,
+                plannedDate: task.plannedOn,
+                tags: task.tags,
+                parentTaskID: task.parentID,
+                dependencyTaskIDs: task.dependencyTaskIDs,
+                timeBlock: task.timeBlock,
+                reminderMinutesBefore: task.reminderMinutesBefore,
+                repeatRule: task.repeatRule,
+                travelMinutesBefore: task.travelMinutesBefore
+            )))
+        }
+    }
+
     public func setStatus(_ task: TaskItem, to status: TaskStatus) async {
         guard task.status != status else { return }
         _ = await send(.setStatus(SetTasksStatusCommand(
@@ -1710,6 +1751,7 @@ public final class AppModel: ObservableObject {
         )
 
         viewMode = initialViewMode ?? preferences.viewMode
+        boardGrouping = preferences.boardGrouping
         calendarPresentation = initialCalendarPresentation ?? preferences.calendarPresentation
         searchText = preferences.searchText
         filter = preferences.filter
@@ -1740,6 +1782,7 @@ public final class AppModel: ObservableObject {
         preferencesStore.save(
             PlannerViewPreferences(
                 viewMode: viewMode,
+                boardGrouping: boardGrouping,
                 calendarPresentation: calendarPresentation,
                 searchText: searchText,
                 filter: filter,
