@@ -92,7 +92,8 @@ public struct KshiftRootView: View {
                 workspace.cancelPendingWorkspaceSwitch()
             }
             MobileActionButton("保留草稿并切换") {
-                Swift.Task { await workspace.confirmPendingWorkspaceSwitch() }
+                guard let performSwitch = workspace.takePendingWorkspaceSwitch() else { return }
+                Swift.Task { await performSwitch() }
             }
         } message: {
             Text(workspace.pendingWorkspaceSwitchMessage ?? "当前工作区有未保存草稿。")
