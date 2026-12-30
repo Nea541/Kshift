@@ -1,0 +1,40 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 235,
+  "exemptions" : {
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "workspace-edit-general",
+    "workspace-member-role-person-ada",
+    "workspace-open-invitation",
+    "workspace-open-permissions"
+  ],
+  "interactive_element_count" : 10,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 8,
+    "AXGroup" : 8,
+    "AXHeading" : 2,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 2,
+    "AXMenuItem" : 188,
+    "AXScrollArea" : 1,
+    "AXStaticText" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

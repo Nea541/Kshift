@@ -3,7 +3,7 @@ slug: /evidence/issue-656-mobile-hig
 title: Kshift 移动界面改造与验证
 type: evidence
 status: review
-updated: "2026-12-29"
+updated: "2026-12-30"
 owner: "@Nea541"
 keywords:
   - iOS
@@ -18,6 +18,31 @@ description: 用项目首页、四个工作页面和编辑器的模拟器截图�
 [任务 #656](https://github.com/Nea541/Kshift/issues/656) · [界面规范](../../specs/ui.md) · [操作说明](../../release-notes/2026-12-29-mobile-hig.md)
 
 iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编辑任务时，标题、描述和图标紧贴键盘，原页面保持可见。Mac 窄窗使用相同的底部面板。
+
+## 工作区与辅助页面
+
+本轮对比以 f0893822 为基线，使用同一份 Demo 快照和 402×874pt 的 Mac 窄窗。旧版把保存、撤销和每行的移除按钮一直摆在首屏。新版把名称、颜色和当前身份放到一起，轻点「编辑」才进入修改。唯一所有者显示锁定图标，其他成员的角色变更和移除集中在成员菜单。
+
+| 管理团队 | 改造前 | 改造后 |
+| --- | --- | --- |
+| Mac 窄窗 | ![原管理页](utilities/before/mac-team.png) | ![新管理页](utilities/after/mac-team.png) |
+| iPhone | ![原管理页](utilities/before/management.png) | ![新管理页](utilities/after/management.png) |
+| 设置 | ![原设置](utilities/before/settings.png) | ![新设置](utilities/after/settings.png) |
+| 筛选 | ![原筛选](utilities/before/filters.png) | ![新筛选](utilities/after/filters.png) |
+
+iPhone 的团队示例使用了一个没有显示名称的测试账号，验证本人显示为「我」以及唯一所有者保护。两组截图的成员顺序因此不同。浅色截图来自 iPhone 17e 模拟器，深色与大字号补充材料在下方。
+
+- [工作区与项目](utilities/after/chooser.png)按所属工作区列出项目，创建入口靠近工作区列表。[新建](utilities/after/newspace.png)与[编辑](utilities/after/editspace.png)使用相同的名称和色板控件。
+- [成员操作](utilities/after/roles.png)和[移除确认](utilities/after/confirmation.png)分别展示选择与确认。测试选择取消并检查成员仍在。[邀请](utilities/after/invitation.png)保留当前版本已有账号的选择能力，未实现 [#635](https://github.com/Nea541/Kshift/issues/635) 的链接邀请或 Apple 登录。测试仅选择候选人并取消，未发送邀请。
+- [个人空间](utilities/after/personal.png)、[团队只读状态](utilities/after/readonly.png)和[权限详情](utilities/after/permissions.png)按实际权限显示不同内容。
+- [大字号](utilities/after/ax-management.png)下成员姓名与角色分行显示。[操作指南](utilities/after/guide.png)指向实际可见的移动入口。
+- [Mac 深色管理页](utilities/after/mac-team-dark.png)与[设置首页](utilities/after/mac-settings.png)使用同一测试窗口尺寸。
+
+Mac 窄窗实测从选择器打开个人管理页，切换到团队，再进入编辑页。[选择器](utilities/ax/u-chooser.json)、[个人空间](utilities/ax/u-personal.json)、[团队](utilities/ax/u-team.json)、[编辑页](utilities/ax/u-edit.json)、[设置](utilities/ax/u-settings.json)、[外观](utilities/ax/u-appearance.json)和[新建工作区](utilities/ax/u-create.json)均通过外部 AX 检查。
+
+测试分别覆盖更改颜色后取消、重新进入后保存、只读工作区隐藏写入口、取消移除成员、筛选及重置、设置直达管理页、打开指南和取消新建工作区。iPhone 辅助功能字号下运行文字裁切与控件描述检查。Mac 另在 402pt 宽实际窗口中走查菜单、编辑、返回和切换。
+
+iPhone 17e 深色模式复测了[管理页](utilities/after/dark-management.png)、[色板](utilities/after/dark-editspace.png)、[移除确认](utilities/after/dark-confirmation.png)、[设置](utilities/after/dark-settings.png)和[筛选](utilities/after/dark-filters.png)。浅色设置页截图拍摄于设置分类图标恢复为圆形之前，最新图标形状见深色设置页。
 
 ## iPhone 17e 模拟器对比
 
@@ -70,7 +95,7 @@ iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编�
 
 | 检查 | 结果 |
 | --- | --- |
-| make swift-test | 452 项，437 通过、15 跳过、0 失败。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
+| make swift-test | 455 项，440 通过、15 跳过、0 失败。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
 | Kshift-iOS-PlannerTests | 2 项通过。需要真实服务器和多账户的 Live P0 场景跳过。 |
 | MobileNavigationTests | iPhone 17e 上分别复测七个场景，包括输入面板尺寸、展开、改动放弃确认、创建重开、键盘工具和大字号、导航、搜索与无障碍。深色模式另测展开和保存重开。 |
 | macOS 与 iOS | 两个平台的 Debug 构建均通过。Mac [待办](after/mac-dark-todos.png)、[日历](after/mac-dark-calendar.png)、[看板](after/mac-dark-board.png)和[排期](after/mac-dark-schedule.png)有深色窗口夹具。 |
@@ -89,7 +114,7 @@ xcodebuild -project Kshift.xcodeproj -scheme Kshift-iOS -configuration Debug \
   -only-testing:Kshift-iOS-PlannerUITests/MobileNavigationTests test
 ```
 
-复测中发现触摸背景可能落到面板内，取消区域已限定在面板上方。切换源码改为单独的扩展工具。另一台 iPhone 18 Pro 模拟器出现过保存后键盘残留，重启后测试服务未连通。关闭前已先结束输入，在 iPhone 17e 浅色与深色模式均验证键盘消失，未取得 18 Pro 复测结果。
+复测中发现触摸背景可能落到面板内，取消区域已限定在面板上方。切换源码改为单独的扩展工具。另一台 iPhone 18 Pro 模拟器出现过保存后键盘残留，重启后测试服务未连通。关闭前已先结束输入，在 iPhone 17e 浅色与深色模式均验证键盘消失。后续新建独立的 18 Pro 模拟器并通过深色模式保存、收键和重开测试，见 [#656 补充记录](https://github.com/Nea541/Kshift/issues/656)。
 
 ## 未覆盖和已知问题
 
