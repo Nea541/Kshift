@@ -5,13 +5,13 @@
   "version": "0.9.0",
   "channel": "stable",
   "platform": "macos",
-  "generated_at": "2026-12-30T07:54:08Z",
+  "generated_at": "2026-12-30T08:35:34Z",
   "source": {
-    "commit": "f8274843baed2de34ad84c7e087d42f1bd321a1c",
+    "commit": "3ab19f7bf735487ac8fdd6e2e41b032fe60d5701",
     "tree_state": "clean",
     "input_algorithm": "kshift-runtime-inputs-v1",
     "input_scope": "macos",
-    "input_sha256": "1bca4c57edc69b959f661a82f26bea708ddb45e1a38d233df6fe04ec6ecdaf85"
+    "input_sha256": "3dffc54fa8449cb26fc3d0efc641bc6209347d19920db93a72aba867790a6865"
   },
   "host": {
     "os": "macOS",
@@ -24,8 +24,8 @@
     "short_version": "0.9.0",
     "build_version": "0.9.0",
     "signature": "ad-hoc",
-    "executable_sha256": "fbc5d393abb0db6fd9530eb547cfa21784f7df39d2dc7e90c2004b36abd7dec2",
-    "application_payload_sha256": "4980b1bc48c58ef0ea03c5ae07d70544d3791c28b7cbe101a331d8aad6b24e9c"
+    "executable_sha256": "11d190411fb9c9a8de841048159490e0b6a29146086d5f65ddc42dcaa8143007",
+    "application_payload_sha256": "c2dfa3b4f31d3a71f12906ad0e955e4f9fd044ee88581b6e31011991a6096e91"
   },
   "gates": [
     {
@@ -90,21 +90,21 @@
         "issue_count": 0,
         "element_count": 258,
         "scope": "external-ax-tree",
-        "screenshot_sha256": "61935a7fb272779e7d6841fd9f7f6b56ca76a8ed30428d924c1da86a11ea4f62"
+        "screenshot_sha256": "49f27115d98b6636bc510dcb5da4384291c22ebd64586bc4cdb09362cdd620d8"
       }
     },
     {
       "name": "performance",
       "status": "passed",
       "detail": {
-        "average_ms": 1380.0146247570713,
+        "average_ms": 1383.1009583858151,
         "iterations": 3,
-        "maximum_ms": 1388.92245804891,
+        "maximum_ms": 1413.3318336680532,
         "metric": "launch-to-evidence-ready",
         "samples_ms": [
-          1388.92245804891,
-          1381.9700414314866,
-          1369.1513747908175
+          1372.6212498731911,
+          1413.3318336680532,
+          1363.3497916162014
         ]
       }
     }

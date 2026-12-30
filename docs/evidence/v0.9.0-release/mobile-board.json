@@ -166,19 +166,19 @@
       ],
       "header_labels": {
         "mobile-board-priority-urgent": [
-          "重要且紧急",
+          "P0 重要且紧急",
           "1 项"
         ],
         "mobile-board-priority-high": [
-          "重要不紧急",
+          "P1 重要不紧急",
           "2 项"
         ],
         "mobile-board-priority-medium": [
-          "不重要但紧急",
+          "P2 不重要但紧急",
           "3 项"
         ],
         "mobile-board-priority-low": [
-          "不重要不紧急",
+          "P3 不重要不紧急",
           "0 项"
         ]
       },
@@ -353,19 +353,19 @@
       ],
       "header_labels": {
         "mobile-board-priority-urgent": [
-          "重要且紧急",
+          "P0 重要且紧急",
           "1 项"
         ],
         "mobile-board-priority-high": [
-          "重要不紧急",
+          "P1 重要不紧急",
           "2 项"
         ],
         "mobile-board-priority-medium": [
-          "不重要但紧急",
+          "P2 不重要但紧急",
           "3 项"
         ],
         "mobile-board-priority-low": [
-          "不重要不紧急",
+          "P3 不重要不紧急",
           "0 项"
         ]
       },
@@ -534,19 +534,19 @@
       ],
       "header_labels": {
         "mobile-board-priority-urgent": [
-          "重要且紧急",
+          "P0 重要且紧急",
           "1 项"
         ],
         "mobile-board-priority-high": [
-          "重要不紧急",
+          "P1 重要不紧急",
           "2 项"
         ],
         "mobile-board-priority-medium": [
-          "不重要但紧急",
+          "P2 不重要但紧急",
           "3 项"
         ],
         "mobile-board-priority-low": [
-          "不重要不紧急",
+          "P3 不重要不紧急",
           "0 项"
         ]
       },
@@ -580,7 +580,7 @@
         "mobile-board-clear-priority": [
           24.0,
           90.0,
-          83.5,
+          102.5,
           44.0
         ],
         "mobile-board-status-picker": [
@@ -828,19 +828,19 @@
       ],
       "header_labels": {
         "mobile-board-priority-urgent": [
-          "重要且紧急",
+          "P0 重要且紧急",
           "1 项"
         ],
         "mobile-board-priority-high": [
-          "重要不紧急",
+          "P1 重要不紧急",
           "2 项"
         ],
         "mobile-board-priority-medium": [
-          "不重要但紧急",
+          "P2 不重要但紧急",
           "3 项"
         ],
         "mobile-board-priority-low": [
-          "不重要不紧急",
+          "P3 不重要不紧急",
           "0 项"
         ]
       },
@@ -1099,19 +1099,19 @@
       ],
       "header_labels": {
         "mobile-board-priority-urgent": [
-          "重要且紧急",
+          "P0 重要且紧急",
           "1 项"
         ],
         "mobile-board-priority-high": [
-          "重要不紧急",
+          "P1 重要不紧急",
           "2 项"
         ],
         "mobile-board-priority-medium": [
-          "不重要但紧急",
+          "P2 不重要但紧急",
           "3 项"
         ],
         "mobile-board-priority-low": [
-          "不重要不紧急",
+          "P3 不重要不紧急",
           "0 项"
         ]
       },
