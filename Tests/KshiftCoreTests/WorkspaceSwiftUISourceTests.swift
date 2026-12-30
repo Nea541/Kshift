@@ -1038,12 +1038,14 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
 
         let board = try read("Sources/KshiftUI/Mobile/MobileBoardView.swift")
         for marker in [
-            "statusToolbar",
+            "MobileBoardProjection",
+            "priorityGrid(board)",
+            "mobile-board-priority-",
+            "listHeading(count:",
             "mobile-board-status-picker",
             "TaskStatus.allCases",
-            ".pickerStyle(.segmented)",
-            ".pickerStyle(.menu)",
-            "dynamicTypeSize.isAccessibilitySize",
+            ".pickerStyle(.inline)",
+            "typeSize.isAccessibilitySize",
             "List",
             "MobileTaskRow(",
             "showsTrailingMenu: true",
@@ -1052,6 +1054,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(board.contains(marker), "Missing mobile board marker: \(marker)")
         }
+        XCTAssertFalse(board.contains(".pickerStyle(.segmented)"))
         XCTAssertFalse(board.contains("ScrollView(.horizontal"))
         XCTAssertFalse(board.contains("ProjectTabBar"))
 

@@ -1917,8 +1917,9 @@ final class MobileNavigationTests: XCTestCase {
         app.buttons["mobile-search-cancel"].firstMatch.tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 5))
         select("board", surface: "mobile-board-status-picker")
-        let inProgress = app.segmentedControls.buttons["进行中"].firstMatch
-        inProgress.tap()
+        tapTool("mobile-board-status-picker")
+        tapTool("进行中")
+        verifyBoardStatus("进行中")
         select("calendar", surface: "mobile-calendar-date-picker")
         select("schedule", surface: "mobile-schedule-date-picker")
         let lastTask = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "mobile-task-row-task-tomorrow")).firstMatch
@@ -1928,7 +1929,7 @@ final class MobileNavigationTests: XCTestCase {
         XCTAssertLessThanOrEqual(lastTask.frame.maxY, app.tabBars.firstMatch.frame.minY)
         capture("end")
         select("board", surface: "mobile-board-status-picker")
-        XCTAssertTrue(inProgress.isSelected)
+        verifyBoardStatus("进行中")
         app.buttons["mobile-add-task"].firstMatch.tap()
         let title = app.descendants(matching: .any)["task-title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 5), app.debugDescription)
@@ -1940,7 +1941,7 @@ final class MobileNavigationTests: XCTestCase {
         tapTool("cancel-task-editor")
         tapTool("discard-task-changes")
         XCTAssertTrue(title.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(inProgress.isSelected)
+        verifyBoardStatus("进行中")
         app.buttons["mobile-context-button"].firstMatch.tap()
         let close = app.buttons["mobile-context-close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 5))
@@ -1952,7 +1953,10 @@ final class MobileNavigationTests: XCTestCase {
     func testLargeTextProjectTabs() throws {
         openProject(largeText: true)
         select("todos", surface: "mobile-task-list-view")
-        select("board", surface: "mobile-board-status-picker")
+        select("board", surface: "mobile-board-priority-urgent")
+        let urgent = app.buttons["mobile-board-priority-urgent"].firstMatch
+        XCTAssertTrue(urgent.isHittable)
+        XCTAssertGreaterThanOrEqual(urgent.frame.height, 44)
         select("calendar", surface: "mobile-calendar-date-picker")
         select("schedule", surface: "mobile-schedule-date-picker")
         let bar = app.tabBars.firstMatch
@@ -2274,15 +2278,99 @@ final class MobileNavigationTests: XCTestCase {
         tapTool("mobile-search-cancel")
         XCTAssertTrue(ship.waitForExistence(timeout: 4))
         select("board", surface: "mobile-board-status-picker")
+        tapTool("mobile-board-priority-high")
         tapTool("mobile-search-button")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.typeText("VoiceOver")
+        field.typeText("VoiceOver\n")
         XCTAssertTrue(app.buttons["mobile-board-show-matches"].firstMatch.waitForExistence(timeout: 5))
         capture("boardmatch")
         tapTool("mobile-board-show-matches")
         XCTAssertTrue(app.buttons["mobile-task-row-task-voiceover"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["mobile-board-priority-high"].firstMatch.isSelected)
+        XCTAssertEqual(field.value as? String, "VoiceOver")
         tapTool("mobile-search-cancel")
         capture("statusboard")
+    }
+
+    private func verifyBoardStatus(_ title: String) {
+        let menus = app.buttons.matching(identifier: "mobile-board-status-picker")
+        let active = menus.matching(NSPredicate(format: "value == %@", title)).firstMatch
+        XCTAssertTrue(active.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(menus.count, 1)
+    }
+
+    func testMobileBoardPriorities() {
+        openProject()
+        select("board", surface: "mobile-board-priority-urgent")
+        verifyBoardStatus("全部状态")
+
+        let tiles = ["urgent", "high", "medium", "low"].map { app.buttons["mobile-board-priority-\($0)"].firstMatch }
+        let high = tiles[1]
+        let status = app.buttons["mobile-board-status-picker"].firstMatch
+        let firstTask = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mobile-task-row-'")).firstMatch
+        XCTAssertTrue(firstTask.waitForExistence(timeout: 5))
+        for (tile, count) in zip(tiles, [1, 2, 3, 0]) {
+            XCTAssertTrue(tile.isHittable, tile.identifier)
+            XCTAssertFalse(tile.isSelected)
+            XCTAssertEqual(tile.value as? String, "\(count) 项", tile.identifier)
+            XCTAssertGreaterThanOrEqual(tile.frame.width, 44)
+            XCTAssertGreaterThanOrEqual(tile.frame.height, 44)
+        }
+        let frames = tiles.map(\.frame)
+        XCTAssertEqual(frames[0].minY, frames[1].minY, accuracy: 1)
+        XCTAssertEqual(frames[2].minY, frames[3].minY, accuracy: 1)
+        XCTAssertEqual(frames[0].minX, frames[2].minX, accuracy: 1)
+        XCTAssertEqual(frames[1].minX, frames[3].minX, accuracy: 1)
+        XCTAssertLessThanOrEqual(frames[0].maxX, frames[1].minX)
+        XCTAssertLessThanOrEqual(frames[0].maxY, frames[2].minY)
+        XCTAssertLessThanOrEqual(frames[3].maxY, status.frame.minY + 1)
+        XCTAssertLessThanOrEqual(status.frame.maxY, firstTask.frame.minY + 1)
+        XCTAssertTrue(firstTask.isHittable)
+        capture("boardoverview")
+
+        let ship = app.buttons["mobile-task-row-task-launch-brief"].firstMatch
+        let review = app.buttons["mobile-task-row-task-review-window"].firstMatch
+        let schedule = app.buttons["mobile-task-row-task-schedule"].firstMatch
+        high.tap()
+        XCTAssertTrue(high.wait(for: \.isSelected, toEqual: true, timeout: 4))
+        XCTAssertTrue(ship.waitForExistence(timeout: 4))
+        XCTAssertTrue(review.waitForExistence(timeout: 4))
+        XCTAssertFalse(schedule.exists)
+        capture("boardhigh")
+        high.tap()
+        XCTAssertTrue(high.wait(for: \.isSelected, toEqual: false, timeout: 4))
+        XCTAssertTrue(schedule.waitForExistence(timeout: 4))
+
+        tiles[3].tap()
+        XCTAssertTrue(app.buttons["mobile-board-show-matches"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(firstTask.exists)
+        capture("boardempty")
+        tapTool("mobile-board-show-matches")
+        XCTAssertTrue(ship.waitForExistence(timeout: 5))
+        XCTAssertFalse(tiles[3].isSelected)
+
+        tapTool("mobile-board-status-picker")
+        tapTool("进行中")
+        verifyBoardStatus("进行中")
+        XCTAssertEqual(high.value as? String, "1 项")
+        XCTAssertFalse(ship.exists)
+        high.tap()
+        XCTAssertTrue(review.waitForExistence(timeout: 4))
+        XCTAssertFalse(schedule.exists)
+        capture("boardfiltered")
+
+        tapTool("mobile-add-task")
+        let priority = app.buttons["mobile-input-priority-menu"].firstMatch
+        XCTAssertTrue(priority.waitForExistence(timeout: 5))
+        XCTAssertEqual(priority.value as? String, "高")
+        tapTool("mobile-keyboard-more-menu")
+        let editorStatus = app.buttons["mobile-input-status-menu"].firstMatch
+        XCTAssertTrue(editorStatus.waitForExistence(timeout: 5))
+        XCTAssertEqual(editorStatus.value as? String, "进行中")
+        tapTool("cancel-task-editor")
+        XCTAssertTrue(high.waitForExistence(timeout: 5))
+        XCTAssertTrue(high.isSelected)
+        verifyBoardStatus("进行中")
     }
 
     private func verifyCalendarMode(_ title: String) {

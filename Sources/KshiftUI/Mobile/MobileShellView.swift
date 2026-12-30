@@ -570,6 +570,7 @@ struct MobileShellView: View {
                 set: { destination in selectDestination(destination) }
             )) {
                 ForEach(MobileDestination.allCases) { destination in
+                    let compactTitle = (destination == .calendar || destination == .board) && !usesProjectSubtitle
                     Tab(destination.title, systemImage: destination.symbol, value: destination) {
                         NavigationStack {
                             Group {
@@ -580,8 +581,8 @@ struct MobileShellView: View {
                                     page(destination, model: model)
                                 }
                             }
-                            .navigationTitle(destination == .calendar && !usesProjectSubtitle ? "" : destination.title)
-                            .toolbarTitleDisplayMode(destination == .calendar && !usesProjectSubtitle ? .inline : .automatic)
+                            .navigationTitle(compactTitle ? "" : destination.title)
+                            .toolbarTitleDisplayMode(compactTitle ? .inline : .automatic)
                             .toolbar { projectToolbar(model) }
                             .toolbarVisibility(isSearchPresented ? .hidden : .automatic, for: .automatic)
                         }
@@ -620,8 +621,9 @@ struct MobileShellView: View {
     private func addTaskButton(_ model: AppModel) -> some View {
         Button {
             model.presentNewTaskForCurrentView(assigneeIDs: [])
-            if model.viewMode == .board, model.mobileBoardStatus != .done {
-                model.editorDraft?.status = model.mobileBoardStatus
+            if model.viewMode == .board, var draft = model.editorDraft {
+                model.mobileBoardScope.apply(to: &draft)
+                model.editorDraft = draft
             }
         } label: {
             Label("新建任务", systemImage: "plus")

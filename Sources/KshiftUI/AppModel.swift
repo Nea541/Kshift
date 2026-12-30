@@ -248,7 +248,11 @@ public final class AppModel: ObservableObject {
             refreshReminderNotifications(requestAuthorization: false)
         }
     }
-    @Published public var selectedProjectID: String?
+    @Published public var selectedProjectID: String? {
+        didSet {
+            if oldValue != selectedProjectID { mobileBoardScope = MobileBoardScope() }
+        }
+    }
     @Published public var selectedDate = KshiftDate.startOfDay(.now) {
         didSet {
             invalidateRuntimeBoardProjection()
@@ -256,7 +260,7 @@ public final class AppModel: ObservableObject {
         }
     }
     // The board and the other destinations share one project session.
-    @Published var mobileBoardStatus: TaskStatus = .todo
+    @Published var mobileBoardScope = MobileBoardScope()
     @Published public var viewMode: PlannerViewMode = .peopleSchedule {
         didSet { persistCurrentPreferences() }
     }

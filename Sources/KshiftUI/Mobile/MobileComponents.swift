@@ -237,6 +237,7 @@ struct MobileTaskRow: View {
 
     private var metadataLine: String {
         var parts: [String] = []
+        if metadataStyle == .board && sectionID == nil { parts.append(task.priority.code) }
         let dateLabel = scheduleDateLabel
         let whenText = timeLabel
         if metadataStyle != .list || whenText == nil || (sectionID == nil &&

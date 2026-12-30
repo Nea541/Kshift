@@ -31,6 +31,84 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         XCTAssertEqual(columns.map(\.tasks.count), [0, 0, 0, 1])
     }
 
+    func testMobileBoardSummariesCountEachPriorityAndKeepListOrder() {
+        let tasks = [
+            Fixture.task(id: "late", projectID: Fixture.focus.id, title: "Beta", priority: .high),
+            Fixture.task(id: "now", projectID: Fixture.focus.id, title: "Urgent", status: .blocked, priority: .urgent),
+            Fixture.task(id: "old", projectID: Fixture.focus.id, title: "Alpha", status: .done, priority: .high),
+            Fixture.task(id: "low", projectID: Fixture.focus.id, title: "Low", priority: .low),
+        ]
+        var scope = MobileBoardScope()
+        var board = MobileBoardProjection(matches: tasks, scope: scope)
+        XCTAssertEqual(MobileBoardProjection.priorities, [.urgent, .high, .medium, .low])
+        XCTAssertEqual(MobileBoardProjection.priorities.map { board.summaries[$0]?.count ?? 0 }, [1, 2, 0, 1])
+        XCTAssertEqual(board.tasks, tasks)
+        XCTAssertEqual(board.summaries[.high]?.firstTitle, "Beta")
+        scope.toggle(.high)
+        board = MobileBoardProjection(matches: tasks, scope: scope)
+        XCTAssertEqual(board.tasks.map(\.id), ["late", "old"])
+        XCTAssertEqual(board.summaries[.urgent]?.count, 1)
+        scope.status = .todo
+        board = MobileBoardProjection(matches: tasks, scope: scope)
+        XCTAssertEqual(board.tasks.map(\.id), ["late"])
+        XCTAssertEqual(board.summaries[.high]?.count, 1)
+        XCTAssertEqual(board.summaries[.low]?.count, 1)
+        scope.toggle(.medium)
+        XCTAssertTrue(MobileBoardProjection(matches: tasks, scope: scope).tasks.isEmpty)
+        scope.toggle(.medium)
+        XCTAssertEqual(MobileBoardProjection(matches: tasks, scope: scope).tasks.map(\.id), ["late", "low"])
+    }
+
+    func testMobileBoardSelectionStaysLocalAndRespectsProjectSearch() async throws {
+        let suite = "MobileBoard.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = AppModel(
+            client: Fixture.client(),
+            platform: KshiftNoopPlatformCapabilities(platform: .iOS),
+            preferencesStore: PlannerViewPreferencesStore(defaults: defaults)
+        )
+        await model.bootstrap()
+        model.viewMode = .board
+        model.mobileBoardScope.toggle(.high)
+        model.searchText = "VoiceOver"
+        let projection = MobileBoardProjection(matches: model.filteredTasks, scope: model.mobileBoardScope)
+        XCTAssertTrue(projection.tasks.isEmpty)
+        XCTAssertNil(projection.summaries[.high])
+        XCTAssertEqual(projection.summaries[.medium]?.count, 1)
+        model.viewMode = .workList
+        XCTAssertEqual(model.filteredTasks.map(\.id), ["task-2"])
+        XCTAssertFalse(model.filter.isActive)
+        model.viewMode = .board
+        XCTAssertEqual(model.mobileBoardScope.priority, .high)
+        await model.selectProject(Fixture.customer.id)
+        XCTAssertEqual(model.mobileBoardScope, MobileBoardScope())
+        XCTAssertEqual(model.filteredTasks.map(\.id), ["customer-1"])
+    }
+
+    func testMobileBoardPrefillsDraftAndFollowsOnlyActiveSelections() {
+        var scope = MobileBoardScope(priority: .urgent, status: .inProgress)
+        var draft = TaskDraft(projectID: Fixture.focus.id, assigneeIDs: [], dueDate: .now)
+        scope.apply(to: &draft)
+        XCTAssertEqual(draft.priority, .urgent)
+        XCTAssertEqual(draft.status, .inProgress)
+        draft.priority = .low
+        draft.status = .blocked
+        scope.revealCreatedTask(draft)
+        XCTAssertEqual(scope, MobileBoardScope(priority: .low, status: .blocked))
+
+        scope = MobileBoardScope()
+        scope.revealCreatedTask(draft)
+        XCTAssertEqual(scope, MobileBoardScope())
+        scope.status = .done
+        var newDraft = TaskDraft(projectID: Fixture.focus.id, assigneeIDs: [], dueDate: .now)
+        scope.apply(to: &newDraft)
+        XCTAssertEqual(newDraft.status, .todo)
+        XCTAssertEqual(newDraft.priority, .medium)
+        scope.revealCreatedTask(newDraft)
+        XCTAssertEqual(scope, MobileBoardScope(status: .todo))
+    }
+
     func testBoardColumnWidthFillsRegularLayoutAndClampsNarrowLayout() {
         XCTAssertEqual(
             PlannerBoardLayout.columnWidth(availableWidth: 1_200),

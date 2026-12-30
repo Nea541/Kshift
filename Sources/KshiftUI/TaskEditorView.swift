@@ -2283,7 +2283,7 @@ struct TaskEditorView: View {
             if saved {
                 if createsTask {
                     if onQuickDismiss != nil, model.viewMode == .board {
-                        model.mobileBoardStatus = submitted.status
+                        model.mobileBoardScope.revealCreatedTask(submitted)
                     }
                     guideRecorder?(.createTodo)
                 }
