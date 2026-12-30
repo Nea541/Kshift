@@ -2334,7 +2334,10 @@ final class MobileNavigationTests: XCTestCase {
         for (name, key, dayCount) in [("日", "day", 0), ("三日", "three", 3), ("周", "week", 7),
                                       ("月", "month", 0), ("年", "year", 0)] {
             tapTool("mobile-calendar-presentation")
-            if key == "day" { capture("scalemenu") }
+            if key == "day" {
+                XCTAssertTrue(app.buttons["日"].firstMatch.waitForExistence(timeout: 5))
+                capture("scalemenu")
+            }
             tapTool(name)
             verifyCalendarMode(name)
             if key == "day" {
@@ -2416,6 +2419,7 @@ final class MobileNavigationTests: XCTestCase {
         openProject(largeText: true)
         select("calendar", surface: "mobile-calendar-presentation")
         tapTool("mobile-calendar-presentation")
+        XCTAssertTrue(app.buttons["年"].firstMatch.waitForExistence(timeout: 5))
         capture("scalemenu")
         tapTool("年")
         verifyCalendarMode("年")
