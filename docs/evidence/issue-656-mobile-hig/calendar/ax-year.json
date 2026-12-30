@@ -1,0 +1,48 @@
+{
+  "audit_passed" : true,
+  "duplicate_identifiers" : [
+
+  ],
+  "element_count" : 264,
+  "exemptions" : {
+    "native-scroll-chrome" : 2,
+    "native-stepper" : 2,
+    "native-window-chrome" : 3
+  },
+  "expected_identifiers" : [
+    "calendar-year-month-1",
+    "calendar-year-month-12",
+    "mobile-calendar-date-picker",
+    "mobile-calendar-next",
+    "mobile-calendar-presentation",
+    "mobile-calendar-previous",
+    "mobile-calendar-today"
+  ],
+  "interactive_element_count" : 37,
+  "issue_count" : 0,
+  "issues" : [
+
+  ],
+  "missing_identifiers" : [
+
+  ],
+  "role_counts" : {
+    "AXApplication" : 1,
+    "AXButton" : 31,
+    "AXGroup" : 8,
+    "AXMenu" : 13,
+    "AXMenuBar" : 1,
+    "AXMenuBarItem" : 9,
+    "AXMenuButton" : 1,
+    "AXMenuItem" : 189,
+    "AXOpaqueProviderGroup" : 1,
+    "AXRadioButton" : 5,
+    "AXRadioGroup" : 1,
+    "AXScrollArea" : 1,
+    "AXScrollBar" : 1,
+    "AXValueIndicator" : 1,
+    "AXWindow" : 1
+  },
+  "scope" : "external-ax-tree",
+  "window_count" : 1
+}

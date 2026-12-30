@@ -19,6 +19,29 @@ description: 用项目首页、四个工作页面和编辑器的模拟器截图�
 
 iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编辑任务时，标题、描述和图标紧贴键盘，原页面保持可见。Mac 窄窗使用相同的底部面板。
 
+## 日历视图切换
+
+日、三日、周、月、年五个时间尺度可以直接选择。日期栏右侧的列表图标保留原有连续 14 天的任务列表。横屏高度较小或使用辅助功能大字号时，在日期栏右侧打开当前视图菜单。首次进入仍默认选中周。
+
+| 之前的入口 | 本轮周视图 | 本轮年视图 |
+| --- | --- | --- |
+| ![原日期栏和图标菜单](after/calendar.png) | ![周视图与五档切换](calendar/week.png) | ![十二个月份](calendar/year.png) |
+
+| 日 | 三日 | 月 |
+| --- | --- | --- |
+| ![日视图](calendar/day.png) | ![三日视图](calendar/three.png) | ![月视图](calendar/month.png) |
+
+### 验证路径
+
+- 在 iPhone 17e 模拟器上运行 testCalendarScalePickerAndYearNavigation。逐个点击五档，验证切换前后选中日期相同。日、三日、周分别检查 1、3、7 个日期标题。常规字号时，七个日期在同一屏，日期和分段按钮的目标宽度均至少 44pt。
+- 从 2026 年切至 [2027 年](calendar/nextyear.png)，验证一月标签与日期一起更新。上一年、下一年和今天使用项目时区。选中 12 月 30 日再点二月，落在 [2 月 28 日](calendar/february.png)。从 [14 天列表](calendar/list.png)打开菜单可以回到年视图。
+- testCalendarScaleMenuAtLargeText 从[大字号菜单](calendar/large-menu.png)进入[月份列表](calendar/large-year.png)，再点一个可见月份打开月视图。每月是一个可点击的整体，辅助功能说明包含年月和有任务的天数。预览中高亮有匹配任务的日期。
+- testWeekHeaderOpensSelectedDay 验证在周视图点击第一天后，日视图只显示所选日期。深色模式 4 项用例通过，含五档切换、大字号菜单、月历与排期、从周进入日。深色示例包括[日](calendar/dark-day.png)、[三日](calendar/dark-three.png)、[周](calendar/dark-week.png)、[月](calendar/dark-month.png)、[年](calendar/dark-year.png)和[列表](calendar/dark-list.png)。
+- 模型测试覆盖闰日、首日偏好、项目时区、跨年自然日跨度、午夜结束与次日续段、筛选后的可见任务数、旧列表偏好和不同工作区、项目及标签页的视图恢复。
+- Mac 开发版实测从 402pt 的[年视图](calendar/ax-year.json)点击二月进入[月视图](calendar/ax-month.json)，调整至 [1142pt](calendar/ax-regular-1142.json) 后仍选中 2026 年 2 月 28 日。三份外部 AX 审计均无缺失、重复标识或其他问题。窗口渲染检查包含[标准宽度](calendar/mac-light.png)、[窄窗深色](calendar/mac-compact-dark.png)和[辅助功能字号](calendar/mac-compact-accessibility3.png)。
+
+本轮日历实现提交为 59ba18d6。上述证据使用本地 Demo 数据。日期语言受设备与应用偏好影响，截图中的月份名称有英文显示。尚未进行真机和人工 VoiceOver 验收。
+
 ## 全页面交互复查
 
 本轮在 #657 上继续迭代，代码提交为 af81f0b9。下面左列使用本 PR 前几轮的模拟器存档，右列为本轮复测。比较相同操作入口与结果，设备、测试数据和日期可能不同。
@@ -125,7 +148,7 @@ iPhone 17e 深色模式复测了[管理页](utilities/after/dark-management.png)
 
 | 检查 | 结果 |
 | --- | --- |
-| make swift-test | XCTest 共 459 项，444 通过、15 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
+| make swift-test | XCTest 共 463 项，449 通过、14 跳过、0 失败。Swift Testing 另有 9 项通过。跳过项需要外部服务、其他视觉夹具目录或性能开关。 |
 | Kshift-iOS-PlannerTests | 2 项通过。需要真实服务器和多账户的 Live P0 场景跳过。 |
 | MobileNavigationTests | iPhone 17e 上分别复测七个场景，包括输入面板尺寸、展开、改动放弃确认、创建重开、键盘工具和大字号、导航、搜索与无障碍。深色模式另测展开和保存重开。 |
 | macOS 与 iOS | 两个平台的 Debug 构建均通过。Mac [待办](after/mac-dark-todos.png)、[日历](after/mac-dark-calendar.png)、[看板](after/mac-dark-board.png)和[排期](after/mac-dark-schedule.png)有深色窗口夹具。 |
