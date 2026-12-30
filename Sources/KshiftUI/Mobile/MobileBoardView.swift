@@ -4,12 +4,14 @@ import SwiftUI
 /// Importance and urgency are display names for the four existing priorities.
 /// A deadline never moves a task between quadrants.
 extension TaskPriority {
-    var quadrant: (number: String, title: String, tint: Color) {
+    var boardHeading: String { "\(code) \(quadrant.title)" }
+
+    var quadrant: (title: String, tint: Color) {
         switch self {
-        case .urgent: ("Ⅰ", "重要且紧急", Color(red: 0.98, green: 0.38, blue: 0.54))
-        case .high: ("Ⅱ", "重要不紧急", Color(red: 1, green: 0.64, blue: 0.03))
-        case .medium: ("Ⅲ", "不重要但紧急", Color(red: 0.27, green: 0.43, blue: 0.97))
-        case .low: ("Ⅳ", "不重要不紧急", Color(red: 0.06, green: 0.74, blue: 0.57))
+        case .urgent: ("重要且紧急", Color(red: 0.98, green: 0.38, blue: 0.54))
+        case .high: ("重要不紧急", Color(red: 1, green: 0.64, blue: 0.03))
+        case .medium: ("不重要但紧急", Color(red: 0.27, green: 0.43, blue: 0.97))
+        case .low: ("不重要不紧急", Color(red: 0.06, green: 0.74, blue: 0.57))
         }
     }
 }
@@ -25,6 +27,7 @@ struct MobileBoardScope: Equatable {
     var status: TaskStatus?
 
     var showsList: Bool { mode != .quadrants }
+    var navigationTitle: String { showsList ? "任务列表" : "优先级" }
     var priority: TaskPriority? {
         guard case .list(let value) = mode else { return nil }
         return value
@@ -89,7 +92,7 @@ struct MobileBoardView: View {
         .background(MobileBoardBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-board-view")
-        .accessibilityLabel(model.mobileBoardScope.showsList ? "任务列表" : "四象限")
+        .accessibilityLabel(model.mobileBoardScope.navigationTitle)
     }
 
     private var addButton: some View {
@@ -147,29 +150,28 @@ struct MobileBoardView: View {
             Button {
                 model.mobileBoardScope.mode = .list(priority)
             } label: {
-                HStack(spacing: 5) {
-                    Text(style.number)
-                        .font(.system(size: 12, weight: .bold, design: .serif))
-                        .foregroundStyle(.white)
-                        .frame(width: 18, height: 18)
-                        .background(style.tint, in: Circle())
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(priority.code)
+                        .font(.system(size: min(headingSize + 1, 19), weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .fixedSize()
                     Text(style.title)
                         .font(.system(size: min(headingSize, 18), weight: .semibold))
-                        .foregroundStyle(titleTint)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
                         .minimumScaleFactor(0.9)
                 }
+                .foregroundStyle(titleTint)
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(style.title)
+                .accessibilityLabel(priority.boardHeading)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(style.title)
+            .accessibilityLabel(priority.boardHeading)
             .accessibilityValue("\(tasks.count) 项")
-            .accessibilityHint("展开此象限的任务列表")
+            .accessibilityHint("展开此优先级的任务列表")
             .accessibilityIdentifier("mobile-board-priority-\(priority.rawValue)")
 
             if tasks.isEmpty {
@@ -216,8 +218,8 @@ struct MobileBoardView: View {
             } else {
                 Button { create(in: priority) } label: { label }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(priority.quadrant.title)，没有任务")
-                    .accessibilityHint("在此象限新建任务")
+                    .accessibilityLabel("\(priority.boardHeading)，没有任务")
+                    .accessibilityHint("按此优先级新建任务")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -268,7 +270,7 @@ struct MobileBoardView: View {
                     model.mobileBoardScope.mode = .list(nil)
                 } label: {
                     HStack(spacing: 6) {
-                        Text(priority.quadrant.title)
+                        Text(priority.boardHeading)
                         Image(systemName: "xmark.circle.fill").font(.subheadline).foregroundStyle(.secondary)
                     }
                     .frame(minHeight: 44)
@@ -276,6 +278,7 @@ struct MobileBoardView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("清除优先级筛选")
+                .accessibilityValue(priority.boardHeading)
                 .accessibilityIdentifier("mobile-board-clear-priority")
             } else {
                 Text("全部任务").accessibilityAddTraits(.isHeader)

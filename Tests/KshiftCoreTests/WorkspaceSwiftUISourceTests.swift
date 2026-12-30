@@ -893,7 +893,7 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         XCTAssertFalse(board.contains("firstTitle"))
         XCTAssertFalse(board.contains("summary.count"))
         let shell = try read("Sources/KshiftUI/Mobile/MobileShellView.swift")
-        for marker in ["boardNavigationBar", "四象限", "mobile-board-list", "mobile-board-back"] {
+        for marker in ["boardNavigationBar", "mobileBoardScope.navigationTitle", "返回优先级", "mobile-board-list", "mobile-board-back"] {
             XCTAssertTrue(shell.contains(marker), marker)
         }
     }

@@ -42,13 +42,17 @@ final class PlannerBoardCalendarLayoutTests: XCTestCase {
         let board = MobileBoardProjection(matches: tasks, scope: MobileBoardScope())
         let priorities = MobileBoardProjection.priorities
         XCTAssertEqual(priorities, [.urgent, .high, .medium, .low])
-        XCTAssertEqual(priorities.map { $0.quadrant.title }, ["重要且紧急", "重要不紧急", "不重要但紧急", "不重要不紧急"])
+        XCTAssertEqual(MobileBoardScope().navigationTitle, "优先级")
+        XCTAssertEqual(priorities.map(\.boardHeading), [
+            "P0 重要且紧急", "P1 重要不紧急", "P2 不重要但紧急", "P3 不重要不紧急",
+        ])
         XCTAssertEqual(priorities.map { board.groups[$0]?.count ?? 0 }, [1, 3, 0, 1])
         XCTAssertEqual(board.groups[.high]?.map(\.id), ["late", "next", "done"])
         XCTAssertEqual(board.groups.values.flatMap { $0 }.map(\.id).sorted(), tasks.map(\.id).sorted())
 
         var scope = MobileBoardScope(mode: .list(.high))
         XCTAssertTrue(scope.showsList)
+        XCTAssertEqual(scope.navigationTitle, "任务列表")
         XCTAssertEqual(MobileBoardProjection(matches: tasks, scope: scope).tasks.map(\.id), ["done", "late", "next"])
         scope.status = .todo
         XCTAssertEqual(MobileBoardProjection(matches: tasks, scope: scope).tasks.map(\.id), ["late", "next"])
