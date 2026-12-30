@@ -641,12 +641,15 @@ struct MobileShellView: View {
     private func page(_ destination: MobileDestination, model: AppModel) -> some View {
         VStack(spacing: 0) {
             if model.isTaskReadOnly {
-                Label(model.isReadOnlyAggregate ? "个人项目汇总 · 只读" : "此项目仅可查看", systemImage: "lock")
+                let description = model.isReadOnlyAggregate ? "个人项目汇总 · 只读" : "此项目仅可查看"
+                Label(description, systemImage: "lock")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(description)
                     .accessibilityIdentifier("mobile-project-readonly")
             }
             destinationContent(destination, model: model)

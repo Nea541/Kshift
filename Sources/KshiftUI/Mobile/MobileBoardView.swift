@@ -127,7 +127,7 @@ struct MobileBoardView: View {
                 } else {
                     Text(summary.firstTitle ?? "暂无任务")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.primary.opacity(0.68))
                         .lineLimit(1)
                 }
             }
