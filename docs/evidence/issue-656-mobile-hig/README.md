@@ -17,7 +17,25 @@ description: 用项目首页、四个工作页面和编辑器的模拟器截图�
 
 [任务 #656](https://github.com/Nea541/Kshift/issues/656) · [界面规范](../../specs/ui.md) · [操作说明](../../release-notes/2026-12-29-mobile-hig.md)
 
-iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编辑任务时，标题、描述和图标紧贴键盘，原页面保持可见。Mac 窄窗使用相同的底部面板。
+iPhone 和 Mac 窄窗共享待办、日历、看板和排期四个入口。看板的「＋」在右下角，其他页面在右上角。编辑任务时，标题、描述和常用工具紧贴键盘，原页面保持可见。
+
+## 四象限任务视图
+
+用户提供的参考图把任务直接放在四格里。657.5 以这张图为准，取代下文两轮「摘要格加下方列表」的交互。保留 Kshift 原有的四个底栏入口。
+
+| 窗口与演示项目 | 调整前 | 调整后 |
+| --- | --- | --- |
+| Mac 360pt 宽，Roadmap（原高 710pt，现高 738pt） | ![原先两条任务排在摘要格下方](viewport/team-overview.png) | ![两条 P2 任务在左下格](quadrants/roadmap.png) |
+| Mac 402 × 710pt，Launch Room | ![旧版十字分隔筛选器](viewport/after-board.png) | ![六条任务分别显示在所属的格子中](quadrants/mac.png) |
+| iPhone 17e 模拟器，Launch Room | ![旧版 iPhone 看板](viewport/iphone-board.png) | ![iPhone 四象限与右下角新建入口](quadrants/iphone.png) |
+
+- Ⅰ 重要且紧急、Ⅱ 重要不紧急、Ⅲ 不重要但紧急、Ⅳ 不重要不紧急依次显示 P0、P1、P2、P3 任务。沿用原优先级，截止日期只影响日期标注。四格各自滚动，标题固定。右下格在可滚动区域外预留加号空间。
+- 点方框完成或恢复任务。点任务名打开编辑器。在 [完成后的第 Ⅱ 格](quadrants/checked.png) 中，Ship brief 移到 Review window 后面，文字变灰。恢复后回到原始排序。点「没有任务」可在对应优先级新建。[只读项目](quadrants/readonly.png)隐藏加号，不能改动任务。
+- 点标题展开[本格任务](quadrants/high.png)，还能[按状态筛选](quadrants/filtered.png)。从[更多操作](quadrants/menu.png)打开全部任务、搜索或切换项目。点返回回到四象限。
+- [360pt](quadrants/mac-360.json)、[402pt](quadrants/mac-402.json) 以及 [360pt Release](quadrants/release-360.json) 各记录初始、完成、恢复、展开、返回、打开和关闭菜单七个状态。每组有五次辅助功能检查，均未发现重复或缺失标识。没有附加窗口、外置面板或横向越界。360pt 窗口每格 159 × 280pt，间距 10pt，方框热区 44 × 44pt。
+- macOS arm64 本地 0.8.0（657.5）使用应用提交 ad4c1738。签名和安装文件比对通过。安装后回到 360 × 738pt 的 Roadmap，四个标题和两条任务均可访问。截图和交互测试使用隔离演示数据。
+- iPhone 17e 模拟器浅色两项、深色三项 UI 测试通过。[深色模式](quadrants/dark.png)和[辅助字号](quadrants/large.png)均显示四个象限。辅助字号下长标题可能在两行后截断，点标题可查看全文。[当前优先级没有匹配](quadrants/search.png)时可以保留关键词、放宽范围，也可以清空搜索回到[完整列表](quadrants/list.png)。
+- Swift 测试通过 463 项，另有 14 项跳过。CLI 合同、R0、能力目录、平台边界、反向覆盖和关联审计通过。构建治理检查仍报告基线的四条旧命令缺少构建路径参数。未在实体 iPhone 上验收。
 
 ## 窗口内操作与看板十字格
 
@@ -36,9 +54,9 @@ iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编�
 - [编辑器检查记录](viewport/editor-steps.json)覆盖 33 个检查点。在 402 × 710pt 窗口依次测试[日程菜单](viewport/editor-schedule.png)、[日期](viewport/editor-date.png)、[完整编辑](viewport/editor-expanded.png)、[历史](viewport/editor-history.png)和[新建标签](viewport/tag.png)。取消选日、关闭历史、确认继续编辑后，当前草稿仍可操作。测试使用独立演示数据，未写入用户项目。
 - 360 × 480pt 的自动回归用例检查首层面板的实际尺寸、没有附加子窗口，以及从一层切换到另一层再关闭时，底层交互状态是否恢复。iPhone 模拟器保留[系统设置弹层](viewport/iphone-settings.png)、[日程日期选择](viewport/iphone-date.png)和[月视图](viewport/iphone-calendar.png)。实机键盘、VoiceOver 和系统手势仍需人工确认。
 
-### 优先级十字格
+### 优先级十字格（657.4 历史记录）
 
-| 原来的四个卡片 | 当前十字格 | 按状态和优先级筛选 |
+| 原来的四个卡片 | 657.4 十字格 | 按状态和优先级筛选 |
 | --- | --- | --- |
 | ![旧版看板](viewport/before-board.png) | ![十字分隔线](viewport/after-board.png) | ![选择进行中和 P1](viewport/board-selected.png) |
 
@@ -48,7 +66,7 @@ iPhone 用系统标签栏切换四个页面。新建任务移到右上角。编�
 
 ## 移动看板四象限
 
-移动看板先展示 P0 紧急、P1 高、P2 中、P3 低四个优先级，再列出匹配的任务。每格显示数量，常规字号下还预览按当前排序排在第一的任务。原来的状态选择器移到任务列表标题右侧。两部分一起滚动。
+以下为 657.3 的历史记录。该版移动看板先展示 P0 紧急、P1 高、P2 中、P3 低四个优先级，再列出匹配的任务。每格显示数量，常规字号下还预览按当前排序排在第一的任务。原来的状态选择器移到任务列表标题右侧。两部分一起滚动。
 
 | 402pt 改造前 | 402pt 改造后 | 点 P1 高 |
 | --- | --- | --- |
