@@ -2285,26 +2285,62 @@ final class MobileNavigationTests: XCTestCase {
         capture("statusboard")
     }
 
+    private func verifyCalendarMode(_ title: String) {
+        let menu = app.buttons.matching(identifier: "mobile-calendar-presentation")
+        let current = menu.matching(NSPredicate(format: "value == %@", title)).firstMatch
+        XCTAssertTrue(current.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(menu.count, 1)
+    }
+
+    private func verifyCalendarNavigationRow() {
+        let date = app.buttons["mobile-calendar-date-picker"].firstMatch
+        let dateFrame = date.frame
+        for id in ["mobile-calendar-previous", "mobile-calendar-today", "mobile-calendar-next", "mobile-calendar-presentation"] {
+            let control = app.buttons[id].firstMatch
+            XCTAssertTrue(control.isHittable, id)
+            let frame = control.frame
+            XCTAssertGreaterThanOrEqual(frame.width + 0.01, 44, id)
+            XCTAssertGreaterThanOrEqual(frame.height + 0.01, 44, id)
+            if app.frame.width >= 375 {
+                XCTAssertEqual(frame.midY, dateFrame.midY, accuracy: 1, id)
+            }
+        }
+    }
+
+    private func verifyCompactDayTimeline() {
+        let timeline = app.scrollViews["calendar-timeline-scroll"].firstMatch
+        XCTAssertTrue(timeline.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-'")).count, 0)
+        let date = app.buttons["mobile-calendar-date-picker"].firstMatch
+        let menu = app.buttons["mobile-calendar-presentation"].firstMatch
+        let bandHeight = timeline.frame.minY - max(date.frame.maxY, menu.frame.maxY)
+        // Leave space for the all-day band, without a second row of dates.
+        XCTAssertGreaterThanOrEqual(bandHeight, 44)
+        XCTAssertLessThanOrEqual(bandHeight, 70)
+    }
+
     func testCalendarScalePickerAndYearNavigation() {
         openProject()
         select("calendar", surface: "mobile-calendar-presentation")
-        let picker = app.segmentedControls.firstMatch
-        XCTAssertTrue(picker.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertEqual(picker.buttons.count, 5)
+        verifyCalendarMode("周")
+        verifyCalendarNavigationRow()
+        XCTAssertFalse(app.segmentedControls.firstMatch.exists)
+        XCTAssertFalse(app.buttons["mobile-calendar-presentation-list"].exists)
         let date = app.buttons["mobile-calendar-date-picker"].firstMatch
         let previousDate = date.value as? String
         XCTAssertNotNil(previousDate)
         let days = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-'"))
         let months = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-year-month-'"))
-        for (name, key, dayCount) in [("日", "day", 1), ("三日", "three", 3), ("周", "week", 7),
+        for (name, key, dayCount) in [("日", "day", 0), ("三日", "three", 3), ("周", "week", 7),
                                       ("月", "month", 0), ("年", "year", 0)] {
-            let segment = picker.buttons[name].firstMatch
-            XCTAssertTrue(segment.isHittable, name)
-            XCTAssertGreaterThanOrEqual(segment.frame.width, 44)
-            XCTAssertGreaterThanOrEqual(segment.frame.height, 44)
-            segment.tap()
-            XCTAssertTrue(segment.wait(for: \.isSelected, toEqual: true, timeout: 5))
-            if dayCount != 0 {
+            tapTool("mobile-calendar-presentation")
+            if key == "day" { capture("scalemenu") }
+            tapTool(name)
+            verifyCalendarMode(name)
+            if key == "day" {
+                verifyCalendarNavigationRow()
+                verifyCompactDayTimeline()
+            } else if dayCount != 0 {
                 XCTAssertTrue(app.scrollViews["calendar-timeline-scroll"].firstMatch.waitForExistence(timeout: 5))
                 XCTAssertEqual(days.count, dayCount, name)
                 if key == "week" {
@@ -2341,31 +2377,39 @@ final class MobileNavigationTests: XCTestCase {
         XCTAssertTrue(february.waitForExistence(timeout: 5), app.debugDescription)
         if !february.isHittable { app.swipeDown() }
         february.tap()
-        XCTAssertTrue(picker.buttons["月"].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        verifyCalendarMode("月")
         let selected = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-' AND selected == true")).firstMatch
         XCTAssertTrue(selected.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(selected.identifier.contains("-02-"))
         capture("february")
-        tapTool("mobile-calendar-presentation-list")
+        tapTool("mobile-calendar-presentation")
+        tapTool("列表")
+        verifyCalendarMode("列表")
         XCTAssertTrue(app.descendants(matching: .any)["mobile-calendar-list-view"].firstMatch.waitForExistence(timeout: 5))
         capture("scalelist")
         tapTool("mobile-calendar-presentation")
         tapTool("年")
-        XCTAssertTrue(picker.buttons["年"].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        verifyCalendarMode("年")
     }
 
-    func testWeekHeaderOpensSelectedDay() {
+    func testWeekHeaderOpensSelectedDay() throws {
         openProject()
         select("calendar", surface: "mobile-calendar-presentation")
+        verifyCalendarMode("周")
+        let date = app.buttons["mobile-calendar-date-picker"].firstMatch
+        let previousDate = try XCTUnwrap(date.value as? String)
         let headers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-day-'"))
         XCTAssertEqual(headers.count, 7)
-        let first = headers.element(boundBy: 0)
-        let id = first.identifier
-        XCTAssertTrue(first.isHittable)
-        first.tap()
-        XCTAssertTrue(app.segmentedControls.buttons["日"].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5))
-        XCTAssertEqual(headers.count, 1)
-        XCTAssertEqual(headers.firstMatch.identifier, id)
+        let target = try XCTUnwrap(headers.allElementsBoundByIndex.first { !$0.isSelected && $0.isHittable })
+        let id = target.identifier
+        target.tap()
+        verifyCalendarMode("日")
+        verifyCompactDayTimeline()
+        XCTAssertNotEqual(try XCTUnwrap(date.value as? String), previousDate)
+        tapTool("mobile-calendar-presentation")
+        tapTool("周")
+        verifyCalendarMode("周")
+        XCTAssertTrue(app.buttons[id].firstMatch.wait(for: \.isSelected, toEqual: true, timeout: 5))
     }
 
     func testCalendarScaleMenuAtLargeText() {
@@ -2374,12 +2418,14 @@ final class MobileNavigationTests: XCTestCase {
         tapTool("mobile-calendar-presentation")
         capture("scalemenu")
         tapTool("年")
+        verifyCalendarMode("年")
         let months = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-year-month-'"))
         XCTAssertTrue(months.firstMatch.waitForExistence(timeout: 6), app.debugDescription)
         capture("scaleyear")
         let month = months.allElementsBoundByIndex.first { $0.isHittable }
         XCTAssertNotNil(month)
         month?.tap()
+        verifyCalendarMode("月")
         XCTAssertTrue(app.descendants(matching: .any)["calendar-month-grid"].firstMatch.waitForExistence(timeout: 5))
     }
 
@@ -2397,6 +2443,8 @@ final class MobileNavigationTests: XCTestCase {
         day.tap()
         capture("month")
         tapTool("mobile-calendar-open-day")
+        verifyCalendarMode("日")
+        verifyCompactDayTimeline()
         capture("oneday")
         select("schedule", surface: "mobile-schedule-date-strip")
         let date = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mobile-schedule-day-'")).firstMatch

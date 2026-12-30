@@ -580,7 +580,8 @@ struct MobileShellView: View {
                                     page(destination, model: model)
                                 }
                             }
-                            .navigationTitle(destination.title)
+                            .navigationTitle(destination == .calendar && !usesProjectSubtitle ? "" : destination.title)
+                            .toolbarTitleDisplayMode(destination == .calendar && !usesProjectSubtitle ? .inline : .automatic)
                             .toolbar { projectToolbar(model) }
                             .toolbarVisibility(isSearchPresented ? .hidden : .automatic, for: .automatic)
                         }

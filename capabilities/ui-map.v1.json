@@ -1859,7 +1859,7 @@
       "id": "swiftui.calendar.presentations",
       "platform": "shared-swiftui",
       "capability": "project.snapshot",
-      "surface": "Shared Calendar entry with Day / 3-Day / Week / Month / List natural-day projections and range navigation, including compact travel-time badges on all-day chips, month chips and list rows",
+      "surface": "Shared Calendar with Day / 3-Day / Week / Month / Year / List projections. A single menu in the compact date toolbar replaces the extra row of controls. Day view keeps one date header, the project time zone and all-day actions above the timeline.",
       "source": "Sources/KshiftUI/CalendarView.swift",
       "markers": [
         "struct CalendarView: View",

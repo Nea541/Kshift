@@ -1114,9 +1114,9 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         for marker in [
             "MobileDateNavigation(",
             "identifier: \"mobile-calendar\"",
-            "timeScalePicker",
-            "CalendarPresentation.allCases.filter { $0 != .list }",
-            "mobile-calendar-presentation-list",
+            "presentationMenu",
+            "ForEach(CalendarPresentation.allCases)",
+            ".pickerStyle(.inline)",
             "model.calendarPresentation.title",
             "CalendarView(model: model)",
             "mobileAgendaList",
@@ -1127,7 +1127,10 @@ final class WorkspaceSwiftUISourceTests: XCTestCase {
         ] {
             XCTAssertTrue(calendar.contains(marker), "Missing mobile calendar marker: \(marker)")
         }
-        for forbidden in ["PlannerViewMode", "SummaryStrip", "ProjectTabBar", "scheduleDensity"] {
+        for forbidden in [
+            "PlannerViewMode", "SummaryStrip", "ProjectTabBar", "scheduleDensity",
+            ".pickerStyle(.segmented)", "timeScalePicker", "mobile-calendar-presentation-list",
+        ] {
             XCTAssertFalse(
                 calendar.contains(forbidden),
                 "Mobile calendar must not leak desktop controls: \(forbidden)"

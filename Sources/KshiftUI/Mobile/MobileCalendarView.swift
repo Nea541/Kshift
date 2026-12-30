@@ -4,19 +4,13 @@ import SwiftUI
 struct MobileCalendarView: View {
     @ObservedObject var model: AppModel
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var calendar: Calendar { model.projectCalendar }
 
     var body: some View {
-        GeometryReader { proxy in
-            let useMenu = dynamicTypeSize.isAccessibilitySize || proxy.size.width < 320
-                || proxy.size.height < 390 || model.calendarPresentation == .list
-            VStack(spacing: 0) {
-                if !useMenu { timeScalePicker }
-                navigationRow(useMenu: useMenu)
-                calendarContent
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+        VStack(spacing: 0) {
+            navigationRow
+            calendarContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(MobileGroupedPageBackground())
         .accessibilityElement(children: .contain)
@@ -101,24 +95,6 @@ struct MobileCalendarView: View {
         Binding(get: { model.calendarPresentation }, set: { model.setCalendarPresentation($0) })
     }
 
-    private var timeScalePicker: some View {
-        Picker("日历视图", selection: presentation) {
-            ForEach(CalendarPresentation.allCases.filter { $0 != .list }) { scale in
-                Text(scale.title)
-                    .tag(scale)
-                    .accessibilityIdentifier("mobile-calendar-presentation-\(scale.rawValue)")
-            }
-        }
-        .pickerStyle(.segmented)
-        .controlSize(.large)
-        .labelsHidden()
-        .frame(minHeight: 44)
-        .padding(.horizontal, 16)
-        .accessibilityLabel("日历视图")
-        .accessibilityValue(model.calendarPresentation.title)
-        .accessibilityIdentifier("mobile-calendar-presentation")
-    }
-
     private var rangeTitle: String {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         switch model.calendarPresentation {
@@ -128,7 +104,7 @@ struct MobileCalendarView: View {
         }
     }
 
-    private func navigationRow(useMenu: Bool) -> some View {
+    private var navigationRow: some View {
         MobileDateNavigation(
             title: rangeTitle,
             range: model.calendarPresentation == .year ? [] : model.calendarDays,
@@ -138,22 +114,7 @@ struct MobileCalendarView: View {
             onStep: { model.shiftCalendarRange($0) },
             onToday: { model.selectCalendarToday() }
         ) {
-            if useMenu {
-                presentationMenu
-            } else {
-                Button {
-                    model.setCalendarPresentation(.list)
-                } label: {
-                    Image(systemName: CalendarPresentation.list.symbol)
-                        .font(.body.weight(.medium))
-                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .help("查看 14 天列表")
-                .accessibilityLabel("查看 14 天列表")
-                .accessibilityIdentifier("mobile-calendar-presentation-list")
-            }
+            presentationMenu
         }
     }
 
@@ -178,9 +139,13 @@ struct MobileCalendarView: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("日历视图")
         }
         .menuStyle(.button)
+        .menuIndicator(.hidden)
         .buttonStyle(.plain)
+        .help("切换日历视图")
         .accessibilityLabel("日历视图")
         .accessibilityValue(model.calendarPresentation.title)
         .accessibilityIdentifier("mobile-calendar-presentation")
