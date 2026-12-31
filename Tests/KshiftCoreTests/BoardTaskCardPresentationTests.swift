@@ -160,7 +160,7 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         )
 
         let board = try source("Sources/KshiftUI/BoardView.swift")
-        XCTAssertTrue(board.contains("PlannerBoardLayout.columns(from: model.filteredTasks)"))
+        XCTAssertTrue(board.contains("PlannerBoardLayout.columns(from: model.filteredTasks, grouping: model.desktopBoardGrouping)"))
         XCTAssertTrue(board.contains("TaskCard("))
         XCTAssertFalse(board.contains("PlannerBoardCard("))
 
@@ -183,7 +183,7 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         )
         XCTAssertTrue(
             taskCardSource.contains(
-                "        .onTapGesture {\n            if model.isReadOnlyAggregate {\n                model.presentDetails(task)\n            } else {\n                openQuickEditor()\n            }\n        }"
+                "        .onTapGesture {\n            if model.isTaskReadOnly {\n                model.presentDetails(task)\n            } else {\n                openQuickEditor()\n            }\n        }"
             )
         )
         XCTAssertFalse(
@@ -193,12 +193,12 @@ final class BoardTaskCardPresentationTests: XCTestCase {
         )
         XCTAssertTrue(
             taskCardSource.contains(
-                ".accessibilityHint(model.isReadOnlyAggregate"
+                ".accessibilityHint(model.isTaskReadOnly"
             )
         )
         XCTAssertTrue(
             taskCardSource.contains(
-                "if model.isReadOnlyAggregate {\n                model.presentDetails(task)\n            } else {\n                openQuickEditor()\n            }"
+                "if model.isTaskReadOnly {\n                model.presentDetails(task)\n            } else {\n                openQuickEditor()\n            }"
             )
         )
         XCTAssertTrue(taskCardSource.contains("Button(\"查看历史和详情\") { model.presentDetails(task) }"))

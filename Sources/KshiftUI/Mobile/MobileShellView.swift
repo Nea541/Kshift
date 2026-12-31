@@ -230,7 +230,7 @@ struct MobileShellView: View {
     private func boardNavigationBar(_ model: AppModel) -> some View {
         let list = model.mobileBoardScope.showsList
         return ZStack {
-            Text(model.mobileBoardScope.navigationTitle)
+            Text(model.mobileBoardScope.navigationTitle(for: model.mobileBoardGrouping))
                 .font(.system(size: boardTitleSize, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -247,7 +247,7 @@ struct MobileShellView: View {
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("返回优先级")
+                    .accessibilityLabel("返回\(model.mobileBoardGrouping.title)")
                     .accessibilityIdentifier("mobile-board-back")
                 }
                 Spacer()
@@ -262,6 +262,8 @@ struct MobileShellView: View {
 
     @ViewBuilder
     private func boardMenuActions(_ model: AppModel) -> some View {
+        BoardGroupingPicker(model: model, fallback: .priority)
+        Divider()
         if !model.mobileBoardScope.showsList {
             MobileActionButton("任务列表", systemImage: "list.bullet") {
                 model.mobileBoardScope.mode = .list(nil)

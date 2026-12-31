@@ -1,7 +1,21 @@
 import Foundation
 
+public enum BoardGrouping: String, Codable, CaseIterable, Sendable {
+    case priority
+    case status
+
+    var title: String {
+        switch self {
+        case .priority: "优先级"
+        case .status: "状态"
+        }
+    }
+}
+
 public struct PlannerViewPreferences: Codable, Equatable, Sendable {
     public var viewMode: PlannerViewMode
+    /// No explicit choice keeps the original default of each layout.
+    public var boardGrouping: BoardGrouping?
     public var calendarPresentation: CalendarPresentation
     public var searchText: String
     public var filter: TaskFilter
@@ -20,6 +34,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
 
     public init(
         viewMode: PlannerViewMode = .peopleSchedule,
+        boardGrouping: BoardGrouping? = nil,
         calendarPresentation: CalendarPresentation = .week,
         searchText: String = "",
         filter: TaskFilter = TaskFilter(),
@@ -37,6 +52,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
         collapsedSchedulePersonIDs: Set<String> = []
     ) {
         self.viewMode = viewMode
+        self.boardGrouping = boardGrouping
         self.calendarPresentation = calendarPresentation
         self.searchText = searchText
         self.filter = filter
@@ -56,6 +72,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case viewMode
+        case boardGrouping
         case calendarPresentation
         case searchText
         case filter
@@ -76,6 +93,7 @@ public struct PlannerViewPreferences: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         viewMode = Self.decodeViewMode(from: container)
+        boardGrouping = try? container.decode(BoardGrouping.self, forKey: .boardGrouping)
         calendarPresentation = try container.decodeIfPresent(
             CalendarPresentation.self,
             forKey: .calendarPresentation

@@ -452,6 +452,8 @@ struct PlannerView: View {
 
     private var compactBoardOverflowMenu: some View {
         Menu {
+            BoardGroupingPicker(model: model, fallback: .status)
+            Divider()
             Section("排序") {
                 ForEach(TaskSortOption.allCases) { option in
                     Toggle(option.title, isOn: Binding(
@@ -502,7 +504,7 @@ struct PlannerView: View {
         .frame(minWidth: 44, minHeight: 44)
         .help("更多操作")
         .accessibilityLabel("更多操作")
-        .accessibilityValue("排序、刷新、审计与交付链路")
+        .accessibilityValue("看板分组、排序、刷新、审计与交付链路")
         .accessibilityIdentifier("planner-overflow")
     }
 
@@ -874,6 +876,10 @@ struct PlannerUtilityControls: View {
     var body: some View {
         HStack(spacing: 8) {
             Menu {
+                if model.viewMode == .board {
+                    BoardGroupingPicker(model: model, fallback: .status)
+                    Divider()
+                }
                 ForEach(TaskSortOption.allCases) { option in
                     Toggle(option.title, isOn: Binding(
                         get: { model.sortOption == option },
@@ -890,7 +896,7 @@ struct PlannerUtilityControls: View {
             }
             .menuStyle(.button)
             .buttonStyle(KshiftCompactGlassButtonStyle())
-            .accessibilityLabel("排序")
+            .accessibilityLabel(model.viewMode == .board ? "看板分组与排序" : "排序")
             .accessibilityIdentifier("sort-menu")
 
             if showsFilter {

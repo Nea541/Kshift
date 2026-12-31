@@ -1964,6 +1964,15 @@ final class MobileNavigationTests: XCTestCase {
             XCTAssertLessThanOrEqual(header.frame.maxX, app.frame.maxX + 1, priority)
         }
         verifyBoardAddButton()
+        openBoardAction("按状态")
+        XCTAssertTrue(app.buttons["mobile-board-status-todo"].firstMatch.waitForExistence(timeout: 5))
+        for status in ["todo", "in_progress", "blocked", "done"] {
+            let header = app.buttons["mobile-board-status-\(status)"].firstMatch
+            XCTAssertTrue(header.isHittable, status)
+            XCTAssertGreaterThanOrEqual(header.frame.height + 0.01, 44, status)
+            XCTAssertLessThanOrEqual(header.frame.maxX, app.frame.maxX + 1, status)
+        }
+        capture("statusgrid")
         select("calendar", surface: "mobile-calendar-date-picker")
         select("schedule", surface: "mobile-schedule-date-picker")
         let bar = app.tabBars.firstMatch
@@ -2242,6 +2251,11 @@ final class MobileNavigationTests: XCTestCase {
             XCTAssertFalse(app.buttons["mobile-board-empty-low"].exists)
         }
         verifyViewerBoard()
+        openBoardAction("按状态")
+        XCTAssertTrue(app.buttons["mobile-board-status-todo"].waitForExistence(timeout: 5))
+        verifyViewerBoard()
+        openBoardAction("按优先级")
+        XCTAssertTrue(app.buttons["mobile-board-priority-medium"].waitForExistence(timeout: 5))
         capture("boardviewer")
         tapTool("mobile-board-priority-medium")
         verifyBoardStatus("全部状态")
@@ -2339,6 +2353,64 @@ final class MobileNavigationTests: XCTestCase {
         XCTAssertGreaterThan(frame.midY, app.frame.midY)
         XCTAssertLessThanOrEqual(frame.maxX, app.frame.maxX + 1)
         XCTAssertLessThanOrEqual(frame.maxY, tabBar.minY + 1)
+    }
+
+    func testMobileBoardSwitchesGroupingWithoutChangingTasks() {
+        openProject()
+        select("board", surface: "mobile-board-priority-urgent")
+        tapTool("mobile-overflow-menu")
+        capture("grouping")
+        tapTool("按状态")
+        let state = app.buttons["mobile-board-status-todo"].firstMatch
+        XCTAssertTrue(state.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["状态"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["mobile-board-priority-urgent"].exists)
+        let headers = ["todo", "in_progress", "blocked", "done"].map {
+            app.buttons["mobile-board-status-\($0)"].firstMatch
+        }
+        for (index, title) in ["待处理", "进行中", "受阻", "已完成"].enumerated() {
+            XCTAssertTrue(headers[index].isHittable)
+            XCTAssertEqual(headers[index].label, title)
+            XCTAssertEqual(headers[index].value as? String, "\([2, 2, 1, 1][index]) 项")
+        }
+        XCTAssertEqual(headers[0].frame.minY, headers[1].frame.minY, accuracy: 1)
+        XCTAssertEqual(headers[0].frame.minX, headers[2].frame.minX, accuracy: 1)
+        XCTAssertLessThan(headers[0].frame.maxX, headers[1].frame.minX)
+        XCTAssertLessThan(headers[0].frame.maxY, headers[2].frame.minY)
+        verifyBoardAddButton()
+        capture("statusgrid")
+
+        let task = app.buttons["mobile-task-row-task-launch-brief"].firstMatch
+        tapTool("mobile-task-status-task-launch-brief")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "mobile-board-status-done", "2 项"
+        )).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertGreaterThan(task.frame.midY, headers[3].frame.maxY)
+        XCTAssertGreaterThan(task.frame.midX, headers[3].frame.minX)
+        tapTool("mobile-task-status-task-launch-brief")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND value == %@", "mobile-board-status-todo", "2 项"
+        )).firstMatch.waitForExistence(timeout: 5))
+
+        tapTool("mobile-board-status-in_progress")
+        verifyBoardStatus("进行中")
+        XCTAssertEqual(app.buttons["mobile-board-back"].firstMatch.label, "返回状态")
+        XCTAssertFalse(task.exists)
+        XCTAssertTrue(app.buttons["mobile-task-row-task-schedule"].firstMatch.exists)
+        capture("statuslist")
+        tapTool("mobile-add-task")
+        tapTool("mobile-keyboard-more-menu")
+        let editorStatus = app.buttons["mobile-input-status-menu"].firstMatch
+        XCTAssertTrue(editorStatus.waitForExistence(timeout: 5))
+        XCTAssertEqual(editorStatus.value as? String, "进行中")
+        tapTool("cancel-task-editor")
+        XCTAssertTrue(app.textFields["task-title"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        verifyBoardStatus("进行中")
+        openBoardAction("按优先级")
+        XCTAssertTrue(app.buttons["mobile-board-priority-high"].waitForExistence(timeout: 5))
+        XCTAssertTrue(task.exists)
+        XCTAssertFalse(app.buttons["mobile-board-status-picker"].exists)
     }
 
     func testMobileBoardPriorities() {

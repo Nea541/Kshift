@@ -1,21 +1,6 @@
 import KshiftCore
 import SwiftUI
 
-/// Importance and urgency are display names for the four existing priorities.
-/// A deadline never moves a task between quadrants.
-extension TaskPriority {
-    var boardHeading: String { "\(code) \(quadrant.title)" }
-
-    var quadrant: (title: String, tint: Color) {
-        switch self {
-        case .urgent: ("重要且紧急", Color(red: 0.98, green: 0.38, blue: 0.54))
-        case .high: ("重要不紧急", Color(red: 1, green: 0.64, blue: 0.03))
-        case .medium: ("不重要但紧急", Color(red: 0.27, green: 0.43, blue: 0.97))
-        case .low: ("不重要不紧急", Color(red: 0.06, green: 0.74, blue: 0.57))
-        }
-    }
-}
-
 /// The list is an alternate presentation, local to the current project.
 struct MobileBoardScope: Equatable {
     enum Mode: Equatable {
@@ -27,7 +12,24 @@ struct MobileBoardScope: Equatable {
     var status: TaskStatus?
 
     var showsList: Bool { mode != .quadrants }
-    var navigationTitle: String { showsList ? "任务列表" : "优先级" }
+
+    func navigationTitle(for grouping: BoardGrouping) -> String {
+        showsList ? "任务列表" : grouping.title
+    }
+
+    static func list(for group: BoardGroup) -> Self {
+        switch group {
+        case .priority(let priority): Self(mode: .list(priority))
+        case .status(let status): Self(mode: .list(nil), status: status)
+        }
+    }
+
+    func listTasks(in matches: [TaskItem]) -> [TaskItem] {
+        matches.filter {
+            (status == nil || $0.status == status) && (priority == nil || $0.priority == priority)
+        }
+    }
+
     var priority: TaskPriority? {
         guard case .list(let value) = mode else { return nil }
         return value
@@ -44,28 +46,6 @@ struct MobileBoardScope: Equatable {
     }
 }
 
-struct MobileBoardProjection {
-    static let priorities: [TaskPriority] = [.urgent, .high, .medium, .low]
-    let groups: [TaskPriority: [TaskItem]]
-    let tasks: [TaskItem]
-
-    init(matches: [TaskItem], scope: MobileBoardScope) {
-        if scope.showsList {
-            groups = [:]
-            tasks = matches.filter {
-                (scope.status == nil || $0.status == scope.status)
-                    && (scope.priority == nil || $0.priority == scope.priority)
-            }
-        } else {
-            // Keep the user's sort order within both the active and completed rows.
-            groups = Dictionary(grouping: matches, by: \.priority).mapValues { items in
-                items.filter { $0.status != .done } + items.filter { $0.status == .done }
-            }
-            tasks = matches
-        }
-    }
-}
-
 struct MobileBoardView: View {
     @ObservedObject var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
@@ -75,12 +55,12 @@ struct MobileBoardView: View {
 
     var body: some View {
         let matches = model.filteredTasks
-        let board = MobileBoardProjection(matches: matches, scope: model.mobileBoardScope)
+        let scope = model.mobileBoardScope
         ZStack(alignment: .bottomTrailing) {
-            if model.mobileBoardScope.showsList {
-                taskList(board, matchCount: matches.count)
+            if scope.showsList {
+                taskList(scope.listTasks(in: matches), matchCount: matches.count)
             } else {
-                priorityGrid(board)
+                boardGrid(PlannerBoardLayout.columns(from: matches, grouping: model.mobileBoardGrouping))
             }
             if !model.isTaskReadOnly {
                 addButton
@@ -92,7 +72,7 @@ struct MobileBoardView: View {
         .background(MobileBoardBackground())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("mobile-board-view")
-        .accessibilityLabel(model.mobileBoardScope.navigationTitle)
+        .accessibilityLabel(scope.navigationTitle(for: model.mobileBoardGrouping))
     }
 
     private var addButton: some View {
@@ -110,14 +90,14 @@ struct MobileBoardView: View {
         .accessibilityIdentifier("mobile-add-task")
     }
 
-    private func create(in priority: TaskPriority? = nil) {
+    private func create(in group: BoardGroup? = nil) {
         guard var draft = model.newTaskDraft(assigneeIDs: []) else { return }
-        model.mobileBoardScope.apply(to: &draft)
-        if let priority { draft.priority = priority }
+        let scope = group.map { MobileBoardScope.list(for: $0) } ?? model.mobileBoardScope
+        scope.apply(to: &draft)
         model.editorDraft = draft
     }
 
-    private func priorityGrid(_ board: MobileBoardProjection) -> some View {
+    private func boardGrid(_ columns: [PlannerBoardColumn]) -> some View {
         GeometryReader { proxy in
             let gap: CGFloat = 10
             let width = max(1, (proxy.size.width - gap) / 2)
@@ -126,9 +106,11 @@ struct MobileBoardView: View {
                 ForEach(0..<2, id: \.self) { row in
                     HStack(spacing: gap) {
                         ForEach(0..<2, id: \.self) { column in
-                            let priority = MobileBoardProjection.priorities[2 * row + column]
-                            quadrant(priority, tasks: board.groups[priority] ?? [], height: height)
+                            let index = 2 * row + column
+                            let bucket = columns[index]
+                            quadrant(bucket, height: height, isLast: index == columns.count - 1)
                                 .frame(width: width, height: height)
+                                .id(bucket.group)
                         }
                     }
                 }
@@ -138,44 +120,55 @@ struct MobileBoardView: View {
         .padding(.top, 6)
         .padding(.bottom, 10)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-board-priorities")
+        .accessibilityIdentifier(model.mobileBoardGrouping == .priority ? "mobile-board-priorities" : "mobile-board-statuses")
     }
 
-    private func quadrant(_ priority: TaskPriority, tasks: [TaskItem], height: CGFloat) -> some View {
-        let style = priority.quadrant
+    private func quadrant(_ column: PlannerBoardColumn, height: CGFloat, isLast: Bool) -> some View {
+        let group = column.group
+        let tasks = column.tasks
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        let hasAddButton = priority == .low && !model.isTaskReadOnly
-        let titleTint = style.tint.mix(with: .primary, by: contrast == .increased ? 0.36 : 0.15)
+        let hasAddButton = isLast && !model.isTaskReadOnly
         return VStack(spacing: 0) {
             Button {
-                model.mobileBoardScope.mode = .list(priority)
+                model.mobileBoardScope = .list(for: group)
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(priority.code)
-                        .font(.system(size: min(headingSize + 1, 19), weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .fixedSize()
-                    Text(style.title)
-                        .font(.system(size: min(headingSize, 18), weight: .semibold))
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.9)
+                    switch group {
+                    case .priority(let priority):
+                        let tint = priority.boardStyle.tint.mix(
+                            with: .primary, by: contrast == .increased ? 0.36 : 0.15
+                        )
+                        Text(priority.code)
+                            .font(.system(size: min(headingSize + 1, 19), weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(tint)
+                            .fixedSize()
+                        Text(priority.boardStyle.title)
+                            .foregroundStyle(tint)
+                    case .status(let status):
+                        Image(systemName: status.symbol)
+                            .foregroundStyle(status.tint)
+                        Text(status.title)
+                    }
                 }
-                .foregroundStyle(titleTint)
+                .font(.system(size: min(headingSize, 18), weight: .semibold))
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .minimumScaleFactor(0.9)
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(priority.boardHeading)
+                .accessibilityLabel(group.title)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(priority.boardHeading)
+            .accessibilityLabel(group.title)
             .accessibilityValue("\(tasks.count) 项")
-            .accessibilityHint("展开此优先级的任务列表")
-            .accessibilityIdentifier("mobile-board-priority-\(priority.rawValue)")
+            .accessibilityHint("展开本组任务列表")
+            .accessibilityIdentifier("mobile-board-\(model.mobileBoardGrouping.rawValue)-\(group.key)")
 
             if tasks.isEmpty {
-                emptyQuadrant(priority)
+                emptyQuadrant(group)
                     .padding(.trailing, hasAddButton && height < 216 ? 66 : 0)
             } else {
                 ScrollView {
@@ -190,7 +183,7 @@ struct MobileBoardView: View {
                 .padding(.bottom, hasAddButton ? 68 : 2)
                 .scrollDismissesKeyboard(.interactively)
                 .scrollIndicators(.automatic)
-                .accessibilityIdentifier("mobile-board-items-\(priority.rawValue)")
+                .accessibilityIdentifier("mobile-board-items-\(group.key)")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -201,10 +194,10 @@ struct MobileBoardView: View {
                 .allowsHitTesting(false)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mobile-board-quadrant-\(priority.rawValue)")
+        .accessibilityIdentifier("mobile-board-quadrant-\(group.key)")
     }
 
-    private func emptyQuadrant(_ priority: TaskPriority) -> some View {
+    private func emptyQuadrant(_ group: BoardGroup) -> some View {
         let filtered = !model.searchText.isEmpty || model.filter.isActive
         let label = Text(filtered ? "没有匹配" : "没有任务")
             .font(.system(size: min(22, emptyTextSize)))
@@ -213,30 +206,30 @@ struct MobileBoardView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
         return Group {
-            if model.isTaskReadOnly || filtered {
+            if model.isTaskReadOnly || filtered || group == .status(.done) {
                 label
             } else {
-                Button { create(in: priority) } label: { label }
+                Button { create(in: group) } label: { label }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("\(priority.boardHeading)，没有任务")
-                    .accessibilityHint("按此优先级新建任务")
+                    .accessibilityLabel("\(group.title)，没有任务")
+                    .accessibilityHint("在本组新建任务")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityIdentifier("mobile-board-empty-\(priority.rawValue)")
+        .accessibilityIdentifier("mobile-board-empty-\(group.key)")
     }
 
-    private func taskList(_ board: MobileBoardProjection, matchCount: Int) -> some View {
+    private func taskList(_ tasks: [TaskItem], matchCount: Int) -> some View {
         List {
-            listHeading(count: board.tasks.count)
+            listHeading(count: tasks.count)
                 .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
-            if board.tasks.isEmpty {
+            if tasks.isEmpty {
                 emptyBoard(matchCount: matchCount)
                     .listRowSeparator(.hidden)
             } else {
-                ForEach(board.tasks) { task in
+                ForEach(tasks) { task in
                     MobileTaskRow(model: model, task: task, metadataStyle: .board, showsTrailingMenu: true)
                 }
             }
@@ -281,7 +274,7 @@ struct MobileBoardView: View {
                 .accessibilityValue(priority.boardHeading)
                 .accessibilityIdentifier("mobile-board-clear-priority")
             } else {
-                Text("全部任务").accessibilityAddTraits(.isHeader)
+                Text(model.mobileBoardScope.status == nil ? "全部任务" : "任务").accessibilityAddTraits(.isHeader)
             }
             Text("\(count)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
         }
