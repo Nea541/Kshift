@@ -861,8 +861,20 @@
       "controls": {
         "mobile-menu-close": [
           342.0,
-          295.0,
+          187.0,
           44.0,
+          44.0
+        ],
+        "board-grouping-priority": [
+          18.0,
+          261.0,
+          366.0,
+          44.0
+        ],
+        "board-grouping-status": [
+          18.0,
+          305.0,
+          366.0,
           44.0
         ],
         "mobile-board-list": [
